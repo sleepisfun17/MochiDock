@@ -164,6 +164,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(PrayerReminderText));
         OnPropertyChanged(nameof(IsWeatherInPrayerReminder));
         OnPropertyChanged(nameof(IsWeatherInMainPill));
+        OnPropertyChanged(nameof(IsWeatherInGamingReadout));
         OnPropertyChanged(nameof(IsPomodoroInMainPill));
         OnPropertyChanged(nameof(IsBothPomodoroAndWeatherInMainPill));
         OnPropertyChanged(nameof(HasCompactLyricRomaji));

@@ -126,7 +126,7 @@ public partial class MainWindow
         if (_viewModel.IsStatsShownInCapsule)
         {
             // Gaming Mode displays FPS + CPU + GPU + optional right-aligned weather
-            bool hasWeather = _viewModel.IsWeatherInMainPill;
+            bool hasWeather = _viewModel.IsWeatherInGamingReadout;
             if (_viewModel.CompactCapsuleIconType == "Gaming")
             {
                 return hasWeather ? 460 : 380;
@@ -204,7 +204,7 @@ public partial class MainWindow
         var s = _viewModel.Settings;
         CompactGamingReadout.Update(
             _viewModel.HardwareStats,
-            _viewModel.IsWeatherInMainPill ? _viewModel.WeatherInfo : null,
+            _viewModel.IsWeatherInGamingReadout ? _viewModel.WeatherInfo : null,
             new MochiDock.Core.TemperatureThresholds(s.CpuTempWarmThreshold, s.CpuTempHotThreshold, s.GpuTempWarmThreshold, s.GpuTempHotThreshold));
 
         if (_isAdjustingVolume)

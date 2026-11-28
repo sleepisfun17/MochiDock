@@ -655,6 +655,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.HasSingleNotification) ||
                  e.PropertyName == nameof(MainViewModel.HasCompactLyricRomaji) ||
                  e.PropertyName == nameof(MainViewModel.IsWeatherInMainPill) ||
+                 e.PropertyName == nameof(MainViewModel.IsWeatherInGamingReadout) ||
                  e.PropertyName == nameof(MainViewModel.IsPrayerReminderVisible) ||
                  e.PropertyName == nameof(MainViewModel.IsWeatherInPrayerReminder) ||
                  e.PropertyName == nameof(MainViewModel.IsPrayerArrivalVisible) ||

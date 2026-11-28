@@ -202,6 +202,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
         !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible;
     public bool IsWeatherInPrayerReminder => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null && IsPrayerReminderVisible;
+    public bool IsWeatherInGamingReadout => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null;
     public string WeatherPillText => CurrentTimeText;
     /// <summary>The capsule shows only the clock (no weather, Pomodoro, media or notice). The side columns match so the time is centred.</summary>
     public bool IsRestingClockPill => !IsWeatherInMainPill && !string.IsNullOrEmpty(CompactCapsuleText) && CompactCapsuleText == CurrentTimeText;
@@ -1266,6 +1267,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsNotificationTakeover));
         OnPropertyChanged(nameof(IsCompactMarqueeEnabled));
         OnPropertyChanged(nameof(IsWeatherInMainPill));
+        OnPropertyChanged(nameof(IsWeatherInGamingReadout));
         OnPropertyChanged(nameof(WeatherPillText));
         OnPropertyChanged(nameof(IsPomodoroInMainPill));
         OnPropertyChanged(nameof(PomodoroPillText));
