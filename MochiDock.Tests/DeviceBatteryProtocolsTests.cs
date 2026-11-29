@@ -649,3 +649,92 @@ public class DeviceBatteryTableTests
         Assert.False(MochiDock.Core.RongyuanProtocol.IsReceiver(0x3151, 0x400B)); // a cable mouse, not a receiver
     }
 }
+
+public sealed class GamepadBatteryProtocolTests
+{
+    [Fact]
+    public void DualShock4ParsesUsbBluetoothChargingAndEmptyDongle()
+    {
+        var usb = new byte[64];
+        usb[0] = 0x01;
+        usb[30] = 0x16; // cable bit set, level 6 => 60%, charging
+        Assert.True(GamepadBatteryProtocol.TryParsePlayStation(0x09CC, bluetooth: false, usb, out int p, out bool c));
+        Assert.Equal(60, p);
+        Assert.True(c);
+
+        var bt = new byte[78];
+        bt[0] = 0x11;
+        bt[32] = 0x05; // no cable, level 5 => 55%, discharging
+        Assert.True(GamepadBatteryProtocol.TryParsePlayStation(0x09CC, bluetooth: true, bt, out p, out c));
+        Assert.Equal(55, p);
+        Assert.False(c);
+
+        // Wireless adapter (0x0BA0) with byte 30 == 0 means no controller connected
+        usb[30] = 0x00;
+        Assert.False(GamepadBatteryProtocol.TryParsePlayStation(0x0BA0, bluetooth: false, usb, out _, out _));
+    }
+
+    [Fact]
+    public void DualSenseParsesUsbAndBluetoothStates()
+    {
+        var usb = new byte[64];
+        usb[0] = 0x01;
+        usb[53] = 0x17; // state 1 (charging), level 7 => 75%
+        Assert.True(GamepadBatteryProtocol.TryParsePlayStation(0x0CE6, bluetooth: false, usb, out int p, out bool c));
+        Assert.Equal(75, p);
+        Assert.True(c);
+
+        var bt = new byte[78];
+        bt[0] = 0x31;
+        bt[54] = 0x20; // state 2 (full), => 100%, charging
+        Assert.True(GamepadBatteryProtocol.TryParsePlayStation(0x0DF2, bluetooth: true, bt, out p, out c));
+        Assert.Equal(100, p);
+        Assert.True(c);
+
+        bt[54] = 0x04; // state 0 (discharging), level 4 => 45%
+        Assert.True(GamepadBatteryProtocol.TryParsePlayStation(0x0CE6, bluetooth: true, bt, out p, out c));
+        Assert.Equal(45, p);
+        Assert.False(c);
+    }
+
+    [Fact]
+    public void SwitchProParsesLevelsChargingAndRejectsInvalidFrames()
+    {
+        var report = new byte[64];
+        report[0] = 0x30;
+        report[2] = (3 << 5) | 0x10; // level 3 (75%), charging
+        Assert.True(GamepadBatteryProtocol.TryParseSwitchPro(report, out int p, out bool c));
+        Assert.Equal(75, p);
+        Assert.True(c);
+
+        report[2] = (4 << 5) | 0x10; // level 4 (100%): full never reports charging
+        Assert.True(GamepadBatteryProtocol.TryParseSwitchPro(report, out p, out c));
+        Assert.Equal(100, p);
+        Assert.False(c);
+
+        report[2] = 5 << 5; // invalid level > 4
+        Assert.False(GamepadBatteryProtocol.TryParseSwitchPro(report, out _, out _));
+
+        report[0] = 0x21; // non-0x30 report
+        Assert.False(GamepadBatteryProtocol.TryParseSwitchPro(report, out _, out _));
+    }
+
+    [Fact]
+    public void WgiAndXInputFilterWiredXbox360AndMapLevels()
+    {
+        Assert.False(GamepadBatteryProtocol.IsWgiBatterySupported(0x045E, 0x028E)); // wired Xbox 360 / GuliKit Hyperlink spoof
+        Assert.True(GamepadBatteryProtocol.IsWgiBatterySupported(0x045E, 0x0B13));  // Xbox Series X|S
+        Assert.True(GamepadBatteryProtocol.IsWgiBatterySupported(0x3537, 0x105E));  // GameSir GIP
+
+        Assert.Equal(75, GamepadBatteryProtocol.ComputeWgiPercent(750, 1000));
+        Assert.Null(GamepadBatteryProtocol.ComputeWgiPercent(1000, 0));
+
+        Assert.Null(GamepadBatteryProtocol.XInputBatteryPercent(0, 3));    // Disconnected
+        Assert.Null(GamepadBatteryProtocol.XInputBatteryPercent(1, 3));    // Wired
+        Assert.Null(GamepadBatteryProtocol.XInputBatteryPercent(0xFF, 3)); // Unknown
+        Assert.Equal(5, GamepadBatteryProtocol.XInputBatteryPercent(2, 0));
+        Assert.Equal(25, GamepadBatteryProtocol.XInputBatteryPercent(3, 1));
+        Assert.Equal(60, GamepadBatteryProtocol.XInputBatteryPercent(2, 2));
+        Assert.Equal(100, GamepadBatteryProtocol.XInputBatteryPercent(3, 3));
+    }
+}

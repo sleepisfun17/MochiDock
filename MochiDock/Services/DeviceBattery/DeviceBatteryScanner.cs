@@ -27,8 +27,10 @@ public static class DeviceBatteryScanner
         if (!cancellationToken.IsCancellationRequested) Run("Areson", () => readings.AddRange(Areson(collections, claimed, now)));
         if (!cancellationToken.IsCancellationRequested) Run("Logitech", () => readings.AddRange(LogitechDriver.Poll(collections, claimed, now, cancellationToken)));
         if (!cancellationToken.IsCancellationRequested) Run("Sonix", () => readings.AddRange(SonixKeyboard(collections, claimed, now)));
+        if (!cancellationToken.IsCancellationRequested) Run("GamepadHid", () => readings.AddRange(GamepadDriver.PollHid(collections, claimed, now, cancellationToken)));
         if (!cancellationToken.IsCancellationRequested) Run("HID", () => readings.AddRange(GenericHid(collections, claimed, now)));
         if (!cancellationToken.IsCancellationRequested) Run("Bluetooth", () => readings.AddRange(Bluetooth(readings, now)));
+        if (!cancellationToken.IsCancellationRequested) Run("GamepadXbox", () => readings.AddRange(GamepadDriver.PollXbox(claimed, readings, now)));
         if (!cancellationToken.IsCancellationRequested) Run("PhoneLink", () => readings.AddRange(PhoneLink(now)));
         return DeviceBatteryDedupe.Collapse(readings);
     }
@@ -172,7 +174,9 @@ public static class DeviceBatteryScanner
                 var value = HidNative.ReadStandardBattery(c);
                 if (value is not { } v) continue;
                 var kind = group.Any(x => x.UsagePage == 1 && x.Usage == 6) ? BatteryDeviceKind.Keyboard
-                    : group.Any(x => x.UsagePage == 1 && x.Usage == 2) ? BatteryDeviceKind.Mouse : BatteryDeviceKind.Other;
+                    : group.Any(x => x.UsagePage == 1 && x.Usage == 2) ? BatteryDeviceKind.Mouse
+                    : group.Any(x => x.UsagePage == 1 && (x.Usage == 4 || x.Usage == 5)) ? BatteryDeviceKind.Gamepad
+                    : BatteryDeviceKind.Other;
                 var name = group.Select(x => x.Product).FirstOrDefault(p => p.Length > 0) ?? "HID device";
                 claimed.Add(group.Key);
                 yield return new DeviceBatteryReading($"hid:{group.Key.Vid:X4}:{group.Key.Pid:X4}", name, kind, "HID",

@@ -112,6 +112,7 @@ public static class HidNative
     public static SafeFileHandle Open(string path, uint access = 0) => CreateFileW(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
 
     // HidD_SetFeature fails with ERROR_INVALID_PARAMETER on an access-0 handle (verified on real hardware); sharing stays read|write so the OS keeps using the device.
+    const uint GenericRead = 0x80000000;
     const uint GenericReadWrite = 0xC0000000;
 
     static int InterfaceNumber(string path)
@@ -135,6 +136,51 @@ public static class HidNative
         var reply = new byte[length];
         reply[0] = readId;
         return HidD_GetFeature(handle, reply, (uint)reply.Length) ? reply : null;
+    }
+
+    /// <summary>Reads a single feature report without writing anything (used e.g. to enable PlayStation Bluetooth full reports).</summary>
+    public static bool ReadFeature(string path, byte reportId, int length)
+    {
+        if (length <= 0) return false;
+        using var handle = Open(path);
+        if (handle.IsInvalid) return false;
+        var reply = new byte[length];
+        reply[0] = reportId;
+        if (HidD_GetFeature(handle, reply, (uint)reply.Length)) return true;
+        using var rwHandle = Open(path, GenericReadWrite);
+        if (rwHandle.IsInvalid) return false;
+        reply[0] = reportId;
+        return HidD_GetFeature(rwHandle, reply, (uint)reply.Length);
+    }
+
+    /// <summary>Opens a collection read-only overlapped and waits for an input report matching <paramref name="accept"/>.</summary>
+    public static byte[]? ReadInputReport(string path, int inputLength, Func<byte[], bool> accept, int timeoutMs, CancellationToken cancellationToken = default)
+    {
+        if (inputLength <= 0) return null;
+        using var handle = CreateFileW(path, GenericRead, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, FileFlagOverlapped, IntPtr.Zero);
+        if (handle.IsInvalid) return null;
+        try
+        {
+            using var stream = new FileStream(handle, FileAccess.Read, 0, true);
+            var deadline = Environment.TickCount64 + timeoutMs;
+            var buffer = new byte[inputLength];
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var left = deadline - Environment.TickCount64;
+                if (left <= 0) return null;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter((int)left);
+                int read;
+                try { read = stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).GetAwaiter().GetResult(); }
+                catch (OperationCanceledException) { return null; }
+                if (read <= 0) return null;
+                var frame = buffer.AsSpan(0, read).ToArray();
+                if (accept(frame)) return frame;
+            }
+            return null;
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     const uint FileFlagOverlapped = 0x40000000;

@@ -697,3 +697,92 @@ public static class SonixProtocol
         return name.Length == 0 ? "Wireless keyboard" : name;
     }
 }
+
+/// <summary>
+/// Pure battery report parsers and filters for game controllers (PlayStation DualShock 4 / DualSense,
+/// Nintendo Switch Pro / Switch mode, Xbox Wireless via Windows.Gaming.Input, and XInput fallback).
+/// </summary>
+public static class GamepadBatteryProtocol
+{
+    public const ushort SonyVendorId = 0x054C;
+    public const ushort NintendoVendorId = 0x057E;
+    public const ushort SwitchProProductId = 0x2009;
+    public const ushort MicrosoftVendorId = 0x045E;
+    public const ushort Xbox360WiredProductId = 0x028E;
+    public const ushort GameSirVendorId = 0x3537;
+
+    public static bool IsDualShock4(ushort pid) => pid is 0x05C4 or 0x09CC or 0x0BA0;
+    public static bool IsDualSense(ushort pid) => pid is 0x0CE6 or 0x0DF2;
+
+    public static string PlayStationName(ushort pid) =>
+        IsDualShock4(pid) ? "DualShock 4" : pid == 0x0DF2 ? "DualSense Edge" : "DualSense";
+
+    public static bool TryParsePlayStation(ushort pid, bool bluetooth, ReadOnlySpan<byte> report, out int percent, out bool charging)
+    {
+        percent = 0;
+        charging = false;
+        if (report.Length < 10) return false;
+
+        if (IsDualShock4(pid))
+        {
+            int offset = report[0] == 0x01 && !bluetooth ? 30 : report[0] == 0x11 ? 32 : 0;
+            if (offset == 0 || report.Length <= offset) return false;
+            byte raw = report[offset];
+            if (pid == 0x0BA0 && raw == 0) return false; // wireless adapter with no controller paired
+            int level = raw & 0x0F;
+            bool cable = (raw & 0x10) != 0;
+            percent = cable ? (level >= 11 ? 100 : Math.Clamp(level * 10, 0, 100)) : Math.Clamp(level * 10 + 5, 0, 100);
+            charging = cable && level < 11;
+            return true;
+        }
+
+        if (IsDualSense(pid))
+        {
+            int offset = report[0] == 0x01 && !bluetooth ? 53 : report[0] == 0x31 ? 54 : 0;
+            if (offset == 0 || report.Length <= offset) return false;
+            byte raw = report[offset];
+            int level = raw & 0x0F;
+            int state = raw >> 4;
+            percent = state == 0x2 ? 100 : Math.Clamp(level * 10 + 5, 0, 100);
+            charging = state is 0x1 or 0x2;
+            return true;
+        }
+
+        return false;
+    }
+
+    public static bool TryParseSwitchPro(ReadOnlySpan<byte> report, out int percent, out bool charging)
+    {
+        percent = 0;
+        charging = false;
+        if (report.Length < 13 || report[0] != 0x30) return false;
+        int level = (report[2] & 0xE0) >> 5;
+        if (level > 4) return false;
+        percent = level * 25;
+        charging = (report[2] & 0x10) != 0 && level < 4;
+        return true;
+    }
+
+    public static bool IsWgiBatterySupported(ushort vid, ushort pid) =>
+        (vid == MicrosoftVendorId && pid != Xbox360WiredProductId) || vid == GameSirVendorId;
+
+    public static int? ComputeWgiPercent(int? remainingMwh, int? fullMwh)
+    {
+        if (remainingMwh is not { } rem || fullMwh is not { } full || full <= 0 || rem < 0) return null;
+        return Math.Clamp((int)Math.Round(rem * 100.0 / full), 0, 100);
+    }
+
+    public static int? XInputBatteryPercent(byte batteryType, byte batteryLevel)
+    {
+        // Only wireless battery types (2 = Alkaline, 3 = NiMH); ignore Disconnected (0), Wired (1), Unknown (0xFF).
+        if (batteryType is not (2 or 3)) return null;
+        return batteryLevel switch
+        {
+            0 => 5,
+            1 => 25,
+            2 => 60,
+            3 => 100,
+            _ => null
+        };
+    }
+}
