@@ -1004,8 +1004,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (_isShiro)
         {
             // The ears and the tail take the body's top colour and its edge colour, so a red Angry Shiro has red ears too.
-            EarLeft.Fill = EarRight.Fill = EarBlendLeft.Fill = EarBlendRight.Fill = TailShape.Fill = Ink(top);
-            EarLeft.Stroke = EarRight.Stroke = TailShape.Stroke = Ink(edge);
+            EarLeft.Fill = EarRight.Fill = TailShape.Fill = Ink(top);
+            CatOutline.Stroke = TailShape.Stroke = Ink(edge);
         }
     }
 
@@ -1673,7 +1673,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     {
         if (KuroEars == null || KuroTail == null) return;
         bool kuro = _isKuro, cat = _isCat;
-        KuroEars.Visibility = KuroTail.Visibility = CatEarBlend.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
+        KuroEars.Visibility = KuroTail.Visibility = CatOutlineLayer.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
         var mouthVis = cat && _currentShowCatMouth ? Visibility.Visible : Visibility.Collapsed;
         CatMouth.Visibility = CatNose.Visibility = mouthVis;
         BodyGlow.Visibility = _kuroGlows ? Visibility.Visible : Visibility.Collapsed;
@@ -1684,11 +1684,10 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         CatWhiskers.Opacity = kuro ? 0.52 : 0.62;
         // The light-bodied mascots need a firmer rim on Matcha's light ground (a thin line is only a fraction of a pixel at the capsule size).
         double rim = MochiDock.Core.MascotRim.Thickness(_kind, ThemeName);
-        MochiBodyBorder.BorderThickness = new Thickness(rim);
-        // One outline: body, ears and tail (round joins). WPF layout rounding would snap the border to whole units (0.8 to 1, 1.3 to 1, 1.5 to 2)
-        // while the ears' strokes stay exact, so the cats' border is drawn exact too; the Mochi kinds keep the rounding (their look is unchanged).
+        MochiBodyBorder.BorderThickness = new Thickness(cat ? 0 : rim);
+        // One outline: CatOutline (head + ears) and tail (round joins). WPF layout rounding stays off for cats so CatOutline aligns smoothly.
         MochiBodyBorder.UseLayoutRounding = MochiBodyBorder.SnapsToDevicePixels = !_isCat;
-        EarLeft.StrokeThickness = EarRight.StrokeThickness = TailShape.StrokeThickness = rim;
+        CatOutline.StrokeThickness = TailShape.StrokeThickness = rim;
         TailSpark.Fill = Ink(kuro ? "#FFF3B0" : "#8FD3FF");
         if (!_kuroGlows)
         {
@@ -1749,9 +1748,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             UseShadow(EarGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
             UseShadow(TailGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
         }
-        EarLeft.Fill = EarRight.Fill = EarBlendLeft.Fill = EarBlendRight.Fill = body;
+        EarLeft.Fill = EarRight.Fill = body;
         TailShape.Fill = body;
-        EarLeft.Stroke = EarRight.Stroke = TailShape.Stroke = rim;
+        CatOutline.Stroke = TailShape.Stroke = rim;
     }
 
     // The tail spark flickers while the Electric face is worn, with animations on and the control shown.

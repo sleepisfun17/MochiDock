@@ -107,6 +107,9 @@ public partial class DesktopCompanionWindow : Window
         CompanionMascot.Width = w;
         CompanionMascot.Height = h;
 
+        var pad = DesktopCompanion.OverflowPadding(size);
+        MascotHost.Margin = new Thickness(pad.Left, pad.Top, pad.Right, pad.Bottom);
+
         if (!_viewModel.Settings.CompanionSpeechBubbles)
             HideSpeech();
 
@@ -171,7 +174,7 @@ public partial class DesktopCompanionWindow : Window
         int winW = Math.Max(1, rect.Right - rect.Left);
         int winH = Math.Max(1, rect.Bottom - rect.Top);
         var (workAreas, primary) = GetMonitorWorkAreas();
-        var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary);
+        var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary, marginPx: 0);
         SetWindowPos(hwnd, HWND_TOPMOST, cx, cy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
@@ -184,7 +187,7 @@ public partial class DesktopCompanionWindow : Window
         int winW = Math.Max(1, rect.Right - rect.Left);
         int winH = Math.Max(1, rect.Bottom - rect.Top);
         var (_, primary) = GetMonitorWorkAreas();
-        var (dx, dy) = DesktopCompanion.DefaultPosition(primary, winW, winH);
+        var (dx, dy) = DesktopCompanion.DefaultPosition(primary, winW, winH, marginPx: 0);
         SetWindowPos(hwnd, HWND_TOPMOST, dx, dy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
@@ -210,14 +213,14 @@ public partial class DesktopCompanionWindow : Window
         if (placeBelow)
         {
             SpeechPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            SpeechPopup.VerticalOffset = 4;
+            SpeechPopup.VerticalOffset = 6;
             TopTail.Visibility = Visibility.Visible;
             BottomTail.Visibility = Visibility.Collapsed;
         }
         else
         {
             SpeechPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-            SpeechPopup.VerticalOffset = -4;
+            SpeechPopup.VerticalOffset = -14;
             TopTail.Visibility = Visibility.Collapsed;
             BottomTail.Visibility = Visibility.Visible;
         }
@@ -253,11 +256,11 @@ public partial class DesktopCompanionWindow : Window
         if (_viewModel.Settings.CompanionLeft is { } savedX && _viewModel.Settings.CompanionTop is { } savedY)
         {
             (targetX, targetY) = DesktopCompanion.ClampToMonitors(
-                (int)Math.Round(savedX), (int)Math.Round(savedY), winW, winH, workAreas, primary);
+                (int)Math.Round(savedX), (int)Math.Round(savedY), winW, winH, workAreas, primary, marginPx: 0);
         }
         else
         {
-            (targetX, targetY) = DesktopCompanion.DefaultPosition(primary, winW, winH);
+            (targetX, targetY) = DesktopCompanion.DefaultPosition(primary, winW, winH, marginPx: 0);
         }
 
         SetWindowPos(hwnd, HWND_TOPMOST, targetX, targetY, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
@@ -330,7 +333,7 @@ public partial class DesktopCompanionWindow : Window
                 int winW = Math.Max(1, rect.Right - rect.Left);
                 int winH = Math.Max(1, rect.Bottom - rect.Top);
                 var (workAreas, primary) = GetMonitorWorkAreas();
-                var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary);
+                var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary, marginPx: 0);
                 SetWindowPos(hwnd, HWND_TOPMOST, cx, cy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
                 _viewModel.UpdateSettings(x =>
                 {

@@ -27,6 +27,14 @@ public sealed class DesktopCompanionTests
     }
 
     [Fact]
+    public void OverflowPadding_ScalesWithCompanionSize()
+    {
+        Assert.Equal((22, 26, 22, 16), DesktopCompanion.OverflowPadding(CompanionSize.Small));
+        Assert.Equal((30, 34, 30, 20), DesktopCompanion.OverflowPadding(CompanionSize.Medium));
+        Assert.Equal((38, 42, 38, 24), DesktopCompanion.OverflowPadding(CompanionSize.Large));
+    }
+
+    [Fact]
     public void DefaultPosition_PlacesAtBottomRightWithMargin()
     {
         var primary = new CompanionRect(0, 0, 1920, 1040);

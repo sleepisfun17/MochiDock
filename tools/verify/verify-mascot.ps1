@@ -577,8 +577,8 @@ foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
   $edge=Hex-Of $s.FindName('MochiBodyBorder').BorderBrush.Color
   foreach($ear in 'EarLeft','EarRight'){
    if((Hex-Of $s.FindName($ear).Fill.Color) -ne $top){throw "Shiro on ${themeName}: the $ear of $name is not the body colour ($top)"}
-   if((Hex-Of $s.FindName($ear).Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: the $ear rim of $name is not the body edge ($edge)"}
   }
+  if((Hex-Of $s.FindName('CatOutline').Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: CatOutline rim of $name is not the body edge ($edge)"}
   if((Hex-Of $s.FindName('TailShape').Fill.Color) -ne $top -or (Hex-Of $s.FindName('TailShape').Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: the tail of $name does not match the body"}
   if((Brush-Hex $s.FindResource('MascotEyeBrush')) -ne '#1A1412'){throw "Shiro on ${themeName}: the eye ink is not dark in $name"}
   if($s.FindName('LeftCheek').Fill.Color.A -eq 0){throw "Shiro on ${themeName}: $name lost the pink cheeks"}
@@ -597,7 +597,7 @@ foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
  if(!(Visible $s 'StarEyes') -or !(Visible $s 'BoltOrbit') -or (Body-Top $s) -ne '#F4F4F8'){throw "Shiro on ${themeName}: the Electric face should keep the white body with star eyes and bolts"}
  $checks+=2
 }
-# One outline for a cat: body, both ears and the tail share one colour and one thickness (Core: MascotRim.CatThickness), on every ground.
+# One outline for a cat: CatOutline (head + both ears) and the tail share one colour and one thickness (Core: MascotRim.CatThickness), on every ground.
 foreach($kindName in 'Kuro','Shiro'){
  foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
   $o=New-Mascot $themeName $kindName
@@ -605,11 +605,11 @@ foreach($kindName in 'Kuro','Shiro'){
   foreach($moodName in 'Idle','Angry','Electric','Sunny'){
    $o.Mood=[Enum]::Parse($moodType,$moodName)
    $body=$o.FindName('MochiBodyBorder')
-   foreach($part in 'EarLeft','EarRight','TailShape'){
+   foreach($part in 'CatOutline','TailShape'){
     $e=$o.FindName($part)
-    if([math]::Abs($e.StrokeThickness-$body.BorderThickness.Left) -gt 1e-9 -or [math]::Abs($body.BorderThickness.Left-$want) -gt 1e-9){throw "$kindName on ${themeName}, ${moodName}: $part is $($e.StrokeThickness) thick, the body $($body.BorderThickness.Left), expected one shared $want"}
+    if([math]::Abs($e.StrokeThickness-$want) -gt 1e-9){throw "$kindName on ${themeName}, ${moodName}: $part is $($e.StrokeThickness) thick, expected $want"}
     if((Hex-Of $e.Stroke.Color) -ne (Hex-Of $body.BorderBrush.Color)){throw "$kindName on ${themeName}, ${moodName}: $part has another outline colour than the body"}
-    if($part -ne 'TailShape' -and $e.StrokeLineJoin -ne [Windows.Media.PenLineJoin]::Round){throw "${kindName}: the $part corners must be round"}
+    if($part -eq 'CatOutline' -and $e.StrokeLineJoin -ne [Windows.Media.PenLineJoin]::Round){throw "${kindName}: the $part corners must be round"}
    }
    $checks++
   }
@@ -617,13 +617,12 @@ foreach($kindName in 'Kuro','Shiro'){
 }
 if($null -ne $probe.FindName('SteamLeft') -or $null -ne $probe.FindName('SteamRight')){throw 'Hot has side steam puffs again (they read as ear bobbles)'}
 # Kuro on the light Matcha ground: no glow (it smears into a muddy halo on oat), the soft black shadow instead, a deep gold rim on the neutral
-# faces and a darkened face colour on the coloured ones, the normal 1.0 outline on body, ears and tail; on the dark grounds he still glows.
+# faces and a darkened face colour on the coloured ones, the normal 1.0 outline on CatOutline and tail; on the dark grounds he still glows.
 $kl=New-Mascot 'Matcha' 'Kuro'
 if(Visible $kl 'BodyGlow'){throw 'Kuro on Matcha still shows the glow'}
 if([math]::Abs($kl.FindName('BodyShadow').Opacity-0.25) -gt 1e-9){throw 'Kuro on Matcha lost the soft black shadow'}
 if((Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush) -ne '#8F6B0E'){throw "Kuro on Matcha: the Idle rim is $(Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush), not the deep gold #8F6B0E"}
-foreach($t in 'EarLeft','EarRight','TailShape'){if([math]::Abs($kl.FindName($t).StrokeThickness-1.0) -gt 1e-9){throw "Kuro on Matcha: $t is not the 1.0 outline"}}
-if([math]::Abs($kl.FindName('MochiBodyBorder').BorderThickness.Left-1.0) -gt 1e-9){throw 'Kuro on Matcha: the body outline is not 1.0'}
+foreach($t in 'CatOutline','TailShape'){if([math]::Abs($kl.FindName($t).StrokeThickness-1.0) -gt 1e-9){throw "Kuro on Matcha: $t is not the 1.0 outline"}}
 $kl.Mood=[Enum]::Parse($moodType,'Angry')
 $angryRim=Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush
 if($angryRim -eq '#8F6B0E' -or $angryRim -eq '#FFD43B' -or (Visible $kl 'BodyGlow')){throw "Kuro on Matcha: Angry should have a darkened red rim and no glow, not $angryRim"}

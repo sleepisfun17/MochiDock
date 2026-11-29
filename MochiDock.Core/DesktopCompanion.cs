@@ -38,6 +38,16 @@ public static class DesktopCompanion
         _ => (76, 66),
     };
 
+    /// <summary>
+    /// Transparent DIP margin around <c>MascotControl</c> so cat ears, tail, glow, squish, and bounce never clip at the window edge.
+    /// </summary>
+    public static (double Left, double Top, double Right, double Bottom) OverflowPadding(CompanionSize size) => size switch
+    {
+        CompanionSize.Small => (22, 26, 22, 16),
+        CompanionSize.Large => (38, 42, 38, 24),
+        _ => (30, 34, 30, 20),
+    };
+
     /// <summary>Default placement at the bottom-right corner of the primary monitor's work area.</summary>
     public static (int X, int Y) DefaultPosition(CompanionRect primaryWorkArea, int winW, int winH, int marginPx = 28)
     {

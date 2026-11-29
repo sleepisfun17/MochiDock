@@ -18,8 +18,7 @@
         UseLayoutRounding="True">
     <Grid ClipToBounds="False">
         <Border x:Name="MascotHost"
-                Margin="14,16,14,10"
-                Background="#01000000"
+                Margin="30,34,30,20"
                 Cursor="Hand"
                 ClipToBounds="False"
                 MouseLeftButtonDown="MascotHost_MouseLeftButtonDown"
@@ -38,7 +37,7 @@
                StaysOpen="True"
                Placement="Top"
                PlacementTarget="{Binding ElementName=MascotHost}"
-               VerticalOffset="-4">
+               VerticalOffset="-14">
             <Grid Margin="10,8,10,10" ClipToBounds="False">
                 <StackPanel HorizontalAlignment="Center">
                     <Polygon x:Name="TopTail"

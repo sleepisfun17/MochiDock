@@ -48,12 +48,12 @@
                 <Canvas.Effect>
                     <DropShadowEffect x:Name="EarGlow" BlurRadius="5" ShadowDepth="0" Color="#FFD43B" Opacity="0.55" />
                 </Canvas.Effect>
-                <Path x:Name="EarLeft" Data="M 2.2,9.2 L 2.7,-1.6 Q 3.0,-4.6 5.4,-3.4 L 12.8,2.2 L 12.8,8 Z"
-                      Fill="#3B3D52" Stroke="#FFD43B" StrokeThickness="0.6" StrokeLineJoin="Round" />
-                <Path x:Name="EarRight" Data="M 27.8,9.2 L 27.3,-1.6 Q 27.0,-4.6 24.6,-3.4 L 17.2,2.2 L 17.2,8 Z"
-                      Fill="#3B3D52" Stroke="#FFD43B" StrokeThickness="0.6" StrokeLineJoin="Round" />
-                <Path x:Name="InnerEarLeft" Data="M 4.9,5.8 L 5.1,-1.0 L 10.0,2.8 Z" Fill="#FFD43B" Opacity="0.55" />
-                <Path x:Name="InnerEarRight" Data="M 25.1,5.8 L 24.9,-1.0 L 20.0,2.8 Z" Fill="#FFD43B" Opacity="0.55" />
+                <Path x:Name="EarLeft" Data="M 1.96,4.07 L 2.7,-1.6 Q 3.0,-4.4 5.4,-3.2 L 10.4,0.4 L 10.4,8.0 L 1.96,8.0 Z"
+                      Fill="#3B3D52" />
+                <Path x:Name="EarRight" Data="M 28.04,4.07 L 27.3,-1.6 Q 27.0,-4.4 24.6,-3.2 L 19.6,0.4 L 19.6,8.0 L 28.04,8.0 Z"
+                      Fill="#3B3D52" />
+                <Path x:Name="InnerEarLeft" Data="M 4.6,5.2 L 4.9,-1.0 L 9.4,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
+                <Path x:Name="InnerEarRight" Data="M 25.4,5.2 L 25.1,-1.0 L 20.6,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
             </Canvas>
 
             <!-- Kuro's tail (KuroNight theme only): a filled tail tapering to a curled tip, behind the body so the body hides its base. It pokes out
@@ -295,10 +295,14 @@
                 </Grid>
             </Border>
 
-            <!-- Blends cat ear bases seamlessly into the forehead so the squircle border does not slice across the ears -->
-            <Canvas x:Name="CatEarBlend" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False">
-                <Path x:Name="EarBlendLeft" Data="M 2.9,3.8 Q 5.2,0.5 9.6,0.1 L 9.5,2.4 Q 5.8,2.5 3.6,5.2 Z" Fill="#F4F4F8" />
-                <Path x:Name="EarBlendRight" Data="M 27.1,3.8 Q 24.8,0.5 20.4,0.1 L 20.5,2.4 Q 24.2,2.5 26.4,5.2 Z" Fill="#F4F4F8" />
+            <!-- Unified continuous outer contour around the cat head and both ears (replaces separate body border + ear strokes) -->
+            <Canvas x:Name="CatOutlineLayer" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False">
+                <Path x:Name="CatOutline"
+                      Data="M 0.4,9.0 L 0.4,17.0 A 8.6,8.6 0 0 0 9.0,25.6 L 21.0,25.6 A 8.6,8.6 0 0 0 29.6,17.0 L 29.6,9.0 A 8.6,8.6 0 0 0 28.04,4.07 L 27.3,-1.6 Q 27.0,-4.4 24.6,-3.2 L 19.6,0.4 L 10.4,0.4 L 5.4,-3.2 Q 3.0,-4.4 2.7,-1.6 L 1.96,4.07 A 8.6,8.6 0 0 0 0.4,9.0 Z"
+                      Fill="Transparent"
+                      Stroke="#FFD43B"
+                      StrokeThickness="0.8"
+                      StrokeLineJoin="Round" />
             </Canvas>
 
 
