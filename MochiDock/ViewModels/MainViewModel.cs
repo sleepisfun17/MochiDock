@@ -352,7 +352,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));
-        SettingsChanged?.Invoke(SettingsApply.Hotkey);
+        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion);
         ApplyReminderSettings();
         OnPropertyChanged(nameof(ShowStatsTab));
         OnPropertyChanged(nameof(ShowWeatherTab));
@@ -948,6 +948,15 @@ public partial class MainViewModel : INotifyPropertyChanged
         var kind=_powerPolicy.Evaluate(s,DateTimeOffset.UtcNow);
         if(kind==MochiDock.Core.PowerNoticeKind.None||!CanShowPowerNotice()) return;
         PowerNoticeRequested?.Invoke(kind,s.Percent);
+        string powerSpeech = kind switch
+        {
+            MochiDock.Core.PowerNoticeKind.PluggedIn => $"Charger connected · {s.Percent}%",
+            MochiDock.Core.PowerNoticeKind.Unplugged => $"On battery · {s.Percent}%",
+            MochiDock.Core.PowerNoticeKind.LowBattery => $"Battery low · {s.Percent}%",
+            MochiDock.Core.PowerNoticeKind.CriticalBattery => $"Battery critical · {s.Percent}%",
+            _ => "",
+        };
+        RaiseCompanionSpeech(powerSpeech, 5000);
     }
     private bool CanShowPowerNotice()=>EnablePowerAlerts&&!_hardwarePresentationSuppressed&&!_isWorkstationLocked&&_displayAwake&&!_wasGaming&&!IsNotificationInMainPill&&!IsPrayerArrivalVisible&&!IsPrayerReminderVisible&&ShouldShowNotification("Power");
 
@@ -1456,8 +1465,42 @@ public partial class MainViewModel : INotifyPropertyChanged
         : _noticeIsAi ? "Open AI Usage"
         : _noticeIsDevice ? "Open Battery"
         : "Open Performance";
+    public bool IsWorkstationLocked => _isWorkstationLocked;
+    public bool IsDisplayAwake => _displayAwake;
+    public event Action<string, int>? CompanionSpeechRequested;
+    private string? _lastCompanionNoticeSpeech;
+
+    public void RaiseCompanionSpeech(string? text, int durationMs = 6000)
+    {
+        if (!_settings.EnableDesktopCompanion || !_settings.CompanionSpeechBubbles) return;
+        if (_isWorkstationLocked || !_displayAwake || _wasGaming) return;
+        string clean = MochiDock.Core.CompanionSpeech.Truncate(text);
+        if (string.IsNullOrEmpty(clean)) return;
+        CompanionSpeechRequested?.Invoke(clean, durationMs);
+    }
+
     private void StartHardwareNoticeTimer(int seconds) { _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Interval = TimeSpan.FromSeconds(seconds); _hardwareNoticeTimer.Start(); }
-    private void NotifyHardwareNotice(){OnPropertyChanged(nameof(IsHardwareNoticeVisible));OnPropertyChanged(nameof(HardwareNoticeText));OnPropertyChanged(nameof(HardwareNoticeToolTip));OnPropertyChanged(nameof(CompactCapsuleText));OnPropertyChanged(nameof(HasCompactLyricRomaji));OnPropertyChanged(nameof(IsAudioWaveformVisible));}
+    private void NotifyHardwareNotice()
+    {
+        OnPropertyChanged(nameof(IsHardwareNoticeVisible));
+        OnPropertyChanged(nameof(HardwareNoticeText));
+        OnPropertyChanged(nameof(HardwareNoticeToolTip));
+        OnPropertyChanged(nameof(CompactCapsuleText));
+        OnPropertyChanged(nameof(HasCompactLyricRomaji));
+        OnPropertyChanged(nameof(IsAudioWaveformVisible));
+        if (IsHardwareNoticeVisible && !string.IsNullOrWhiteSpace(_hardwareNoticeText))
+        {
+            if (!string.Equals(_hardwareNoticeText, _lastCompanionNoticeSpeech, StringComparison.Ordinal))
+            {
+                _lastCompanionNoticeSpeech = _hardwareNoticeText;
+                RaiseCompanionSpeech(_hardwareNoticeText, 6000);
+            }
+        }
+        else
+        {
+            _lastCompanionNoticeSpeech = null;
+        }
+    }
     public bool IsFirstRunWelcomeVisible => MochiDock.Core.OnboardingPolicy.ShouldShowFirstRunWelcome(_settings?.OnboardingDismissed ?? true);
     public void DismissFirstRunWelcome()
     {

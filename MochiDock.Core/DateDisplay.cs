@@ -92,6 +92,10 @@ public static class DateDisplay
         };
     }
 
+    /// <summary>Formats an hour for weather/timeline labels ("19:00" in 24-hour mode, or "7 PM" in 12-hour mode).</summary>
+    public static string HourLabel(DateTime time, bool use24Hour = true) =>
+        time.ToString(use24Hour ? "HH:mm" : "h tt", CultureInfo.InvariantCulture);
+
     /// <summary>Settings label for a style, with today's date as the example.</summary>
     public static string Label(DateStyle style, DateTime today, CultureInfo? culture = null) => style switch
     {

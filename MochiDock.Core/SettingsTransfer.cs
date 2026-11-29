@@ -32,6 +32,7 @@ public static class SettingsTransfer
         "TaskbarSwapNetworkLines", "TaskbarCompactLabels", "TaskbarRefreshSeconds", "TaskbarBatteryLayout",
         "TaskbarPrayerDisplay", "TaskbarPrayerApproachMinutes", "TaskbarPrayerElapsedMinutes", "TaskbarWeatherIcon",
         "ShowDeviceBatteriesOnTaskbar", "ShowDeviceBatteryBackground",
+        "CompanionLeft", "CompanionTop",
     };
 
     private static readonly string[] LegacyLocalOnlyKeys =

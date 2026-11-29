@@ -264,7 +264,7 @@
                             <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                         </Grid>
 
-                        <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.CpuName}" ToolTip="{Binding HardwareStats.CpuName}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.ShortCpuName}" ToolTip="{Binding HardwareStats.CpuName}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
 
                         <Grid Margin="0,2">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">

@@ -92,6 +92,7 @@ public partial class MainWindow : Window
     private DispatcherTimer? _resolutionNoticeTimer;
     private HwndSource? _hwndSource;
     private MochiDock.Services.TaskbarReadoutWidget? _batteryWidget;   // the taskbar readout (blocks beside the tray; named for the device batteries it started as)
+    private MochiDock.Views.DesktopCompanionWindow? _companionWindow;
     private readonly DispatcherTimer _takeoverTimeoutTimer;
     private DateTime _takeoverStart = DateTime.MinValue;
     private AppSettings _settings;
@@ -234,7 +235,7 @@ public partial class MainWindow : Window
         UpdateBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();};
-        Closed += (_,_)=>{_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
+        Closed += (_,_)=>{_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
         Closing += MainWindow_Closing;
 
@@ -318,7 +319,7 @@ public partial class MainWindow : Window
         if (_windowClosed || Dispatcher.HasShutdownStarted) return;
         Dispatcher.BeginInvoke(() =>
         {
-            if (!_windowClosed) PositionWindow();
+            if (!_windowClosed) { PositionWindow(); _companionWindow?.ReclampToMonitors(); }
         });
     }
 
@@ -386,6 +387,7 @@ public partial class MainWindow : Window
         UpdateCompactPillWidth();
         _viewModel.ClipboardServiceInstance.Initialize(this);
         ThemeService.ApplyTheme(this, _viewModel.CapsuleTheme);
+        SyncDesktopCompanion();
         if (_viewModel.IsFirstRunWelcomeVisible) _viewModel.ShowFirstRunCapsuleNotice();
 
         _ = Task.Run(async () =>
@@ -516,6 +518,7 @@ public partial class MainWindow : Window
             {
                 SetWindowDisplayAffinity(helper.Handle, exclude ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
             }
+            _companionWindow?.ApplyScreenCaptureAffinity(exclude);
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
@@ -824,6 +827,47 @@ public partial class MainWindow : Window
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
         if (effects.HasFlag(SettingsApply.Scale)) PositionWindow();
         if (effects.HasFlag(SettingsApply.CapsuleRefresh)) UpdateCompactPillDimensions();
+        if (effects.HasFlag(SettingsApply.Companion)) SyncDesktopCompanion();
+        if (effects.HasFlag(SettingsApply.Theme)) _companionWindow?.ApplyTheme(_viewModel.CapsuleTheme);
+    }
+
+    private void SyncDesktopCompanion()
+    {
+        if (_windowClosed) return;
+        if (_settings.EnableDesktopCompanion)
+        {
+            if (_companionWindow == null)
+            {
+                _companionWindow = new MochiDock.Views.DesktopCompanionWindow(_viewModel, () =>
+                {
+                    _viewModel.PrepareHoverExpand();
+                    _viewModel.IsExpanded = true;
+                });
+            }
+            _companionWindow.ApplySettings();
+            _companionWindow.ApplyTheme(_viewModel.CapsuleTheme);
+            _companionWindow.ApplyScreenCaptureAffinity(_viewModel.ExcludeFromScreenCapture);
+            UpdateCompanionPolicyVisibility();
+        }
+        else if (_companionWindow != null)
+        {
+            _companionWindow.Close();
+            _companionWindow = null;
+        }
+    }
+
+    private void UpdateCompanionPolicyVisibility()
+    {
+        if (_companionWindow == null) return;
+        var hwnd = new WindowInteropHelper(_companionWindow).Handle;
+        bool companionFs = hwnd != IntPtr.Zero && MochiDock.Services.FullscreenPolicy.IsFullscreen(hwnd, _companionWindow.GetCurrentMonitorDeviceName());
+        bool show = MochiDock.Core.DesktopCompanion.ShouldShow(
+            _settings.EnableDesktopCompanion,
+            _viewModel.IsGamingSessionActive,
+            companionFs,
+            _viewModel.IsWorkstationLocked,
+            _viewModel.IsDisplayAwake);
+        _companionWindow.SetPolicyVisible(show);
     }
 
     private void ApplyResolutionPreset(int width, int height, string label)
@@ -1396,6 +1440,7 @@ public partial class MainWindow : Window
         if(hide&&!_policyHidden){_viewModel.SetHardwarePresentationSuppressed(true);_policyHidden=true;Hide();}
         else if(!hide&&_policyHidden){_viewModel.SetHardwarePresentationSuppressed(false);_policyHidden=false;Show();EnsureWindowTopmost();}
         if(!_policyHidden&&_viewModel.IsGamingSessionActive)EnsureWindowTopmost();
+        UpdateCompanionPolicyVisibility();
     }
     private void HardwareNotice_Click(object sender,RoutedEventArgs e){_viewModel.OpenHardwareNotice();e.Handled=true;}
     private void PrayerReminderOK_Click(object sender,RoutedEventArgs e){_viewModel.AcknowledgePrayerCountdown();e.Handled=true;}

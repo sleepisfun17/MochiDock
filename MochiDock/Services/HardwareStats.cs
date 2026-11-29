@@ -70,6 +70,7 @@ public class HardwareStats
     public string CpuTempText => CpuTemp > 0 ? (IsCpuTempMeasured ? $"{CpuTemp:0}°" : $"~{CpuTemp:0}°") : "--";
     public string CpuTempTooltip => IsCpuTempMeasured ? "Measured by the CPU sensor." : "Estimated from CPU load. The optional PawnIO driver gives a real CPU temperature (Settings > Hardware & power > CPU sensors).";
     public string CpuName { get; set; } = "CPU";
+    public string ShortCpuName => MochiDock.Core.CpuNameFormat.Shorten(CpuName);
     public double? CpuSpeedGhz { get; set; }
     public double? CpuBaseGhz { get; set; }
     public double CpuMaxGhz { get; set; } = 4.5;

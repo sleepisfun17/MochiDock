@@ -52,4 +52,17 @@ public class DateDisplayTests
     [Fact]
     public void LabelsShowTodayAsTheExample() =>
         Assert.Equal("Day first · Thu 19 Nov 2026", DateDisplay.Label(DateStyle.DayFirst, Day, C("en-US")));
+
+    [Theory]
+    [InlineData(0, true, "00:00")]
+    [InlineData(9, true, "09:00")]
+    [InlineData(19, true, "19:00")]
+    [InlineData(0, false, "12 AM")]
+    [InlineData(9, false, "9 AM")]
+    [InlineData(19, false, "7 PM")]
+    public void HourLabelFormats24And12HourTimes(int hour, bool use24Hour, string expected)
+    {
+        var dt = new DateTime(2026, 11, 29, hour, 0, 0);
+        Assert.Equal(expected, DateDisplay.HourLabel(dt, use24Hour));
+    }
 }

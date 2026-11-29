@@ -3,6 +3,57 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
+    <s:SettingsSectionBase.Resources>
+        <Style x:Key="MascotTileRadioStyle" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card"
+                                Background="{DynamicResource IslandSubCardBackgroundBrush}"
+                                BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
+                                BorderThickness="1.2"
+                                CornerRadius="10"
+                                Padding="10,12,10,10"
+                                Cursor="Hand"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                <Border x:Name="CheckBadge"
+                                        Width="18" Height="18"
+                                        CornerRadius="9"
+                                        Background="{DynamicResource IslandAccentFillBrush}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,-4,-2,0"
+                                        Visibility="Collapsed"
+                                        IsHitTestVisible="False">
+                                    <Path Data="M 1.5,5.0 L 4.0,7.4 L 8.5,2.2"
+                                          Stroke="{DynamicResource IslandAccentButtonInkBrush}"
+                                          StrokeThickness="1.8"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource IslandAccentSubtleBrush}"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}"/>
+                                <Setter TargetName="Card" Property="BorderThickness" Value="1.5"/>
+                                <Setter TargetName="CheckBadge" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </s:SettingsSectionBase.Resources>
     <StackPanel>
         <!-- Live Preview Strip: compact dock diagonal emote (22x19 + 14x14), expanded header corner badge (32x28) and 2x detail -->
         <Border Background="{DynamicResource IslandSubCardBackgroundBrush}"
@@ -56,9 +107,59 @@
         </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Character" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Mascot" Description="Auto is the theme's own mascot: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha and Kuro, a black electric cat, on Kuro Night. Any other choice works with every theme; Shiro is a white cat. The same choice is in the dock's quick settings.">
-            <ComboBox x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="Mascot_Changed" AutomationProperties.Name="Mascot"/>
-        </s:SettingRow>
+        <TextBlock Text="Choose your mascot. Auto follows the active theme's default character; any other choice applies across every theme."
+                   Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"
+                   TextWrapping="Wrap" Margin="0,2,0,10"/>
+        <UniformGrid Columns="3" Margin="0,0,-8,6">
+            <RadioButton x:Name="TileAuto" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Auto" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Auto mascot">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileAutoMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Auto" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="TileAutoSubtitle" Text="Follows theme" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileMochi" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Mochi" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Mochi">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileMochiMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Mochi" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Classic grey" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileMatcha" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="MatchaMochi" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Matcha Mochi">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileMatchaMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Matcha Mochi" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Matcha green" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileHojicha" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="HojichaMochi" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Hojicha Mochi">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileHojichaMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Hojicha Mochi" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Roasted tan" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileKuro" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Kuro" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Kuro">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileKuroMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Kuro" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Black cat" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileShiro" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Shiro" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Shiro">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileShiroMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Shiro" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="White cat" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+        </UniformGrid>
         <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
             <WrapPanel Orientation="Horizontal">
                 <RadioButton x:Name="BadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D Charm" Tag="Charm" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
@@ -80,6 +181,27 @@
                 <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
                 <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
             </StackPanel>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Show floating companion" Description="Float a draggable mascot buddy on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
+            <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show floating companion"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the floating companion appears on the desktop.">
+            <WrapPanel Orientation="Horizontal">
+                <RadioButton x:Name="CompanionSizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="CompanionSizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="CompanionSizeLargeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Large" Tag="Large" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked"/>
+            </WrapPanel>
+        </s:SettingRow>
+        <s:SettingRow x:Name="CompanionSpeechRow" Label="Speech bubbles" Description="Show themed speech bubbles above the companion when petted or when reminders and alerts arrive.">
+            <CheckBox x:Name="CompanionSpeechCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionSpeech_Changed" Unchecked="CompanionSpeech_Changed" AutomationProperties.Name="Companion speech bubbles"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="CompanionLockRow" Label="Lock position" Description="Prevent accidental dragging; clicking still pets Mochi.">
+            <CheckBox x:Name="CompanionLockCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionLock_Changed" Unchecked="CompanionLock_Changed" AutomationProperties.Name="Lock companion position"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the floating companion to the bottom-right corner of the primary display.">
+            <Button x:Name="ResetCompanionPosButton" Content="Reset position" Click="ResetCompanionPosition_Click" Style="{StaticResource ActionButton}" Padding="12,5" Margin="0"/>
         </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

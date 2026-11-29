@@ -13,6 +13,11 @@ public partial class MascotSectionView : SettingsSectionBase
     public MascotSectionView()
     {
         InitializeComponent();
+        TileMochiMascot.KindOverride = MascotKind.Mochi;
+        TileMatchaMascot.KindOverride = MascotKind.MatchaMochi;
+        TileHojichaMascot.KindOverride = MascotKind.HojichaMochi;
+        TileKuroMascot.KindOverride = MascotKind.Kuro;
+        TileShiroMascot.KindOverride = MascotKind.Shiro;
         InitPreviewMoods();
     }
 
@@ -47,17 +52,13 @@ public partial class MascotSectionView : SettingsSectionBase
         if (vm == null) return;
         var settings = vm.Settings;
 
-        if (MascotCombo.Items.Count == 0)
-        {
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Auto", Tag = MascotChoice.Auto });
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Mochi (grey)", Tag = MascotChoice.Mochi });
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Matcha Mochi (green)", Tag = MascotChoice.MatchaMochi });
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Hojicha Mochi (tan)", Tag = MascotChoice.HojichaMochi });
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Kuro (black cat)", Tag = MascotChoice.Kuro });
-            MascotCombo.Items.Add(new ComboBoxItem { Content = "Shiro (white cat)", Tag = MascotChoice.Shiro });
-        }
         string mascot = MascotChoice.Normalize(settings.Mascot);
-        MascotCombo.SelectedItem = MascotCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == mascot);
+        TileAuto.IsChecked = mascot == MascotChoice.Auto;
+        TileMochi.IsChecked = mascot == MascotChoice.Mochi;
+        TileMatcha.IsChecked = mascot == MascotChoice.MatchaMochi;
+        TileHojicha.IsChecked = mascot == MascotChoice.HojichaMochi;
+        TileKuro.IsChecked = mascot == MascotChoice.Kuro;
+        TileShiro.IsChecked = mascot == MascotChoice.Shiro;
 
         var badgeStyle = MascotBadge.ParseStyle(settings.MascotBadgeStyle);
         BadgeCharmRadio.IsChecked = badgeStyle == MascotBadgeStyle.Charm;
@@ -68,7 +69,46 @@ public partial class MascotSectionView : SettingsSectionBase
         CatMouthCheck.IsChecked = settings.ShowCatMouth;
         ExpressiveCheck.IsChecked = settings.ExpressiveMochi;
         LoadBirthday(settings.BirthdayMonthDay);
+
+        EnableCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
+        var compSize = DesktopCompanion.ParseSize(settings.CompanionSize);
+        CompanionSizeSmallRadio.IsChecked = compSize == CompanionSize.Small;
+        CompanionSizeMediumRadio.IsChecked = compSize == CompanionSize.Medium;
+        CompanionSizeLargeRadio.IsChecked = compSize == CompanionSize.Large;
+        CompanionSpeechCheck.IsChecked = settings.CompanionSpeechBubbles;
+        CompanionLockCheck.IsChecked = settings.CompanionLockPosition;
+        UpdateCompanionSubOptionsEnabled(settings.EnableDesktopCompanion);
+
+        RefreshMascotTiles();
         RefreshPreview();
+    }
+
+    private void RefreshMascotTiles()
+    {
+        var vm = ViewModel;
+        if (vm == null) return;
+
+        var theme = MascotControl.ToMascotTheme(vm.Settings.CapsuleTheme);
+        var autoKind = MascotChoice.Resolve(MascotChoice.Auto, vm.Settings.CapsuleTheme);
+        TileAutoMascot.KindOverride = autoKind;
+        TileAutoSubtitle.Text = autoKind switch
+        {
+            MascotKind.MatchaMochi => "Theme · Matcha",
+            MascotKind.HojichaMochi => "Theme · Hojicha",
+            MascotKind.Kuro => "Theme · Kuro",
+            MascotKind.Shiro => "Theme · Shiro",
+            _ => "Theme · Mochi",
+        };
+
+        foreach (var tileMascot in new[]
+        {
+            TileAutoMascot, TileMochiMascot, TileMatchaMascot,
+            TileHojichaMascot, TileKuroMascot, TileShiroMascot,
+        })
+        {
+            tileMascot.ApplyTheme(theme, tileMascot.KindOverride ?? autoKind);
+            tileMascot.Mood = MascotMood.Idle;
+        }
     }
 
     private void RefreshPreview()
@@ -98,12 +138,13 @@ public partial class MascotSectionView : SettingsSectionBase
         RefreshPreview();
     }
 
-    private void Mascot_Changed(object sender, SelectionChangedEventArgs e)
+    private void MascotTile_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
-        if (MascotCombo.SelectedItem is ComboBoxItem { Tag: string choice })
+        if (sender is System.Windows.Controls.RadioButton { Tag: string choice })
         {
             ViewModel?.ApplyMascotChoice(choice);
+            RefreshMascotTiles();
             RefreshPreview();
         }
     }
@@ -123,6 +164,7 @@ public partial class MascotSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         bool on = CatMouthCheck.IsChecked == true;
         ViewModel?.ApplyShowCatMouth(on);
+        RefreshMascotTiles();
         RefreshPreview();
     }
 
@@ -165,5 +207,51 @@ public partial class MascotSectionView : SettingsSectionBase
         BirthdayRow.Validation = "";
         ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = value);
         ViewModel?.RefreshDayFace();
+    }
+
+    private void UpdateCompanionSubOptionsEnabled(bool enabled)
+    {
+        CompanionSizeRow.IsEnabled = enabled;
+        CompanionSpeechRow.IsEnabled = enabled;
+        CompanionLockRow.IsEnabled = enabled;
+        CompanionResetRow.IsEnabled = enabled;
+    }
+
+    private void EnableCompanion_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = EnableCompanionCheck.IsChecked == true;
+        UpdateCompanionSubOptionsEnabled(on);
+        ViewModel?.UpdateSettings(x => x.EnableDesktopCompanion = on, MochiDock.ViewModels.SettingsApply.Companion);
+    }
+
+    private void CompanionSize_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        if (sender is System.Windows.Controls.RadioButton { Tag: string size })
+            ViewModel?.UpdateSettings(x => x.CompanionSize = size, MochiDock.ViewModels.SettingsApply.Companion);
+    }
+
+    private void CompanionSpeech_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = CompanionSpeechCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.CompanionSpeechBubbles = on, MochiDock.ViewModels.SettingsApply.Companion);
+    }
+
+    private void CompanionLock_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = CompanionLockCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.CompanionLockPosition = on, MochiDock.ViewModels.SettingsApply.Companion);
+    }
+
+    private void ResetCompanionPosition_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.UpdateSettings(x =>
+        {
+            x.CompanionLeft = null;
+            x.CompanionTop = null;
+        }, MochiDock.ViewModels.SettingsApply.Companion);
     }
 }

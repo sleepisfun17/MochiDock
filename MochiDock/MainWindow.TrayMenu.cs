@@ -187,6 +187,7 @@ public partial class MainWindow
         // Focus & Quick Controls
         menu.Items.Add(Check("Pin Dock Open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
         menu.Items.Add(Check("Pin Stats to Pill", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
+        menu.Items.Add(Check("Desktop Companion", _settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
         menu.Items.Add(CreateSnoozeMenu(itemStyle));
         menu.Items.Add(CreateQuickTogglesMenu(itemStyle, sepStyle));
         Sep();

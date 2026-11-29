@@ -232,6 +232,13 @@ public class AppSettings
     public string WeatherCity { get; set; } = "Tokyo";
     /// <summary>Mochi shows more faces (angry, hot, freezing, dizzy, drained) for overdue items, temperature, load and battery.</summary>
     public bool ExpressiveMochi { get; set; } = true;
+    /// <summary>Floating Desktop Companion mascot window.</summary>
+    public bool EnableDesktopCompanion { get; set; } = false;
+    public double? CompanionLeft { get; set; } = null;
+    public double? CompanionTop { get; set; } = null;
+    public string CompanionSize { get; set; } = "Medium";
+    public bool CompanionLockPosition { get; set; } = false;
+    public bool CompanionSpeechBubbles { get; set; } = true;
     /// <summary>The user's birthday as "MM-dd" (empty: none). Mochi wears a party hat all day.</summary>
     public string BirthdayMonthDay { get; set; } = "";
     /// <summary>User-assigned mascot status badges keyed by calendar event title (trimmed, case-insensitive) or calendar name.</summary>

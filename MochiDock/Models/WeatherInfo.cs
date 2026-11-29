@@ -9,7 +9,7 @@ public class HourlyForecast
     public string IconKind { get; set; } = "Clear";
     public int RainProbability { get; set; }
 
-    public string DisplayTime => Time.ToString("h tt", System.Globalization.CultureInfo.InvariantCulture);
+    public string DisplayTime => MochiDock.Core.DateDisplay.HourLabel(Time);
     public string DisplayTemp => $"{Temp:0}°";
 }
 

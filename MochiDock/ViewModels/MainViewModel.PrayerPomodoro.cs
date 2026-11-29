@@ -141,6 +141,7 @@ public partial class MainViewModel
         _prayerArrivalTimer?.Start();
         NotifyPrayerArrival();
         ShowMoment(MascotMood.Praying, TimeSpan.FromSeconds(60));
+        RaiseCompanionSpeech(_prayerArrivalTitle, 8000);
     }
 
     public void DismissPrayerArrival()

@@ -101,6 +101,7 @@ public partial class MainViewModel
         {
             _birthdayGreetedOn = now.Date;
             CurrentIdleThought = "Happy birthday! 🎂";
+            RaiseCompanionSpeech("Happy birthday! 🎂", 8000);
         }
         if (face == _mascotDay) return;
         _mascotDay = face;

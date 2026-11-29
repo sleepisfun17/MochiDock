@@ -39,6 +39,8 @@ public enum SettingsApply
     Scale = 1 << 11,
     /// <summary>Give the IMAP mail service the saved account list (starts, stops or restarts its watchers).</summary>
     MailAccounts = 1 << 12,
+    /// <summary>Sync the floating Desktop Companion window visibility, size, and behavior.</summary>
+    Companion = 1 << 13,
 }
 
 public partial class MainViewModel

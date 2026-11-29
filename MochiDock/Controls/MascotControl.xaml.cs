@@ -1427,11 +1427,13 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
 
 
+    public bool PetOnClick { get; set; } = true;
+
     private void Mascot_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
 
     {
 
-        PetMochi();
+        if (PetOnClick) PetMochi();
 
     }
 
@@ -1609,6 +1611,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
     /// <summary>Optional per-instance badge style override (used by the Settings live preview).</summary>
     public MochiDock.Core.MascotBadgeStyle? BadgeStyleOverride { get; set; }
+
+    /// <summary>Optional per-instance mascot kind override (used by the Settings mascot gallery).</summary>
+    public MochiDock.Core.MascotKind? KindOverride { get; set; }
 
     /// <summary>Disables the transformation spin animation on this control (used by Settings previews).</summary>
     public bool DisableSpin { get; set; }

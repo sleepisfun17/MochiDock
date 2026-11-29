@@ -1,0 +1,84 @@
+<Window x:Class="MochiDock.Views.DesktopCompanionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:MochiDock.Controls"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        Focusable="False"
+        FontFamily="{DynamicResource IslandUiFont}"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Grayscale"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+    <Grid ClipToBounds="False">
+        <Border x:Name="MascotHost"
+                Margin="14,16,14,10"
+                Background="#01000000"
+                Cursor="Hand"
+                ClipToBounds="False"
+                MouseLeftButtonDown="MascotHost_MouseLeftButtonDown"
+                MouseMove="MascotHost_MouseMove"
+                MouseLeftButtonUp="MascotHost_MouseLeftButtonUp"
+                LostMouseCapture="MascotHost_LostMouseCapture"
+                MouseRightButtonUp="MascotHost_MouseRightButtonUp">
+            <controls:MascotControl x:Name="CompanionMascot"
+                                    PetOnClick="False"
+                                    Width="76"
+                                    Height="66" />
+        </Border>
+
+        <Popup x:Name="SpeechPopup"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               Placement="Top"
+               PlacementTarget="{Binding ElementName=MascotHost}"
+               VerticalOffset="-4">
+            <Grid Margin="10,8,10,10" ClipToBounds="False">
+                <StackPanel HorizontalAlignment="Center">
+                    <Polygon x:Name="TopTail"
+                             Points="0,6 6,0 12,6"
+                             Fill="{DynamicResource IslandSurfaceBrush}"
+                             Stroke="{DynamicResource IslandSubCardBorderBrush}"
+                             StrokeThickness="1"
+                             HorizontalAlignment="Center"
+                             Margin="0,0,0,-1"
+                             Visibility="Collapsed" />
+
+                    <Border Background="{DynamicResource IslandSurfaceBrush}"
+                            BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
+                            BorderThickness="1.2"
+                            CornerRadius="12"
+                            Padding="11,7"
+                            MaxWidth="240"
+                            Cursor="Hand"
+                            MouseLeftButtonDown="SpeechBubble_MouseLeftButtonDown">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Color="Black" Opacity="0.45" />
+                        </Border.Effect>
+                        <TextBlock x:Name="SpeechText"
+                                   FontSize="12"
+                                   FontWeight="{DynamicResource IslandBodyWeight}"
+                                   Foreground="{DynamicResource IslandInkBrush}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center" />
+                    </Border>
+
+                    <Polygon x:Name="BottomTail"
+                             Points="0,0 12,0 6,6"
+                             Fill="{DynamicResource IslandSurfaceBrush}"
+                             Stroke="{DynamicResource IslandSubCardBorderBrush}"
+                             StrokeThickness="1"
+                             HorizontalAlignment="Center"
+                             Margin="0,-1,0,0"
+                             Visibility="Visible" />
+                </StackPanel>
+            </Grid>
+        </Popup>
+    </Grid>
+</Window>

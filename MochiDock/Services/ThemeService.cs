@@ -397,7 +397,7 @@ public static class ThemeService
             var child = VisualTreeHelper.GetChild(parent, i);
             if (child is Controls.MascotControl mascot)
             {
-                mascot.ApplyTheme(mascotTheme, kind);
+                mascot.ApplyTheme(mascotTheme, mascot.KindOverride ?? kind);
                 continue; // Never step into MascotControl children so eyes stay #1A1412!
             }
             if (child is Controls.MascotStatusBadge badge)

@@ -1,0 +1,168 @@
+namespace MochiDock.Core;
+
+/// <summary>Size presets for the floating Desktop Companion mascot.</summary>
+public enum CompanionSize { Small, Medium, Large }
+
+/// <summary>Physical-pixel rectangle used for monitor bounds and companion positioning.</summary>
+public readonly record struct CompanionRect(int Left, int Top, int Width, int Height)
+{
+    public int Right => Left + Width;
+    public int Bottom => Top + Height;
+}
+
+/// <summary>
+/// Pure layout, clamping, drag-vs-click, visibility, and speech rules for Desktop Companion mode.
+/// </summary>
+public static class DesktopCompanion
+{
+    public static CompanionSize ParseSize(string? value) =>
+        (value ?? "").Trim().ToLowerInvariant() switch
+        {
+            "small" => CompanionSize.Small,
+            "large" => CompanionSize.Large,
+            _ => CompanionSize.Medium,
+        };
+
+    public static string NormalizeSize(string? value) => ParseSize(value) switch
+    {
+        CompanionSize.Small => "Small",
+        CompanionSize.Large => "Large",
+        _ => "Medium",
+    };
+
+    /// <summary>DIP dimensions for <see cref="MascotControl"/> preserving its 30:26 aspect ratio.</summary>
+    public static (double Width, double Height) MascotDimensions(CompanionSize size) => size switch
+    {
+        CompanionSize.Small => (56, 49),
+        CompanionSize.Large => (96, 83),
+        _ => (76, 66),
+    };
+
+    /// <summary>Default placement at the bottom-right corner of the primary monitor's work area.</summary>
+    public static (int X, int Y) DefaultPosition(CompanionRect primaryWorkArea, int winW, int winH, int marginPx = 28)
+    {
+        int x = Math.Max(primaryWorkArea.Left, primaryWorkArea.Right - winW - marginPx);
+        int y = Math.Max(primaryWorkArea.Top, primaryWorkArea.Bottom - winH - marginPx);
+        return (x, y);
+    }
+
+    /// <summary>
+    /// Clamps (<paramref name="x"/>, <paramref name="y"/>) inside the nearest available monitor work area,
+    /// falling back to <paramref name="primaryWorkArea"/> if no monitor list is provided.
+    /// </summary>
+    public static (int X, int Y) ClampToMonitors(
+        int x, int y, int winW, int winH,
+        IReadOnlyList<CompanionRect> workAreas,
+        CompanionRect primaryWorkArea,
+        int marginPx = 8)
+    {
+        var mon = PickMonitor(x, y, winW, winH, workAreas, primaryWorkArea);
+        int minX = mon.Left + marginPx;
+        int maxX = mon.Right - winW - marginPx;
+        int clampedX = maxX >= minX ? Math.Clamp(x, minX, maxX) : mon.Left;
+
+        int minY = mon.Top + marginPx;
+        int maxY = mon.Bottom - winH - marginPx;
+        int clampedY = maxY >= minY ? Math.Clamp(y, minY, maxY) : mon.Top;
+
+        return (clampedX, clampedY);
+    }
+
+    private static CompanionRect PickMonitor(
+        int x, int y, int winW, int winH,
+        IReadOnlyList<CompanionRect> workAreas,
+        CompanionRect primaryWorkArea)
+    {
+        if (workAreas.Count == 0) return primaryWorkArea;
+
+        int cx = x + winW / 2;
+        int cy = y + winH / 2;
+
+        foreach (var area in workAreas)
+        {
+            if (cx >= area.Left && cx < area.Right && cy >= area.Top && cy < area.Bottom)
+                return area;
+        }
+
+        CompanionRect best = workAreas[0];
+        long bestDistSq = long.MaxValue;
+        foreach (var area in workAreas)
+        {
+            long nearX = Math.Clamp(cx, area.Left, area.Right);
+            long nearY = Math.Clamp(cy, area.Top, area.Bottom);
+            long dx = cx - nearX;
+            long dy = cy - nearY;
+            long distSq = dx * dx + dy * dy;
+            if (distSq < bestDistSq)
+            {
+                bestDistSq = distSq;
+                best = area;
+            }
+        }
+        return best;
+    }
+
+    public static bool IsDragGesture(int startX, int startY, int curX, int curY, int thresholdPx = 5)
+    {
+        long dx = curX - startX;
+        long dy = curY - startY;
+        return dx * dx + dy * dy >= (long)thresholdPx * thresholdPx;
+    }
+
+    public static bool ShouldShow(bool enabled, bool isGaming, bool isFullscreenOnMonitor, bool isLocked, bool displayAwake) =>
+        enabled && !isGaming && !isFullscreenOnMonitor && !isLocked && displayAwake;
+
+    /// <summary>True when placing the speech bubble above the mascot would clip past the top of the monitor work area.</summary>
+    public static bool ShouldPlaceBubbleBelow(int mascotTopPx, int bubbleHeightPx, int monitorWorkTopPx, int marginPx = 12) =>
+        mascotTopPx - bubbleHeightPx - marginPx < monitorWorkTopPx;
+}
+
+/// <summary>Short reactive speech lines for the Desktop Companion bubble.</summary>
+public static class CompanionSpeech
+{
+    private static readonly string[] MochiLines =
+    {
+        "Hehe~",
+        "*squish*",
+        "Happy to help!",
+        "Boing~",
+        "Need anything?",
+    };
+
+    private static readonly string[] CatLines =
+    {
+        "Purr~",
+        "Nya~",
+        "Happy to help!",
+        "*purrs softly*",
+        "Mrrp~",
+    };
+
+    private static readonly string[] DizzyLines =
+    {
+        "Whoa, spinning~!",
+        "Too fast~!",
+        "Dizzy... @_@",
+    };
+
+    public static string PettingLine(MascotKind kind, bool dizzy, int index)
+    {
+        string[] pool = dizzy
+            ? DizzyLines
+            : kind is MascotKind.Kuro or MascotKind.Shiro
+                ? CatLines
+                : MochiLines;
+
+        int safe = index % pool.Length;
+        if (safe < 0) safe += pool.Length;
+        return pool[safe];
+    }
+
+    public static string Truncate(string? text, int maxChars = 96)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        string clean = text.Replace("\r\n", " · ").Replace("\n", " · ").Replace("\r", " · ").Trim();
+        if (maxChars <= 1) return clean.Length > 0 ? "…" : "";
+        return clean.Length <= maxChars ? clean : clean[..(maxChars - 1)].TrimEnd() + "…";
+    }
+}
