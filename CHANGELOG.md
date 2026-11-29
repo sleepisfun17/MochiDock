@@ -2,6 +2,13 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.10-beta]
+
+### Fixed
+
+- **Unified Kuro & Shiro head + ears outline**: replaced the separate squircle border, ear strokes, and ear-base cover-up patches with one continuous closed vector contour (`CatOutline`) so the head and ears share a seamless outline at every scale.
+- **Desktop Companion clipping & click-through margin**: removed the 1%-alpha hit-test background around the companion so empty space passes clicks through to underlying windows, and scaled the transparent overflow margin with companion size (`Small` / `Medium` / `Large`) so cat ears, tail, glow, squish, and bounce are never cropped during animations.
+
 ## [0.5.9-beta]
 
 ### Added
