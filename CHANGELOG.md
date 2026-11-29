@@ -2,6 +2,18 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.8-beta]
+
+### Added
+
+- **Rich, fixed-size taskbar hover cards**: hovering any taskbar readout block now shows detailed, structured, live-updating telemetry at a fixed `280` DIP width (with a 1-second timer only while hovered): **Prayer Times** (live `HH:mm:ss` countdown, active Fard/Dhuha pill, full today's schedule, City/Hijri/Qibla), **CPU & GPU** (real CPU & GPU model names, load + User/Sys split, temps, clocks, VRAM, GPU power, uptime), **Memory & Disk** (`Used / Total GB`, available, pressure/commit/cache, disk read/write), **Network** (adapter, live + peak speeds, session totals, link/ping), **Weather** (city, today's High/Low & rain chance, next 4 hours forecast), and **Device Batteries** (status & connection type).
+- **CPU model name in Stats > CPU**: reads the CPU brand string from the Windows Registry once on startup and displays it under **DETAILS** on the CPU stats page (mirroring **GPU > ADAPTER**) as well as on the taskbar hover card.
+- **Wireless controller battery support**: added clean-room battery readers for **PlayStation DualShock 4 / DualSense / DualSense Edge** (USB & Bluetooth), **Nintendo Switch Pro / Switch-mode** controllers (`057E:2009`), **Xbox Wireless / Bluetooth / GameSir GIP** (`Windows.Gaming.Input`, explicitly filtering out synthetic wired Xbox 360 `045E:028E` placeholders), **XInput** wireless fallback, and generic HID gamepads.
+
+### Fixed
+
+- **Gaming FPS capsule weather**: kept weather visible in the gaming FPS capsule while Spotify, YouTube, or browser media is playing (`IsWeatherInGamingReadout`).
+
 ## [0.5.7-beta]
 
 ### Added
