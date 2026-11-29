@@ -2,6 +2,18 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.9-beta]
+
+### Added
+
+- **Desktop Companion Mascot mode**: opt-in floating, draggable, always-on-top mascot buddy on the desktop (keeping Mochi in the dock capsule too), with toggleable themed speech bubbles for petting reactions, prayer arrival, reminders, power alerts, and birthday greetings, a right-click context menu (**Small** / **Medium** / **Large**, **Speech bubbles**, **Lock position**, **Reset position**, **Hide**), tray toggle, **Settings → Mascot** controls, multi-monitor clamping, and automatic hiding during games, fullscreen apps, workstation lock, or display sleep.
+
+### Changed
+
+- **Visual mascot gallery**: replaced the Mascot dropdown in **Settings → Mascot** with a clickable 3×2 mascot card grid (**Auto**, **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro**, **Shiro**) with live vector previews.
+- **24-hour Weather hourly forecast**: formatted hourly forecast labels as `HH:mm` (`19:00`, `09:00`) in both the **Weather** card and the **Taskbar Weather** hover card to match MochiDock's 24-hour clock.
+- **Compact CPU name in Stats → CPU**: shortened the CPU brand string under **DETAILS** (e.g., `Intel Core i9-13900KF`) with 2-line wrapping so it doesn't clip, while keeping the full raw string in tooltips and the Taskbar hover card.
+
 ## [0.5.8-beta]
 
 ### Added
