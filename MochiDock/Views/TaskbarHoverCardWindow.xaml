@@ -33,8 +33,7 @@
                 BorderThickness="1.2"
                 CornerRadius="12"
                 Padding="12,9"
-                MinWidth="172"
-                MaxWidth="340">
+                Width="280">
             <StackPanel>
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

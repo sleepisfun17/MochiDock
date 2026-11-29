@@ -601,8 +601,24 @@ public class HardwareMonitorService : IDisposable
     private bool _initialized;
     private bool _nvmlLoaded;
     private IntPtr _nvmlDevice = IntPtr.Zero;
+    private readonly string _detectedCpuName = ReadCpuBrandName();
     private string _detectedGpuName = "GPU";
     private string _detectedGpuDriver = "–";
+
+    public string DetectedCpuName => _detectedCpuName;
+    public string DetectedGpuName => !string.IsNullOrEmpty(_detectedGpuName) ? _detectedGpuName : "GPU";
+
+    private static string ReadCpuBrandName()
+    {
+        try
+        {
+            if (Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) is string raw
+                && !string.IsNullOrWhiteSpace(raw))
+                return System.Text.RegularExpressions.Regex.Replace(raw.Trim(), @"\s{2,}", " ");
+        }
+        catch { }
+        return "CPU";
+    }
     private bool _isGamingMode = true;
     private long _cachedPing = -1;
     private DateTime _lastPingTime = DateTime.MinValue;
@@ -1303,6 +1319,7 @@ private float _lastGpuUsage;
                 IsNvmlAvailable = _nvmlLoaded,
                 IsGamingActive = isGamingActiveOverride ?? IsGameRunning(),
                 IsGamingMode = _isGamingMode,
+                CpuName = _detectedCpuName,
                 GpuName = _detectedGpuName
             };
 
@@ -1624,6 +1641,7 @@ private float _lastGpuUsage;
             stats.AverageFrameTimeMs = _fpsService.AverageFrameTimeMs;
             stats.SlowestFrameTimeMs = _fpsService.SlowestFrameTimeMs;
         }
+        stats.CpuName = _detectedCpuName;
         stats.GpuName = !string.IsNullOrEmpty(_detectedGpuName) ? _detectedGpuName : "GPU";
         stats.GpuDriverVersion = !string.IsNullOrEmpty(_detectedGpuDriver) ? _detectedGpuDriver : "–";
     }

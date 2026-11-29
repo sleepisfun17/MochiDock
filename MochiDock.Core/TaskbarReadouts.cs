@@ -29,8 +29,17 @@ public sealed record TaskbarBlock(TaskbarBlockKind Kind, string Top, string Bott
     public string BottomValue => BottomLabel.Length > 0 && Bottom.StartsWith(BottomLabel, StringComparison.Ordinal) ? Bottom[BottomLabel.Length..] : Bottom;
 }
 
+/// <summary>Structured row kinds for the themed taskbar hover card.</summary>
+public enum TaskbarHoverRowKind { KeyValue, Section, PillAccent, PillWarning, Muted, Divider }
+
+/// <summary>One formatted row inside <see cref="TaskbarHoverInfo"/>.</summary>
+public sealed record TaskbarHoverRow(string Label, string Value = "", TaskbarHoverRowKind Kind = TaskbarHoverRowKind.KeyValue, bool Highlight = false);
+
 /// <summary>Structured content for the themed taskbar hover card.</summary>
-public sealed record TaskbarHoverInfo(string Title, string IconKey, IReadOnlyList<string> Lines, bool HasWarning);
+public sealed record TaskbarHoverInfo(string Title, string IconKey, IReadOnlyList<string> Lines, bool HasWarning)
+{
+    public IReadOnlyList<TaskbarHoverRow> Rows { get; init; } = Array.Empty<TaskbarHoverRow>();
+}
 
 /// <summary>One wireless device for the Batteries block. <see cref="Glyph"/> is the icon-font character the app draws for its kind.</summary>
 public sealed record TaskbarBattery(string Glyph, string Name, string Via, int? Percent, bool Charging, bool Stale, DateTimeOffset ReadAt);
@@ -243,6 +252,14 @@ public static class TaskbarReadouts
 
         bool hasWarning = matching.Any(b => b.TopWarn || b.BottomWarn);
         return new TaskbarHoverInfo(title, iconKey, lines, hasWarning);
+    }
+
+    /// <summary>Enhances <see cref="BuildHoverInfo"/> with rich structured rows when available.</summary>
+    public static TaskbarHoverInfo? BuildDetailedHoverInfo(TaskbarBlockKind kind, IReadOnlyList<TaskbarBlock> blocks, IReadOnlyList<TaskbarHoverRow>? richRows)
+    {
+        var baseInfo = BuildHoverInfo(kind, blocks);
+        if (baseInfo is null) return null;
+        return richRows is { Count: > 0 } ? baseInfo with { Rows = richRows } : baseInfo;
     }
 
     private static IReadOnlyList<TaskbarBlock> BuildFiltered(TaskbarSnapshot snapshot, TaskbarOptions options, TaskbarZone? zoneFilter)

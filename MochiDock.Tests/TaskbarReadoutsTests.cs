@@ -951,4 +951,30 @@ public class TaskbarSamplingTests
         Assert.True(TaskbarSampling.EstimateCpuTemperature(0) < TaskbarSampling.EstimateCpuTemperature(100));
         Assert.Equal(42, TaskbarSampling.EstimateCpuTemperature(0));
     }
+
+    [Fact]
+    public void BuildDetailedHoverInfoAttachesStructuredRowsAndFallsBackCleanly()
+    {
+        var blocks = TaskbarReadouts.Build(
+            new TaskbarSnapshot { PrayerName = "Dhuhr", PrayerTime = "11:37", PrayerRemaining = TimeSpan.FromMinutes(90) },
+            new TaskbarOptions { Prayer = true });
+
+        var plain = TaskbarReadouts.BuildDetailedHoverInfo(TaskbarBlockKind.Prayer, blocks, null);
+        Assert.NotNull(plain);
+        Assert.Equal("Prayer Times", plain!.Title);
+        Assert.Empty(plain.Rows);
+
+        var rows = new[]
+        {
+            new TaskbarHoverRow("Dhuhr (11:37 today)", "01:30:00", TaskbarHoverRowKind.KeyValue, Highlight: true),
+            new TaskbarHoverRow("Dhuha now · 06:50–11:27", "", TaskbarHoverRowKind.PillWarning),
+        };
+        var rich = TaskbarReadouts.BuildDetailedHoverInfo(TaskbarBlockKind.Prayer, blocks, rows);
+        Assert.NotNull(rich);
+        Assert.Equal("Prayer Times", rich!.Title);
+        Assert.Equal(2, rich.Rows.Count);
+        Assert.True(rich.Rows[0].Highlight);
+        Assert.Equal(TaskbarHoverRowKind.PillWarning, rich.Rows[1].Kind);
+        Assert.Null(TaskbarReadouts.BuildDetailedHoverInfo(TaskbarBlockKind.Weather, blocks, rows));
+    }
 }

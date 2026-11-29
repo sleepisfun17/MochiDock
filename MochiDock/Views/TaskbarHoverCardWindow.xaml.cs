@@ -56,7 +56,10 @@ public partial class TaskbarHoverCardWindow : Window
     /// <summary>Updates content if changed, reveals the card with a fade when hidden, and clamps placement inside <paramref name="monitorBounds"/>.</summary>
     public void ShowAt(TaskbarHoverInfo info, int anchorX, int taskbarTop, int taskbarBottom, MonitorRect monitorBounds, double monitorDpi)
     {
-        string key = $"{info.Title}|{info.IconKey}|{info.HasWarning}|{string.Join("\n", info.Lines)}";
+        string rowsKey = info.Rows.Count > 0
+            ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.Label}={r.Value}"))
+            : "";
+        string key = $"{info.Title}|{info.IconKey}|{info.HasWarning}|{rowsKey}|{string.Join("\n", info.Lines)}";
         if (!string.Equals(key, _contentKey, StringComparison.Ordinal))
         {
             _contentKey = key;
@@ -72,19 +75,27 @@ public partial class TaskbarHoverCardWindow : Window
             IconHost.Content = icon;
 
             LinesHost.Children.Clear();
-            foreach (string line in info.Lines)
+            if (info.Rows.Count > 0)
             {
-                var tb = new TextBlock
+                foreach (var row in info.Rows)
+                    LinesHost.Children.Add(BuildRowElement(row));
+            }
+            else
+            {
+                foreach (string line in info.Lines)
                 {
-                    Text = line,
-                    FontSize = 12,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 1, 0, 1),
-                };
-                tb.SetResourceReference(TextBlock.ForegroundProperty, "IslandInkBrush");
-                tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
-                tb.SetResourceReference(TextBlock.FontWeightProperty, "IslandBodyWeight");
-                LinesHost.Children.Add(tb);
+                    var tb = new TextBlock
+                    {
+                        Text = line,
+                        FontSize = 12,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 1, 0, 1),
+                    };
+                    tb.SetResourceReference(TextBlock.ForegroundProperty, "IslandInkBrush");
+                    tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                    tb.SetResourceReference(TextBlock.FontWeightProperty, "IslandBodyWeight");
+                    LinesHost.Children.Add(tb);
+                }
             }
         }
 
@@ -173,6 +184,85 @@ public partial class TaskbarHoverCardWindow : Window
     {
         RootGrid.BeginAnimation(OpacityProperty, null);
         if (IsVisible) Hide();
+    }
+
+    private static FrameworkElement BuildRowElement(TaskbarHoverRow row)
+    {
+        switch (row.Kind)
+        {
+            case TaskbarHoverRowKind.Divider:
+            {
+                var div = new Border { Height = 1, Opacity = 0.45, Margin = new Thickness(0, 5, 0, 5) };
+                div.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBorderBrush");
+                return div;
+            }
+            case TaskbarHoverRowKind.Section:
+            {
+                var tb = new TextBlock { Text = row.Label, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, Margin = new Thickness(0, 1, 0, 2) };
+                tb.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
+                tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                tb.SetResourceReference(TextBlock.FontWeightProperty, "IslandSmallLabelWeight");
+                return tb;
+            }
+            case TaskbarHoverRowKind.PillAccent:
+            case TaskbarHoverRowKind.PillWarning:
+            {
+                bool warn = row.Kind == TaskbarHoverRowKind.PillWarning;
+                var border = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 3, 0, 2) };
+                border.SetResourceReference(Border.BackgroundProperty, warn ? "IslandWarningSubtleBrush" : "IslandAccentSubtleBrush");
+                var tb = new TextBlock { Text = row.Label, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+                tb.SetResourceReference(TextBlock.ForegroundProperty, warn ? "IslandWarningBrush" : "IslandAccentBrush");
+                tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                tb.SetResourceReference(TextBlock.FontWeightProperty, "IslandSmallLabelWeight");
+                border.Child = tb;
+                return border;
+            }
+            case TaskbarHoverRowKind.Muted:
+            {
+                var tb = new TextBlock { Text = row.Label, FontSize = 10.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+                tb.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
+                tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                return tb;
+            }
+            default:
+            {
+                var grid = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var label = new TextBlock
+                {
+                    Text = row.Label,
+                    FontSize = 11.5,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, 0, 12, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                label.SetResourceReference(TextBlock.ForegroundProperty, row.Highlight ? "IslandAccentBrush" : "IslandSecondaryInkBrush");
+                label.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                label.SetResourceReference(TextBlock.FontWeightProperty, row.Highlight ? "IslandSmallLabelWeight" : "IslandBodyWeight");
+                Grid.SetColumn(label, 0);
+                grid.Children.Add(label);
+
+                var value = new TextBlock
+                {
+                    Text = row.Value,
+                    FontSize = 11.5,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                value.Typography.NumeralAlignment = FontNumeralAlignment.Tabular;
+                value.SetResourceReference(TextBlock.ForegroundProperty, row.Highlight ? "IslandAccentBrush" : "IslandInkBrush");
+                value.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                value.SetResourceReference(TextBlock.FontWeightProperty, row.Highlight ? "IslandSmallStrongWeight" : "IslandSmallLabelWeight");
+                Grid.SetColumn(value, 1);
+                grid.Children.Add(value);
+
+                return grid;
+            }
+        }
     }
 
     public void CloseSafely()

@@ -665,4 +665,182 @@ public partial class MainViewModel
         _taskbarStopped = true;
         _taskbarTimer.Stop();
     }
+
+    /// <summary>Builds rich, live-updating hover card content for a taskbar block from existing in-memory telemetry and schedules.</summary>
+    public TaskbarHoverInfo? BuildTaskbarHoverInfo(TaskbarBlockKind kind, IReadOnlyList<TaskbarBlock> shownBlocks) =>
+        TaskbarReadouts.BuildDetailedHoverInfo(kind, shownBlocks, BuildRichHoverRows(kind));
+
+    private IReadOnlyList<TaskbarHoverRow>? BuildRichHoverRows(TaskbarBlockKind kind)
+    {
+        var rows = new List<TaskbarHoverRow>();
+        switch (kind)
+        {
+            case TaskbarBlockKind.Prayer:
+            {
+                var ps = CurrentPrayerSchedule;
+                if (ps == null || string.IsNullOrEmpty(ps.TimeZoneId)) return null;
+
+                if (ps.NextPrayer is { } next)
+                {
+                    string daySuffix = string.IsNullOrEmpty(ps.NextPrayerDayText) ? "" : $" {ps.NextPrayerDayText}";
+                    rows.Add(new TaskbarHoverRow($"{next.Name} ({next.FormattedTime}{daySuffix})", ps.CountdownFullText, TaskbarHoverRowKind.KeyValue, Highlight: true));
+                }
+
+                if (ps.HasPeriodBanner)
+                {
+                    var pillKind = ps.IsActivePeriodDhuha
+                        ? TaskbarHoverRowKind.PillWarning
+                        : ps.IsAnyPeriodActive ? TaskbarHoverRowKind.PillAccent : TaskbarHoverRowKind.Muted;
+                    rows.Add(new TaskbarHoverRow(ps.ActivePeriodStatusText, "", pillKind));
+                }
+
+                rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
+                rows.Add(new TaskbarHoverRow("TODAY'S SCHEDULE", "", TaskbarHoverRowKind.Section));
+
+                PrayerTimeItem[] scheduleItems = [ps.Fajr, ps.Sunrise, ps.Dhuhr, ps.Asr, ps.Maghrib, ps.Isha];
+                foreach (var item in scheduleItems)
+                {
+                    bool isActiveFard = ps.IsAnyPeriodActive && !ps.IsActivePeriodDhuha &&
+                        string.Equals(item.Name, ps.ActivePeriodName, StringComparison.OrdinalIgnoreCase);
+                    bool isNext = !isActiveFard && item.IsNext;
+                    string label = isActiveFard ? $"{item.Name} · now" : isNext ? $"{item.Name} · next" : item.Name;
+                    rows.Add(new TaskbarHoverRow(label, item.FormattedTime, TaskbarHoverRowKind.KeyValue, Highlight: isActiveFard || isNext));
+                }
+
+                if (ps.HasDhuha && !ps.IsActivePeriodDhuha)
+                    rows.Add(new TaskbarHoverRow("Dhuha", ps.DhuhaRangeText));
+
+                var footerParts = new[] { ps.City, ps.HijriDate, ps.QiblaBearingText }
+                    .Where(s => !string.IsNullOrWhiteSpace(s) && !string.Equals(s, "Qibla unavailable", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                if (footerParts.Length > 0)
+                    rows.Add(new TaskbarHoverRow(string.Join(" · ", footerParts), "", TaskbarHoverRowKind.Muted));
+                return rows;
+            }
+
+            case TaskbarBlockKind.System:
+            {
+                var hs = HardwareStats;
+                double? cpuPct = _taskbarSample.CpuPercent ?? hs.CpuUsage;
+                double? cpuTemp = _taskbarSample.CpuTempC ?? (hs.CpuTemp > 0 ? hs.CpuTemp : null);
+                bool cpuMeasured = _taskbarSample.CpuTempC.HasValue ? _taskbarSample.CpuTempMeasured : hs.IsCpuTempMeasured;
+                string cpuName = !string.IsNullOrWhiteSpace(hs.CpuName) && hs.CpuName != "CPU" ? hs.CpuName.Trim() : _hardwareService.DetectedCpuName;
+                string gpuName = !string.IsNullOrWhiteSpace(hs.GpuName) && hs.GpuName != "GPU" ? hs.GpuName.Trim() : _hardwareService.DetectedGpuName;
+
+                rows.Add(new TaskbarHoverRow(cpuName, "", TaskbarHoverRowKind.Section));
+                string cpuLoadText = $"{cpuPct:0}%";
+                if (hs.UserCpuPercent.HasValue && hs.SystemCpuPercent.HasValue)
+                    cpuLoadText += $" (User {hs.UserCpuPercent.Value:0}% · Sys {hs.SystemCpuPercent.Value:0}%)";
+                rows.Add(new TaskbarHoverRow("Load", cpuLoadText));
+                rows.Add(new TaskbarHoverRow("Temperature", cpuTemp is { } ct && ct > 0 ? (cpuMeasured ? $"{ct:0}°C" : $"~{ct:0}°C (est.)") : "—"));
+                rows.Add(new TaskbarHoverRow("Clock", hs.CpuSpeedGhz is { } ghz && ghz > 0 ? $"{ghz:0.00} GHz" : "—"));
+                rows.Add(new TaskbarHoverRow("Uptime", hs.SystemUptimeText));
+
+                rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
+                rows.Add(new TaskbarHoverRow(gpuName, "", TaskbarHoverRowKind.Section));
+                double? gpuPct = _taskbarSample.GpuPercent ?? hs.GpuUsage;
+                double? gpuTemp = _taskbarSample.GpuTempC ?? (hs.GpuTemp > 0 ? hs.GpuTemp : null);
+                rows.Add(new TaskbarHoverRow("Load", $"{gpuPct:0}%"));
+                rows.Add(new TaskbarHoverRow("Temperature", gpuTemp is { } gt && gt > 0 ? $"{gt:0}°C" : "—"));
+                rows.Add(new TaskbarHoverRow("VRAM", hs.TotalVramGb > 0 ? hs.VramDetailedSummaryText : "—"));
+                string cpText = hs.GpuClockMhz > 0 && hs.GpuPowerWatts > 0 ? $"{hs.GpuClockText} · {hs.GpuPowerText}"
+                    : hs.GpuClockMhz > 0 ? hs.GpuClockText
+                    : hs.GpuPowerWatts > 0 ? hs.GpuPowerText
+                    : "—";
+                rows.Add(new TaskbarHoverRow("Clock / Power", cpText));
+                return rows;
+            }
+
+            case TaskbarBlockKind.MemoryDisk:
+            {
+                var hs = HardwareStats;
+                double ramPct = _taskbarSample.RamPercent ?? hs.RamUsagePercent;
+                double diskPct = _taskbarSample.DiskPercent ?? 0;
+
+                rows.Add(new TaskbarHoverRow("MEMORY", "", TaskbarHoverRowKind.Section));
+                rows.Add(new TaskbarHoverRow("Used", hs.TotalRamGb > 0 ? $"{hs.UsedRamGb:0.0} / {hs.TotalRamGb:0.0} GB ({ramPct:0}%)" : $"{ramPct:0}%"));
+                rows.Add(new TaskbarHoverRow("Available", hs.TotalRamGb > 0 ? hs.RamAvailableGbText : "—"));
+                string pressureDetail = hs.RamPressureText;
+                if (hs.CommittedRamGb.HasValue && hs.CommitLimitGb.HasValue)
+                    pressureDetail += $" · Commit {hs.RamCommittedText}";
+                rows.Add(new TaskbarHoverRow("Pressure", pressureDetail));
+                rows.Add(new TaskbarHoverRow("Cached", hs.CachedRamGb.HasValue ? hs.RamCachedText : "—"));
+
+                rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
+                rows.Add(new TaskbarHoverRow("DISK", "", TaskbarHoverRowKind.Section));
+                rows.Add(new TaskbarHoverRow("Active", $"{diskPct:0}%"));
+                rows.Add(new TaskbarHoverRow("Read / Write", $"{hs.DiskReadSpeedText} / {hs.DiskWriteSpeedText}"));
+                return rows;
+            }
+
+            case TaskbarBlockKind.Network:
+            {
+                var hs = HardwareStats;
+                rows.Add(new TaskbarHoverRow(string.IsNullOrWhiteSpace(hs.NetInterfaceName) ? "NETWORK" : hs.NetInterfaceName.Trim(), "", TaskbarHoverRowKind.Section));
+                string down = _taskbarSample.NetDownBytesPerSecond is { } d ? HardwareStats.FormatRate(d) : hs.FormattedDownloadSpeed;
+                string up = _taskbarSample.NetUpBytesPerSecond is { } u ? HardwareStats.FormatRate(u) : hs.FormattedUploadSpeed;
+                rows.Add(new TaskbarHoverRow("Download", $"{down} (Peak {hs.NetPeakDownloadText})"));
+                rows.Add(new TaskbarHoverRow("Upload", $"{up} (Peak {hs.NetPeakUploadText})"));
+                rows.Add(new TaskbarHoverRow("Session", $"↓ {hs.NetSessionReceivedText} · ↑ {hs.NetSessionSentText}"));
+                var linkParts = new List<string>(2);
+                if (!string.IsNullOrWhiteSpace(hs.NetLinkSpeedText) && hs.NetLinkSpeedText != "–") linkParts.Add(hs.NetLinkSpeedText);
+                if (hs.NetworkPingMs >= 0) linkParts.Add($"Ping {hs.PingText}");
+                rows.Add(new TaskbarHoverRow("Link", linkParts.Count > 0 ? string.Join(" · ", linkParts) : "—"));
+                return rows;
+            }
+
+            case TaskbarBlockKind.Weather:
+            {
+                var w = _weatherInfo;
+                if (w == null) return null;
+                string header = !string.IsNullOrWhiteSpace(w.ResolvedCityName) ? $"{w.ResolvedCityName} · {w.Condition}" : w.Condition;
+                rows.Add(new TaskbarHoverRow(header, "", TaskbarHoverRowKind.Section));
+                rows.Add(new TaskbarHoverRow("Now", $"{w.Temperature:0}°C · Wind {w.WindSpeed:0.0} m/s"));
+                if (w.DailyList.Count > 0)
+                {
+                    var today = w.DailyList[0];
+                    string todayVal = today.RainProbability > 0
+                        ? $"{today.TempRange} · Rain {today.RainProbability}%"
+                        : today.TempRange;
+                    rows.Add(new TaskbarHoverRow("Today", todayVal));
+                }
+                if (w.HourlyList.Count > 0)
+                {
+                    var now = DateTime.Now.AddMinutes(-30);
+                    var nextHours = w.HourlyList.Where(h => h.Time >= now).Take(4).ToList();
+                    if (nextHours.Count == 0) nextHours = w.HourlyList.Take(4).ToList();
+                    if (nextHours.Count > 0)
+                    {
+                        rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
+                        rows.Add(new TaskbarHoverRow("NEXT HOURS", "", TaskbarHoverRowKind.Section));
+                        foreach (var h in nextHours)
+                        {
+                            string val = h.RainProbability > 0 ? $"{h.DisplayTemp} · {h.RainProbability}% rain" : h.DisplayTemp;
+                            rows.Add(new TaskbarHoverRow(h.DisplayTime, val));
+                        }
+                    }
+                }
+                return rows;
+            }
+
+            case TaskbarBlockKind.Batteries:
+            {
+                var devices = TaskbarDeviceBatteries;
+                if (devices.Count == 0) return null;
+                foreach (var d in devices)
+                {
+                    string pct = d.Percent is { } p ? $"{p}%" : "—";
+                    string state = d.Charging ? " · Charging" : d.Stale ? " · Stale" : "";
+                    bool low = !d.Charging && d.Percent is <= 15;
+                    rows.Add(new TaskbarHoverRow(d.Name, $"{pct}{state}", TaskbarHoverRowKind.KeyValue, Highlight: low));
+                    if (!string.IsNullOrWhiteSpace(d.Via))
+                        rows.Add(new TaskbarHoverRow(d.Via, "", TaskbarHoverRowKind.Muted));
+                }
+                return rows;
+            }
+
+            default:
+                return null;
+        }
+    }
 }

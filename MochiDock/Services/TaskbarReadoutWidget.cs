@@ -91,6 +91,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
     readonly MainViewModel viewModel;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly DispatcherTimer hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+    readonly DispatcherTimer hoverRefreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly WndProcDelegate wndProc; // kept in a field so the native callback is not garbage-collected
     readonly Dictionary<(IntPtr Taskbar, TaskbarZone Zone), StripWindow> strips = new();
     readonly Dictionary<IntPtr, StripWindow> stripsByHwnd = new();
@@ -113,6 +114,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         wndProc = WndProc;
         timer.Tick += (_, _) => Tick();
         hoverTimer.Tick += (_, _) => OnHoverTimerTick();
+        hoverRefreshTimer.Tick += (_, _) => OnHoverRefreshTick();
         viewModel.TaskbarBlocksChanged += Refresh;
         viewModel.TaskbarStyleChanged += Refresh;
         viewModel.DeviceBatterySettingsChanged += Refresh;   // the plate behind the text
@@ -598,7 +600,8 @@ public sealed class TaskbarReadoutWidget : IDisposable
 
     void ShowHoverCard(StripWindow strip, TaskbarBlockKind kind)
     {
-        var info = TaskbarReadouts.BuildHoverInfo(kind, strip.ShownBlocks);
+        var info = viewModel.BuildTaskbarHoverInfo(kind, strip.ShownBlocks)
+            ?? TaskbarReadouts.BuildHoverInfo(kind, strip.ShownBlocks);
         if (info is null) { DismissHoverCard(); return; }
         if (strip.Parent == IntPtr.Zero || strip.Widget == IntPtr.Zero
             || !GetWindowRect(strip.Parent, out var tbRect)
@@ -619,11 +622,29 @@ public sealed class TaskbarReadoutWidget : IDisposable
 
         hoverCard ??= new Views.TaskbarHoverCardWindow();
         hoverCard.ShowAt(info, anchorX, tbRect.Top, tbRect.Bottom, mon, dpi);
+        if (!hoverRefreshTimer.IsEnabled) hoverRefreshTimer.Start();
+    }
+
+    void OnHoverRefreshTick()
+    {
+        if (disposed || hoveredStrip is not { } strip || strip.Hovered is not { } kind || strip.Widget == IntPtr.Zero || hoverCard?.IsVisible != true)
+        {
+            DismissHoverCard();
+            return;
+        }
+        if (!GetWindowRect(strip.Widget, out var wr) || !GetCursorPos(out var pt)
+            || pt.X < wr.Left || pt.X >= wr.Right || pt.Y < wr.Top || pt.Y >= wr.Bottom)
+        {
+            ClearHover();
+            return;
+        }
+        ShowHoverCard(strip, kind);
     }
 
     void DismissHoverCard()
     {
         hoverTimer.Stop();
+        hoverRefreshTimer.Stop();
         hoverCard?.Dismiss();
     }
 
@@ -763,6 +784,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         disposed = true;
         timer.Stop();
         hoverTimer.Stop();
+        hoverRefreshTimer.Stop();
         viewModel.TaskbarBlocksChanged -= Refresh;
         viewModel.TaskbarStyleChanged -= Refresh;
         viewModel.DeviceBatterySettingsChanged -= Refresh;
