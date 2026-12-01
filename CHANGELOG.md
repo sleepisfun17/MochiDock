@@ -2,6 +2,21 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.11-beta]
+
+### Added
+
+- **Privacy Screen (Soft Lock)**: multi-monitor blackout overlay (`Ctrl+Alt+L`, tray menu, and **Settings → General**) that covers all connected screens without triggering Windows `Win+L` multi-monitor resets, with a dim drifting clock + sleeping mascot (or Pure black), optional local salted-hash 4–8 digit PIN, and automatic hiding of both the top dock and Desktop Companion while active.
+
+### Changed
+
+- **Quick Settings & Full Settings polish**: added `Mute Other Apps`, a `Taskbar ›` shortcut link, and an aligned `Show floating companion` toggle to Quick Settings; reordered **Settings → Mascot** (`Live preview → Character → Desktop companion → Expressions`); and updated sidebar search keywords and the `"companion"` alias.
+- **Stats Games chip status**: displays `Pinned`, `Idle`, `<N> FPS`, or `Running` with descriptive tooltips instead of `Off` when **Pin readout** is checked.
+
+### Fixed
+
+- **Task editing & active dock protection**: keeps the dock open while editing a task in **Today** or typing in an active dock input, and stops incoming WhatsApp, Email, Discord, and App notifications from switching tabs while the dock is already expanded.
+
 ## [0.5.10-beta]
 
 ### Fixed
