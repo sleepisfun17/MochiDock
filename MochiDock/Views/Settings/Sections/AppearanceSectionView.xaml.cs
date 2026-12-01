@@ -33,6 +33,12 @@ public partial class AppearanceSectionView : SettingsSectionBase
         bool notch = string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
         DockNotchRadio.IsChecked = notch;
         DockFloatingRadio.IsChecked = !notch;
+        var vis = DockVisibilityPolicy.Parse(settings.DockVisibilityMode);
+        VisibilityAlwaysRadio.IsChecked = vis == DockVisibilityMode.Always;
+        VisibilityAutoHideRadio.IsChecked = vis == DockVisibilityMode.AutoHide;
+        VisibilityAutoHideMaxRadio.IsChecked = vis == DockVisibilityMode.AutoHideMaximized;
+        VisibilityMascotOnlyRadio.IsChecked = vis == DockVisibilityMode.MascotOnly;
+        VisibilityMinimalDotRadio.IsChecked = vis == DockVisibilityMode.MinimalDot;
         int chosen = vm.InterfaceScalePercent;
         ScaleCombo.SelectedItem = ScaleCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is int p && p == chosen);
         ScaleRow.Validation = vm.IsInterfaceScaleLimited ? $"Limited to {vm.EffectiveInterfaceScalePercent}% on this display." : "";
@@ -70,6 +76,17 @@ public partial class AppearanceSectionView : SettingsSectionBase
         ViewModel?.UpdateSettings(x => x.DockStyle = style, SettingsApply.Reposition);
     }
 
+    private void DockVisibility_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        string mode = VisibilityAutoHideRadio.IsChecked == true ? nameof(DockVisibilityMode.AutoHide)
+                    : VisibilityAutoHideMaxRadio.IsChecked == true ? nameof(DockVisibilityMode.AutoHideMaximized)
+                    : VisibilityMascotOnlyRadio.IsChecked == true ? nameof(DockVisibilityMode.MascotOnly)
+                    : VisibilityMinimalDotRadio.IsChecked == true ? nameof(DockVisibilityMode.MinimalDot)
+                    : nameof(DockVisibilityMode.Always);
+        ViewModel?.ApplyDockVisibilityMode(mode);
+    }
+
     private void TopMargin_LostFocus(object sender, RoutedEventArgs e) => CommitTopMargin();
 
     private void TopMargin_KeyDown(object sender, KeyEventArgs e)
@@ -92,8 +109,12 @@ public partial class AppearanceSectionView : SettingsSectionBase
             ViewModel.UpdateSettings(x => x.TopMargin = margin, SettingsApply.Reposition);
     }
 
-    private void ResetPosition_Click(object sender, RoutedEventArgs e) =>
-        ViewModel?.UpdateSettings(x => x.IslandHorizontalRatio = null, SettingsApply.Reposition);
+    private void PositionPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn) return;
+        double? ratio = DockVisibilityPolicy.PresetHorizontalRatio(btn.Tag as string);
+        ViewModel?.UpdateSettings(x => x.IslandHorizontalRatio = ratio, SettingsApply.Reposition);
+    }
 
     private void ScrollSpeed_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {

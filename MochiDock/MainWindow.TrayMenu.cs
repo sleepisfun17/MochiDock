@@ -188,6 +188,14 @@ public partial class MainWindow
         menu.Items.Add(Check("Pin Dock Open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
         menu.Items.Add(Check("Pin Stats to Pill", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
         menu.Items.Add(Check("Desktop Companion", _settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        var visibilityMenu = new MenuItem { Header = "Dock Visibility", Icon = CreateTrayIcon("NavPin"), Style = itemStyle };
+        var currentVis = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
+        visibilityMenu.Items.Add(Check("Always Visible", currentVis == MochiDock.Core.DockVisibilityMode.Always, () => _viewModel.ApplyDockVisibilityMode("Always")));
+        visibilityMenu.Items.Add(Check("Auto-hide", currentVis == MochiDock.Core.DockVisibilityMode.AutoHide, () => _viewModel.ApplyDockVisibilityMode("AutoHide")));
+        visibilityMenu.Items.Add(Check("Auto-hide When Maximized", currentVis == MochiDock.Core.DockVisibilityMode.AutoHideMaximized, () => _viewModel.ApplyDockVisibilityMode("AutoHideMaximized")));
+        visibilityMenu.Items.Add(Check("Mascot Only", currentVis == MochiDock.Core.DockVisibilityMode.MascotOnly, () => _viewModel.ApplyDockVisibilityMode("MascotOnly")));
+        visibilityMenu.Items.Add(Check("Minimal Dot", currentVis == MochiDock.Core.DockVisibilityMode.MinimalDot, () => _viewModel.ApplyDockVisibilityMode("MinimalDot")));
+        menu.Items.Add(visibilityMenu);
         string privKey = MochiDock.Core.HotkeyParser.TryParse(_viewModel.Settings.PrivacyScreenHotkey, out var pk, out _)
             ? pk.Text
             : MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey;

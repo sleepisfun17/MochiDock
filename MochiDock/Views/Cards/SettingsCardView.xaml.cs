@@ -124,6 +124,15 @@ public partial class SettingsCardView : UserControl
             bool notch = string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
             DockNotchRadio.IsChecked = notch;
             DockFloatingRadio.IsChecked = !notch;
+            string visMode = MochiDock.Core.DockVisibilityPolicy.Normalize(settings.DockVisibilityMode);
+            foreach (var item in DockVisibilityCombo.Items)
+            {
+                if (item is System.Windows.Controls.ComboBoxItem cbi && string.Equals(cbi.Tag as string, visMode, StringComparison.OrdinalIgnoreCase))
+                {
+                    DockVisibilityCombo.SelectedItem = cbi;
+                    break;
+                }
+            }
             UpdateQuickScaleText();
             UpdateSnoozeUi();
             UpdateTabsSummary(settings);
@@ -179,6 +188,20 @@ public partial class SettingsCardView : UserControl
                       : ThemeKuroNightRadio.IsChecked == true ? MochiDock.Core.ThemePolicy.KuroNight
                       : MochiDock.Core.ThemePolicy.Default;
         ViewModel?.UpdateSettings(x => x.CapsuleTheme = chosen, SettingsApply.Theme);
+    }
+
+    private void DockVisibility_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _isLoadingPreferences || ViewModel == null) return;
+        if (DockVisibilityCombo.SelectedItem is System.Windows.Controls.ComboBoxItem { Tag: string mode })
+            ViewModel.ApplyDockVisibilityMode(mode);
+    }
+
+    private void PositionPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || ViewModel == null) return;
+        double? ratio = MochiDock.Core.DockVisibilityPolicy.PresetHorizontalRatio(btn.Tag as string);
+        ViewModel.UpdateSettings(x => x.IslandHorizontalRatio = ratio, SettingsApply.Reposition);
     }
 
     private void UpdateQuickScaleText()

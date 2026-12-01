@@ -39,7 +39,7 @@ public static class SettingsSections
         new(General, "General", "Startup, fullscreen behaviour, screen capture and date format.", GroupDock,
             "startup windows boot fullscreen hide screenshot screen capture date format regional privacy screen blackout screensaver soft lock pin"),
         new(Appearance, "Appearance & Dock", "Theme, dock style, interface size, monitor and capsule layout.", GroupDock,
-            "theme dark matcha hojicha kuro night dock style floating notch scale size monitor display top margin reset position marquee speed weather clock spacing"),
+            "theme dark matcha hojicha kuro night dock style floating notch scale size monitor display top margin reset position visibility autohide auto-hide maximized mascot only minimal dot camera left center right marquee speed weather clock spacing"),
         new(Mascot, "Mascot", "Character gallery, status badge style, Desktop Companion, expressions and birthday.", GroupDock,
             "mochi neko kuro shiro character badge charm speech bubble sticker off preview expressive birthday party hat mouth whiskers companion desktop companion floating draggable lock position gallery"),
         new(Tabs, "Tabs & Modules", "Which tabs the dock shows and FX currency pairs.", GroupDock,

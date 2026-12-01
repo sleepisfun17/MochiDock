@@ -63,6 +63,7 @@ public partial class DesktopCompanionWindow : Window
     private RECT _dragStartRect;
     private int _petSpeechIndex;
     private bool _policyVisible = true;
+    private bool _speechOpensDock;
     private bool _closed;
 
     public DesktopCompanionWindow(MainViewModel viewModel, Action openDockAction)
@@ -191,7 +192,7 @@ public partial class DesktopCompanionWindow : Window
         SetWindowPos(hwnd, HWND_TOPMOST, dx, dy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
-    public void ShowSpeech(string text, int durationMs = 6000)
+    public void ShowSpeech(string text, int durationMs = 6000, bool opensDock = false)
     {
         if (_closed || !_policyVisible || !IsVisible || _dragging) return;
         if (!_viewModel.Settings.EnableDesktopCompanion || !_viewModel.Settings.CompanionSpeechBubbles) return;
@@ -199,6 +200,7 @@ public partial class DesktopCompanionWindow : Window
         string clean = CompanionSpeech.Truncate(text);
         if (string.IsNullOrEmpty(clean)) return;
 
+        _speechOpensDock = opensDock;
         SpeechText.Text = clean;
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -234,13 +236,14 @@ public partial class DesktopCompanionWindow : Window
     private void HideSpeech()
     {
         _speechTimer.Stop();
+        _speechOpensDock = false;
         SpeechPopup.IsOpen = false;
     }
 
-    private void OnSpeechRequested(string text, int durationMs)
+    private void OnSpeechRequested(string text, int durationMs, bool opensDock)
     {
         if (_closed) return;
-        Dispatcher.BeginInvoke(() => ShowSpeech(text, durationMs));
+        Dispatcher.BeginInvoke(() => ShowSpeech(text, durationMs, opensDock));
     }
 
     private void ApplySavedOrDefaultPosition()
@@ -370,7 +373,10 @@ public partial class DesktopCompanionWindow : Window
 
     private void SpeechBubble_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        bool openDock = _speechOpensDock;
         HideSpeech();
+        if (openDock)
+            _openDockAction();
         e.Handled = true;
     }
 

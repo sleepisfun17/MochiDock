@@ -12,6 +12,7 @@ public partial class MainViewModel
 
     // Pomodoro Widget
     public bool IsPomodoroInMainPill =>
+        !IsMinimalDotActive &&
         _pomodoroService != null && _pomodoroService.IsActive &&
         !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible;
 
@@ -172,9 +173,12 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsAudioWaveformVisible));
         OnPropertyChanged(nameof(CompactCapsuleText));
         OnPropertyChanged(nameof(IsCompactMarqueeEnabled));
+        OnPropertyChanged(nameof(IsMinimalDotActive));
         OnPropertyChanged(nameof(IsCompactTextVisible));
+        OnPropertyChanged(nameof(IsRestingClockPill));
     }
     public bool IsPrayerInMainPill =>
+        !IsMinimalDotActive &&
         (_settings?.ShowPrayerInCapsule ?? true) &&
         _currentPrayerSchedule?.NextPrayer != null &&
         !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill;

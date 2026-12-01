@@ -19,6 +19,15 @@
                 <RadioButton x:Name="DockNotchRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Notch" GroupName="AppearanceDock" Checked="DockStyle_Checked"/>
             </StackPanel>
         </s:SettingRow>
+        <s:SettingRow Label="Dock visibility" Description="Hide the compact dock pill when idle or when a window is maximized. Hover the top edge to peek. Mascot Only uses the Desktop Companion.">
+            <WrapPanel Orientation="Horizontal">
+                <RadioButton x:Name="VisibilityAlwaysRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Always" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityAutoHideRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityAutoHideMaxRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide maximized" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityMascotOnlyRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Mascot only" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityMinimalDotRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Minimal dot" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,0,4"/>
+            </WrapPanel>
+        </s:SettingRow>
         <s:SettingRow x:Name="ScaleRow" Label="Interface size" Description="Makes MochiDock bigger or smaller, on top of Windows display scaling. Useful on small laptop screens. If the dock would not fit on this display, it uses the largest size that fits.">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="30" Click="ScaleDown_Click" ToolTip="Smaller" AutomationProperties.Name="Smaller interface"/>
@@ -33,8 +42,12 @@
         <s:SettingRow x:Name="TopMarginRow" Label="Distance from top edge" Description="Gap in pixels between the top of the screen and a floating dock (0–100, default 4).">
             <TextBox x:Name="TopMarginBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="TopMargin_LostFocus" KeyDown="TopMargin_KeyDown"/>
         </s:SettingRow>
-        <s:SettingRow Label="Dock position" Description="Dragging the dock remembers where it sits along the top. Reset puts it back in the centre.">
-            <Button Style="{StaticResource ActionButton}" Content="Reset position" Click="ResetPosition_Click" Margin="0"/>
+        <s:SettingRow Label="Dock position" Description="Dragging the dock remembers where it sits along the top. Use a preset to snap it to the left, centre, or right.">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="PositionPreset_Click" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource ActionButton}" Content="Center" Tag="Center" Click="PositionPreset_Click" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="PositionPreset_Click" Margin="0"/>
+            </StackPanel>
         </s:SettingRow>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Capsule content" Margin="0,18,0,2"/>
         <s:SettingRow Label="Marquee speed" Description="How fast long text scrolls in the capsule.">

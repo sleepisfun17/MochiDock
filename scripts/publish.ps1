@@ -1,4 +1,4 @@
-param([switch]$Elevated, [string]$LogPath, [switch]$Installer)
+param([switch]$Elevated, [string]$LogPath, [switch]$Installer, [switch]$CreateShortcut)
 $ErrorActionPreference = 'Stop'
 # Repository root is the parent of this script folder, so the script works from any working directory.
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -22,7 +22,9 @@ if (-not $Installer -and -not ([Security.Principal.WindowsPrincipal][Security.Pr
     try {
         Write-Host "Publish log: $LogPath"
         Write-Host 'Requesting Administrator access. Accept the Windows prompt to continue...'
-        $helper = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Elevated -LogPath `"$LogPath`""
+        $elevateArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Elevated -LogPath `"$LogPath`""
+        if ($CreateShortcut) { $elevateArgs += ' -CreateShortcut' }
+        $helper = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList $elevateArgs
         $stream = [IO.File]::Open($LogPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
         $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8)
         while (-not $helper.HasExited) {
@@ -179,13 +181,18 @@ try {
         Write-PublishMessage "SUCCESS: Self-contained installer payload in $destination"
         exit 0
     }
-    Write-PublishMessage '[5/5] Updating the Desktop shortcut...'
-    $shell = New-Object -ComObject WScript.Shell
-    $shortcut = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'MochiDock.lnk'))
-    $shortcut.TargetPath = $executable
-    $shortcut.WorkingDirectory = $destination
-    $shortcut.IconLocation = Join-Path $destination 'icon.ico'
-    $shortcut.Save()
+    if (-not $CreateShortcut) {
+        Write-PublishMessage "[5/5] Desktop shortcut skipped (use -CreateShortcut to create 'MochiDock (Dev).lnk')."
+    }
+    else {
+        Write-PublishMessage '[5/5] Updating the Desktop shortcut (MochiDock (Dev).lnk)...'
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'MochiDock (Dev).lnk'))
+        $shortcut.TargetPath = $executable
+        $shortcut.WorkingDirectory = $destination
+        $shortcut.IconLocation = Join-Path $destination 'icon.ico'
+        $shortcut.Save()
+    }
     Write-PublishMessage "SUCCESS: Published $executable"
     Write-PublishMessage 'Application remains closed. You can launch MochiDock manually.'
     exit 0

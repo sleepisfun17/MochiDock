@@ -99,7 +99,7 @@ public partial class MainViewModel
                 return;
             }
 
-            PresentIncomingNotification(IslandCardType.Apps);
+            PresentIncomingNotification(IslandCardType.Apps, preview);
         });
     }
 

@@ -71,6 +71,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _hoverExpandTimer;
     private bool _isHoverNudged;
     private bool _isDraggingDock;
+    private UIElement? _dragCaptureTarget;
     private System.Windows.Point _dragStartPoint;
     private double _dragStartLeft;
 
@@ -244,8 +245,8 @@ public partial class MainWindow : Window
         FirstRunWelcomeBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         UpdateBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
-        Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();};
-        Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
+        Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();};
+        Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
         Closing += MainWindow_Closing;
 
@@ -623,6 +624,7 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.IsExpanded) || e.PropertyName == nameof(MainViewModel.EffectiveGamingClickThrough)) SetGamingClickThrough(_viewModel.IsGamingSessionActive);
         if (e.PropertyName == nameof(MainViewModel.IsExpanded))
         {
+            if (_viewModel.IsExpanded) PolicyTick(this, EventArgs.Empty);
             if (!_viewModel.IsExpanded) { CardTransitions.Settle(); HeaderPillOverlay.Cancel(); }
             ApplyExpandState(_viewModel.IsExpanded);
             if (_viewModel.IsExpanded)
@@ -668,6 +670,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.CurrentDiscord) ||
                  e.PropertyName == nameof(MainViewModel.CurrentApp) ||
                  e.PropertyName == nameof(MainViewModel.CompactCapsuleText) ||
+                 e.PropertyName == nameof(MainViewModel.IsMinimalDotActive) ||
                  e.PropertyName == nameof(MainViewModel.IsCompactTextVisible) ||
                  e.PropertyName == nameof(MainViewModel.IsStatsPinnedToCapsule) ||
                  e.PropertyName == nameof(MainViewModel.IsStatsShownInCapsule) ||
@@ -715,8 +718,11 @@ public partial class MainWindow : Window
 
         // Reset any internal translate or prior Top animation so window coordinates dictate the real position
         this.BeginAnimation(Window.TopProperty, null);
-        RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-        RootVerticalTranslate.Y = 0;
+        if (!_policyHidden)
+        {
+            RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            RootVerticalTranslate.Y = 0;
+        }
 
         var duration = TimeSpan.FromMilliseconds(250);
         var anim = new DoubleAnimation(this.Top, targetTop, duration)
@@ -913,6 +919,7 @@ public partial class MainWindow : Window
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
         if (effects.HasFlag(SettingsApply.Scale)) PositionWindow();
+        if (effects.HasFlag(SettingsApply.Reposition)) { PositionWindow(); PolicyTick(this, EventArgs.Empty); }
         if (effects.HasFlag(SettingsApply.CapsuleRefresh)) UpdateCompactPillDimensions();
         if (effects.HasFlag(SettingsApply.Companion)) SyncDesktopCompanion();
         if (effects.HasFlag(SettingsApply.Theme)) _companionWindow?.ApplyTheme(_viewModel.CapsuleTheme);
@@ -1182,38 +1189,104 @@ public partial class MainWindow : Window
         }
         else if (e.ChangedButton == MouseButton.Left)
         {
-            _dragStartPoint = PointToScreen(e.GetPosition(this));
-            _dragStartLeft = this.Left;
-            _isDraggingDock = false;
-            CompactPillBorder.CaptureMouse();
+            BeginDockDrag(CompactPillBorder, e);
         }
     }
 
-    private void CompactPill_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    private void CompactPill_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) =>
+        ContinueDockDrag(CompactPillBorder, e);
+
+    private void ExpandedHeader_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed && CompactPillBorder.IsMouseCaptured)
+        if (IsInteractiveHeaderElement(e.OriginalSource as DependencyObject)) return;
+        BeginDockDrag(ExpandedHeaderBar, e);
+        e.Handled = true;
+    }
+
+    private void ExpandedHeader_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) =>
+        ContinueDockDrag(ExpandedHeaderBar, e);
+
+    private void ExpandedHeader_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (EndDockDrag(ExpandedHeaderBar))
+            e.Handled = true;
+    }
+
+    private void DockDrag_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_dragCaptureTarget != null && !ReferenceEquals(System.Windows.Input.Mouse.Captured, _dragCaptureTarget))
+            EndDockDrag(_dragCaptureTarget);
+    }
+
+    private static bool IsInteractiveHeaderElement(DependencyObject? source)
+    {
+        while (source != null)
         {
-            var currentScreen = PointToScreen(e.GetPosition(this));
-            var (dpiX, _) = MultiMonitorHelper.GetDpiScale(this);
-            double deltaX = (currentScreen.X - _dragStartPoint.X) / dpiX;
-            if (!_isDraggingDock && Math.Abs(deltaX) > MochiDock.Core.SpotPolicy.DragSlopDip)
-            {
-                _isDraggingDock = true;
-                _hoverExpandTimer.Stop();
-            }
-
-            if (_isDraggingDock)
-            {
-                var targetScreen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
-                if (targetScreen == null || targetScreen.WorkingArea.Width <= 0 || targetScreen.WorkingArea.Height <= 0) return;
-                double screenLeftDip = targetScreen.WorkingArea.Left / dpiX;
-                double screenWidthDip = targetScreen.WorkingArea.Width / dpiX;
-
-                double targetLeft = _dragStartLeft + deltaX;
-                double ratio = MochiDock.Core.SpotPolicy.CalculateRatio(screenLeftDip, screenWidthDip, this.Width, targetLeft);
-                this.Left = MultiMonitorHelper.RoundToDevicePixel(MochiDock.Core.SpotPolicy.ComputeWindowLeftDip(screenLeftDip, screenWidthDip, this.Width, ratio), dpiX);
-            }
+            if (source is System.Windows.Controls.Primitives.ButtonBase)
+                return true;
+            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
         }
+        return false;
+    }
+
+    private void BeginDockDrag(UIElement captureTarget, MouseButtonEventArgs e)
+    {
+        _hoverExpandTimer.Stop();
+        _dragStartPoint = PointToScreen(e.GetPosition(this));
+        _dragStartLeft = this.Left;
+        _isDraggingDock = false;
+        _dragCaptureTarget = captureTarget;
+        captureTarget.CaptureMouse();
+    }
+
+    private void ContinueDockDrag(UIElement captureTarget, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || !captureTarget.IsMouseCaptured) return;
+
+        var currentScreen = PointToScreen(e.GetPosition(this));
+        var (dpiX, _) = MultiMonitorHelper.GetDpiScale(this);
+        double deltaX = (currentScreen.X - _dragStartPoint.X) / dpiX;
+        if (!_isDraggingDock && Math.Abs(deltaX) > MochiDock.Core.SpotPolicy.DragSlopDip)
+        {
+            _isDraggingDock = true;
+            _hoverExpandTimer.Stop();
+        }
+
+        if (_isDraggingDock)
+        {
+            var targetScreen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
+            if (targetScreen == null || targetScreen.WorkingArea.Width <= 0 || targetScreen.WorkingArea.Height <= 0) return;
+            double screenLeftDip = targetScreen.WorkingArea.Left / dpiX;
+            double screenWidthDip = targetScreen.WorkingArea.Width / dpiX;
+
+            double targetLeft = _dragStartLeft + deltaX;
+            double ratio = MochiDock.Core.SpotPolicy.CalculateRatio(screenLeftDip, screenWidthDip, this.Width, targetLeft);
+            this.Left = MultiMonitorHelper.RoundToDevicePixel(MochiDock.Core.SpotPolicy.ComputeWindowLeftDip(screenLeftDip, screenWidthDip, this.Width, ratio), dpiX);
+        }
+    }
+
+    private bool EndDockDrag(UIElement captureTarget)
+    {
+        if (captureTarget.IsMouseCaptured)
+            captureTarget.ReleaseMouseCapture();
+        if (ReferenceEquals(_dragCaptureTarget, captureTarget))
+            _dragCaptureTarget = null;
+
+        if (!_isDraggingDock)
+            return false;
+
+        _isDraggingDock = false;
+        var targetScreen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
+        if (targetScreen == null || targetScreen.WorkingArea.Width <= 0 || targetScreen.WorkingArea.Height <= 0)
+            return true;
+
+        var (dpiX, _) = MultiMonitorHelper.GetDpiScale(this);
+        double screenLeftDip = targetScreen.WorkingArea.Left / dpiX;
+        double screenWidthDip = targetScreen.WorkingArea.Width / dpiX;
+
+        double currentRatio = MochiDock.Core.SpotPolicy.CalculateRatio(screenLeftDip, screenWidthDip, this.Width, this.Left);
+        _viewModel.IslandHorizontalRatio = MochiDock.Core.SpotPolicy.RememberRatio(currentRatio);
+        return true;
     }
 
     private void ShowCapsuleVolume(float volume, bool isMuted)
@@ -1399,22 +1472,8 @@ public partial class MainWindow : Window
 
     private void CompactView_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (CompactPillBorder.IsMouseCaptured)
+        if (EndDockDrag(CompactPillBorder))
         {
-            CompactPillBorder.ReleaseMouseCapture();
-        }
-
-        if (_isDraggingDock)
-        {
-            _isDraggingDock = false;
-            var targetScreen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
-        if (targetScreen == null || targetScreen.WorkingArea.Width <= 0 || targetScreen.WorkingArea.Height <= 0) return;
-            var (dpiX, _) = MultiMonitorHelper.GetDpiScale(this);
-            double screenLeftDip = targetScreen.WorkingArea.Left / dpiX;
-            double screenWidthDip = targetScreen.WorkingArea.Width / dpiX;
-
-            double currentRatio = MochiDock.Core.SpotPolicy.CalculateRatio(screenLeftDip, screenWidthDip, this.Width, this.Left);
-            _viewModel.IslandHorizontalRatio = MochiDock.Core.SpotPolicy.RememberRatio(currentRatio);
             e.Handled = true;
             return;
         }
@@ -1523,15 +1582,143 @@ public partial class MainWindow : Window
         || Keyboard.FocusedElement is System.Windows.Controls.PasswordBox;
 
     private bool _policyHidden;
+    private bool _topEdgePeeking;
+    private DateTime _topEdgePeekGraceUntilUtc;
+    private int _visibilityAnimId;
     private MochiDock.Services.PowerNotifications? _powerNotifications;
     private readonly System.Windows.Threading.DispatcherTimer _policyTimer = new(){Interval=TimeSpan.FromMilliseconds(500)};
+    private readonly System.Windows.Threading.DispatcherTimer _topEdgePeekTimer = new(){Interval=TimeSpan.FromMilliseconds(120)};
+    private void TopEdgePeekTick(object? sender, EventArgs e)
+    {
+        if (_windowClosed) return;
+        var mode = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
+        if (mode is MochiDock.Core.DockVisibilityMode.Always or MochiDock.Core.DockVisibilityMode.MinimalDot)
+        {
+            _topEdgePeeking = false;
+            return;
+        }
+
+        bool inZone = false;
+        if (GetCursorPos(out var pt))
+        {
+            var screen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
+            if (screen != null)
+            {
+                var (scaleX, scaleY) = MultiMonitorHelper.GetDpiScale(screen, this);
+                inZone = MochiDock.Core.DockVisibilityPolicy.IsCursorInTopPeekZone(
+                    pt.X / scaleX,
+                    pt.Y / scaleY,
+                    screen.WorkingArea.Left / scaleX,
+                    screen.WorkingArea.Top / scaleY,
+                    screen.WorkingArea.Width / scaleX);
+            }
+        }
+
+        bool overDock = IsVisible && !_policyHidden && (CompactContainer.IsMouseOver || ExpandedBorder.IsMouseOver);
+        if (inZone || overDock || _viewModel.IsExpanded)
+        {
+            _topEdgePeekGraceUntilUtc = DateTime.UtcNow.AddMilliseconds(400);
+            if (!_topEdgePeeking)
+            {
+                _topEdgePeeking = true;
+                PolicyTick(this, EventArgs.Empty);
+            }
+        }
+        else if (_topEdgePeeking && DateTime.UtcNow >= _topEdgePeekGraceUntilUtc)
+        {
+            _topEdgePeeking = false;
+            PolicyTick(this, EventArgs.Empty);
+        }
+    }
     private void PolicyTick(object? sender,EventArgs e) {
         if(_viewModel.IsAutoCollapseDeferred&&!_viewModel.IsPinned&&!(_viewModel.IsDockInteractionActive?.Invoke()??false)){_viewModel.IsAutoCollapseDeferred=false;_mouseLeaveTimer.Stop();_mouseLeaveTimer.Start();}
-        bool hide = _privacyScreen.IsActive || MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(new WindowInteropHelper(this).Handle,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule);
-        if(hide&&!_policyHidden){_viewModel.SetHardwarePresentationSuppressed(true);_policyHidden=true;Hide();}
-        else if(!hide&&_policyHidden){_viewModel.SetHardwarePresentationSuppressed(false);_policyHidden=false;Show();EnsureWindowTopmost();}
+        IntPtr ownHwnd = new WindowInteropHelper(this).Handle;
+        var visibilityMode = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
+        bool isNoticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible || _viewModel.IsHardwareNoticeVisible;
+        bool isForegroundMaximized = visibilityMode == MochiDock.Core.DockVisibilityMode.AutoHideMaximized
+            && MochiDock.Services.FullscreenPolicy.IsMaximizedOnMonitor(ownHwnd, _settings.TargetMonitor);
+        bool hideByVisibilityMode = MochiDock.Core.DockVisibilityPolicy.ShouldHideCompactDock(
+            visibilityMode,
+            _viewModel.IsExpanded,
+            _topEdgePeeking,
+            isForegroundMaximized,
+            isNoticeActive);
+        bool instantHide = _privacyScreen.IsActive || MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(ownHwnd,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule);
+        bool hide = instantHide || hideByVisibilityMode;
+        ApplyPolicyVisibility(hide, instantHide);
         if(!_policyHidden&&_viewModel.IsGamingSessionActive)EnsureWindowTopmost();
         UpdateCompanionPolicyVisibility();
+    }
+
+    private void ApplyPolicyVisibility(bool hide, bool instant)
+    {
+        if (hide)
+        {
+            if (!_policyHidden || (instant && IsVisible))
+            {
+                _policyHidden = true;
+                _viewModel.SetHardwarePresentationSuppressed(true);
+                int animId = ++_visibilityAnimId;
+                if (instant)
+                {
+                    RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                    DockVisualRoot.BeginAnimation(OpacityProperty, null);
+                    RootVerticalTranslate.Y = 0;
+                    DockVisualRoot.Opacity = 1.0;
+                    Hide();
+                    return;
+                }
+
+                var slideUp = new DoubleAnimation(-44, TimeSpan.FromMilliseconds(180))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                var fadeOut = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(160))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                fadeOut.Completed += (_, _) =>
+                {
+                    if (animId != _visibilityAnimId || !_policyHidden || _windowClosed) return;
+                    Hide();
+                    RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                    DockVisualRoot.BeginAnimation(OpacityProperty, null);
+                    RootVerticalTranslate.Y = 0;
+                    DockVisualRoot.Opacity = 1.0;
+                };
+                RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, slideUp);
+                DockVisualRoot.BeginAnimation(OpacityProperty, fadeOut);
+            }
+            return;
+        }
+
+        if (_policyHidden)
+        {
+            _policyHidden = false;
+            _viewModel.SetHardwarePresentationSuppressed(false);
+            ++_visibilityAnimId;
+
+            if (!IsVisible)
+            {
+                RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                DockVisualRoot.BeginAnimation(OpacityProperty, null);
+                RootVerticalTranslate.Y = -36;
+                DockVisualRoot.Opacity = 0.0;
+                Show();
+                EnsureWindowTopmost();
+            }
+
+            var slideDown = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            var fadeIn = new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, slideDown);
+            DockVisualRoot.BeginAnimation(OpacityProperty, fadeIn);
+        }
     }
     private void HardwareNotice_Click(object sender,RoutedEventArgs e){_viewModel.OpenHardwareNotice();e.Handled=true;}
     private void PrayerReminderOK_Click(object sender,RoutedEventArgs e){_viewModel.AcknowledgePrayerCountdown();e.Handled=true;}

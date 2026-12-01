@@ -78,6 +78,8 @@ public class AppSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public double EffectiveGamingTopOffset => GamingTopOffset > 0 ? GamingTopOffset : DefaultGamingTopOffset;
     public string DockStyle { get; set; } = "Floating"; // "Floating" or "Notch"
+    /// <summary>Compact dock visibility mode: "Always", "AutoHide", "AutoHideMaximized", or "MascotOnly".</summary>
+    public string DockVisibilityMode { get; set; } = "Always";
 
     // Telemetry & Pin States
     public bool IsStatsPinnedToCapsule { get; set; } = false;

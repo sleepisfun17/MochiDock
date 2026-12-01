@@ -12,7 +12,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0publish.ps1"
 set "publish_exit_code=%ERRORLEVEL%"
 echo.
 if "%publish_exit_code%"=="0" (
-    echo SUCCESS: Build, publish, asset checks and shortcut update completed.
+    echo SUCCESS: Build, publish and asset checks completed.
 ) else (
     echo FAILED: Publisher exited with code %publish_exit_code%. See the output and log above.
 )

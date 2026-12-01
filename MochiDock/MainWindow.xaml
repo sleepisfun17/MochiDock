@@ -284,7 +284,7 @@
          coordinates in screen DIPs and are never inside the transform. RootVerticalTranslate is always 0 (the window moves instead). -->
     <Grid x:Name="ScaleRoot">
     <Grid.LayoutTransform><ScaleTransform x:Name="InterfaceScaleTransform" ScaleX="1" ScaleY="1"/></Grid.LayoutTransform>
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Top">
+    <Grid x:Name="DockVisualRoot" HorizontalAlignment="Center" VerticalAlignment="Top">
 
         <Grid.RenderTransform>
 
@@ -320,7 +320,9 @@
 
                     PreviewMouseWheel="CompactPill_PreviewMouseWheel"
 
-                    MouseDown="CompactPill_MouseDown">
+                    MouseDown="CompactPill_MouseDown"
+
+                    LostMouseCapture="DockDrag_LostMouseCapture">
 
                 <Border.Style>
 
@@ -410,6 +412,12 @@
 
                                             </DataTrigger>
 
+                                            <DataTrigger Binding="{Binding IsMinimalDotActive}" Value="True">
+
+                                                <Setter Property="Width" Value="*" />
+
+                                            </DataTrigger>
+
                                         </Style.Triggers>
 
                                     </Style>
@@ -496,7 +504,8 @@
                                                 <Setter Property="Width" Value="12" />
                                             </DataTrigger>
 
-                                        <DataTrigger Binding="{Binding IsPrayerReminderVisible}" Value="True"><Setter Property="Width" Value="0"/></DataTrigger></Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPrayerReminderVisible}" Value="True"><Setter Property="Width" Value="0"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsMinimalDotActive}" Value="True"><Setter Property="Width" Value="0"/></DataTrigger></Style.Triggers>
 
                                     </Style>
 
@@ -1273,7 +1282,15 @@
 
                 <!-- Top Bar: Mascot + Multitasking Activity Tabs (Left) and Control Icons (Right) in strict columns -->
 
-                <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid x:Name="ExpandedHeaderBar"
+                      Grid.Row="0"
+                      Margin="0,0,0,10"
+                      Background="Transparent"
+                      Cursor="SizeWE"
+                      MouseLeftButtonDown="ExpandedHeader_MouseLeftButtonDown"
+                      MouseMove="ExpandedHeader_MouseMove"
+                      MouseLeftButtonUp="ExpandedHeader_MouseLeftButtonUp"
+                      LostMouseCapture="DockDrag_LostMouseCapture">
 
                     <Grid.ColumnDefinitions>
 

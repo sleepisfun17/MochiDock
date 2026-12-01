@@ -153,6 +153,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Display" Style="{StaticResource CardBodyText}" VerticalAlignment="Top" Margin="0,5,0,0" ToolTip="Which display the dock appears on."/>
                             <controls:MonitorPicker Grid.Row="0" Grid.Column="1"/>
@@ -166,6 +168,20 @@
                                 <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Padding="0,3" Click="ScaleDown_Click" ToolTip="Smaller" AutomationProperties.Name="Smaller interface"/>
                                 <TextBlock x:Name="QuickScaleText" Style="{StaticResource CardBodyText}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="+" Width="28" Padding="0,3" Margin="8,0,0,0" Click="ScaleUp_Click" ToolTip="Bigger" AutomationProperties.Name="Bigger interface"/>
+                            </StackPanel>
+                            <TextBlock Grid.Row="3" Text="Visibility" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,8,0,0" ToolTip="Choose when the compact dock pill is visible."/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="DockVisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Margin="0,8,0,0" SelectionChanged="DockVisibility_SelectionChanged">
+                                <ComboBoxItem Content="Always visible" Tag="Always"/>
+                                <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
+                                <ComboBoxItem Content="Auto-hide when maximized" Tag="AutoHideMaximized"/>
+                                <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
+                                <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
+                            </ComboBox>
+                            <TextBlock Grid.Row="4" Text="Position" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,8,0,0" ToolTip="Snap the dock to the left, centre, or right along the top edge."/>
+                            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Left" Tag="Left" Padding="10,3" Margin="0,0,6,0" Click="PositionPreset_Click"/>
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Center" Tag="Center" Padding="10,3" Margin="0,0,6,0" Click="PositionPreset_Click"/>
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Right" Tag="Right" Padding="10,3" Click="PositionPreset_Click"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -186,6 +202,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>

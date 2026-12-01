@@ -296,7 +296,7 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            PresentIncomingNotification(IslandCardType.Email);
+            PresentIncomingNotification(IslandCardType.Email, $"✉️ {notif.Sender}: {notif.Subject}");
         });
     }
 
@@ -398,14 +398,17 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            PresentIncomingNotification(IslandCardType.WhatsApp);
+            string speechSender = notif.IsGroup && !string.IsNullOrWhiteSpace(notif.GroupName) ? notif.GroupName : notif.Sender;
+            PresentIncomingNotification(IslandCardType.WhatsApp, $"💬 {speechSender}: {notif.Message}");
         });
     }
 
-    private void PresentIncomingNotification(IslandCardType cardType)
+    private void PresentIncomingNotification(IslandCardType cardType, string? speechPreview = null)
     {
         SoundService.PlayNotificationSound();
         MascotMood = MascotMood.Excited;
+        if (!string.IsNullOrWhiteSpace(speechPreview))
+            RaiseCompanionSpeech(speechPreview, 6500, opensDock: true);
         if (!MochiDock.Core.DockInteractionPolicy.ShouldSwitchTabOnNotification(IsExpanded))
             return;
 
@@ -580,7 +583,7 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            PresentIncomingNotification(IslandCardType.Discord);
+            PresentIncomingNotification(IslandCardType.Discord, $"🎮 {notif.Sender}: {notif.Message}");
         });
     }
 

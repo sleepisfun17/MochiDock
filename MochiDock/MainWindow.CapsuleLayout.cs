@@ -144,6 +144,8 @@ public partial class MainWindow
             return Math.Min(350, baseWidth);
         }
 
+        if (_viewModel.IsMinimalDotActive) return 54.0;
+
         if (_viewModel.HasCompactLyricRomaji) return 380; // Two-line lyric with its romaji
         if (_viewModel.CurrentMedia.IsPlaying) return 340; // Generous width for song titles & smooth marquee
         if (MeasureClockWeatherLayout() is { } clockWeather) return clockWeather.PillWidth;
@@ -177,6 +179,7 @@ public partial class MainWindow
     // or the three items are evenly spaced (Settings > Appearance, CapsuleClockLayout). The widths are measured, so the clock is never
     // clipped and any temperature fits.
     private bool IsClockWeatherPill() =>
+        !_viewModel.IsMinimalDotActive &&
         _viewModel.IsWeatherInMainPill && !_viewModel.IsPomodoroInMainPill && !_viewModel.CurrentMedia.IsPlaying &&
         !_viewModel.HasCompactLyricRomaji && !_viewModel.IsStatsShownInCapsule && !_viewModel.IsHardwareNoticeVisible &&
         !_viewModel.IsPrayerReminderVisible && !_viewModel.IsPrayerArrivalVisible && !_viewModel.IsNotificationInMainPill &&

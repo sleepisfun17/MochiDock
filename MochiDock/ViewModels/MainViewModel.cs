@@ -199,13 +199,14 @@ public partial class MainViewModel : INotifyPropertyChanged
     public string WeatherConditionText => _weatherInfo?.Condition ?? (_isWeatherLoading ? "Updating forecast..." : "Check connection or city");
     public string WeatherIconText => _weatherInfo?.WeatherIcon ?? "☀️";
     public bool IsWeatherInMainPill =>
+        !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
         !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible;
     public bool IsWeatherInPrayerReminder => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null && IsPrayerReminderVisible;
     public bool IsWeatherInGamingReadout => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null;
     public string WeatherPillText => CurrentTimeText;
     /// <summary>The capsule shows only the clock (no weather, Pomodoro, media or notice). The side columns match so the time is centred.</summary>
-    public bool IsRestingClockPill => !IsWeatherInMainPill && !string.IsNullOrEmpty(CompactCapsuleText) && CompactCapsuleText == CurrentTimeText;
+    public bool IsRestingClockPill => !IsMinimalDotActive && !IsWeatherInMainPill && !string.IsNullOrEmpty(CompactCapsuleText) && CompactCapsuleText == CurrentTimeText;
     public bool IsPrimaryCapsuleReading => !HasActiveMedia && !IsNotificationInMainPill && !IsHardwareNoticeVisible && !IsPrayerArrivalVisible;
 
     private readonly HardwareMonitorService _hardwareService = new();
@@ -1181,7 +1182,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool HasActiveEmail => _currentEmail != null;
     public bool HasActiveDiscord => _currentDiscord != null;
     public bool HasActiveMedia => _currentMedia.IsPlaying;
-    public bool IsAudioWaveformVisible => !IsHardwareNoticeVisible && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && _currentMedia.IsPlaying && !_wasGaming;
+    public bool IsAudioWaveformVisible => !IsMinimalDotActive && !IsHardwareNoticeVisible && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && _currentMedia.IsPlaying && !_wasGaming;
     public bool IsStatsShownInCapsule => _isStatsPinnedToCapsule || _wasGaming;
 
     public string ActiveSystemModule
@@ -1270,7 +1271,9 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasSingleNotification));
         OnPropertyChanged(nameof(HasCompanionBubble));
         OnPropertyChanged(nameof(HasMultipleActivities));
+        OnPropertyChanged(nameof(IsMinimalDotActive));
         OnPropertyChanged(nameof(IsCompactTextVisible));
+        OnPropertyChanged(nameof(IsRestingClockPill));
         OnPropertyChanged(nameof(CompactCapsuleText));
         OnPropertyChanged(nameof(CompactCapsuleIconType));
         OnPropertyChanged(nameof(CompanionBubbleType));
@@ -1291,7 +1294,11 @@ public partial class MainViewModel : INotifyPropertyChanged
         NotifyPrayerPresentation();
     }
 
-    public bool IsCompactTextVisible => true;
+    public bool IsMinimalDotActive => MochiDock.Core.DockVisibilityPolicy.ShouldUseMinimalDot(
+        MochiDock.Core.DockVisibilityPolicy.Parse(_settings?.DockVisibilityMode),
+        IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || IsHardwareNoticeVisible || IsStatsShownInCapsule);
+
+    public bool IsCompactTextVisible => !IsMinimalDotActive;
 
     public string CompactCapsuleIconType
     {
@@ -1475,22 +1482,44 @@ public partial class MainViewModel : INotifyPropertyChanged
         : "Open Performance";
     public bool IsWorkstationLocked => _isWorkstationLocked;
     public bool IsDisplayAwake => _displayAwake;
-    public event Action<string, int>? CompanionSpeechRequested;
+    public event Action<string, int, bool>? CompanionSpeechRequested;
     private string? _lastCompanionNoticeSpeech;
 
-    public void RaiseCompanionSpeech(string? text, int durationMs = 6000)
+    public void RaiseCompanionSpeech(string? text, int durationMs = 6000, bool opensDock = false)
     {
         if (!_settings.EnableDesktopCompanion || !_settings.CompanionSpeechBubbles) return;
         if (_isWorkstationLocked || !_displayAwake || _wasGaming) return;
         string clean = MochiDock.Core.CompanionSpeech.Truncate(text);
         if (string.IsNullOrEmpty(clean)) return;
-        CompanionSpeechRequested?.Invoke(clean, durationMs);
+        CompanionSpeechRequested?.Invoke(clean, durationMs, opensDock);
+    }
+
+    public string DockVisibilityMode => MochiDock.Core.DockVisibilityPolicy.Normalize(_settings.DockVisibilityMode);
+
+    public void ApplyDockVisibilityMode(string? mode)
+    {
+        var parsed = MochiDock.Core.DockVisibilityPolicy.Parse(mode);
+        string normalized = parsed.ToString();
+        UpdateSettings(x =>
+        {
+            x.DockVisibilityMode = normalized;
+            if (parsed == MochiDock.Core.DockVisibilityMode.MascotOnly)
+            {
+                x.EnableDesktopCompanion = true;
+                x.CompanionSpeechBubbles = true;
+            }
+        }, SettingsApply.Companion | SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+        OnPropertyChanged(nameof(DockVisibilityMode));
+        OnPropertyChanged(nameof(IsMinimalDotActive));
+        RaiseCapsuleStateChanged();
     }
 
     private void StartHardwareNoticeTimer(int seconds) { _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Interval = TimeSpan.FromSeconds(seconds); _hardwareNoticeTimer.Start(); }
     private void NotifyHardwareNotice()
     {
         OnPropertyChanged(nameof(IsHardwareNoticeVisible));
+        OnPropertyChanged(nameof(IsMinimalDotActive));
+        OnPropertyChanged(nameof(IsCompactTextVisible));
         OnPropertyChanged(nameof(HardwareNoticeText));
         OnPropertyChanged(nameof(HardwareNoticeToolTip));
         OnPropertyChanged(nameof(CompactCapsuleText));
