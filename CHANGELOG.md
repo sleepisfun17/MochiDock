@@ -2,6 +2,22 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.14-beta]
+
+### Added
+
+- **Selectable Audio Output Cycle Devices**: choose which playback devices are included when cycling via the Media card Audio Output button or `Ctrl+Alt+A` under **Settings → Music & Lyrics → Cycle devices** (also reachable via right-click Audio Output → **Choose cycle devices…**).
+- **WhatsApp Multi-Reply & Multi-Line Flow**: `Shift+Enter` for multi-line messages, indented `"You"` sent bubbles in the message feed, a 6-second smart grace window (paused while typing, focused, or hovered) with GOWA outgoing-echo suppression, and one-click **Dismiss** / `Esc`.
+
+### Changed
+
+- **Per-App Volume Mixer polish**: hybrid dynamic Media card height (`170` → `290` DIPs for up to ~6 apps, then smooth scrolling), crisp fixed-position vector speaker/mute icons, click-anywhere-on-track sliders (`ModernDarkSlider`), and per-app mouse-wheel volume (`±5%`) without intercepting mixer list scrolling.
+- **Fullwidth Lyric Normalization**: converts fullwidth Latin letters, digits, spaces, and ASCII-style punctuation in synced/plain lyrics and romaji to halfwidth while preserving Japanese kana, kanji, punctuation, and Hangul.
+
+### Fixed
+
+- **Per-App Volume Mixer session detection**: fixed Core Audio COM interop (`IAudioSessionEnumerator` IID typo, flat vtable layout with `[ComImport]`, shared `MMDeviceEnumeratorComObject` RCW) and added `eCommunications` endpoint lookup so active apps and System Sounds appear reliably (including over RDP).
+
 ## [0.5.13-beta]
 
 ### Added
