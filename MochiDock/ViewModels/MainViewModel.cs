@@ -1185,6 +1185,20 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsAudioWaveformVisible => !IsMinimalDotActive && !IsHardwareNoticeVisible && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && _currentMedia.IsPlaying && !_wasGaming;
     public bool IsStatsShownInCapsule => _isStatsPinnedToCapsule || _wasGaming;
 
+    private bool _isMediaMixerOpen;
+    public bool IsMediaMixerOpen
+    {
+        get => _isMediaMixerOpen;
+        set { if (_isMediaMixerOpen != value) { _isMediaMixerOpen = value; OnPropertyChanged(); } }
+    }
+
+    private int _mediaMixerSessionCount;
+    public int MediaMixerSessionCount
+    {
+        get => _mediaMixerSessionCount;
+        set { if (_mediaMixerSessionCount != value) { _mediaMixerSessionCount = value; OnPropertyChanged(); } }
+    }
+
     public string ActiveSystemModule
     {
         get => MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
@@ -1690,11 +1704,13 @@ public partial class MainViewModel : INotifyPropertyChanged
             var devices = _audioService.GetPlaybackDevices();
             if (devices.Count <= 1) return;
 
-            int currentIndex = devices.FindIndex(d => d.IsDefault);
-            int nextIndex = (currentIndex + 1) % devices.Count;
-            var nextDevice = devices[nextIndex];
+            string? nextId = MochiDock.Core.AudioMixer.SelectNextCycleDevice(
+                devices.Select(d => (d.Id, d.IsDefault)).ToList(),
+                _settings.AudioCycleDeviceIds);
+            if (string.IsNullOrEmpty(nextId)) return;
 
-            if (_audioService.SetDefaultPlaybackDevice(nextDevice.Id))
+            var nextDevice = devices.FirstOrDefault(d => string.Equals(d.Id, nextId, StringComparison.OrdinalIgnoreCase));
+            if (nextDevice != null && _audioService.SetDefaultPlaybackDevice(nextDevice.Id))
             {
                 CurrentAudioDeviceName = nextDevice.Name;
             }

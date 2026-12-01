@@ -97,7 +97,9 @@ public static class LyricReading
             if (text.Length > 0)
             {
                 string roman = romaji.ToString();
-                string line = current == Kind.Latin ? text.ToString() : roman + PunctuationForLine(trailing.ToString());
+                string line = current == Kind.Latin
+                    ? LyricTextNormalizer.NormalizeDisplayLine(text.ToString())
+                    : roman + PunctuationForLine(trailing.ToString());
                 if (current == Kind.Punctuation) line = PunctuationForLine(text.ToString());
                 segments.Add(new ReadingSegment(text.ToString(), hasHan ? kana.ToString() : "", current == Kind.Cjk ? roman : "", line));
             }

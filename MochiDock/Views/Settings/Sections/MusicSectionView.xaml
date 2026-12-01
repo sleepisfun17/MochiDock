@@ -29,6 +29,12 @@
         <s:SettingRow x:Name="AudioHotkeyRow" Label="Audio output shortcut" Description="Default is Ctrl+Alt+A.">
             <TextBox x:Name="AudioHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="AudioHotkey_LostFocus" KeyDown="AudioHotkey_KeyDown" AutomationProperties.Name="Audio output switch shortcut"/>
         </s:SettingRow>
+        <s:SettingRow Label="Cycle devices" Description="Only switch between checked outputs. Cycles all devices when none are checked.">
+            <StackPanel>
+                <StackPanel x:Name="CycleDevicesPanel" Margin="0,0,0,6"/>
+                <Button Style="{StaticResource ActionButton}" Content="Refresh devices" Click="RefreshAudioDevices_Click" HorizontalAlignment="Left" Margin="0"/>
+            </StackPanel>
+        </s:SettingRow>
         <s:SettingRow Label="Switch audio output" Description="Cycle to the next playback device immediately.">
             <Button Style="{StaticResource ActionButton}" Content="Switch output" Click="SwitchAudio_Click" Margin="0"/>
         </s:SettingRow>

@@ -17,7 +17,7 @@
     </UserControl.Resources>
 
     <!-- Grid structure: Row 0 Header, Row 1 Vertical Messages Thread, Row 2 Reactions, Row 3 Reply, Row 4 Actions -->
-    <Grid VerticalAlignment="Stretch">
+    <Grid VerticalAlignment="Stretch" MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="68" />
@@ -98,13 +98,19 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border x:Name="ItemBorder" CornerRadius="6" BorderThickness="1"
-                                    Margin="0,0,0,4" Padding="0" Cursor="Hand" MouseLeftButtonDown="HistoryItem_Click"
+                                    Padding="0" Cursor="Hand" MouseLeftButtonDown="HistoryItem_Click"
                                     RenderTransformOrigin="0.5,0.5">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
                                         <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
+                                        <Setter Property="Margin" Value="0,0,0,4" />
                                         <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsFromMe}" Value="True">
+                                                <Setter Property="Margin" Value="24,0,0,4" />
+                                                <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandWhatsAppBrush}" />
+                                            </DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
                                                 <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
@@ -253,33 +259,47 @@
         </StackPanel>
 
         <!-- Row 3: Inline Reply Box -->
-        <Grid Grid.Row="3" Margin="0,0,0,5">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid Grid.Column="0">
-                <TextBox x:Name="ReplyTextBox"
-                         Text="{Binding ReplyText, UpdateSourceTrigger=PropertyChanged}"
-                         KeyDown="ReplyTextBox_KeyDown"
-                         AutomationProperties.Name="Reply"
-                         VerticalAlignment="Center"
-                         controls:TextBoxHint.Text="{Binding WhatsAppReplyHint}" />
+        <StackPanel Grid.Row="3" Margin="0,0,0,5">
+            <TextBlock Text="{Binding WhatsAppSentStatusText}"
+                       Visibility="{Binding IsWhatsAppReplyGraceActive, Converter={StaticResource BoolToVisibility}}"
+                       Foreground="{DynamicResource IslandWhatsAppBrush}"
+                       FontSize="10.5"
+                       Margin="2,0,0,3" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="ReplyTextBox"
+                             Text="{Binding ReplyText, UpdateSourceTrigger=PropertyChanged}"
+                             PreviewKeyDown="ReplyTextBox_PreviewKeyDown"
+                             GotKeyboardFocus="ReplyTextBox_GotFocus"
+                             LostKeyboardFocus="ReplyTextBox_LostFocus"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MaxHeight="68"
+                             VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Reply"
+                             VerticalAlignment="Center"
+                             controls:TextBoxHint.Text="{Binding WhatsAppReplyHint}" />
+                </Grid>
+                <Button Grid.Column="1"
+                        Style="{StaticResource IslandPrimaryButtonStyle}"
+                        Click="SendWhatsApp_Click"
+                        Background="{DynamicResource IslandWhatsAppBrush}"
+                        Foreground="{DynamicResource IslandWhatsAppInkBrush}"
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Bottom"
+                        ToolTip="Send reply (Enter to send, Shift+Enter for new line)">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Width="11" Height="11" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"
+                              Data="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                        <TextBlock Text="Send" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    </StackPanel>
+                </Button>
             </Grid>
-            <Button Grid.Column="1"
-                    Style="{StaticResource IslandPrimaryButtonStyle}"
-                    Click="SendWhatsApp_Click"
-                    Background="{DynamicResource IslandWhatsAppBrush}"
-                    Foreground="{DynamicResource IslandWhatsAppInkBrush}"
-                    Margin="6,0,0,0"
-                    ToolTip="Send reply to WhatsApp">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Path Width="11" Height="11" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"
-                          Data="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
-                    <TextBlock Text="Send" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
-                </StackPanel>
-            </Button>
-        </Grid>
+        </StackPanel>
 
         <!-- Row 4: Action Buttons (Bottom aligned, utilizing space cleanly) -->
         <WrapPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Bottom">

@@ -9,12 +9,32 @@ namespace MochiDock.Views.Cards;
 
 public partial class WhatsAppCardView : UserControl
 {
+    private MainViewModel? _subscribedVm;
+
     public WhatsAppCardView()
     {
         InitializeComponent();
+        Loaded += (_, _) => SubscribeVm();
+        Unloaded += (_, _) => UnsubscribeVm();
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    private void SubscribeVm()
+    {
+        if (ReferenceEquals(_subscribedVm, ViewModel)) return;
+        UnsubscribeVm();
+        _subscribedVm = ViewModel;
+        if (_subscribedVm != null) _subscribedVm.WhatsAppReplySent += OnWhatsAppReplySent;
+    }
+
+    private void UnsubscribeVm()
+    {
+        if (_subscribedVm != null) _subscribedVm.WhatsAppReplySent -= OnWhatsAppReplySent;
+        _subscribedVm = null;
+    }
+
+    private void OnWhatsAppReplySent() => MessageScrollViewer?.ScrollToTop();
 
     private async void Reaction_Click(object sender, RoutedEventArgs e)
     {
@@ -71,13 +91,37 @@ public partial class WhatsAppCardView : UserControl
         ViewModel?.OpenWhatsAppDashboard();
     }
 
-    private async void ReplyTextBox_KeyDown(object sender, KeyEventArgs e)
+    private async void ReplyTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && ViewModel != null)
+        if (ViewModel == null) return;
+
+        bool isEnter = e.Key == Key.Enter;
+        bool isShift = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0;
+        if (MochiDock.Core.WhatsAppReplyGracePolicy.ShouldSendOnEnter(isEnter, isShift))
         {
+            e.Handled = true;
             await ViewModel.SendWhatsAppReplyAsync();
+            return;
+        }
+
+        if (e.Key == Key.Escape && ViewModel.IsWhatsAppReplyGraceActive)
+        {
+            e.Handled = true;
+            ViewModel.DismissWhatsAppMessage(ViewModel.CurrentWhatsApp);
         }
     }
+
+    private void Card_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
+        ViewModel?.SetWhatsAppReplyInteraction(hovered: true);
+
+    private void Card_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) =>
+        ViewModel?.SetWhatsAppReplyInteraction(hovered: false);
+
+    private void ReplyTextBox_GotFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) =>
+        ViewModel?.SetWhatsAppReplyInteraction(focused: true);
+
+    private void ReplyTextBox_LostFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) =>
+        ViewModel?.SetWhatsAppReplyInteraction(focused: false);
 
     private void MessageScrollViewer_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {

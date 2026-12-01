@@ -32,6 +32,8 @@ public class AudioEndpointService : IDisposable
     [Guid(CLSID_MMDeviceEnumerator)]
     private class MMDeviceEnumeratorComObject { }
 
+    internal static IMMDeviceEnumerator CreateDeviceEnumerator() => (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+
     [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDeviceEnumerator
     {

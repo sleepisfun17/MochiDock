@@ -151,6 +151,7 @@ public class AppSettings
     // Audio Output Hotkey
     public bool EnableAudioSwitchHotkey { get; set; } = false;
     public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
+    public List<string> AudioCycleDeviceIds { get; set; } = new();
 
     // Messaging Integrations
     /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>

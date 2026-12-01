@@ -49,4 +49,46 @@ public sealed class AudioMixerTests
         var sorted = AudioMixer.SortSessions(input);
         Assert.Equal(new[] { "Discord", "Spotify", "System Sounds" }, sorted.Select(s => s.DisplayName));
     }
+
+    [Theory]
+    [InlineData(false, 0, 170)]
+    [InlineData(false, 8, 170)]
+    [InlineData(true, 0, 170)]
+    [InlineData(true, 2, 170)]
+    [InlineData(true, 4, 222)]
+    [InlineData(true, 6, 278)]
+    [InlineData(true, 10, 290)]
+    public void PreferredCardHeight_GrowsUpToMaxAndClamps(bool mixerOpen, int sessionCount, double expected)
+    {
+        Assert.Equal(expected, AudioMixer.PreferredCardHeight(mixerOpen, sessionCount));
+    }
+
+    [Fact]
+    public void SelectNextCycleDevice_CyclesAllWhenEmptyAndOnlySelectedWhenConfigured()
+    {
+        var devices = new List<(string Id, bool IsDefault)>
+        {
+            ("spk", true),
+            ("mon", false),
+            ("hdp", false),
+        };
+
+        // Empty filter -> cycles through all devices
+        Assert.Equal("mon", AudioMixer.SelectNextCycleDevice(devices, Array.Empty<string>()));
+
+        // Subset filter -> skips "mon" and jumps straight to "hdp"
+        Assert.Equal("hdp", AudioMixer.SelectNextCycleDevice(devices, new[] { "spk", "hdp" }));
+
+        // Default is outside the filter -> jumps to the first selected device
+        Assert.Equal("mon", AudioMixer.SelectNextCycleDevice(devices, new[] { "mon", "hdp" }));
+
+        // Only 1 device selected and it's already default -> returns null (no-op)
+        Assert.Null(AudioMixer.SelectNextCycleDevice(devices, new[] { "spk" }));
+
+        // Only 1 device selected and it's not default -> switches to it
+        Assert.Equal("hdp", AudioMixer.SelectNextCycleDevice(devices, new[] { "hdp" }));
+
+        // Selected devices are disconnected -> falls back to cycling all connected devices
+        Assert.Equal("mon", AudioMixer.SelectNextCycleDevice(devices, new[] { "missing-1", "missing-2" }));
+    }
 }

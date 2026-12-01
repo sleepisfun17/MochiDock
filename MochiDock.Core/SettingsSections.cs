@@ -57,7 +57,7 @@ public static class SettingsSections
         new(Calendar, "Calendar", "Calendar link, week start and holidays.", GroupDaily,
             "google calendar ical monday sunday japan indonesia holidays multiple work personal colour color"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana and timing.", GroupDaily,
-            "lyrics spotify lrclib romaji furigana japanese korean chinese offset timing audio output switch device hotkey mixer volume"),
+            "lyrics spotify lrclib romaji furigana japanese korean chinese offset timing audio output switch device cycle devices hotkey mixer volume"),
         new(Gaming, "Gaming & Display", "Resolution presets, window-size shortcuts, click-through, gaming offset and session stats.", GroupPerformance,
             "resolution hotkey window size shortcut flip click-through offset session summary break reminder lol league pubg ping"),
         new(Hardware, "Hardware & Power", "Alerts, 24-hour history, CPU sensors, wireless batteries and power logging.", GroupPerformance,

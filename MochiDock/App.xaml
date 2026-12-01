@@ -564,21 +564,33 @@
         <Style x:Key="ModernDarkSlider" TargetType="Slider">
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
-                        <Grid VerticalAlignment="Center">
+                        <Grid VerticalAlignment="Center" MinHeight="16" Background="Transparent">
                             <Border Height="4" CornerRadius="2" Background="{DynamicResource IslandControlBorderBrush}" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="{x:Static Slider.DecreaseLarge}">
                                         <RepeatButton.Template>
                                             <ControlTemplate>
-                                                <Border Height="4" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}" VerticalAlignment="Center" />
+                                                <Grid Height="16" Background="Transparent" Cursor="Hand">
+                                                    <Border Height="4" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}" VerticalAlignment="Center" />
+                                                </Grid>
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
                                 </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate>
+                                                <Border Height="16" Background="Transparent" Cursor="Hand" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>

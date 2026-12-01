@@ -429,7 +429,7 @@ public class LrclibService
                     var found = new SongLyrics
                     {
                         TrackName = Name(r.TrackName, Title), ArtistName = Name(r.ArtistName, Artist), IsSynced = true,
-                        Lines = lines, PlainLyrics = r.Plain.Length > 0 ? r.Plain : string.Join("\n", lines.Select(l => l.Text)),
+                        Lines = lines, PlainLyrics = r.Plain.Length > 0 ? MochiDock.Core.LyricTextNormalizer.NormalizeDisplayLine(r.Plain) : string.Join("\n", lines.Select(l => l.Text)),
                     };
                     if (!MochiDock.Core.LyricScript.LooksLikeRomaji(found.PlainLyrics)) _synced = found;
                     else _romajiSynced ??= found;
@@ -437,7 +437,7 @@ public class LrclibService
                 }
             }
 
-            string plain = r.Plain.Length > 0 ? r.Plain : StripTimestamps(r.Synced);
+            string plain = MochiDock.Core.LyricTextNormalizer.NormalizeDisplayLine(r.Plain.Length > 0 ? r.Plain : StripTimestamps(r.Synced));
             bool usable = plain.Trim().Length > 0 || r.Instrumental;
             // Text beats an instrumental marker, and native script beats a romaji copy; among equals the higher score wins.
             int rank = score + (plain.Trim().Length > 0 ? 1000 : 0) - (MochiDock.Core.LyricScript.LooksLikeRomaji(plain) ? 500 : 0);
@@ -497,6 +497,7 @@ public class LrclibService
 
             string text = WordTimestamp.Replace(line[pos..], "").Trim();
             text = Spaces.Replace(text, " ");
+            text = MochiDock.Core.LyricTextNormalizer.NormalizeDisplayLine(text);
             foreach (var s in stamps) timed.Add((s, order++, text));
         }
 

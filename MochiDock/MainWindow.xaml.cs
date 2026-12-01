@@ -632,7 +632,8 @@ public partial class MainWindow : Window
                 QueueHeaderSelectionReveal();
             }
         }
-        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible) || e.PropertyName == nameof(MainViewModel.IsUpdateBannerShown))
+        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible) || e.PropertyName == nameof(MainViewModel.IsUpdateBannerShown)
+                 || ((e.PropertyName == nameof(MainViewModel.IsMediaMixerOpen) || e.PropertyName == nameof(MainViewModel.MediaMixerSessionCount)) && _viewModel.ActiveCardType == IslandCardType.Media))
         {
             QueueHeaderSelectionReveal();
             if (_viewModel.IsExpanded || ExpandedBorder.Visibility == Visibility.Visible)

@@ -39,4 +39,51 @@ public static class AudioMixer
             .OrderBy(s => s.IsSystemSounds ? 1 : 0)
             .ThenBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    public static double PreferredCardHeight(bool mixerOpen, int sessionCount)
+    {
+        if (!mixerOpen) return 170;
+        int rows = Math.Max(0, sessionCount);
+        return Math.Clamp(110 + rows * 28, 170, 290);
+    }
+
+    public static string? SelectNextCycleDevice(
+        IReadOnlyList<(string Id, bool IsDefault)> availableDevices,
+        IReadOnlyCollection<string>? cycleIds)
+    {
+        if (availableDevices == null || availableDevices.Count == 0)
+            return null;
+
+        IReadOnlyList<(string Id, bool IsDefault)> candidates = availableDevices;
+        if (cycleIds != null && cycleIds.Count > 0)
+        {
+            var wanted = new HashSet<string>(
+                cycleIds.Where(id => !string.IsNullOrWhiteSpace(id)),
+                StringComparer.OrdinalIgnoreCase);
+
+            if (wanted.Count > 0)
+            {
+                var filtered = availableDevices.Where(d => wanted.Contains(d.Id)).ToList();
+                if (filtered.Count > 0)
+                    candidates = filtered;
+            }
+        }
+
+        if (candidates.Count == 1)
+            return candidates[0].IsDefault ? null : candidates[0].Id;
+
+        int currentIndex = -1;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            if (candidates[i].IsDefault)
+            {
+                currentIndex = i;
+                break;
+            }
+        }
+
+        return currentIndex < 0
+            ? candidates[0].Id
+            : candidates[(currentIndex + 1) % candidates.Count].Id;
+    }
 }

@@ -14,6 +14,7 @@ public class WhatsAppNotification
     public string GroupName { get; set; } = "";
     public string SenderName { get; set; } = "";
     public string ParticipantJid { get; set; } = "";
+    public bool IsFromMe { get; set; }
     public DateTime Timestamp { get; set; } = DateTime.Now;
     public string FormattedTime => Timestamp.ToString("HH:mm");
 }
