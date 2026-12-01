@@ -833,8 +833,13 @@ public partial class MainViewModel
                     string state = d.Charging ? " · Charging" : d.Stale ? " · Stale" : "";
                     bool low = !d.Charging && d.Percent is <= 15;
                     rows.Add(new TaskbarHoverRow(d.Name, $"{pct}{state}", TaskbarHoverRowKind.KeyValue, Highlight: low));
-                    if (!string.IsNullOrWhiteSpace(d.Via))
-                        rows.Add(new TaskbarHoverRow(d.Via, "", TaskbarHoverRowKind.Muted));
+                    string via = d.Via ?? "";
+                    string history = GetDeviceBatteryHistory(d.Key);
+                    string detail = !string.IsNullOrWhiteSpace(via) && !string.IsNullOrWhiteSpace(history)
+                        ? $"{via} · {history}"
+                        : (!string.IsNullOrWhiteSpace(via) ? via : history);
+                    if (!string.IsNullOrWhiteSpace(detail))
+                        rows.Add(new TaskbarHoverRow(detail, "", TaskbarHoverRowKind.Muted));
                 }
                 return rows;
             }

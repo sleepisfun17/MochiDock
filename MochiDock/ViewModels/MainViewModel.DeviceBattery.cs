@@ -14,6 +14,7 @@ public partial class MainViewModel
 
     public ObservableCollection<DeviceBatteryReading> DeviceBatteries { get; } = new();
     public bool HasDeviceBatteries => DeviceBatteries.Count > 0;
+    public string GetDeviceBatteryHistory(string key) => _deviceBatteries?.GetHistorySummary(key) ?? "";
     private bool _hasSystemBattery = MochiDock.Services.BatteryStatus.Read()?.HasBattery ?? false;
     /// <summary>True on a laptop (Windows reports a system battery); false on a desktop.</summary>
     public bool HasSystemBattery => _hasSystemBattery;

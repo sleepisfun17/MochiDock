@@ -1,3 +1,4 @@
+using System.IO;
 using MochiDock.Core;
 using MochiDock.Services.DeviceBattery;
 
@@ -28,14 +29,52 @@ public sealed class DeviceBatteryService : IDisposable
     public static readonly IReadOnlyList<TimeSpan> DefaultStartupDelays = new[] { TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(7), TimeSpan.FromSeconds(15) };
 
     readonly IReadOnlyList<TimeSpan> startupDelays;
+    readonly DeviceBatteryTracker tracker = new();
+    readonly string? statsPath;
+    DateTimeOffset lastSavedAt;
     CancellationTokenSource? startup;
 
-    public DeviceBatteryService(Func<CancellationToken, IReadOnlyList<DeviceBatteryReading>>? scan = null, Func<DateTimeOffset>? clock = null, IReadOnlyList<TimeSpan>? startupDelays = null)
+    public DeviceBatteryService(Func<CancellationToken, IReadOnlyList<DeviceBatteryReading>>? scan = null, Func<DateTimeOffset>? clock = null, IReadOnlyList<TimeSpan>? startupDelays = null, string? statsPath = null)
     {
         this.scan = scan ?? DeviceBatteryScanner.PollOnce;
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
         this.startupDelays = startupDelays ?? DefaultStartupDelays;
+        this.statsPath = statsPath ?? (scan == null
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock", "device-battery-stats.json")
+            : null);
+        LoadTracker();
         timer = new(_ => Trigger(), null, Timeout.Infinite, Timeout.Infinite);
+    }
+
+    public string GetHistorySummary(string key)
+    {
+        lock (gate) return tracker.FormatSummary(key, clock());
+    }
+
+    void LoadTracker()
+    {
+        if (string.IsNullOrWhiteSpace(statsPath) || !File.Exists(statsPath)) return;
+        try { tracker.LoadJson(File.ReadAllText(statsPath)); }
+        catch (Exception ex) { AppLog.Warn("DeviceBattery", ex); }
+    }
+
+    void SaveTracker(bool force)
+    {
+        if (string.IsNullOrWhiteSpace(statsPath)) return;
+        var now = clock();
+        if (!force && now - lastSavedAt < TimeSpan.FromMinutes(5)) return;
+        try
+        {
+            string json;
+            lock (gate) json = tracker.Serialize();
+            string? dir = Path.GetDirectoryName(statsPath);
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+            string tmp = statsPath + ".tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, statsPath, overwrite: true);
+            lastSavedAt = now;
+        }
+        catch (Exception ex) { AppLog.Warn("DeviceBattery", ex); }
     }
 
     public IReadOnlyList<DeviceBatteryReading> Latest { get { lock (gate) return latest; } }
@@ -127,10 +166,13 @@ public sealed class DeviceBatteryService : IDisposable
             lock (gate)
             {
                 if (token.IsCancellationRequested || disposed || !enabled || suspended) return;
-                var merged = DeviceBatteryMerge.Merge(latest, polled, clock());
+                var now = clock();
+                var tracked = tracker.ProcessReadings(polled, now);
+                var merged = DeviceBatteryMerge.Merge(latest, tracked, now);
                 changed = !merged.SequenceEqual(latest);
                 latest = merged;
             }
+            SaveTracker(force: false);
             if (changed) Changed?.Invoke();
         }
         catch (Exception ex) { AppLog.Warn("DeviceBattery", ex); }
@@ -154,6 +196,7 @@ public sealed class DeviceBatteryService : IDisposable
     {
         lock (gate) { if (disposed) return; disposed = true; }
         timer.Dispose();
+        SaveTracker(force: true);
         lock (gate) { CancelPending(); }
     }
 }

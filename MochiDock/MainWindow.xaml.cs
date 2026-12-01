@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private const int HOTKEY_ID_RESOLUTION = 9002;
     private const int HOTKEY_ID_SCRIPT = 9003;
     private const int HOTKEY_ID_PRIVACY_SCREEN = 9004;
+    private const int HOTKEY_ID_AUDIO_SWITCH = 9005;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -376,6 +377,7 @@ public partial class MainWindow : Window
                 _trayIcon.Attach(hwnd);
                 ApplyResolutionHotkey();
                 ApplyPrivacyScreenHotkey();
+                ApplyAudioSwitchHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
             }
@@ -437,6 +439,7 @@ public partial class MainWindow : Window
                 {
                     UnregisterHotKey(h.Handle, HOTKEY_ID_RESOLUTION);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_AUDIO_SWITCH);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
                     UnregisterWindowSizeShortcuts(h.Handle);
                 }
@@ -783,6 +786,15 @@ public partial class MainWindow : Window
             handled = true;
             Dispatcher.Invoke(() => _privacyScreen.Toggle(_viewModel));
         }
+        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_AUDIO_SWITCH)
+        {
+            handled = true;
+            Dispatcher.Invoke(() =>
+            {
+                _viewModel.SwitchNextAudioDevice();
+                ShowResolutionNotice($"Audio · {_viewModel.CurrentAudioDeviceName}");
+            });
+        }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
         {
             handled = true;
@@ -856,6 +868,32 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
 
+    private void ApplyAudioSwitchHotkey()
+    {
+        try
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
+            var settings = _viewModel.Settings;
+            if (!settings.EnableAudioSwitchHotkey) { _viewModel.AudioSwitchHotkeyProblem = ""; return; }
+
+            string? problem = null;
+            if (!MochiDock.Core.HotkeyParser.TryParse(settings.AudioSwitchHotkey, out var hotkey, out string? parseError))
+            {
+                MochiDock.Core.HotkeyParser.TryParse(MochiDock.Core.AudioMixer.DefaultSwitchHotkey, out hotkey, out _);
+                problem = parseError + " Using " + hotkey.Text + ".";
+            }
+            if (!RegisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
+            {
+                problem = hotkey.Text + " is already used by another application. Choose a different shortcut.";
+                MochiDock.Services.AppLog.Warn("Window", new InvalidOperationException(problem));
+            }
+            _viewModel.AudioSwitchHotkeyProblem = problem ?? "";
+        }
+        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
+    }
+
     private void OnSettingsChanged(SettingsApply effects)
     {
         if (effects.HasFlag(SettingsApply.Hotkey))
@@ -865,10 +903,12 @@ public partial class MainWindow : Window
             {
                 UnregisterHotKey(hwnd, HOTKEY_ID_RESOLUTION);
                 UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
+                UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
                 UnregisterWindowSizeShortcuts(hwnd);
             }
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
+            ApplyAudioSwitchHotkey();
             ApplyWindowSizeShortcuts();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).

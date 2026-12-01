@@ -76,6 +76,14 @@ public partial class MainViewModel
         set { if (_privacyScreenHotkeyProblem == value) return; _privacyScreenHotkeyProblem = value; OnPropertyChanged(); }
     }
 
+    private string _audioSwitchHotkeyProblem = "";
+    /// <summary>Why the Audio output switch hotkey is not active (invalid text or taken by another application); empty when fine or off.</summary>
+    public string AudioSwitchHotkeyProblem
+    {
+        get => _audioSwitchHotkeyProblem;
+        set { if (_audioSwitchHotkeyProblem == value) return; _audioSwitchHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
     public event Action? PrivacyScreenRequested;
     public void RequestPrivacyScreen() => PrivacyScreenRequested?.Invoke();
 

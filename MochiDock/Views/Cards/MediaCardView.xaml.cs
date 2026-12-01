@@ -8,13 +8,17 @@ namespace MochiDock.Views.Cards;
 public partial class MediaCardView : UserControl
 {
     private bool _isDraggingSlider;
+    private readonly MochiDock.Services.AudioSessionService _audioSessions = new();
+    private readonly System.Windows.Threading.DispatcherTimer _mixerTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private bool _isDraggingMixerSlider;
 
     public MediaCardView()
     {
         InitializeComponent();
+        _mixerTimer.Tick += (_, _) => { if (MixerPanel.Visibility == Visibility.Visible && !_isDraggingMixerSlider) RefreshMixerRows(); };
         Loaded+=(_,_)=>{Detach();_owner=ViewModel;if(_owner!=null){_owner.PropertyChanged+=Changed;_owner.MediaPositionUpdated+=OnMediaPositionUpdated;}Sync();};
-        Unloaded+=(_,_)=>{Cancel();Detach();};
-        IsVisibleChanged+=(_,_)=>{if(IsVisible)Sync();};
+        Unloaded+=(_,_)=>{_mixerTimer.Stop();Cancel();Detach();};
+        IsVisibleChanged+=(_,_)=>{if(IsVisible)Sync();else _mixerTimer.Stop();};
     }
 
     private async void RetryLyrics_Click(object sender,RoutedEventArgs e){if(ViewModel!=null)await ViewModel.RetryLyricsAsync();}
@@ -41,6 +45,115 @@ public partial class MediaCardView : UserControl
     private void AudioSwitch_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.SwitchNextAudioDevice();
+        if (MixerPanel.Visibility == Visibility.Visible) RefreshMixerRows();
+    }
+
+    private void MixerToggle_Click(object sender, RoutedEventArgs e)
+    {
+        bool open = MixerPanel.Visibility != Visibility.Visible;
+        MixerPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        LyricsPanel.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (open)
+        {
+            RefreshMixerRows();
+            _mixerTimer.Start();
+        }
+        else
+        {
+            _mixerTimer.Stop();
+        }
+    }
+
+    private void MixerRefresh_Click(object sender, RoutedEventArgs e) => RefreshMixerRows();
+
+    private void RefreshMixerRows()
+    {
+        var sessions = _audioSessions.GetSessions();
+        MixerRowsPanel.Children.Clear();
+        MixerEmptyText.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var sliderStyle = TryFindResource("ModernDarkSlider") as Style;
+        var buttonStyle = TryFindResource("ActionButton") as Style;
+
+        foreach (var s in sessions)
+        {
+            var row = new System.Windows.Controls.Grid { Margin = new Thickness(0, 2, 2, 4) };
+            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(86) });
+            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(32) });
+
+            string key = s.GroupKey;
+            bool muted = s.IsMuted;
+
+            var muteBtn = new System.Windows.Controls.Button
+            {
+                Content = muted ? "🔇" : "🔊",
+                Padding = new Thickness(5, 2, 5, 2),
+                Margin = new Thickness(0, 0, 6, 0),
+                FontSize = 11,
+                ToolTip = muted ? "Unmute" : "Mute",
+            };
+            if (buttonStyle != null) muteBtn.Style = buttonStyle;
+            muteBtn.Click += (_, _) =>
+            {
+                muted = !muted;
+                _audioSessions.SetGroupMute(key, muted);
+                muteBtn.Content = muted ? "🔇" : "🔊";
+                muteBtn.ToolTip = muted ? "Unmute" : "Mute";
+            };
+            System.Windows.Controls.Grid.SetColumn(muteBtn, 0);
+            row.Children.Add(muteBtn);
+
+            var nameTb = new System.Windows.Controls.TextBlock
+            {
+                Text = s.DisplayName,
+                FontSize = 11,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = s.DisplayName,
+                Margin = new Thickness(0, 0, 6, 0),
+            };
+            nameTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "IslandInkBrush");
+            System.Windows.Controls.Grid.SetColumn(nameTb, 1);
+            row.Children.Add(nameTb);
+
+            var pctTb = new System.Windows.Controls.TextBlock
+            {
+                Text = $"{s.VolumePercent}%",
+                FontSize = 10.5,
+                TextAlignment = TextAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            pctTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "IslandMutedInkBrush");
+            System.Windows.Controls.Grid.SetColumn(pctTb, 3);
+
+            var slider = new System.Windows.Controls.Slider
+            {
+                Minimum = 0,
+                Maximum = 100,
+                Value = s.VolumePercent,
+                IsSnapToTickEnabled = true,
+                TickFrequency = 1,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 4, 0),
+            };
+            if (sliderStyle != null) slider.Style = sliderStyle;
+            slider.PreviewMouseLeftButtonDown += (_, _) => _isDraggingMixerSlider = true;
+            slider.PreviewMouseLeftButtonUp += (_, _) => _isDraggingMixerSlider = false;
+            slider.LostMouseCapture += (_, _) => _isDraggingMixerSlider = false;
+            slider.ValueChanged += (_, args) =>
+            {
+                int v = (int)Math.Round(args.NewValue);
+                pctTb.Text = $"{v}%";
+                _audioSessions.SetGroupVolume(key, v);
+            };
+            System.Windows.Controls.Grid.SetColumn(slider, 2);
+            row.Children.Add(slider);
+            row.Children.Add(pctTb);
+
+            MixerRowsPanel.Children.Add(row);
+        }
     }
 
     // Right-click lists every active output (the current one ticked) so one can be chosen directly instead of cycling.

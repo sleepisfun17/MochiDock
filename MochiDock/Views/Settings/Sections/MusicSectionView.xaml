@@ -1,8 +1,9 @@
-<UserControl x:Class="MochiDock.Views.Settings.Sections.MusicSectionView"
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.MusicSectionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:MochiDock.Views.Settings">
     <StackPanel>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Lyrics" Margin="0,0,0,2"/>
         <s:SettingRow Label="Synced lyrics" Description="Fetch time-synced lyrics for the playing track.">
             <CheckBox IsChecked="{Binding EnableSyncedLyrics, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
@@ -20,5 +21,16 @@
                 <Button Style="{StaticResource ActionButton}" Content="Reset" Click="Reset_Click" Margin="8,0,0,0"/>
             </StackPanel>
         </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Audio output" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Cycle output shortcut" Description="Global hotkey to switch to the next playback device (e.g. speakers ↔ headset) with a brief capsule notice.">
+            <CheckBox x:Name="EnableAudioHotkeyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableAudioHotkey_Changed" Unchecked="EnableAudioHotkey_Changed" AutomationProperties.Name="Enable audio output switch shortcut"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="AudioHotkeyRow" Label="Audio output shortcut" Description="Default is Ctrl+Alt+A.">
+            <TextBox x:Name="AudioHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="AudioHotkey_LostFocus" KeyDown="AudioHotkey_KeyDown" AutomationProperties.Name="Audio output switch shortcut"/>
+        </s:SettingRow>
+        <s:SettingRow Label="Switch audio output" Description="Cycle to the next playback device immediately.">
+            <Button Style="{StaticResource ActionButton}" Content="Switch output" Click="SwitchAudio_Click" Margin="0"/>
+        </s:SettingRow>
     </StackPanel>
-</UserControl>
+</s:SettingsSectionBase>

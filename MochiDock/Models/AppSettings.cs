@@ -146,6 +146,10 @@ public class AppSettings
     public bool PrivacyScreenPureBlack { get; set; } = false;
     public string PrivacyScreenPinHash { get; set; } = "";
 
+    // Audio Output Hotkey
+    public bool EnableAudioSwitchHotkey { get; set; } = false;
+    public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
+
     // Messaging Integrations
     /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>
     /// <summary>Ask GitHub for a newer release at startup and every 12 hours. Read-only; the user installs updates themselves.</summary>
