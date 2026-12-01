@@ -2,6 +2,18 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.12-beta]
+
+### Added
+
+- **Per-app Volume Mixer (`IAudioSessionManager2`)**: added a clean-room Windows Core Audio session mixer button inside the **Media** card (next to the audio output switcher) with per-app mute toggles, sliders, percentages, and 2-second live refresh.
+- **Global Audio Output Switch Hotkey**: added an opt-in global shortcut (default `Ctrl+Alt+A`, configurable under **Settings → Music & Lyrics → Audio output**) to cycle between playback devices (e.g., speakers ↔ headset) with a brief capsule notice.
+- **Device battery charge & awake tracking**: persists per-device last-charged timestamps and active awake time (`%LocalAppData%\MochiDock\device-battery-stats.json`) and displays `Charged … · … awake` in the **Taskbar Batteries** hover card.
+
+### Fixed
+
+- **Unfilled `0%` wireless battery guard**: treats sudden `0%` readings from waking or newly-seen non-charging wireless devices as unknown (`—`) unless the device was previously observed below `10%`.
+
 ## [0.5.11-beta]
 
 ### Added
