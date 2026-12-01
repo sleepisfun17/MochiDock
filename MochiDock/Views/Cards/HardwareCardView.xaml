@@ -200,7 +200,7 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="4"/></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Style="{StaticResource HardwareChipLabel}" Text="Games" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource HardwareChipValue}" Text="{Binding HardwareStats.GameStatusText}" Foreground="{DynamicResource IslandStatusBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    <TextBlock Grid.Row="1" Style="{StaticResource HardwareChipValue}" Text="{Binding GamesChipText}" Foreground="{DynamicResource IslandStatusBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" ToolTip="{Binding GamesChipToolTip}" />
                     <Viewbox Grid.Row="2" Height="4" Stretch="Fill" ClipToBounds="True"><Canvas Width="80" Height="4"><Polyline Points="{Binding HardwareStats.FpsChipSparkPoints}" Stroke="{DynamicResource IslandStatusBrush}" StrokeThickness="1.5" Opacity="0.8" /></Canvas></Viewbox>
                 </Grid>
             </Border>

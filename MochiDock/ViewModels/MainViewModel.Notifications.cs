@@ -296,22 +296,7 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            SnapshotCardBeforeNotification();
-            SoundService.PlayNotificationSound();
-            ActiveCardType = IslandCardType.Email;
-            MascotMood = MascotMood.Excited;
-
-            if (_settings.AutoExpandNotificationsOnArrival)
-            {
-                IsExpanded = true;
-                _autoCollapseTimer.Stop();
-                _autoCollapseTimer.Start();
-            }
-            else
-            {
-                // Minimal notification mode: a capsule banner that expands on hover
-                StartNotificationTakeover();
-            }
+            PresentIncomingNotification(IslandCardType.Email);
         });
     }
 
@@ -413,23 +398,30 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            SnapshotCardBeforeNotification();
-            SoundService.PlayNotificationSound();
-            ActiveCardType = IslandCardType.WhatsApp;
-            MascotMood = MascotMood.Excited;
-
-            if (_settings.AutoExpandNotificationsOnArrival)
-            {
-                IsExpanded = true;
-                _autoCollapseTimer.Stop();
-                _autoCollapseTimer.Start();
-            }
-            else
-            {
-                // Minimal notification mode: a capsule banner that expands on hover
-                StartNotificationTakeover();
-            }
+            PresentIncomingNotification(IslandCardType.WhatsApp);
         });
+    }
+
+    private void PresentIncomingNotification(IslandCardType cardType)
+    {
+        SoundService.PlayNotificationSound();
+        MascotMood = MascotMood.Excited;
+        if (!MochiDock.Core.DockInteractionPolicy.ShouldSwitchTabOnNotification(IsExpanded))
+            return;
+
+        SnapshotCardBeforeNotification();
+        ActiveCardType = cardType;
+        if (_settings.AutoExpandNotificationsOnArrival)
+        {
+            IsExpanded = true;
+            _autoCollapseTimer.Stop();
+            _autoCollapseTimer.Start();
+        }
+        else
+        {
+            // Minimal notification mode: a capsule banner that expands on hover
+            StartNotificationTakeover();
+        }
     }
 
     private async Task LoadGroupChatHistoryAsync(WhatsAppConversation conv, string chatJid, string deviceId)
@@ -588,22 +580,7 @@ public partial class MainViewModel
             }
 
             // Normal Desktop state: play sound and show notification
-            SnapshotCardBeforeNotification();
-            SoundService.PlayNotificationSound();
-            ActiveCardType = IslandCardType.Discord;
-            MascotMood = MascotMood.Excited;
-
-            if (_settings.AutoExpandNotificationsOnArrival)
-            {
-                IsExpanded = true;
-                _autoCollapseTimer.Stop();
-                _autoCollapseTimer.Start();
-            }
-            else
-            {
-                // Minimal notification mode: a capsule banner that expands on hover
-                StartNotificationTakeover();
-            }
+            PresentIncomingNotification(IslandCardType.Discord);
         });
     }
 

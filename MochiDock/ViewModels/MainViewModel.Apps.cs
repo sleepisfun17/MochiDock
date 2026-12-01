@@ -99,17 +99,7 @@ public partial class MainViewModel
                 return;
             }
 
-            SnapshotCardBeforeNotification();
-            SoundService.PlayNotificationSound();
-            ActiveCardType = IslandCardType.Apps;
-            MascotMood = MascotMood.Excited;
-            if (_settings.AutoExpandNotificationsOnArrival)
-            {
-                IsExpanded = true;
-                _autoCollapseTimer.Stop();
-                _autoCollapseTimer.Start();
-            }
-            else StartNotificationTakeover();
+            PresentIncomingNotification(IslandCardType.Apps);
         });
     }
 

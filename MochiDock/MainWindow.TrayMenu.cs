@@ -188,6 +188,10 @@ public partial class MainWindow
         menu.Items.Add(Check("Pin Dock Open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
         menu.Items.Add(Check("Pin Stats to Pill", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
         menu.Items.Add(Check("Desktop Companion", _settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        string privKey = MochiDock.Core.HotkeyParser.TryParse(_viewModel.Settings.PrivacyScreenHotkey, out var pk, out _)
+            ? pk.Text
+            : MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey;
+        menu.Items.Add(Item($"Privacy Screen ({privKey})", "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
         menu.Items.Add(CreateSnoozeMenu(itemStyle));
         menu.Items.Add(CreateQuickTogglesMenu(itemStyle, sepStyle));
         Sep();

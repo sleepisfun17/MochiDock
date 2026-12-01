@@ -223,6 +223,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void BeginEditTask(Models.TodoTaskItem task)
     {
         _editingTask = task;
+        if (_owner != null) _owner.IsEditingInDock = true;
         TaskInputBox.Text = AgendaLogic.FormatTaskForEdit(task.Title, task.DueTime, task.AllDay);
         TaskSubmitButton.Content = "Save";
         EditBanner.Visibility = Visibility.Visible;
@@ -243,6 +244,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void CancelEdit(bool rerender = true)
     {
+        if (_owner != null) _owner.IsEditingInDock = false;
         if (_editingTask == null && EditBanner.Visibility != Visibility.Visible) return;
         _editingTask = null;
         TaskSubmitButton.Content = "+ Add";

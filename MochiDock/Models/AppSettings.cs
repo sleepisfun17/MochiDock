@@ -140,6 +140,12 @@ public class AppSettings
     public bool RemindOverdueTasks { get; set; } = true;
     public bool StartWithWindows { get; set; } = false;
 
+    // Privacy Screen (Soft Lock)
+    public bool EnablePrivacyScreenHotkey { get; set; } = true;
+    public string PrivacyScreenHotkey { get; set; } = MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey;
+    public bool PrivacyScreenPureBlack { get; set; } = false;
+    public string PrivacyScreenPinHash { get; set; } = "";
+
     // Messaging Integrations
     /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>
     /// <summary>Ask GitHub for a newer release at startup and every 12 hours. Read-only; the user installs updates themselves.</summary>

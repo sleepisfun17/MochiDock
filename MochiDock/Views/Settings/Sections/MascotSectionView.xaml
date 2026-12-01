@@ -172,17 +172,6 @@
             <CheckBox x:Name="CatMouthCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CatMouth_Changed" Unchecked="CatMouth_Changed" AutomationProperties.Name="Show cat mouth"/>
         </s:SettingRow>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Expressions" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Expressive Mochi" Description="Mochi shows more faces: angry for an overdue task you ignored, hot or freezing with the weather and a hot GPU, dizzy when the CPU or RAM is maxed out, drained on a low battery. Turn off to keep the simple faces.">
-            <CheckBox x:Name="ExpressiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Expressive_Changed" Unchecked="Expressive_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="BirthdayRow" Label="Your birthday" Description="Mochi wears a party hat all day on your birthday. Only the month and day are kept, on this PC.">
-            <StackPanel Orientation="Horizontal">
-                <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
-                <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
-            </StackPanel>
-        </s:SettingRow>
-
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>
         <s:SettingRow Label="Show floating companion" Description="Float a draggable mascot buddy on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
             <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show floating companion"/>
@@ -202,6 +191,17 @@
         </s:SettingRow>
         <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the floating companion to the bottom-right corner of the primary display.">
             <Button x:Name="ResetCompanionPosButton" Content="Reset position" Click="ResetCompanionPosition_Click" Style="{StaticResource ActionButton}" Padding="12,5" Margin="0"/>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Expressions" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Expressive Mochi" Description="Mochi shows more faces: angry for an overdue task you ignored, hot or freezing with the weather and a hot GPU, dizzy when the CPU or RAM is maxed out, drained on a low battery. Turn off to keep the simple faces.">
+            <CheckBox x:Name="ExpressiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Expressive_Changed" Unchecked="Expressive_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="BirthdayRow" Label="Your birthday" Description="Mochi wears a party hat all day on your birthday. Only the month and day are kept, on this PC.">
+            <StackPanel Orientation="Horizontal">
+                <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
+                <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
+            </StackPanel>
         </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

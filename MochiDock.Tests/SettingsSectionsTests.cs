@@ -33,7 +33,7 @@ public class SettingsSectionsTests
     [Fact]
     public void EveryAliasResolvesToAKnownSection()
     {
-        foreach (var alias in new[] { "prayer-place", "weather-city", "calendar-connect", "gowa", "outlook", "logs", "import-export", "taskbar-readouts", "updates", "badge", "mochi", "fx" })
+        foreach (var alias in new[] { "prayer-place", "weather-city", "calendar-connect", "gowa", "outlook", "logs", "import-export", "taskbar-readouts", "updates", "badge", "mochi", "companion", "fx" })
             Assert.NotNull(SettingsSections.Find(SettingsSections.Resolve(alias)));
     }
 
@@ -51,6 +51,11 @@ public class SettingsSectionsTests
     [Theory]
     [InlineData("badge", SettingsSections.Mascot)]
     [InlineData("speech bubble", SettingsSections.Mascot)]
+    [InlineData("companion", SettingsSections.Mascot)]
+    [InlineData("controller", SettingsSections.Hardware)]
+    [InlineData("hover", SettingsSections.Taskbar)]
+    [InlineData("all windows", SettingsSections.Notifications)]
+    [InlineData("privacy screen", SettingsSections.General)]
     [InlineData("date", SettingsSections.General)]
     [InlineData("updates", SettingsSections.Data)]
     [InlineData("fx", SettingsSections.Tabs)]

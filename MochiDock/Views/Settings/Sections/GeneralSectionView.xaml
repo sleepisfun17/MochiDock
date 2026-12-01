@@ -18,5 +18,35 @@
         <s:SettingRow Label="Date format" Description="How dates are written in the header, the Today calendar, tasks, prayer times and power sessions. Automatic follows your Windows region.">
             <ComboBox x:Name="DateFormatCombo" Style="{StaticResource ModernDarkComboBox}" Width="300" SelectionChanged="DateFormat_Changed" AutomationProperties.Name="Date format"/>
         </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy screen" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Enable shortcut" Description="Black out all monitors without locking Windows (Win+L), so multi-monitor window sizes and layouts never reset.">
+            <CheckBox x:Name="EnablePrivacyHotkeyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnablePrivacyHotkey_Changed" Unchecked="EnablePrivacyHotkey_Changed" AutomationProperties.Name="Enable privacy screen shortcut"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="PrivacyHotkeyRow" Label="Shortcut" Description="Global hotkey to toggle the privacy screen (default Ctrl+Alt+L).">
+            <TextBox x:Name="PrivacyHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="PrivacyHotkey_LostFocus" KeyDown="PrivacyHotkey_KeyDown" AutomationProperties.Name="Privacy screen shortcut"/>
+        </s:SettingRow>
+        <s:SettingRow Label="Display style" Description="Choose whether the primary monitor shows a dim drifting clock with sleeping Mochi or pure black across every screen.">
+            <WrapPanel Orientation="Horizontal">
+                <RadioButton x:Name="PrivacyStyleClockRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Clock &amp; sleeping Mochi" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="PrivacyStyleBlackRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Pure black" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked"/>
+            </WrapPanel>
+        </s:SettingRow>
+        <s:SettingRow x:Name="PrivacyPinRow" Label="Unlock PIN (optional)" Description="4–8 digits required to dismiss the privacy screen. Visual privacy curtain only — not a replacement for Windows Win+L security.">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <PasswordBox x:Name="PrivacyPinBox" Width="110" MaxLength="8" Padding="8,5" VerticalContentAlignment="Center"
+                                 Background="{DynamicResource IslandControlBackgroundBrush}" Foreground="{DynamicResource IslandInkBrush}"
+                                 BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1" CaretBrush="{DynamicResource IslandAccentBrush}"
+                                 AutomationProperties.Name="Privacy screen PIN"/>
+                    <Button Style="{StaticResource ActionButton}" Content="Set PIN" Click="SetPin_Click" Margin="8,0,0,0"/>
+                    <Button x:Name="ClearPinButton" Style="{StaticResource ActionButton}" Content="Clear" Click="ClearPin_Click" Margin="8,0,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="PrivacyPinStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Margin="0,5,0,0"/>
+            </StackPanel>
+        </s:SettingRow>
+        <s:SettingRow Label="Test now" Description="Cover all monitors with the privacy screen right away.">
+            <Button Style="{StaticResource ActionButton}" Content="Activate now" Click="ActivatePrivacy_Click" Margin="0"/>
+        </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

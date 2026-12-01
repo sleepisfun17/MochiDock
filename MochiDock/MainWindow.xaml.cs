@@ -54,6 +54,7 @@ public partial class MainWindow : Window
 
     private const int HOTKEY_ID_RESOLUTION = 9002;
     private const int HOTKEY_ID_SCRIPT = 9003;
+    private const int HOTKEY_ID_PRIVACY_SCREEN = 9004;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -93,6 +94,7 @@ public partial class MainWindow : Window
     private HwndSource? _hwndSource;
     private MochiDock.Services.TaskbarReadoutWidget? _batteryWidget;   // the taskbar readout (blocks beside the tray; named for the device batteries it started as)
     private MochiDock.Views.DesktopCompanionWindow? _companionWindow;
+    private readonly MochiDock.Services.PrivacyScreenController _privacyScreen = new();
     private readonly DispatcherTimer _takeoverTimeoutTimer;
     private DateTime _takeoverStart = DateTime.MinValue;
     private AppSettings _settings;
@@ -153,7 +155,14 @@ public partial class MainWindow : Window
             }
         };
 
-        _viewModel.IsDockInteractionActive = () => _viewModel.IsConfirmingUpdate || ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver || IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null || (ContextMenu?.IsOpen ?? false);
+        _viewModel.IsDockInteractionActive = () => MochiDock.Core.DockInteractionPolicy.ShouldKeepExpanded(
+            isConfirmingUpdate: _viewModel.IsConfirmingUpdate,
+            isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
+            hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
+            hasOpenMenu: ContextMenu?.IsOpen ?? false,
+            isEditingInDock: _viewModel.IsEditingInDock,
+            isWindowActive: IsActive,
+            isEditableTextFocused: IsEditableTextInputFocused());
         _mouseLeaveTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(700)
@@ -235,7 +244,7 @@ public partial class MainWindow : Window
         UpdateBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();};
-        Closed += (_,_)=>{_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
+        Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
         Closing += MainWindow_Closing;
 
@@ -277,7 +286,7 @@ public partial class MainWindow : Window
 
     private void EnsureWindowTopmost()
     {
-        if(_policyHidden)return;
+        if (_policyHidden || _privacyScreen.IsActive) return;
         try
         {
             if (!Topmost) Topmost = true;
@@ -366,11 +375,15 @@ public partial class MainWindow : Window
                 _hwndSource?.AddHook(HwndMessageHook);
                 _trayIcon.Attach(hwnd);
                 ApplyResolutionHotkey();
+                ApplyPrivacyScreenHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
             }
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
+
+        _viewModel.PrivacyScreenRequested += () => _privacyScreen.Activate(_viewModel);
+        _privacyScreen.ActiveChanged += _ => PolicyTick(this, EventArgs.Empty);
 
         try
         {
@@ -423,6 +436,7 @@ public partial class MainWindow : Window
                 if (h.Handle != IntPtr.Zero)
                 {
                     UnregisterHotKey(h.Handle, HOTKEY_ID_RESOLUTION);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
                     UnregisterWindowSizeShortcuts(h.Handle);
                 }
@@ -764,6 +778,11 @@ public partial class MainWindow : Window
             handled = true;
             Dispatcher.Invoke(ToggleResolutionFromHotkey);
         }
+        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_PRIVACY_SCREEN)
+        {
+            handled = true;
+            Dispatcher.Invoke(() => _privacyScreen.Toggle(_viewModel));
+        }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
         {
             handled = true;
@@ -811,6 +830,32 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
 
+    private void ApplyPrivacyScreenHotkey()
+    {
+        try
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
+            var settings = _viewModel.Settings;
+            if (!settings.EnablePrivacyScreenHotkey) { _viewModel.PrivacyScreenHotkeyProblem = ""; return; }
+
+            string? problem = null;
+            if (!MochiDock.Core.HotkeyParser.TryParse(settings.PrivacyScreenHotkey, out var hotkey, out string? parseError))
+            {
+                MochiDock.Core.HotkeyParser.TryParse(MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey, out hotkey, out _);
+                problem = parseError + " Using " + hotkey.Text + ".";
+            }
+            if (!RegisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
+            {
+                problem = hotkey.Text + " is already used by another application. Choose a different shortcut.";
+                MochiDock.Services.AppLog.Warn("Window", new InvalidOperationException(problem));
+            }
+            _viewModel.PrivacyScreenHotkeyProblem = problem ?? "";
+        }
+        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
+    }
+
     private void OnSettingsChanged(SettingsApply effects)
     {
         if (effects.HasFlag(SettingsApply.Hotkey))
@@ -819,9 +864,11 @@ public partial class MainWindow : Window
             if (hwnd != IntPtr.Zero)
             {
                 UnregisterHotKey(hwnd, HOTKEY_ID_RESOLUTION);
+                UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
                 UnregisterWindowSizeShortcuts(hwnd);
             }
             ApplyResolutionHotkey();
+            ApplyPrivacyScreenHotkey();
             ApplyWindowSizeShortcuts();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
@@ -861,7 +908,7 @@ public partial class MainWindow : Window
         if (_companionWindow == null) return;
         var hwnd = new WindowInteropHelper(_companionWindow).Handle;
         bool companionFs = hwnd != IntPtr.Zero && MochiDock.Services.FullscreenPolicy.IsFullscreen(hwnd, _companionWindow.GetCurrentMonitorDeviceName());
-        bool show = MochiDock.Core.DesktopCompanion.ShouldShow(
+        bool show = !_privacyScreen.IsActive && MochiDock.Core.DesktopCompanion.ShouldShow(
             _settings.EnableDesktopCompanion,
             _viewModel.IsGamingSessionActive,
             companionFs,
@@ -1431,12 +1478,16 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private static bool IsEditableTextInputFocused() =>
+        Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase { IsReadOnly: false }
+        || Keyboard.FocusedElement is System.Windows.Controls.PasswordBox;
+
     private bool _policyHidden;
     private MochiDock.Services.PowerNotifications? _powerNotifications;
     private readonly System.Windows.Threading.DispatcherTimer _policyTimer = new(){Interval=TimeSpan.FromMilliseconds(500)};
     private void PolicyTick(object? sender,EventArgs e) {
         if(_viewModel.IsAutoCollapseDeferred&&!_viewModel.IsPinned&&!(_viewModel.IsDockInteractionActive?.Invoke()??false)){_viewModel.IsAutoCollapseDeferred=false;_mouseLeaveTimer.Stop();_mouseLeaveTimer.Start();}
-        bool hide=MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(new WindowInteropHelper(this).Handle,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule);
+        bool hide = _privacyScreen.IsActive || MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(new WindowInteropHelper(this).Handle,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule);
         if(hide&&!_policyHidden){_viewModel.SetHardwarePresentationSuppressed(true);_policyHidden=true;Hide();}
         else if(!hide&&_policyHidden){_viewModel.SetHardwarePresentationSuppressed(false);_policyHidden=false;Show();EnsureWindowTopmost();}
         if(!_policyHidden&&_viewModel.IsGamingSessionActive)EnsureWindowTopmost();

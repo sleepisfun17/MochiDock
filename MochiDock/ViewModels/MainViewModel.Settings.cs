@@ -68,6 +68,17 @@ public partial class MainViewModel
         set { if (_windowSizeShortcutProblem == value) return; _windowSizeShortcutProblem = value; OnPropertyChanged(); }
     }
 
+    private string _privacyScreenHotkeyProblem = "";
+    /// <summary>Why the Privacy Screen hotkey is not active (invalid text or taken by another application); empty when fine or off.</summary>
+    public string PrivacyScreenHotkeyProblem
+    {
+        get => _privacyScreenHotkeyProblem;
+        set { if (_privacyScreenHotkeyProblem == value) return; _privacyScreenHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
+    public event Action? PrivacyScreenRequested;
+    public void RequestPrivacyScreen() => PrivacyScreenRequested?.Invoke();
+
     public void RequestResolutionPreset(int width, int height, string label) => ResolutionPresetRequested?.Invoke(width, height, label);
 
     /// <summary>

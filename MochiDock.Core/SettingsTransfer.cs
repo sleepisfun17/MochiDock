@@ -33,6 +33,7 @@ public static class SettingsTransfer
         "TaskbarPrayerDisplay", "TaskbarPrayerApproachMinutes", "TaskbarPrayerElapsedMinutes", "TaskbarWeatherIcon",
         "ShowDeviceBatteriesOnTaskbar", "ShowDeviceBatteryBackground",
         "CompanionLeft", "CompanionTop",
+        "PrivacyScreenPinHash",
     };
 
     private static readonly string[] LegacyLocalOnlyKeys =

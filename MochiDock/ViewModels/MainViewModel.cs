@@ -1166,6 +1166,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             _hardwareStats = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(GamesChipText));
+            OnPropertyChanged(nameof(GamesChipToolTip));
             if (IsStatsShownInCapsule)
             {
                 OnPropertyChanged(nameof(CompactCapsuleText));
@@ -1245,9 +1247,14 @@ public partial class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(HasCompanionBubble));
                 OnPropertyChanged(nameof(HasMultipleActivities));
                 OnPropertyChanged(nameof(HasSingleNotification));
+                OnPropertyChanged(nameof(GamesChipText));
+                OnPropertyChanged(nameof(GamesChipToolTip));
             }
         }
     }
+
+    public string GamesChipText => MochiDock.Core.GamesChipStatus.Format(_hardwareStats.ActiveGameName, _hardwareStats.ActiveGameTitle, _hardwareStats.CurrentFps, IsStatsPinnedToCapsule).Text;
+    public string GamesChipToolTip => MochiDock.Core.GamesChipStatus.Format(_hardwareStats.ActiveGameName, _hardwareStats.ActiveGameTitle, _hardwareStats.CurrentFps, IsStatsPinnedToCapsule).ToolTip;
 
     public void RaiseCapsuleStateChanged()
     {
@@ -1454,6 +1461,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     private bool _hardwarePresentationSuppressed;
     public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}
     public bool IsAutoCollapseDeferred {get;set;}
+    public bool IsEditingInDock {get;set;}
     public Func<bool>? IsDockInteractionActive {get;set;}
     public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || _noticeIsAi || _noticeIsAgenda || _noticeIsGame || _noticeIsDevice || _noticeIsWeather || _noticeIsUpdate) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && ShouldShowNotification("Hardware") && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
     public string HardwareNoticeText => _hardwareNoticeText;

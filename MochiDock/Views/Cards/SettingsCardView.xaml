@@ -111,6 +111,7 @@
                             <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Mute Email" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" Margin="0,2,14,2" />
                             <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Mute Discord" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" Margin="0,2,14,2" />
                             <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Mute WhatsApp" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" Margin="0,2,14,2" />
+                            <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Mute Other Apps" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" Margin="0,2,0,2" />
                         </WrapPanel>
 
                         <Border Height="1" Background="{DynamicResource IslandSubCardBorderBrush}" Opacity="0.6" Margin="0,6,0,6" />
@@ -128,8 +129,12 @@
                     <StackPanel>
                         <Grid>
                             <TextBlock Text="Privacy &amp; Dock" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
-                            <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" HorizontalAlignment="Right"
-                                    Click="OpenAppearanceSettings_Click" ToolTip="Open Appearance &amp; Dock in full Settings" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Taskbar ›"
+                                        Click="OpenTaskbarSettings_Click" ToolTip="Open Taskbar readouts in full Settings" />
+                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" Margin="4,0,0,0"
+                                        Click="OpenAppearanceSettings_Click" ToolTip="Open Appearance &amp; Dock in full Settings" />
+                            </StackPanel>
                         </Grid>
 
                         <WrapPanel Margin="0,6,0,0">
@@ -184,6 +189,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
@@ -201,13 +207,15 @@
                                 <RadioButton x:Name="MascotKuroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro" ToolTip="Kuro, the black cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotShiroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Shiro" ToolTip="Shiro, the white cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                             </WrapPanel>
-                            <TextBlock Grid.Row="2" Text="Badge" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" ToolTip="How mascot status badges are styled on the dock."/>
-                            <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Grid.Row="2" Text="Badge" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6" ToolTip="How mascot status badges are styled on the dock."/>
+                            <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
                                 <RadioButton x:Name="QuickBadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D Charm" Tag="Charm" GroupName="QuickBadgeStyleGroup" Margin="0,0,12,0" Checked="BadgeStyle_Checked" />
                                 <RadioButton x:Name="QuickBadgeBubbleRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Speech Bubble" Tag="Bubble" GroupName="QuickBadgeStyleGroup" Margin="0,0,12,0" Checked="BadgeStyle_Checked" />
                                 <RadioButton x:Name="QuickBadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D Sticker" Tag="Sticker" GroupName="QuickBadgeStyleGroup" Margin="0,0,12,0" Checked="BadgeStyle_Checked" />
                                 <RadioButton x:Name="QuickBadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="QuickBadgeStyleGroup" Margin="0" Checked="BadgeStyle_Checked" />
                             </WrapPanel>
+                            <TextBlock Grid.Row="3" Text="Companion" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" ToolTip="Float a draggable mascot buddy on your desktop."/>
+                            <CheckBox Grid.Row="3" Grid.Column="1" x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Show floating companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" Margin="0" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
                 </Border>

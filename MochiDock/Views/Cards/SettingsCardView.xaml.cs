@@ -97,8 +97,10 @@ public partial class SettingsCardView : UserControl
             MuteEmailCheck.IsChecked = settings.MuteEmail;
             MuteDiscordCheck.IsChecked = settings.MuteDiscord;
             MuteWhatsAppCheck.IsChecked = settings.MuteWhatsApp;
+            MuteAppsCheck.IsChecked = settings.MuteApps;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
             RemindersCheck.IsChecked = settings.EnableAgendaReminders;
+            DesktopCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
 
             string theme = MochiDock.Core.ThemePolicy.Normalize(settings.CapsuleTheme);
             ThemeMatchaRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Matcha;
@@ -211,12 +213,21 @@ public partial class SettingsCardView : UserControl
         bool muteEmail = MuteEmailCheck.IsChecked == true;
         bool muteDiscord = MuteDiscordCheck.IsChecked == true;
         bool muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
+        bool muteApps = MuteAppsCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
         {
             x.MuteEmail = muteEmail;
             x.MuteDiscord = muteDiscord;
             x.MuteWhatsApp = muteWhatsApp;
+            x.MuteApps = muteApps;
         }, SettingsApply.CapsuleRefresh);
+    }
+
+    private void DesktopCompanion_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _isLoadingPreferences) return;
+        bool on = DesktopCompanionCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.EnableDesktopCompanion = on, SettingsApply.Companion);
     }
 
     private void QuickSetting_Changed(object sender, RoutedEventArgs e)
@@ -256,6 +267,8 @@ public partial class SettingsCardView : UserControl
     private void OpenNotificationsSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Notifications);
 
     private void OpenAppearanceSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Appearance);
+
+    private void OpenTaskbarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar);
 
     private void OpenMascotSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Mascot);
 
