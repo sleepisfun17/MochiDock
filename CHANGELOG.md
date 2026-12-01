@@ -2,6 +2,12 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.15-beta]
+
+### Changed
+
+- **Unified Audio Output Switch Notice**: changing the default playback device from anywhere (Windows taskbar, plugging in headphones/Bluetooth, Media card, or `Ctrl+Alt+A`) now shows a speaker icon and `Audio · <Device Name> (<vol>%)` (or `(Muted)`) in the capsule without being overwritten by the volume bar, refreshes the Media card output label automatically, and peeks cleanly in Auto-hide modes.
+
 ## [0.5.14-beta]
 
 ### Added
