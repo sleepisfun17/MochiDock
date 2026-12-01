@@ -165,6 +165,7 @@ public class AudioEndpointService : IDisposable
     private static readonly PropertyKey PKEY_Device_FriendlyName = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14);
 
     public event Action<float, bool>? MasterVolumeChanged;
+    public event Action<float, bool>? DefaultPlaybackDeviceChanged;
 
     // ---- State -------------------------------------------------------------------------------------------------------------------
     // Windows calls the two callbacks below on its own audio threads. They must not block and must not do COM work, so they only mark the
@@ -265,7 +266,11 @@ public class AudioEndpointService : IDisposable
             if (endpoint == null || !announce) return;
             lock (_levelGate) { _lastVolume = -1f; }   // the new output's level is announced even if it equals the old one
             if (endpoint.GetMasterVolumeLevelScalar(out float level) >= 0 && endpoint.GetMute(out bool muted) >= 0)
+            {
+                float volPct = (float)Math.Round(level * 100f, 0);
+                DefaultPlaybackDeviceChanged?.Invoke(volPct, muted);
                 OnCoreAudioVolumeChanged(level, muted);
+            }
         }
         catch (Exception ex) { AppLog.Warn("Audio", ex); }
     }

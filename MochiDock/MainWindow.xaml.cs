@@ -222,6 +222,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.AudioService.MasterVolumeChanged += OnMasterVolumeChanged;
+        _viewModel.AudioService.DefaultPlaybackDeviceChanged += OnDefaultPlaybackDeviceChanged;
 
         // Load authentic Mochi Icon for System Tray
         string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
@@ -246,7 +247,7 @@ public partial class MainWindow : Window
         UpdateBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();};
-        Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
+        Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.DefaultPlaybackDeviceChanged-=OnDefaultPlaybackDeviceChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
         Closing += MainWindow_Closing;
 
@@ -798,8 +799,11 @@ public partial class MainWindow : Window
             handled = true;
             Dispatcher.Invoke(() =>
             {
+                _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(1000);
                 _viewModel.SwitchNextAudioDevice();
-                ShowResolutionNotice($"Audio · {_viewModel.CurrentAudioDeviceName}");
+                float vol = _viewModel.AudioService.GetMasterVolume();
+                bool muted = _viewModel.AudioService.IsMuted();
+                ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
             });
         }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
@@ -1061,12 +1065,25 @@ public partial class MainWindow : Window
         return Math.Max(160, requiredWidth);
     }
 
-    public void ShowResolutionNotice(string message)
+    private static readonly System.Windows.Media.Geometry MonitorNoticeGeometry = FreezeNoticeGeometry(
+        "M20,3H4C2.9,3,2,3.9,2,5v11c0,1.1,0.9,2,2,2h6l-2,2v1h8v-1l-2-2h6c1.1,0,2-0.9,2-2V5C22,3.9,21.1,3,20,3z M20,16H4V5h16V16z");
+    private static readonly System.Windows.Media.Geometry AudioNoticeGeometry = FreezeNoticeGeometry(
+        "M3,9V15H7L12,20V4L7,9H3ZM16.5,12C16.5,10.23,15.48,8.71,14,7.97V16.02C15.48,15.29,16.5,13.77,16.5,12ZM14,3.23V5.29C16.89,6.15,19,8.83,19,12C19,15.17,16.89,17.85,14,18.71V20.77C18.01,19.86,21,16.28,21,12C21,7.72,18.01,4.14,14,3.23Z");
+
+    private static System.Windows.Media.Geometry FreezeNoticeGeometry(string data)
+    {
+        var g = System.Windows.Media.Geometry.Parse(data);
+        g.Freeze();
+        return g;
+    }
+
+    public void ShowResolutionNotice(string message, bool isAudio = false)
     {
         if (_windowClosed) return;
 
         PositionWindow();
 
+        CapsuleResolutionIcon.Data = isAudio ? AudioNoticeGeometry : MonitorNoticeGeometry;
         CapsuleResolutionText.Text = message;
         double targetW = MeasureResolutionNoticeWidth(message);
         _lastResolutionNoticeWidth = targetW;
@@ -1088,11 +1105,14 @@ public partial class MainWindow : Window
             CompactPillBorder.Width = targetW;
         }
 
+        _volumeOverlayTimer?.Stop();
+        _isAdjustingVolume = false;
         GamingCapsuleContent.Visibility = Visibility.Collapsed;
         PillNormalContent.Visibility = Visibility.Collapsed;
         CapsuleVolumeOverlay.Visibility = Visibility.Collapsed;
         CapsulePowerOverlay.Visibility = Visibility.Collapsed;
         CapsuleResolutionOverlay.Visibility = Visibility.Visible;
+        PolicyTick(this, EventArgs.Empty);
 
         _resolutionNoticeTimer?.Stop();
         _resolutionNoticeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.2) };
@@ -1101,6 +1121,7 @@ public partial class MainWindow : Window
             _resolutionNoticeTimer?.Stop();
             CapsuleResolutionOverlay.Visibility = Visibility.Collapsed;
             UpdateCompactPillDimensions();
+            PolicyTick(this, EventArgs.Empty);
         };
         _resolutionNoticeTimer.Start();
     }
@@ -1144,12 +1165,31 @@ public partial class MainWindow : Window
         _powerNoticeTimer.Start();
     }
 
+    private DateTime _suppressVolumeOverlayUntilUtc;
+
+    private static string FormatAudioDeviceNotice(string name, float volPercent, bool muted) =>
+        muted ? $"Audio · {name} (Muted)" : $"Audio · {name} ({volPercent:0}%)";
+
+    private void OnDefaultPlaybackDeviceChanged(float vol, bool muted)
+    {
+        if (_windowClosed || Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_windowClosed) return;
+            _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(800);
+            _viewModel.RefreshAudioDeviceName();
+            if (_viewModel.IsExpanded || _privacyScreen.IsActive) return;
+            ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
+        });
+    }
+
     private void OnMasterVolumeChanged(float vol, bool muted)
     {
         if (_windowClosed || Dispatcher.HasShutdownStarted) return;
         Dispatcher.BeginInvoke(() =>
         {
             if (_windowClosed || _policyHidden || _viewModel.IsExpanded) return;
+            if (DateTime.UtcNow < _suppressVolumeOverlayUntilUtc) return;
             _hoverExpandTimer.Stop();
             _isHoverNudged = false;
             _isAdjustingVolume = true;
@@ -1635,7 +1675,7 @@ public partial class MainWindow : Window
         if(_viewModel.IsAutoCollapseDeferred&&!_viewModel.IsPinned&&!(_viewModel.IsDockInteractionActive?.Invoke()??false)){_viewModel.IsAutoCollapseDeferred=false;_mouseLeaveTimer.Stop();_mouseLeaveTimer.Start();}
         IntPtr ownHwnd = new WindowInteropHelper(this).Handle;
         var visibilityMode = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
-        bool isNoticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible || _viewModel.IsHardwareNoticeVisible;
+        bool isNoticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible || _viewModel.IsHardwareNoticeVisible || CapsuleResolutionOverlay.Visibility == Visibility.Visible;
         bool isForegroundMaximized = visibilityMode == MochiDock.Core.DockVisibilityMode.AutoHideMaximized
             && MochiDock.Services.FullscreenPolicy.IsMaximizedOnMonitor(ownHwnd, _settings.TargetMonitor);
         bool hideByVisibilityMode = MochiDock.Core.DockVisibilityPolicy.ShouldHideCompactDock(
