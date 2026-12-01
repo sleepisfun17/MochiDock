@@ -2,6 +2,19 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.13-beta]
+
+### Added
+
+- **Dock Visibility Modes (`Always`, `Minimal dot`, `Auto-hide`, `Auto-hide when maximized`, `Mascot only`)**: configurable in **Settings → Appearance & Dock**, Quick Settings (**Privacy & Dock**), and the tray menu, with 4 DIP top-edge cursor peek and automatic Desktop Companion speech-bubble notification forwarding (click bubble to open MochiDock) in `Mascot only` mode.
+- **Top Position Presets (`Left` / `Center` / `Right`)**: one-click horizontal snap buttons in both **Settings → Appearance & Dock** and Quick Settings (**Privacy & Dock**).
+
+### Changed
+
+- **Expanded & compact drag-to-move**: drag horizontally from any non-button area of the expanded header bar (or the compact pill without hover-expand interrupting) to reposition the dock along the top edge.
+- **Smooth auto-hide & peek animations**: slides up/fades out when auto-hiding and slides down/fades in when peeking (Privacy Screen and fullscreen games remain instant).
+- **Dev publish script (`scripts/publish.ps1`)**: skips creating a Desktop shortcut by default so the installed release `MochiDock.lnk` is never overwritten; passing `-CreateShortcut` creates `MochiDock (Dev).lnk`.
+
 ## [0.5.12-beta]
 
 ### Added
