@@ -50,6 +50,12 @@ Controls for Spotify, YouTube Music, and browser playback via Windows GSMTC, a s
   <img src="docs/media/mochidock-japanese-lyrics.webp" alt="Compact MochiDock capsule displaying synced Japanese lyrics with romaji reading" width="660">
 </p>
 
+Open the per-app volume mixer from the Media card to adjust or mute apps individually.
+
+<p align="center">
+  <img src="docs/media/mochidock-volume-mixer.webp" alt="MochiDock Media card showing per-app volume sliders and mute buttons" width="660">
+</p>
+
 ### Live stats, network & power
 
 Real-time **Stats** views for CPU (per-core bars, clocks, temps), GPU, Memory, Drives, Network (upload/download speed, usage trajectory, ping), Top Processes, 24-hour history, **Power & Batteries** (stacked desktop CPU/GPU/other wattage or laptop draw), and wireless mouse/keyboard/headset battery levels.
@@ -155,9 +161,10 @@ Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night
 | Default | Matcha | Kuro Night |
 | --- | --- | --- |
 | ![Stats card, Default theme](docs/images/live/stats-default.png) | ![Stats card, Matcha theme](docs/images/live/stats-matcha.png) | ![Stats card, Kuro Night theme with Kuro](docs/images/live/stats-kuro-night-kuro.png) |
-| ![Media card, Default theme](docs/images/live/media-default.png) | ![Media card, Matcha theme](docs/images/live/media-matcha.png) | ![Media card, Kuro Night theme with Kuro](docs/images/live/media-kuro-night-kuro.png) |
+| ![Media card with track artwork and lyrics, Default theme](docs/images/live/media-default.png) | ![Media card with track artwork and lyrics, Matcha theme](docs/images/live/media-matcha.png) | ![Media card with track artwork and lyrics, Kuro Night theme with Kuro](docs/images/live/media-kuro-night-kuro.png) |
 | ![FX Rates card, Default theme](docs/images/live/fx-default.png) | ![FX Rates card, Matcha theme](docs/images/live/fx-matcha.png) | ![FX Rates card, Kuro Night theme with Kuro](docs/images/live/fx-kuro-night-kuro.png) |
 | ![Prayer times card, Default theme](docs/images/live/prayer-default.png) | ![Prayer times card, Matcha theme](docs/images/live/prayer-matcha.png) | ![Prayer times card, Kuro Night theme with Kuro](docs/images/live/prayer-kuro-night-kuro.png) |
+| ![Today card with an empty agenda, Default theme](docs/images/live/today-default.png) | ![Today card with an empty agenda, Matcha theme](docs/images/live/today-matcha.png) | ![Today card with an empty agenda, Kuro Night theme with Kuro](docs/images/live/today-kuro-night-kuro.png) |
 
 <table>
   <tr>
@@ -184,12 +191,12 @@ A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus d
 
 | Feature | What it does | New install | Where to switch it |
 | --- | --- | --- | --- |
-| **Media & lyrics** | Playback controls (Spotify, YouTube Music, browsers), seekable timeline, and LRCLIB synced lyrics with Japanese, Korean, and Chinese readings. | On | Always shown; lyrics in Music & Lyrics |
+| **Media & lyrics** | Playback controls (Spotify, YouTube Music, browsers), seekable timeline, per-app volume mixer, selectable audio output cycling (`Ctrl+Alt+A`), and LRCLIB synced lyrics with Japanese, Korean, and Chinese readings. | On | Always shown; lyrics & cycle devices in Music & Lyrics |
 | **Stats** | CPU (per-core bars), GPU, memory, drives, network, top processes, 24 h history, and Battery & Power page. | On | Tabs & Modules |
 | **Weather** | Current conditions, hourly and 3-day outlook, capsule badge, and rain-soon notices. | On | Tabs & Modules; city in Location & Prayer |
 | **Gaming mode** | Compact FPS, GPU & CPU usage/temps with separate Orange/Red limits, optional click-through, Floating top offset, playtime/session summary, and `Ctrl+Alt+R` resolution toggle. | On | Gaming & Display; temp limits in Hardware & Power |
 | **Notifications** | Compact pill notices that expand on hover; selection ring when several wait; per-source Mute keeps messages quietly stored in tabs; Apps card for all or selected Windows apps. | Email & Discord on, WhatsApp off, other apps none | Notifications, Email, WhatsApp |
-| **WhatsApp** | Multi-account messages, aliases, quick replies, reactions, and read-sync via local or shared GOWA engine (starts nothing until enabled). | Off | WhatsApp |
+| **WhatsApp** | Multi-account messages, aliases, multi-line (`Shift+Enter`) & multi-reply flow, reactions, and read-sync via local or shared GOWA engine (starts nothing until enabled). | Off | WhatsApp |
 | **Email** | IMAP accounts (Gmail, Yahoo, iCloud with app password), Outlook Classic, Mailspring; verification code copy. | Ready, add an account | Email |
 | **Prayer times** | Location-aware Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders. | Off | Tabs & Modules, or Location & Prayer |
 | **Today & calendar** | Month calendar, up to 10 named, colour-coded Google Calendar / `.ics` links (Work, Personal & more; [setup guide](docs/USER_GUIDE.md#connecting-google-calendar)), automatic & right-click mascot schedule badges (`Meeting`, `Eating`, `Gym`, `Working` with 45 min Coffee breaks), tasks with inline edit, snooze/reschedule & reminders, optional Japan/Indonesia holidays. | Off | Tabs & Modules; links & holidays in Calendar |
@@ -200,6 +207,7 @@ A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus d
 | **Window-size shortcuts** | Global hotkeys to resize/centre the foreground window (`Ctrl+Alt+1–4`) or swap width/height (`Ctrl+Alt+F`). | Off | Gaming & Display |
 | **Pomodoro, File Shelf, Clipboard, Script, Downloads** | Focus timer; Wi-Fi Phone Drop shelf; clipboard history; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). | Off | Tabs & Modules |
 | **Mascots & badges** | 5 characters, optional `:3` cat mouth for Kuro & Shiro, 4 status badge styles with live preview, and mood triggers ([mood guide](docs/USER_GUIDE.md#mochis-faces)). | On | Mascot |
+| **Dock visibility & Privacy Screen** | Visibility modes (`Always`, `Minimal dot`, `Auto-hide`, `Auto-hide when maximized`, `Mascot only` with companion speech bubbles), `Left / Center / Right` presets + header drag, and multi-monitor blackout (`Ctrl+Alt+L`). | Always, hotkey on | Appearance & Dock, General, Quick settings |
 | **Updates** | Checks GitHub Releases (4-hour interval & manual check chip), persistent subtle `↑` dot + expandable banner until dismissed, and SHA-256 verified silent setup + relaunch. | Check on | Quick settings chip; Updates & Data |
 
 Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).

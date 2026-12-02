@@ -5,7 +5,7 @@
 - `mascots-on-themes.png`: every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro) on every theme ground, from the same harness. Drawn by the real mascot control, not captured; the same faces on both themes plus one frame of the face-change spin.
 - `social-preview.png`: the 1280 x 640 card GitHub shows when the repository link is shared. Regenerate with `pwsh -NoProfile -STA -File tools/make-social-preview.ps1` after a Release build, then upload it by hand in the repository's Settings > General > Social preview (GitHub has no API for it).
 - `live/<card>-<theme>.png` (and `live/<card>-<theme>-<mascot>.png`): captures of the running dock in any theme (Default, Hojicha, Kuro Night, Matcha) and, optionally, with a chosen mascot. See below.
-- `../media/mochidock-*.{webp,png,mp4}` contains the framed README demos. The inline WebP animations use the 30 fps MP4s as their source. Most scenes come from `promo-hyperframes/out/mochidock-0.5.7-promo.mp4`. The opening uses the recorded hover transition from `promo/clips/promo-hover.mp4` with a clean Media card, and the Japanese lyrics clip comes from `promo-hyperframes/out/mochidock-v1-mixed-lyrics-both.mp4`. Mask Weather and Prayer location lines, album art, and Network IP/MAC fields before committing any capture.
+- `../media/mochidock-*.{webp,png,mp4}` contains the framed README demos. The inline WebP animations use the 30 fps MP4s as their source. The desktop and gaming demos come from `promo-hyperframes/out/mochidock-promo.mp4`. The opening shows the recorded hover transition into Media. The compact Japanese lyrics footage comes from `promo-hyperframes/out/mochidock-v1-mixed-lyrics-both.mp4`. Mask Weather and Prayer location lines and Network IP/MAC fields before committing any capture.
 
 ## How the live captures are made
 
@@ -19,22 +19,39 @@ Before capturing: turn on the tabs the scripts visit (Media, Stats, Weather, Pom
 
 `tools/capture/capture-lib.ps1` holds the shared helpers (dock lookup, auto-crop, mouse movement, redaction, and `Set-Theme` / `Set-Mascot` / `Get-Look` / `Restore-Look`, which click the quick-settings radios by their AutomationId because the labels "Matcha" and "Hojicha" appear in both the Theme and the Mascot row). Review every image for private data before committing, and put your settings back (theme, Pomodoro tab, Stats module) when done.
 
-Not captured: the Gaming readout, notification capsules, and the WhatsApp, Email and Discord cards (they show real conversations).
+The Visual Tour stills cover the public cards. The promo workflow below includes gaming and a sample notification.
 
 ## Promo video (Shorts / Reels)
 
-`promo/` uses [Remotion](https://www.remotion.dev) to edit recorded clips into a 1080 x 1920, 30 fps vertical video (`MochiDockShort`). With the Media opening and Stats tour, the edit runs 32 s with the gaming scene and 29.5 s without it. Remotion is an npm dependency under its own licence and is separate from the app. Rendering runs on the CPU. Recorded clips, renders, music and `node_modules` are git-ignored.
+The [HyperFrames workflow](../../promo-hyperframes/README.md) makes the current 1080 × 1920, 30 fps promo with a version-free end card. Prerequisites are FFmpeg, FFprobe, and Node.js 22 or later. Recorded clips and renders are git-ignored.
 
-1. Prerequisites: ffmpeg (`winget install Gyan.FFmpeg`) and Node.js (`winget install OpenJS.NodeJS.LTS`).
-2. Start MochiDock yourself, turn off "Exclude from screen capture", switch on the Media, Stats, Weather, Prayer and FX Rates tabs, and play a track you may publish (Pixabay Music or the YouTube Audio Library; most are instrumental, so the Media card shows no lyrics).
-3. From the repository root, in an **elevated** PowerShell, start `pwsh -NoProfile -STA -File tools/capture/backdrop.ps1`; in a second elevated window run `pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1` and leave the mouse alone for about two minutes. It writes `promo/clips/promo-*.mp4` (hover, media, stats, weather, prayer, fx, theme, mascot), blurs the integration status line in the quick-settings clips, and puts the theme and mascot back. Options: `-Only promo-media,promo-hover` re-records single clips; `-Width` / `-Height` (default 660 x 420 physical pixels; use 880 x 580 when the dock is at 125 % size) widen the area on a high-DPI screen, for example `-Width 990 -Height 630` at 150 % scaling (the Remotion crop rectangles in `promo/src/MochiDockShort.tsx` are in clip pixels and must match the clip size).
-4. Review every clip for private data. If a clip shows cover art or lyrics you may not publish, make a `<name>-blur.mp4` beside it (ffmpeg `crop` + `boxblur` + `overlay` over the cover, title and lyric areas, as was done for the first cut); `prepare-clips.ps1` prefers it.
-5. In `promo/`: `npm install`, then `npm run clips` (copies the clips into `public/clips`), `npm run studio` to preview, `npm run render` for `out/mochidock-short.mp4` and `npm run cover` for a cover frame.
+### Desktop pass
 
-Choose `MochiDockV2` in the same Studio to preview the dark showcase. With all the footage present, it runs for 45 seconds, including the 3.5-second end card. Gaming and the power scene each add five seconds when their recordings are available.
+Start MochiDock yourself. Set dock visibility to **Always**, turn off **Exclude from screen capture**, dismiss any update banner, and enable Media, Stats, Weather, Pomodoro, Prayer, Today, AI Usage and FX Rates. Play a track with cover art and synced lyrics you can publish. Start a Pomodoro with enough time left to show the countdown if you want a running timer in the take. Choose a calendar day with no entries or prepare a calendar containing sample data and use `-DemoCalendar`.
 
-For the opening and CPU shots, pause media playback and run `tools/capture/capture-promo.ps1 -Only promo-idle-media,promo-cpu-ready -Width 880 -Height 580` from an elevated PowerShell with the backdrop and the dock at 125 % size. This records the resting capsule opening into Media, then a CPU shot after the charts and process list have had time to load. The previous idle-to-Stats take remains available through `-Only promo-idle-hover`.
+From the repository root, open the clean backdrop in one elevated PowerShell and run the capture in a second elevated PowerShell.
 
-For a live Stats tour, run the same command with `-Only promo-stats-tour`. It records CPU, GPU, Memory, Drives and Power & Batteries in one take and saves `promo/clips/promo-stats-tour.mp4`. Run `npm run clips` to pick up both optional clips. Review process, drive and device names before publishing.
+```powershell
+pwsh -NoProfile -STA -File tools/capture/backdrop.ps1
+pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1
+```
 
-Gaming mode: the dock stays at the top of the screen and needs a running game in borderless windowed mode (or fullscreen with fullscreen optimizations, not exclusive fullscreen). Record it separately, **without** the backdrop, from an elevated shell: `pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1 -Gaming` (or `-Only promo-gaming`). It counts down (`-GamingCountdown`, default 20 s) so you can switch to the game, then records `-GamingSeconds` (default 12) of the top of the screen, centred on the dock, without moving the mouse. The "Gaming mode" scene is skipped when `promo-gaming.mp4` does not exist (`npm run clips` writes `public/clips/manifest.json` with the clips that exist). The dock is about 850 px wide at 125 % size, so record the other clips with `-Width 880 -Height 580`; the crop rectangles in `promo/src/MochiDockShort.tsx` assume that clip size and the dock at x 28 to 801.
+This records hover, expanded Media, compact lyrics, the mixer, all six Stats views, the daily cards, themes and mascots in `promo/clips/`. Leave the mouse alone while the script runs. The recorder enables Snooze if needed, restores it and the prior appearance afterward, and masks location, network address and account fields in the relevant clips. It keeps media artwork visible.
+
+Run `tools/capture/capture-promo.ps1 -ListClips` for the exact names. Use `-Only promo-media,promo-prayer` to retake individual desktop clips. The default region is 660 × 420 physical pixels at 100% dock size. Use `-Width 880 -Height 580` at 125%, or `-Width 990 -Height 630` at 150%. Use `-OutDir <folder>` for a clean take or when changing dock size or style. The recorder saves the effective scale in `promo-layout.json` so HyperFrames can crop it.
+
+### Separate takes
+
+Run each take from an elevated PowerShell with the same `-OutDir` as the desktop pass.
+
+| Take | Option | Setup |
+| --- | --- | --- |
+| Taskbar readouts | `-Only promo-taskbar` | Close the backdrop and enable the readouts on the primary taskbar. The script records each visible MochiDock strip. |
+| Gaming | `-Gaming` | Close the backdrop. Switch to a borderless game during the countdown and verify the FPS capsule is visible. |
+| Sample notification | `-Only promo-notifications` | Keep the backdrop open. Clear Snooze and mute other notification sources so only your demo source can appear. Trigger a sample notice when recording starts and hover it. |
+| Audio output switch | `-Only promo-audio-switch` | Keep the backdrop open and use Snooze to quiet unrelated popups. Set up two safe playback devices. Click the Media output chip after recording starts, then restore the original device. |
+| Auto-hide | `-Only promo-auto-hide` | Keep the backdrop open and use Snooze. Select **Auto-hide**. The script moves the pointer to the top edge to reveal the dock, then moves away. Restore your visibility setting after the recording. |
+
+The notification and audio takes default to a 12-second countdown and 15-second recording. Use `-ManualCountdown` and `-ManualSeconds` to adjust them. Gaming uses `-GamingCountdown` and `-GamingSeconds` (20 and 12 seconds by default).
+
+Review every take for clipping, notifications, account labels, calendar entries, process and device names, and publishable artwork and lyrics. Retake any affected clip before preparing the edit. The older Remotion edits can still use `npm run clips` and `npm run studio` from `promo/`.

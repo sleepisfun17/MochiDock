@@ -16,6 +16,8 @@ public static class Cap {
   [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, int dx, int dy, int d, IntPtr e);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -37,6 +39,23 @@ public static class Cap {
       return true;
     }, IntPtr.Zero);
     return list;
+  }
+  public static IEnumerable<RECT> TaskbarReadouts(uint pid) {
+    IntPtr taskbar = FindWindow("Shell_TrayWnd", null);
+    if (taskbar == IntPtr.Zero) yield break;
+    IntPtr child = IntPtr.Zero;
+    while ((child = FindWindowEx(taskbar, child, "MochiDockTaskbarReadout", null)) != IntPtr.Zero) {
+      uint owner;
+      GetWindowThreadProcessId(child, out owner);
+      RECT rect;
+      if (owner == pid && IsWindowVisible(child) && GetWindowRect(child, out rect)) yield return rect;
+    }
+  }
+  public static bool BackdropCovers(int left, int top, int right, int bottom) {
+    IntPtr window = FindWindow(null, "MochiDock capture backdrop");
+    RECT rect;
+    return window != IntPtr.Zero && IsWindowVisible(window) && GetWindowRect(window, out rect)
+      && rect.L <= left && rect.T <= top && rect.R >= right && rect.B >= bottom;
   }
   // Bounding box of pixels further than tol from the plane through the four corner pixels (BGRA bytes).
   public static int[] BBox(byte[] b, int stride, int w, int h, int tol) {
@@ -77,7 +96,14 @@ function Save-Region([int]$x, [int]$y, [int]$w, [int]$h, [string]$path) {
   $g.Dispose(); $b.Save($path, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
 }
 
-function Get-MainDock { Get-DockWindows | Where-Object { $_.Title -eq 'Mochi Dock' } | Select-Object -First 1 }
+function Get-MainDock([switch]$IncludeHidden) {
+  if ($IncludeHidden) {
+    $proc = Get-Process MochiDock -ErrorAction Stop | Select-Object -First 1
+    [Cap]::ForProcess([uint32]$proc.Id) | Where-Object { $_.Title -eq 'Mochi Dock' -and $_.R -gt $_.L } | Select-Object -First 1
+    return
+  }
+  Get-DockWindows | Where-Object { $_.Title -eq 'Mochi Dock' } | Select-Object -First 1
+}
 # The backdrop is topmost, so put the dock back above it (it is topmost too). Call once after starting the backdrop.
 function Raise-Dock { [Cap]::RaiseTopmost((Get-MainDock).H) }
 
@@ -141,10 +167,13 @@ function Get-Header {
   $d = Get-MainDock
   $root = [Windows.Automation.AutomationElement]::FromHandle($d.H)
   $btn = [Windows.Automation.Condition]::TrueCondition
+  $headerBottom = $d.T + [Math]::Max(44, 35 * ($d.R - $d.L) / 680)
   $found = $root.FindAll([Windows.Automation.TreeScope]::Descendants, $btn) | Where-Object {
-    $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.BoundingRectangle.Top -lt 44 -and $_.Current.BoundingRectangle.Width -gt 0 }
+    $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and -not $_.Current.IsOffscreen -and
+    $_.Current.BoundingRectangle.Top -lt $headerBottom -and $_.Current.BoundingRectangle.Width -gt 0 }
   $sorted = @($found | Sort-Object { $_.Current.BoundingRectangle.X })
-  $rects = $sorted | ForEach-Object { $_.Current.BoundingRectangle }
+  $rects = @($sorted | ForEach-Object { $_.Current.BoundingRectangle })
+  if ($rects.Count -lt 3) { throw 'The expanded dock header is not visible.' }
   $tabs = @($rects | Select-Object -First ($rects.Count - 2))
   $tips = @($sorted | Select-Object -First ($sorted.Count - 2) | ForEach-Object { $_.Current.HelpText })   # each tab's ToolTip
   [pscustomobject]@{ Tabs = $tabs; Tips = $tips; Pin = $rects[-2]; Gear = $rects[-1] }
@@ -158,10 +187,19 @@ function Click-TabNamed([string]$tip) {
   Click-Rect $h.Tabs[$i]
 }
 # Parks the pointer on the dock's top edge strip (above the header buttons, so no tooltip) while the card settles.
-function Rest-Mouse { Raise-Dock; $d = Get-MainDock; Move-Mouse ($d.L + 340) ($d.T + 3) 10; Start-Sleep -Milliseconds 1700 }
-function Find-Control([string]$name, [string]$type = 'ControlType.CheckBox') {
+function Rest-Mouse {
+  Raise-Dock
+  $d = Get-MainDock
+  $inset = [int][Math]::Max(7, 8 * ($d.R - $d.L) / 680)
+  Move-Mouse ([int](($d.L + $d.R) / 2)) ($d.T + $inset) 10
+  Start-Sleep -Milliseconds 1700
+}
+function Find-Controls([string]$type) {
   $d = Get-MainDock; $root = [Windows.Automation.AutomationElement]::FromHandle($d.H)
-  $root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -eq $name -and $_.Current.ControlType.ProgrammaticName -eq $type } | Select-Object -First 1
+  $root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq $type }
+}
+function Find-Control([string]$name, [string]$type = 'ControlType.CheckBox') {
+  Find-Controls $type | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1
 }
 # Finds a control by its AutomationId (the x:Name in the XAML). Labels repeat in quick settings ("Matcha" and "Hojicha" are both a theme
 # and a mascot), so the theme and mascot radios are always found by id.
@@ -176,12 +214,15 @@ $script:ThemeRadios = [ordered]@{ default = 'ThemeClassicRadio'; hojicha = 'Them
 $script:MascotRadios = [ordered]@{ auto = 'MascotAutoRadio'; mochi = 'MascotMochiRadio'; 'matcha-mochi' = 'MascotMatchaMochiRadio'
                                    'hojicha-mochi' = 'MascotHojichaMochiRadio'; kuro = 'MascotKuroRadio'; shiro = 'MascotShiroRadio' }
 
-# Opens the dock on its quick settings (the gear), so the theme and mascot radios exist and can be clicked.
+# Opens the dock on its quick settings (the gear), so the appearance radios are available to UI Automation.
 function Open-QuickSettings {
   for ($try = 0; $try -lt 3; $try++) {
     Raise-Dock; $d = Get-MainDock
-    Move-Mouse ($d.L + 340) 12 15; Start-Sleep -Milliseconds 1600
-    if ($null -eq (Find-ControlById 'ThemeClassicRadio')) { Click-Rect (Get-Header).Gear; Start-Sleep -Milliseconds 1500 }
+    $inset = [int][Math]::Max(10, 17 * ($d.R - $d.L) / 680)
+    Move-Mouse ([int](($d.L + $d.R) / 2)) ($d.T + $inset) 15; Start-Sleep -Milliseconds 1600
+    if ($null -eq (Find-ControlById 'ThemeClassicRadio')) {
+      try { Click-Rect (Get-Header).Gear; Start-Sleep -Milliseconds 1500 } catch { continue }
+    }
     if ($null -ne (Find-ControlById 'ThemeClassicRadio')) { return }
   }
   throw 'Quick settings did not open (no theme radios found).'
@@ -197,18 +238,17 @@ function Get-SelectedKey($map) {
 function Select-Radio($map, [string]$key, [int]$settleMs = 2200) {
   if (-not $map.Contains($key)) { throw "Unknown choice '$key' (one of: $($map.Keys -join ', '))." }
   $e = Find-ControlById $map[$key]
-  if ($null -eq $e) { throw "Radio $($map[$key]) not found; is quick settings open?" }
-  # The quick-settings panel can be scrolled; a radio hidden under the header would make the click land on a header tab.
-  # Scroll the panel back to the top with the wheel, then look the radio up again.
-  $d = Get-MainDock
-  if ($e.Current.BoundingRectangle.Y -lt $d.T + 55) {
-    Move-Mouse ($d.L + 340) ($d.T + 250) 10
-    1..8 | ForEach-Object { [Cap]::Wheel(120); Start-Sleep -Milliseconds 80 }
-    Start-Sleep -Milliseconds 500
+  if ($null -eq $e) {
+    Open-QuickSettings
     $e = Find-ControlById $map[$key]
   }
-  Click-Rect $e.Current.BoundingRectangle
+  if ($null -eq $e) { throw "Radio $($map[$key]) is unavailable in quick settings." }
+  # Selecting the radio works when the scroll viewer clips it. Clicking its bounds can hit another control.
+  $selection = $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+  if ($selection.Current.IsSelected) { return }
+  $selection.Select()
   Start-Sleep -Milliseconds $settleMs   # the theme repaints and the mascot spins (about 1 s) before the next step
+  if ((Get-SelectedKey $map) -ne $key) { throw "Could not select appearance option '$key'." }
 }
 function Set-Theme([string]$key, [int]$settleMs = 2200) { Select-Radio $script:ThemeRadios $key $settleMs }
 function Set-Mascot([string]$key, [int]$settleMs = 2200) { Select-Radio $script:MascotRadios $key $settleMs }

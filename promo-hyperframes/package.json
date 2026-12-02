@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "assets": "node prepare.mjs",
+    "assets:current": "node prepare-current.mjs",
     "lint": "hyperframes lint",
     "studio": "hyperframes preview",
     "draft": "node prepare.mjs --draft && hyperframes render .work/draft -o out/mochidock-hyperframes-draft.mp4 --fps 30 --quality draft --video-frame-format png",
