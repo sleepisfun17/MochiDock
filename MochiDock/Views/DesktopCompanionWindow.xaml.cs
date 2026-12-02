@@ -47,7 +47,7 @@ public partial class DesktopCompanionWindow : Window
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out POINT lpPoint);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
 
     [DllImport("user32.dll")]
@@ -130,11 +130,16 @@ public partial class DesktopCompanionWindow : Window
         CompanionMascot.ApplyTheme(mascotTheme, kind);
     }
 
-    public void ApplyScreenCaptureAffinity(bool exclude)
+    public bool ApplyScreenCaptureAffinity(bool exclude)
     {
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero)
-            SetWindowDisplayAffinity(hwnd, exclude ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+        if (hwnd == IntPtr.Zero) return true;
+        if (!SetWindowDisplayAffinity(hwnd, exclude ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE))
+        {
+            MochiDock.Services.AppLog.Warn("Companion", $"SetWindowDisplayAffinity({exclude}) failed with Win32 error {Marshal.GetLastWin32Error()}.");
+            return false;
+        }
+        return true;
     }
 
     public void SetPolicyVisible(bool visible)

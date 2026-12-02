@@ -1,0 +1,70 @@
+namespace MochiDock.Core;
+
+/// <summary>Pure opt-in, payload-size, and privacy-format policy for clipboard history collection.</summary>
+public static class ClipboardPolicy
+{
+    public const int MaxTextLength = 32_768;
+    public const int MaxHistoryItems = 30;
+    public const string ExcludeFromMonitorProcessingFormat = "ExcludeClipboardContentFromMonitorProcessing";
+    public const string CanIncludeInClipboardHistoryFormat = "CanIncludeInClipboardHistory";
+
+    public static bool ShouldCapture(
+        bool enabled,
+        string? text,
+        bool excludedByMonitorFormat = false,
+        bool disallowedInHistory = false)
+    {
+        if (!enabled || excludedByMonitorFormat || disallowedInHistory)
+            return false;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+        return text.Length <= MaxTextLength;
+    }
+
+    /// <summary>Parses a 4-byte little-endian DWORD from <c>CanIncludeInClipboardHistory</c>; 0 means disallowed.</summary>
+    public static bool IsDisallowedInHistoryFlag(ReadOnlySpan<byte> data) =>
+        data.Length >= 4 && BitConverter.ToInt32(data[..4]) == 0;
+
+    /// <summary>Returns the insertion index for a new unpinned copy so pinned items stay grouped at the top.</summary>
+    public static int ComputeNewItemInsertIndex(IReadOnlyList<bool> pinnedFlags)
+    {
+        int pinnedCount = 0;
+        for (int i = 0; i < pinnedFlags.Count; i++)
+        {
+            if (pinnedFlags[i]) pinnedCount++;
+        }
+        return pinnedCount;
+    }
+
+    /// <summary>Returns the target index when toggling an item's pin state, keeping pinned items grouped at the top.</summary>
+    public static int ComputeTogglePinTargetIndex(IReadOnlyList<bool> pinnedFlags, int currentIndex)
+    {
+        if ((uint)currentIndex >= (uint)pinnedFlags.Count)
+            return -1;
+
+        int pinnedCount = ComputeNewItemInsertIndex(pinnedFlags);
+        return pinnedFlags[currentIndex] ? pinnedCount - 1 : pinnedCount;
+    }
+
+    /// <summary>Computes the validated new index when reordering a pinned item relative to another pinned item.</summary>
+    public static int ComputePinnedReorderIndex(
+        IReadOnlyList<bool> pinnedFlags,
+        int fromIndex,
+        int targetIndex,
+        bool insertAfter)
+    {
+        if ((uint)fromIndex >= (uint)pinnedFlags.Count || (uint)targetIndex >= (uint)pinnedFlags.Count)
+            return -1;
+        if (!pinnedFlags[fromIndex] || !pinnedFlags[targetIndex])
+            return -1;
+
+        int pinnedCount = ComputeNewItemInsertIndex(pinnedFlags);
+        if (pinnedCount <= 1)
+            return -1;
+
+        int desired = insertAfter ? targetIndex + 1 : targetIndex;
+        int newIndex = fromIndex < desired ? desired - 1 : desired;
+        newIndex = Math.Clamp(newIndex, 0, pinnedCount - 1);
+        return newIndex == fromIndex ? -1 : newIndex;
+    }
+}

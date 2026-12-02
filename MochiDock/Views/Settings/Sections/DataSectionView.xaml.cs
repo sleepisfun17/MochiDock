@@ -72,12 +72,14 @@ public partial class DataSectionView : UserControl
         ImportRow.Note = "";
         var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "MochiDock settings (*.json)|*.json" };
         if (dialog.ShowDialog() != true || ViewModel == null) return;
+        bool settingsCommitted = false;
         try
         {
             // Read and check everything in the file first, so a bad task list leaves the settings untouched too.
             var import = SettingsService.ReadImport(dialog.FileName);
             var tasks = import.Tasks is { } list ? TasksService.ParseTasks(list) : null;
             SettingsService.CommitImport(import.Settings);
+            settingsCommitted = true;
             await ViewModel.ApplyImportedSettings(import.Settings);
             if (tasks != null) TasksService.Current?.ImportTasks(tasks);
             string what = tasks == null ? "Settings imported" : $"Settings and {tasks.Count} {(tasks.Count == 1 ? "task" : "tasks")} imported";
@@ -88,7 +90,9 @@ public partial class DataSectionView : UserControl
         catch (Exception ex)
         {
             AppLog.Warn("Settings", ex);
-            ImportRow.Validation = "Not imported: " + ex.Message;
+            ImportRow.Validation = settingsCommitted
+                ? "Settings were imported, but applying them or saving tasks failed: " + ex.Message
+                : "Not imported: " + ex.Message;
         }
     }
 
@@ -117,6 +121,12 @@ public partial class DataSectionView : UserControl
             Start("explorer.exe", "\"" + AppLog.Directory + "\"");
         }
         catch (Exception ex) { AppLog.Warn("Settings", ex); }
+    }
+
+    private void ClearLogs_Click(object sender, RoutedEventArgs e)
+    {
+        AppLog.ClearLogs();
+        RefreshIssueCount();
     }
 
     private async void Reconnect_Click(object sender, RoutedEventArgs e)

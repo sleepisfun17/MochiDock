@@ -20,7 +20,7 @@
                 </StackPanel>
             </StackPanel>
         </s:SettingRow>
-        <s:SettingRow Label="Check for updates automatically" Description="At startup and every 12 hours. Only a generic request to GitHub is sent; nothing about you or your PC.">
+        <s:SettingRow Label="Check for updates automatically" Description="At startup and every 4 hours. Only a generic request to GitHub is sent; nothing about you or your PC.">
             <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="AutoUpdate_Changed" Unchecked="AutoUpdate_Changed"/>
         </s:SettingRow>
 
@@ -46,6 +46,7 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="IssueCountText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandWarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
                 <Button Style="{StaticResource ActionButton}" Content="Open logs" Click="OpenLogs_Click" Margin="0"/>
+                <Button Style="{StaticResource ActionButton}" Content="Clear logs" Click="ClearLogs_Click" Margin="8,0,0,0"/>
             </StackPanel>
         </s:SettingRow>
         <s:SettingRow Label="Integrations" Description="WhatsApp and Outlook connection state.">

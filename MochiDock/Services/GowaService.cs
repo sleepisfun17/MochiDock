@@ -14,6 +14,9 @@ public class GowaService
     private Process? _gowaProcess;
     private HttpListener? _httpListener;
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource? _downloadCts;
+    private readonly object _downloadGate = new();
+    private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(4) };
     // Message ids are remembered per account: a message between two of your own accounts has the same id on both sides,
     // and the incoming copy must not be dropped because the outgoing copy was seen first.
@@ -191,11 +194,11 @@ public class GowaService
             if (list.IsSuccessStatusCode)
             {
                 var listBody = await list.Content.ReadAsStringAsync();
-                if (listBody != _lastDevicesBody) { _lastDevicesBody = listBody; Log($"[Accounts] /devices answered: {listBody}"); }
                 using var listDoc = JsonDocument.Parse(listBody);
                 if (listDoc.RootElement.TryGetProperty("results", out var listResults))
                 {
                     var linked = MochiDock.Core.GowaAccountPolicy.ParseAccounts(listResults);
+                    if (listBody != _lastDevicesBody) { _lastDevicesBody = listBody; Log($"[Accounts] /devices returned {linked.Count} account(s)."); }
                     if (linked.Count > 0) return UseAccounts(linked);
                     ConnectionProblem = "no WhatsApp device linked";
                     SetAccounts(linked);
@@ -218,13 +221,13 @@ public class GowaService
             else
             {
                 var content = await res.Content.ReadAsStringAsync();
-                if (content != _lastDevicesBody) { _lastDevicesBody = content; Log($"[Accounts] /app/devices answered: {content}"); }
                 using var doc = JsonDocument.Parse(content);
                 if (doc.RootElement.TryGetProperty("results", out var results) &&
                     results.ValueKind == JsonValueKind.Array &&
                     results.GetArrayLength() > 0)
                 {
                     var accounts = MochiDock.Core.GowaAccountPolicy.ParseAccounts(results);
+                    if (content != _lastDevicesBody) { _lastDevicesBody = content; Log($"[Accounts] /app/devices returned {accounts.Count} account(s)."); }
                     if (accounts.Count == 0) { ConnectionProblem = "no WhatsApp device linked"; SetAccounts(accounts); _isApiConnected = false; return false; }
                     return UseAccounts(accounts);
                 }
@@ -547,7 +550,7 @@ public class GowaService
         var (resolvedGroupName, sender, senderName) = MochiDock.Core.GowaMessageParser.FormatSender(
             isGroup, groupName, displayName, fallbackChatName, phoneFallbackJid);
 
-        Log($"{logPrefix}Incoming WhatsApp message from {sender}: {messageText}");
+        Log($"{logPrefix}Incoming WhatsApp message (group={isGroup}, len={messageText.Length}).");
         MessageReceived?.Invoke(new WhatsAppNotification
         {
             RemoteId = remoteId,
@@ -692,30 +695,75 @@ public class GowaService
         if (GowaInstaller.NeedsDownload(Enabled, UseRemoteServer, GowaInstaller.ResolveLocalExecutable() != null))
         {
             Log("Local WhatsApp engine is missing; downloading it...");
-            try { await GowaInstaller.EnsureInstalledAsync(ct: ct).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            CancellationTokenSource linked;
+            lock (_downloadGate)
+            {
+                _downloadCts?.Cancel();
+                _downloadCts?.Dispose();
+                _downloadCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked = _downloadCts;
+            }
+            try { await GowaInstaller.EnsureInstalledAsync(ct: linked.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested || linked.IsCancellationRequested) { return; }
             catch (Exception ex) { AppLog.Warn("Gowa", ex); }
+            finally
+            {
+                lock (_downloadGate)
+                {
+                    if (ReferenceEquals(_downloadCts, linked))
+                    {
+                        _downloadCts.Dispose();
+                        _downloadCts = null;
+                    }
+                }
+            }
         }
         Start();
     }
 
     public void Start()
     {
-        Stop();
-        if (!Enabled) { Log("GowaService is off (WhatsApp is not enabled)."); return; }
-        Log($"Starting GowaService (Mode: {(UseRemoteServer ? "Remote" : "Local")}, BaseUrl: {ActiveBaseUrl})...");
-        _serviceStartedUtc = DateTime.UtcNow;
-        _cts = new CancellationTokenSource();
+        _lifecycleGate.Wait();
+        try
+        {
+            StopLocked();
+            if (!Enabled) { Log("GowaService is off (WhatsApp is not enabled)."); return; }
+            Log($"Starting GowaService (Mode: {(UseRemoteServer ? "Remote" : "Local")}, BaseUrl: {ActiveBaseUrl})...");
+            _serviceStartedUtc = DateTime.UtcNow;
+            _cts = new CancellationTokenSource();
 
-        // Remote mode starts no local GOWA process. It still listens for the server's read receipts (message.ack),
-        // which is the only way a message read on the phone or another PC clears its notification here.
-        if (!UseRemoteServer) StartGowaProcess();
-        StartWebhookServer(_cts.Token);
+            // Remote mode starts no local GOWA process. It still listens for the server's read receipts (message.ack),
+            // which is the only way a message read on the phone or another PC clears its notification here.
+            if (!UseRemoteServer) StartGowaProcess();
+            StartWebhookServer(_cts.Token);
 
-        _ = Task.Run(() => RemoteOrFallbackPollLoopAsync(_cts.Token));
+            var loopToken = _cts.Token;
+            _ = Task.Run(() => RemoteOrFallbackPollLoopAsync(loopToken));
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
     }
 
     public void Stop()
+    {
+        lock (_downloadGate)
+        {
+            try { _downloadCts?.Cancel(); } catch { }
+        }
+        _lifecycleGate.Wait();
+        try
+        {
+            StopLocked();
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
+    }
+
+    private void StopLocked()
     {
         Log("Stopping GowaService...");
         var cts = _cts;
@@ -806,18 +854,27 @@ public class GowaService
 
         try
         {
-            var psi = new ProcessStartInfo
+            string args = $"rest --host=127.0.0.1 --port={GowaPort} --webhook=http://127.0.0.1:{WebhookPort}/webhook --webhook-events=\"message,message.ack\" --auto-download-media=false";
+            if (DeElevatedProcessLauncher.IsElevated())
             {
-                FileName = exePath,
-                Arguments = $"rest --host=127.0.0.1 --port={GowaPort} --webhook=http://127.0.0.1:{WebhookPort}/webhook --webhook-events=\"message,message.ack\" --auto-download-media=false",
-                WorkingDirectory = persistentWorkDir,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = false,
-                RedirectStandardError = false
-            };
+                using var launched = DeElevatedProcessLauncher.LaunchDeElevated(exePath, args, persistentWorkDir);
+                _gowaProcess = Process.GetProcessById(launched.ProcessId);
+            }
+            else
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = args,
+                    WorkingDirectory = persistentWorkDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = false,
+                    RedirectStandardError = false
+                };
 
-            _gowaProcess = Process.Start(psi);
+                _gowaProcess = Process.Start(psi);
+            }
             Log($"GOWA process started successfully on port {GowaPort} (PID: {_gowaProcess?.Id}, WorkDir: {persistentWorkDir})");
         }
         catch (Exception ex)
@@ -878,7 +935,7 @@ public class GowaService
         using var res = await _httpClient.SendAsync(req, token).ConfigureAwait(false);
         if (!res.IsSuccessStatusCode)
         {
-            Log($"[Poll] /chats for account '{device}' answered {(int)res.StatusCode}: {(await res.Content.ReadAsStringAsync(token).ConfigureAwait(false))}");
+            Log($"[Poll] /chats answered HTTP {(int)res.StatusCode}");
             return;
         }
 
@@ -1022,13 +1079,13 @@ public class GowaService
 
                 if (isFromMe)
                 {
-                    Log($"[Poll] Outgoing reply detected for {chatJid} - auto-dismissing chat");
+                    Log("[Poll] Outgoing reply detected - auto-dismissing chat");
                     MessageReadOrDismissed?.Invoke(chatJid, null, device);
                 }
                 else if (isGroup && IsSenderMuted(participantJid, device))
                 {
                     // A person you silenced wrote in a group: Remote mode learns about messages only here, so the check has to be here too.
-                    Log($"[Poll] Ignoring a message from a muted sender in {chatJid}");
+                    Log("[Poll] Ignoring a message from a muted sender");
                 }
                 else if (!string.IsNullOrWhiteSpace(content))
                 {
@@ -1087,21 +1144,22 @@ public class GowaService
     {
         try
         {
-            _httpListener = new HttpListener();
+            var listener = new HttpListener();
+            _httpListener = listener;
             // Local GOWA talks to loopback. A shared server is on another PC, so the listener must be reachable
             // from the network; requests are accepted only with this PC's secret token (see ProcessWebhookRequestAsync).
             string host = UseRemoteServer ? "+" : "127.0.0.1";
-            _httpListener.Prefixes.Add($"http://{host}:{WebhookPort}/");
-            _httpListener.Start();
+            listener.Prefixes.Add($"http://{host}:{WebhookPort}/");
+            listener.Start();
             Log($"Webhook listener started successfully on http://{host}:{WebhookPort}/");
 
             Task.Run(async () =>
             {
-                while (!token.IsCancellationRequested && _httpListener is { IsListening: true })
+                while (!token.IsCancellationRequested && listener.IsListening)
                 {
                     try
                     {
-                        var context = await _httpListener.GetContextAsync();
+                        var context = await listener.GetContextAsync();
                         if (!await _webhookConcurrency.WaitAsync(0, token))
                         {
                             context.Response.StatusCode = 503;
@@ -1214,7 +1272,7 @@ public class GowaService
 
                     if (IgnoreArchivedChats && (IsChatArchived(chatId, device) || IsChatArchived(from, device)))
                     {
-                        Log($"[Webhook] Ignoring message from archived chat: {chatId}");
+                        Log("[Webhook] Ignoring message from archived chat");
                         context.Response.StatusCode = 200;
                         context.Response.Close();
                         return;
@@ -1224,7 +1282,7 @@ public class GowaService
 
                     if (IsChatMuted(targetChatId, isGroup, device) || (isGroup ? IsSenderMuted(from, device) : IsChatMuted(from, false, device)))
                     {
-                        Log($"[Webhook] Ignoring message from muted chat/sender: {targetChatId}");
+                        Log("[Webhook] Ignoring message from muted chat/sender");
                         context.Response.StatusCode = 200;
                         context.Response.Close();
                         return;
@@ -1251,8 +1309,7 @@ public class GowaService
                         var messageTime = ReadPayloadTime(payload, root);
                         if (!MochiDock.Core.WhatsAppMessageAgePolicy.ShouldNotify(messageTime, DateTimeOffset.Now, DateTime.UtcNow - _serviceStartedUtc))
                         {
-                            var (_, skippedSender, _) = MochiDock.Core.GowaMessageParser.FormatSender(isGroup, groupName, contactName, null, from);
-                            Log($"[Webhook] Ignoring an old or replayed message from {skippedSender}");
+                            Log("[Webhook] Ignoring an old or replayed message");
                             context.Response.StatusCode = 200;
                             context.Response.Close();
                             return;
@@ -1288,7 +1345,7 @@ public class GowaService
 
                         if (!string.IsNullOrEmpty(targetChat))
                         {
-                            Log($"Outgoing reply detected for {targetChat} (fromMe=true) - auto-dismissing chat");
+                            Log("Outgoing reply detected (fromMe=true) - auto-dismissing chat");
                             MessageReadOrDismissed?.Invoke(targetChat, null, device);
                         }
                     }
@@ -1302,7 +1359,7 @@ public class GowaService
                         chatId = ackFrom.GetString() ?? "";
                     }
 
-                    Log($"WhatsApp ACK event: receipt_type='{receiptType}', chat='{chatId}'");
+                    Log($"WhatsApp ACK event: receipt_type='{receiptType}'");
 
                     long nowTicks = DateTime.UtcNow.Ticks;
                     Interlocked.Exchange(ref _lastReceiptTicks, nowTicks);
@@ -1330,11 +1387,11 @@ public class GowaService
                         var dismissal = MochiDock.Core.AckReceiptPolicy.Decide(receiptType, ackFromMe, readIds.Count > 0);
                         if (dismissal == MochiDock.Core.ReceiptDismissal.None)
                         {
-                            Log($"Receipt '{receiptType}' for {chatId} with {readIds.Count} message IDs does not dismiss anything");
+                            Log($"Receipt '{receiptType}' with {readIds.Count} message IDs does not dismiss anything");
                         }
                         else
                         {
-                            Log($"Chat read detected for {chatId} with {readIds.Count} message IDs ({dismissal}) - triggering auto-dismissal");
+                            Log($"Chat read detected with {readIds.Count} message IDs ({dismissal}) - triggering auto-dismissal");
                             MessageReadOrDismissed?.Invoke(chatId, dismissal == MochiDock.Core.ReceiptDismissal.ByIds ? readIds : null, device);
                         }
                     }
@@ -1387,7 +1444,7 @@ public class GowaService
             }
 
             using var response = await _httpClient.SendAsync(req);
-            Log($"Sent reply to {phone} via {ActiveBaseUrl}, status: {response.StatusCode}");
+            Log($"Sent WhatsApp reply, status: {response.StatusCode}");
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
@@ -1416,7 +1473,7 @@ public class GowaService
                 req.Content = new StringContent(json, Encoding.UTF8, "application/json");
                 if (!string.IsNullOrEmpty(activeDevice)) req.Headers.TryAddWithoutValidation("X-Device-Id", activeDevice);
                 using var response = await _httpClient.SendAsync(req);
-                Log($"Marked {id} read in {chatJid}, status: {response.StatusCode}");
+                Log($"Marked message read, status: {response.StatusCode}");
                 if (!response.IsSuccessStatusCode) break;   // the server does not take the call: do not repeat it for every message
             }
             catch (Exception ex)

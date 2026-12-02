@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using MochiDock.Core;
 
 namespace MochiDock.Services;
 
@@ -13,61 +14,51 @@ public enum PomodoroState
 public class PomodoroService
 {
     private readonly DispatcherTimer _timer;
-    private TimeSpan _remainingTime = TimeSpan.FromMinutes(25);
-    private TimeSpan _totalDuration = TimeSpan.FromMinutes(25);
-    private PomodoroState _state = PomodoroState.Stopped;
-    private PomodoroState _previousRunningState = PomodoroState.Working;
+    private readonly PomodoroClock _clock;
 
     public event Action? Tick;
     public event Action? StateChanged;
     public event Action<PomodoroState>? Completed;
 
-    public PomodoroState State => _state;
-    public TimeSpan RemainingTime => _remainingTime;
-    public TimeSpan TotalDuration => _totalDuration;
-    public bool IsActive => _state != PomodoroState.Stopped;
-    public bool IsRunning => _state == PomodoroState.Working || _state == PomodoroState.Break;
+    public PomodoroState State => (PomodoroState)_clock.State;
+    public TimeSpan RemainingTime => _clock.RemainingTime;
+    public TimeSpan TotalDuration => _clock.TotalDuration;
+    public bool IsActive => _clock.IsActive;
+    public bool IsRunning => _clock.IsRunning;
 
-    public string FormattedTime => $"{_remainingTime:mm\\:ss}";
-    public double ProgressPercentage => _totalDuration.TotalSeconds > 0
-        ? Math.Clamp((1.0 - (_remainingTime.TotalSeconds / _totalDuration.TotalSeconds)) * 100.0, 0, 100)
+    public string FormattedTime => $"{RemainingTime:mm\\:ss}";
+    public double ProgressPercentage => TotalDuration.TotalSeconds > 0
+        ? Math.Clamp((1.0 - (RemainingTime.TotalSeconds / TotalDuration.TotalSeconds)) * 100.0, 0, 100)
         : 0;
 
-    public PomodoroService()
+    public PomodoroService(Func<DateTimeOffset>? clock = null)
     {
+        _clock = new PomodoroClock(clock);
         _timer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(1)
+            Interval = TimeSpan.FromMilliseconds(250)
         };
         _timer.Tick += Timer_Tick;
     }
 
     public void StartWork(int minutes = 25)
     {
-        _totalDuration = TimeSpan.FromMinutes(minutes);
-        _remainingTime = _totalDuration;
-        _state = PomodoroState.Working;
-        _previousRunningState = PomodoroState.Working;
+        _clock.StartWork(minutes);
         _timer.Start();
         StateChanged?.Invoke();
     }
 
     public void StartBreak(int minutes = 5)
     {
-        _totalDuration = TimeSpan.FromMinutes(minutes);
-        _remainingTime = _totalDuration;
-        _state = PomodoroState.Break;
-        _previousRunningState = PomodoroState.Break;
+        _clock.StartBreak(minutes);
         _timer.Start();
         StateChanged?.Invoke();
     }
 
     public void Pause()
     {
-        if (IsRunning)
+        if (_clock.Pause())
         {
-            _previousRunningState = _state;
-            _state = PomodoroState.Paused;
             _timer.Stop();
             StateChanged?.Invoke();
         }
@@ -75,9 +66,8 @@ public class PomodoroService
 
     public void Resume()
     {
-        if (_state == PomodoroState.Paused)
+        if (_clock.Resume())
         {
-            _state = _previousRunningState;
             _timer.Start();
             StateChanged?.Invoke();
         }
@@ -85,45 +75,29 @@ public class PomodoroService
 
     public void TogglePlayPause()
     {
-        if (IsRunning)
-        {
-            Pause();
-        }
-        else if (_state == PomodoroState.Paused)
-        {
-            Resume();
-        }
-        else
-        {
-            StartWork(25);
-        }
+        if (IsRunning) Pause();
+        else if (State == PomodoroState.Paused) Resume();
+        else StartWork(25);
     }
 
     public void Reset()
     {
         _timer.Stop();
-        _state = PomodoroState.Stopped;
-        _remainingTime = TimeSpan.FromMinutes(25);
-        _totalDuration = TimeSpan.FromMinutes(25);
+        _clock.Reset();
         StateChanged?.Invoke();
     }
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
-        if (_remainingTime.TotalSeconds > 1)
+        if (_clock.Tick() is { } finishedPhase)
         {
-            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
-            Tick?.Invoke();
-        }
-        else
-        {
-            var finishedState = _state;
             _timer.Stop();
-            _state = PomodoroState.Stopped;
-            _remainingTime = TimeSpan.Zero;
             StateChanged?.Invoke();
-            Completed?.Invoke(finishedState);
+            Completed?.Invoke((PomodoroState)finishedPhase);
+        }
+        else if (IsRunning)
+        {
+            Tick?.Invoke();
         }
     }
 }
-

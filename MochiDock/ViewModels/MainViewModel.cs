@@ -378,12 +378,17 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(TaskbarLabelColor));OnPropertyChanged(nameof(TaskbarValueColor));
         OnPropertyChanged(nameof(TaskbarNetworkArrows));OnPropertyChanged(nameof(TaskbarNetworkUnit));
         OnPropertyChanged(nameof(TaskbarSwapNetworkLines));OnPropertyChanged(nameof(TaskbarCompactLabels));OnPropertyChanged(nameof(TaskbarRefreshSeconds));OnPropertyChanged(nameof(TaskbarBatteryLayout));
-        ApplyTaskbarRefreshInterval();ApplyTaskbarSampler();RefreshTaskbarBlocks();TaskbarStyleChanged?.Invoke();TaskbarStyleChanged?.Invoke();
+        ApplyTaskbarRefreshInterval();ApplyTaskbarSampler();RefreshTaskbarBlocks();TaskbarStyleChanged?.Invoke();
         OnPropertyChanged(nameof(EnablePowerLogging));_powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();ApplyPowerLogConfiguration();
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
+        OnPropertyChanged(nameof(PersistPinnedClipboard));
+        _clipboardService.SetPersistPinned(_settings.PersistPinnedClipboard);
+        _clipboardService.SetEnabled(_settings.ShowClipboardTab);
+        OnPropertyChanged(nameof(ExcludeFromScreenCapture));
+        ExcludeFromScreenCaptureChanged?.Invoke(_settings.ExcludeFromScreenCapture);
         OnPropertyChanged(nameof(ShowLyricsPronunciation));
         OnPropertyChanged(nameof(ShowLyricsFurigana));
         OnPropertyChanged(nameof(EnableSyncedLyrics));OnPropertyChanged(nameof(EnableSounds));OnPropertyChanged(nameof(EnablePowerAlerts));
@@ -712,11 +717,13 @@ public partial class MainViewModel : INotifyPropertyChanged
             // Only the heavy part (chart shapes, per-core grid, top processes, drives) waits for the card (includeHeavy).
             _ = Task.Run(() =>
             {
+                long sampleSeq = Interlocked.Increment(ref _hardwareSampleSeq);
                 bool isGaming = _hardwareService.IsGameRunning();
-                _hardwareService.SetGameCapture(!locked && awake && isGaming && (gamingMode || sessionSummary));
+                bool canCapture = !locked && awake && isGaming && (gamingMode || sessionSummary) && !_isWorkstationLocked && _displayAwake;
+                var endedSession = _hardwareService.SetGameCapture(canCapture, raiseEvent: false);
                 bool sample = MochiDock.Core.LocalFeaturePolicy.SampleHardware(locked, awake, statsVisible, pinned, isGaming && gamingMode, alerts);
                 HardwareStats? stats = sample ? _hardwareService.GetCurrentStats(includeHeavy: statsVisible, isGamingActiveOverride: isGaming) : null;
-                return (isGaming, stats);
+                return (isGaming, stats, endedSession, sampleSeq);
             }).ContinueWith(t =>
             {
                 App.BeginOnUI(() =>
@@ -728,7 +735,11 @@ public partial class MainViewModel : INotifyPropertyChanged
                             if (t.Exception != null) AppLog.Warn("Hardware", t.Exception);
                             return;
                         }
-                        var (isGaming, stats) = t.Result;
+                        var (isGaming, stats, endedSession, sampleSeq) = t.Result;
+                        if (endedSession != null)
+                        {
+                            OnGameSessionEnded(endedSession);
+                        }
                         bool gamingStateChanged = _wasGaming != isGaming;
 
                         // Adaptive polling frequency: 300ms during games, 1000ms while stats card open or active, 2000ms idle
@@ -767,8 +778,9 @@ public partial class MainViewModel : INotifyPropertyChanged
                         UpdateRestingFace(isGaming);
                         _wasGaming = isGaming;
 
-                        if (stats != null)
+                        if (stats != null && sampleSeq >= Interlocked.Read(ref _appliedHardwareSampleSeq))
                         {
+                            Interlocked.Exchange(ref _appliedHardwareSampleSeq, sampleSeq);
                             HardwareStats = stats;
                             NoteFullSample();
                             UpdateMascotFromHardware(HardwareStats);
@@ -963,8 +975,11 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public bool EnableHardwareAlerts { get=>_settings.EnableHardwareAlerts; set { UpdateSettings(x => x.EnableHardwareAlerts = value, SettingsApply.HardwareAlerts); OnPropertyChanged();_hardwareNoticeUntil=default;NotifyHardwareNotice(); } }
     private bool _displayAwake=true;
-    public void StopHardwareCapture(){EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();_hardwareService.SetGameCapture(false);_hardwareService.Dispose();}
-    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);_deviceBatteries?.Configure(EnableDeviceBatteries,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyTaskbarSampler();_hardwareService.ResetSamplingBaseline();if(!awake)_hardwareService.SetGameCapture(false);}
+    private long _hardwareSampleSeq;
+    private long _appliedHardwareSampleSeq;
+
+    public void StopHardwareCapture(){EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
+    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);_deviceBatteries?.Configure(EnableDeviceBatteries,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyTaskbarSampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
     public void ConfigureFx(FxRatesService service){Fx=service;OnPropertyChanged(nameof(Fx));}
@@ -1049,6 +1064,23 @@ public partial class MainViewModel : INotifyPropertyChanged
     public double? IslandHorizontalRatio { get => _settings.IslandHorizontalRatio; set { UpdateSettings(x => x.IslandHorizontalRatio = value); OnPropertyChanged(); } }
     public bool ExcludeFromScreenCapture { get => _settings.ExcludeFromScreenCapture; set { UpdateSettings(x => x.ExcludeFromScreenCapture = value); OnPropertyChanged(); ExcludeFromScreenCaptureChanged?.Invoke(value); } }
     public event Action<bool>? ExcludeFromScreenCaptureChanged;
+    private bool _isScreenCaptureExclusionUnavailable;
+    public bool IsScreenCaptureExclusionUnavailable
+    {
+        get => _isScreenCaptureExclusionUnavailable;
+        private set
+        {
+            if (_isScreenCaptureExclusionUnavailable == value) return;
+            _isScreenCaptureExclusionUnavailable = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ScreenCaptureExclusionStatus));
+        }
+    }
+    public string ScreenCaptureExclusionStatus => IsScreenCaptureExclusionUnavailable
+        ? "Screen capture exclusion could not be applied on this display/session."
+        : "";
+    public void ReportScreenCaptureAffinityResult(bool requested, bool applied) =>
+        IsScreenCaptureExclusionUnavailable = requested && !applied;
     public int ScriptWpm { get => _settings.ScriptWpm; set { UpdateSettings(x => x.ScriptWpm = value); OnPropertyChanged(); } }
 
     public ObservableCollection<TodoTaskItem> Tasks => _tasksService.Tasks;
@@ -1129,14 +1161,29 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public bool ShowClipboardTab
     {
-        get => _settings?.ShowClipboardTab ?? true;
+        get => _settings?.ShowClipboardTab ?? false;
         set
         {
             if (_settings != null && _settings.ShowClipboardTab != value)
             {
                 UpdateSettings(x => x.ShowClipboardTab = value);
+                _clipboardService.SetEnabled(value);
                 OnPropertyChanged();
                 if (!value && ActiveCardType == IslandCardType.Clipboard) ActiveCardType = IslandCardType.Media;
+            }
+        }
+    }
+
+    public bool PersistPinnedClipboard
+    {
+        get => _settings?.PersistPinnedClipboard ?? false;
+        set
+        {
+            if (_settings != null && _settings.PersistPinnedClipboard != value)
+            {
+                UpdateSettings(x => x.PersistPinnedClipboard = value);
+                _clipboardService.SetPersistPinned(value);
+                OnPropertyChanged();
             }
         }
     }
@@ -1483,6 +1530,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
+    public bool IsDraggingInDock {get;set;}
     public Func<bool>? IsDockInteractionActive {get;set;}
     public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || _noticeIsAi || _noticeIsAgenda || _noticeIsGame || _noticeIsDevice || _noticeIsWeather || _noticeIsUpdate) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && ShouldShowNotification("Hardware") && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
     public string HardwareNoticeText => _hardwareNoticeText;
@@ -1754,15 +1802,20 @@ public partial class MainViewModel : INotifyPropertyChanged
         var cts = new CancellationTokenSource();
         _weatherPollCts = cts;
 
+        string city = string.IsNullOrWhiteSpace(_settings?.WeatherCity) ? "Tokyo" : _settings!.WeatherCity.Trim();
+        bool cityChanged = !string.Equals(_currentWeatherCity, city, StringComparison.OrdinalIgnoreCase);
+
         App.BeginOnUI(() =>
         {
             IsWeatherLoading = true;
+            if (cityChanged) WeatherInfo = null;
             OnPropertyChanged(nameof(WeatherDisplayText));
             OnPropertyChanged(nameof(WeatherConditionText));
+            OnPropertyChanged(nameof(WeatherIconText));
             OnPropertyChanged(nameof(WeatherCityDisplay));
+            OnPropertyChanged(nameof(CompactCapsuleText));
         });
 
-        string city = _settings?.WeatherCity ?? "Tokyo";
         WeatherInfo? weather = null;
         try
         {
@@ -1781,6 +1834,8 @@ public partial class MainViewModel : INotifyPropertyChanged
             App.BeginOnUI(() =>
             {
                 if (generation != _weatherPollGeneration) return;
+                string activeCity = string.IsNullOrWhiteSpace(_settings?.WeatherCity) ? "Tokyo" : _settings!.WeatherCity.Trim();
+                if (!string.Equals(city, activeCity, StringComparison.OrdinalIgnoreCase)) return;
                 IsWeatherLoading = false;
                 if (weather != null)
                 {
@@ -1902,6 +1957,13 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public void RecallClipboard(ClipboardHistoryItem item) => _clipboardService.CopyToClipboard(item);
     public void TogglePinClipboard(ClipboardHistoryItem item) => _clipboardService.TogglePin(item);
+    public void MovePinnedClipboard(ClipboardHistoryItem source, ClipboardHistoryItem target, bool insertAfter) =>
+        _clipboardService.MovePinnedByRelativeTarget(source, target, insertAfter);
+    public bool MovePinnedClipboardByOffset(ClipboardHistoryItem item, int delta)
+    {
+        int idx = _clipboardService.History.IndexOf(item);
+        return idx >= 0 && _clipboardService.MovePinned(item, idx + delta);
+    }
     public void ClearUnpinnedClipboard() => _clipboardService.ClearUnpinned();
 
     public void ShowHardware(bool rememberSelection = true)
@@ -1912,8 +1974,16 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             try
             {
+                long seq = Interlocked.Increment(ref _hardwareSampleSeq);
                 var fresh = _hardwareService.GetCurrentStats();
-                App.BeginOnUI(() => HardwareStats = fresh);
+                App.BeginOnUI(() =>
+                {
+                    if (seq >= Interlocked.Read(ref _appliedHardwareSampleSeq))
+                    {
+                        Interlocked.Exchange(ref _appliedHardwareSampleSeq, seq);
+                        HardwareStats = fresh;
+                    }
+                });
             }
             catch (Exception ex) { MochiDock.Services.AppLog.Warn("Hardware", ex); }
         });
@@ -1986,7 +2056,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         _isWorkstationLocked = true;
         ApplyTaskbarSampler();   // the readout sampler pauses while the PC is locked
         NotifyPrayerPresentation();
-        _hardwareService.SetGameCapture(false);
+        var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
+        if (ended != null) OnGameSessionEnded(ended);
         _hardwareService.ResetSamplingBaseline();
         _lockTimestamp = DateTime.Now;
         _lockedWhatsAppCount = 0;

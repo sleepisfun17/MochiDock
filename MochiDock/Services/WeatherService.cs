@@ -86,6 +86,7 @@ public class WeatherService
                 }
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
 
         // 2. Try Open-Meteo Geocoding API as fallback
@@ -124,6 +125,7 @@ public class WeatherService
                 }
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
 
         return new LocationGeocodeResult { Success = false };
@@ -150,7 +152,7 @@ public class WeatherService
                 if (OpenMeteoForecastParser.Parse(weatherResponse, resolvedName, geo.Latitude, geo.Longitude) is { } parsed)
                     return parsed;
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
         }
 
@@ -200,7 +202,7 @@ public class WeatherService
 
             return weatherInfo;
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
 
         return null;

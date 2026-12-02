@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,9 +15,12 @@ namespace MochiDock.Views.Cards;
 
 public partial class ScriptCardView : UserControl
 {
-    private MainViewModel? ViewModel => DataContext as MainViewModel;
+    private MainViewModel? _subscribedVm;
+    private bool _syncingCaptureCheck;
     private readonly DispatcherTimer _scrollTimer;
     private bool _isPlaying;
+    private long _lastTickTimestamp;
+    private int _wordCount;
 
     public ScriptCardView()
     {
@@ -31,11 +35,19 @@ public partial class ScriptCardView : UserControl
         Unloaded += (_, _) => Detach();
     }
 
+    private MainViewModel? ViewModel => DataContext as MainViewModel;
+
     private void Attach()
     {
+        if (!ReferenceEquals(_subscribedVm, ViewModel))
+        {
+            if (_subscribedVm != null) _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedVm = ViewModel;
+            if (_subscribedVm != null) _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
+        }
+        SyncExcludeCaptureCheck();
         if (ViewModel != null)
         {
-            ExcludeCaptureCheck.IsChecked = ViewModel.ExcludeFromScreenCapture;
             WpmSlider.Value = ViewModel.ScriptWpm > 0 ? ViewModel.ScriptWpm : MochiDock.Core.ScriptReaderEngine.DefaultWpm;
         }
         UpdateWordCount();
@@ -43,9 +55,34 @@ public partial class ScriptCardView : UserControl
 
     private void Detach()
     {
+        if (_subscribedVm != null)
+        {
+            _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedVm = null;
+        }
         _scrollTimer.Stop();
         _isPlaying = false;
         UpdatePlayButton();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.ExcludeFromScreenCapture) or nameof(MainViewModel.IsScreenCaptureExclusionUnavailable))
+            SyncExcludeCaptureCheck();
+    }
+
+    private void SyncExcludeCaptureCheck()
+    {
+        if (ViewModel == null || ExcludeCaptureCheck == null) return;
+        _syncingCaptureCheck = true;
+        try
+        {
+            ExcludeCaptureCheck.IsChecked = ViewModel.ExcludeFromScreenCapture;
+            ExcludeCaptureCheck.ToolTip = ViewModel.IsScreenCaptureExclusionUnavailable
+                ? ViewModel.ScreenCaptureExclusionStatus
+                : "Hide the dock from screen sharing and recording (OBS, Teams, Zoom). Same switch as Settings, General, Exclude from screen capture.";
+        }
+        finally { _syncingCaptureCheck = false; }
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e)
@@ -53,6 +90,7 @@ public partial class ScriptCardView : UserControl
         _isPlaying = !_isPlaying;
         if (_isPlaying)
         {
+            _lastTickTimestamp = Stopwatch.GetTimestamp();
             _scrollTimer.Start();
         }
         else
@@ -78,13 +116,19 @@ public partial class ScriptCardView : UserControl
     private void ScrollTimer_Tick(object? sender, EventArgs e)
     {
         if (!_isPlaying) return;
+        long now = Stopwatch.GetTimestamp();
+        double elapsedSeconds = _lastTickTimestamp == 0
+            ? _scrollTimer.Interval.TotalSeconds
+            : Math.Clamp(Stopwatch.GetElapsedTime(_lastTickTimestamp, now).TotalSeconds, 0.0, 0.25);
+        _lastTickTimestamp = now;
+
         int wpm = (int)WpmSlider.Value;
-        // At 150 WPM, scroll speed is roughly 0.8 DIPs per 40ms tick
-        double pixelsPerTick = (wpm / 150.0) * 0.9;
-        double newOffset = PrompterScrollViewer.VerticalOffset + pixelsPerTick;
+        double pixels = ScriptReaderEngine.ComputeScrollStep(PrompterScrollViewer.ScrollableHeight, _wordCount, wpm, elapsedSeconds);
+        double newOffset = PrompterScrollViewer.VerticalOffset + pixels;
 
         if (newOffset >= PrompterScrollViewer.ScrollableHeight)
         {
+            PrompterScrollViewer.ScrollToVerticalOffset(PrompterScrollViewer.ScrollableHeight);
             _scrollTimer.Stop();
             _isPlaying = false;
             UpdatePlayButton();
@@ -118,6 +162,7 @@ public partial class ScriptCardView : UserControl
         string text = ScriptTextBox.Text ?? string.Empty;
         var words = text.Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries);
         int wordCount = words.Length;
+        _wordCount = wordCount;
         int wpm = (int)WpmSlider.Value;
         var duration = ScriptReaderEngine.CalculateReadingTime(wordCount, wpm);
 
@@ -132,10 +177,8 @@ public partial class ScriptCardView : UserControl
 
     private void ExcludeCaptureCheck_Changed(object sender, RoutedEventArgs e)
     {
-        if (ViewModel != null)
-        {
-            ViewModel.ExcludeFromScreenCapture = ExcludeCaptureCheck.IsChecked == true;
-        }
+        if (_syncingCaptureCheck || ViewModel == null) return;
+        ViewModel.ExcludeFromScreenCapture = ExcludeCaptureCheck.IsChecked == true;
     }
 
     private void ScriptArea_DragOver(object sender, DragEventArgs e)

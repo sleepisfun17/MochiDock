@@ -56,10 +56,11 @@ public partial class MainViewModel
     public void SetTaskbarBlockZone(TaskbarBlockKind kind, TaskbarZone zone)
     {
         if (GetTaskbarBlockZone(kind) == zone) return;
-        _settings.TaskbarBlockZones ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        _settings.TaskbarBlockZones[kind.ToString()] = TaskbarStyle.FormatZone(zone);
-        SettingsService.Save(_settings);
-        RefreshTaskbarBlocks();
+        UpdateSettings(x =>
+        {
+            x.TaskbarBlockZones ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            x.TaskbarBlockZones[kind.ToString()] = TaskbarStyle.FormatZone(zone);
+        });
         TaskbarStyleChanged?.Invoke();
     }
 
@@ -212,10 +213,8 @@ public partial class MainViewModel
         {
             string normalized = TaskbarStyle.FormatArrowStyle(TaskbarStyle.ParseArrowStyle(value));
             if (string.Equals(_settings.TaskbarNetworkArrows, normalized, StringComparison.Ordinal)) return;
-            _settings.TaskbarNetworkArrows = normalized;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarNetworkArrows = normalized);
             OnPropertyChanged(nameof(TaskbarNetworkArrows));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -227,10 +226,8 @@ public partial class MainViewModel
         {
             string normalized = TaskbarStyle.FormatNetworkUnit(TaskbarStyle.ParseNetworkUnit(value));
             if (string.Equals(_settings.TaskbarNetworkUnit, normalized, StringComparison.Ordinal)) return;
-            _settings.TaskbarNetworkUnit = normalized;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarNetworkUnit = normalized);
             OnPropertyChanged(nameof(TaskbarNetworkUnit));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -241,10 +238,8 @@ public partial class MainViewModel
         set
         {
             if (_settings.TaskbarSwapNetworkLines == value) return;
-            _settings.TaskbarSwapNetworkLines = value;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarSwapNetworkLines = value);
             OnPropertyChanged(nameof(TaskbarSwapNetworkLines));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -255,10 +250,8 @@ public partial class MainViewModel
         set
         {
             if (_settings.TaskbarCompactLabels == value) return;
-            _settings.TaskbarCompactLabels = value;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarCompactLabels = value);
             OnPropertyChanged(nameof(TaskbarCompactLabels));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -270,9 +263,7 @@ public partial class MainViewModel
         {
             int clamped = TaskbarStyle.ClampRefreshSeconds(value);
             if (_settings.TaskbarRefreshSeconds == clamped) return;
-            _settings.TaskbarRefreshSeconds = clamped;
-            SettingsService.Save(_settings);
-            ApplyTaskbarRefreshInterval();
+            UpdateSettings(x => x.TaskbarRefreshSeconds = clamped);
             OnPropertyChanged(nameof(TaskbarRefreshSeconds));
         }
     }
@@ -284,10 +275,8 @@ public partial class MainViewModel
         {
             string normalized = TaskbarStyle.FormatBatteryLayout(TaskbarStyle.ParseBatteryLayout(value));
             if (string.Equals(_settings.TaskbarBatteryLayout, normalized, StringComparison.Ordinal)) return;
-            _settings.TaskbarBatteryLayout = normalized;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarBatteryLayout = normalized);
             OnPropertyChanged(nameof(TaskbarBatteryLayout));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -299,10 +288,8 @@ public partial class MainViewModel
         {
             string normalized = TaskbarStyle.FormatPrayerDisplay(TaskbarStyle.ParsePrayerDisplay(value));
             if (string.Equals(_settings.TaskbarPrayerDisplay, normalized, StringComparison.Ordinal)) return;
-            _settings.TaskbarPrayerDisplay = normalized;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarPrayerDisplay = normalized);
             OnPropertyChanged(nameof(TaskbarPrayerDisplay));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -314,10 +301,8 @@ public partial class MainViewModel
         {
             int clamped = TaskbarStyle.ClampPrayerWindowMinutes(value);
             if (_settings.TaskbarPrayerApproachMinutes == clamped) return;
-            _settings.TaskbarPrayerApproachMinutes = clamped;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarPrayerApproachMinutes = clamped);
             OnPropertyChanged(nameof(TaskbarPrayerApproachMinutes));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -329,10 +314,8 @@ public partial class MainViewModel
         {
             int clamped = TaskbarStyle.ClampPrayerWindowMinutes(value);
             if (_settings.TaskbarPrayerElapsedMinutes == clamped) return;
-            _settings.TaskbarPrayerElapsedMinutes = clamped;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarPrayerElapsedMinutes = clamped);
             OnPropertyChanged(nameof(TaskbarPrayerElapsedMinutes));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -344,10 +327,8 @@ public partial class MainViewModel
         {
             string normalized = TaskbarStyle.FormatWeatherIconStyle(TaskbarStyle.ParseWeatherIconStyle(value));
             if (string.Equals(_settings.TaskbarWeatherIcon, normalized, StringComparison.Ordinal)) return;
-            _settings.TaskbarWeatherIcon = normalized;
-            SettingsService.Save(_settings);
+            UpdateSettings(x => x.TaskbarWeatherIcon = normalized);
             OnPropertyChanged(nameof(TaskbarWeatherIcon));
-            RefreshTaskbarBlocks();
             TaskbarStyleChanged?.Invoke();
         }
     }
@@ -373,16 +354,14 @@ public partial class MainViewModel
     {
         var next = TaskbarReadouts.MoveBlock(TaskbarBlockOrder, kind, delta);
         if (next.SequenceEqual(TaskbarBlockOrder)) return;
-        _settings.TaskbarBlockOrder = next.Select(k => k.ToString()).ToList();
-        SettingsService.Save(_settings);
+        UpdateSettings(x => x.TaskbarBlockOrder = next.Select(k => k.ToString()).ToList());
         OnPropertyChanged(nameof(TaskbarBlockOrder));
-        RefreshTaskbarBlocks();
         TaskbarStyleChanged?.Invoke();
     }
 
     private void SaveTaskbarStyle(string propertyName)
     {
-        SettingsService.Save(_settings);
+        UpdateSettings(_ => { });
         OnPropertyChanged(propertyName);
         TaskbarStyleChanged?.Invoke();
     }
@@ -390,11 +369,8 @@ public partial class MainViewModel
     private void SetTaskbarOption(bool current, bool value, Action<bool> assign, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
         if (current == value) return;
-        assign(value);
-        SettingsService.Save(_settings);
+        UpdateSettings(_ => assign(value));
         OnPropertyChanged(name);
-        ApplyTaskbarSampler();
-        RefreshTaskbarBlocks();
     }
 
     /// <summary>Which items are on, their block order, zone, formatting and alert thresholds.</summary>
@@ -608,37 +584,54 @@ public partial class MainViewModel
     /// <summary>Hides every item in <paramref name="kind"/> from the taskbar readout.</summary>
     public void HideTaskbarBlock(TaskbarBlockKind kind)
     {
+        UpdateSettings(x =>
+        {
+            switch (kind)
+            {
+                case TaskbarBlockKind.System:
+                    x.TaskbarShowCpuLoad = false;
+                    x.TaskbarShowCpuTemp = false;
+                    x.TaskbarShowGpuLoad = false;
+                    x.TaskbarShowGpuTemp = false;
+                    break;
+                case TaskbarBlockKind.MemoryDisk:
+                    x.TaskbarShowMemory = false;
+                    x.TaskbarShowDisk = false;
+                    break;
+                case TaskbarBlockKind.Network:
+                    x.TaskbarShowUpload = false;
+                    x.TaskbarShowDownload = false;
+                    break;
+                case TaskbarBlockKind.Prayer:
+                    x.TaskbarShowPrayer = false;
+                    break;
+                case TaskbarBlockKind.Weather:
+                    x.TaskbarShowWeatherTemp = false;
+                    x.TaskbarShowWeatherWind = false;
+                    break;
+            }
+        });
+
         switch (kind)
         {
             case TaskbarBlockKind.System:
-                _settings.TaskbarShowCpuLoad = false;
-                _settings.TaskbarShowCpuTemp = false;
-                _settings.TaskbarShowGpuLoad = false;
-                _settings.TaskbarShowGpuTemp = false;
                 OnPropertyChanged(nameof(TaskbarShowCpuLoad));
                 OnPropertyChanged(nameof(TaskbarShowCpuTemp));
                 OnPropertyChanged(nameof(TaskbarShowGpuLoad));
                 OnPropertyChanged(nameof(TaskbarShowGpuTemp));
                 break;
             case TaskbarBlockKind.MemoryDisk:
-                _settings.TaskbarShowMemory = false;
-                _settings.TaskbarShowDisk = false;
                 OnPropertyChanged(nameof(TaskbarShowMemory));
                 OnPropertyChanged(nameof(TaskbarShowDisk));
                 break;
             case TaskbarBlockKind.Network:
-                _settings.TaskbarShowUpload = false;
-                _settings.TaskbarShowDownload = false;
                 OnPropertyChanged(nameof(TaskbarShowUpload));
                 OnPropertyChanged(nameof(TaskbarShowDownload));
                 break;
             case TaskbarBlockKind.Prayer:
-                _settings.TaskbarShowPrayer = false;
                 OnPropertyChanged(nameof(TaskbarShowPrayer));
                 break;
             case TaskbarBlockKind.Weather:
-                _settings.TaskbarShowWeatherTemp = false;
-                _settings.TaskbarShowWeatherWind = false;
                 OnPropertyChanged(nameof(TaskbarShowWeatherTemp));
                 OnPropertyChanged(nameof(TaskbarShowWeatherWind));
                 break;
@@ -647,9 +640,6 @@ public partial class MainViewModel
                 return;
         }
 
-        SettingsService.Save(_settings);
-        ApplyTaskbarSampler();
-        RefreshTaskbarBlocks();
         TaskbarStyleChanged?.Invoke();
     }
 

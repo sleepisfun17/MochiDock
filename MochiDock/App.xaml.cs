@@ -69,7 +69,8 @@ public partial class App : System.Windows.Application
         try
         {
             if (exception != null) MochiDock.Services.AppLog.Error(source, exception);
-            string body = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + source + (terminating ? " (terminating)" : "") + Environment.NewLine + text + Environment.NewLine;
+            string safeText = MochiDock.Services.AppLog.Redact(text ?? "");
+            string body = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + source + (terminating ? " (terminating)" : "") + Environment.NewLine + safeText + Environment.NewLine;
             string logDir = MochiDock.Services.AppLog.Directory;
             Directory.CreateDirectory(logDir);
             File.AppendAllText(Path.Combine(logDir, "crash.log"), body);
@@ -221,7 +222,8 @@ public partial class App : System.Windows.Application
         _discordService?.Stop();
         try
         {
-            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask).Wait(TimeSpan.FromSeconds(5));
+            var flushGameSessions = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushGameSessionsAsync() ?? Task.CompletedTask;
+            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask, flushGameSessions).Wait(TimeSpan.FromSeconds(5));
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         _fxRates?.Dispose();_fxHttp?.Dispose();_deviceBatteries?.Dispose();

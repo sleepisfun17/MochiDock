@@ -582,17 +582,30 @@ public class HardwareMonitorService : IDisposable
     private bool _capturing;
     /// <summary>The host pinged for the network readout and the game session ping numbers.</summary>
     public string PingHost { get; set; } = "1.1.1.1";
+    private readonly object _captureGate = new();
     private MochiDock.Core.GameSessionHardware _sessionHardware = new();
     /// <summary>Raised when a capture ends with usable statistics; the view model stores and shows the session.</summary>
     public event Action<MochiDock.Core.GameSessionRecord>? GameSessionEnded;
-    public void SetGameCapture(bool active)
+    public MochiDock.Core.GameSessionRecord? SetGameCapture(bool active, bool raiseEvent = true)
     {
-        if (active == _capturing) return;
-        _capturing = active;
-        if (active) { _fpsService = new FpsMonitorService(); _fpsService.Start(); _sessionHardware = new(); return; }
-        var record = _fpsService.BuildSessionRecord();
-        _fpsService.Dispose();
-        if (record != null) { _sessionHardware.Apply(record); GameSessionEnded?.Invoke(record); }
+        MochiDock.Core.GameSessionRecord? record = null;
+        lock (_captureGate)
+        {
+            if (active == _capturing) return null;
+            _capturing = active;
+            if (active)
+            {
+                _fpsService = new FpsMonitorService();
+                _fpsService.Start();
+                _sessionHardware = new();
+                return null;
+            }
+            record = _fpsService.BuildSessionRecord();
+            _fpsService.Dispose();
+            if (record != null) _sessionHardware.Apply(record);
+        }
+        if (record != null && raiseEvent) GameSessionEnded?.Invoke(record);
+        return record;
     }
     public void ResetSamplingBaseline(){_cpuTelemetry.Reset();_networkHistory.ResetBaseline();_lastNetworkSampleTime=DateTime.MinValue;}
     private float _totalRamGb = 16.0f;

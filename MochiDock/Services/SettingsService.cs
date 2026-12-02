@@ -26,6 +26,7 @@ public static class SettingsService
         var result=AtomicJsonStore.Load(SettingsPath, () => new AppSettings { TasksTabMerged = fresh, WhatsAppOptInMigrated = fresh, TaskbarItemsMigrated = fresh, TempThresholdsMigrated = fresh });
         if(result.Status==JsonLoadStatus.Loaded) BackUpDaily();
         var loaded=result.Value;
+        loaded.Normalize();
         if(loaded.PrayerAudioVersion==0)
         {loaded.PrayerSoundMode=MochiDock.Core.PrayerTime.MigrateSound(loaded.EnableAdhanAudio,loaded.PrayerSoundMode);loaded.PrayerAudioVersion=1;}
         loaded.PrayerSoundMode=MochiDock.Core.PrayerTime.NormalizeSound(loaded.PrayerSoundMode);loaded.PrayerAudioVersion=2;
@@ -106,6 +107,12 @@ public static class SettingsService
         if (!MochiDock.Core.SettingsValidation.IsValidPort(settings.GowaPort) || !MochiDock.Core.SettingsValidation.IsValidPort(settings.WebhookPort) ||
             !double.IsFinite(settings.TopMargin) || !double.IsFinite(settings.CapsuleScrollSpeed))
             throw new JsonException("Invalid port or display value in settings.");
+        settings.Normalize();
+        foreach (var account in settings.ImapAccounts)
+        {
+            string problem = MochiDock.Core.ImapAccountPolicy.Validate(account.Address, account.Host, account.Port);
+            if (problem.Length > 0) throw new JsonException($"Invalid IMAP account in settings: {problem}");
+        }
         if(settings.PrayerAudioVersion==0){settings.PrayerSoundMode=MochiDock.Core.PrayerTime.MigrateSound(settings.EnableAdhanAudio,settings.PrayerSoundMode);settings.PrayerAudioVersion=1;}
         if(settings.PrayerSoundMode is not ("Silent" or "Tone" or "Adzan"))throw new JsonException("Invalid prayer sound mode.");
         settings.PrayerSoundMode=MochiDock.Core.PrayerTime.NormalizeSound(settings.PrayerSoundMode);settings.PrayerAudioVersion=2;

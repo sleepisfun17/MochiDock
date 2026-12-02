@@ -76,17 +76,22 @@ public sealed class FxRatesService : IDisposable
 
     /// <summary>The selected pair's 24-hour change in percent (the figure the FX card's header shows), or null when unknown.</summary>
     public decimal? SelectedChangePercent() =>
-        Markets.TryGetValue(SelectedPair, out var quote) ? quote.ChangePercent ?? Delta24h(quote.Value, SelectedPair, Markets) : null;
+        Markets.TryGetValue(SelectedPair, out var quote) ? Delta24h(quote.Value, SelectedPair, Markets) : null;
 
-    /// <summary>A pair's 24-hour change from its reported change or its hourly history; null when neither is available.</summary>
+    /// <summary>
+    /// A pair's 24-hour change from timestamped hourly history bars within the allowed gap limit; null when unavailable.
+    /// Multi-day/month/year chartPreviousClose values are never presented as a 24-hour change.
+    /// </summary>
     public static decimal? Delta24h(decimal currentValue, string pairName, IReadOnlyDictionary<string, MarketQuote> markets)
     {
-        if (!markets.TryGetValue(pairName + ":1h", out var history) && !markets.TryGetValue(pairName, out history)) return null;
-        if (history.ChangePercent.HasValue) return history.ChangePercent.Value;
-        var bars = history.Bars;
-        if (bars == null || bars.Length < 2) return null;
-        var now = history.SourceAt > DateTimeOffset.MinValue ? history.SourceAt : DateTimeOffset.UtcNow;
-        return FxMath.Calculate24hDelta(currentValue, bars.Select(b => (b.At, b.Value)), now);
+        foreach (var key in new[] { pairName + ":7D", pairName + ":1h", pairName })
+        {
+            if (!markets.TryGetValue(key, out var history) || history.Bars is not { Length: >= 2 } bars) continue;
+            var now = history.SourceAt > DateTimeOffset.MinValue ? history.SourceAt : DateTimeOffset.UtcNow;
+            var delta = FxMath.Calculate24hDelta(currentValue, bars.Select(b => (b.At, b.Value)), now);
+            if (delta.HasValue) return delta;
+        }
+        return null;
     }
     public void SetVisible(bool value) { visible = value; if (value) { cache.NextCheck = default; _ = RefreshAsync(); } }
     public FxRatesService(KeylessFxProvider provider, string? directory = null, Func<DateTimeOffset>? clock = null, IEnumerable<string>? initialPairs = null)

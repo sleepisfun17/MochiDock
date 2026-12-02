@@ -117,7 +117,8 @@ public static class GowaInstaller
         string downloadUrl = ReleaseUrl,
         long expectedSize = ReleaseSize,
         string expectedSha256 = ReleaseSha256,
-        string? targetExePath = null)
+        string? targetExePath = null,
+        TimeSpan? readChunkTimeout = null)
     {
         if (targetExePath == null && ResolveLocalExecutable() is { } existing)
             return existing;
@@ -155,13 +156,25 @@ public static class GowaInstaller
 
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 long done = 0;
+                TimeSpan chunkTimeout = readChunkTimeout ?? TimeSpan.FromSeconds(30);
                 await using (var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
                 await using (var target = new FileStream(zipPart, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
                 {
                     var buffer = new byte[81920];
                     int read;
-                    while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                    while (true)
                     {
+                        using var chunkCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        chunkCts.CancelAfter(chunkTimeout);
+                        try
+                        {
+                            read = await source.ReadAsync(buffer, chunkCts.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                        {
+                            throw new TimeoutException("GOWA download stalled.");
+                        }
+                        if (read <= 0) break;
                         done += read;
                         if (done > expectedSize)
                             throw new InvalidDataException("GOWA archive exceeded the expected size.");

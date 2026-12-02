@@ -76,4 +76,25 @@ public sealed class AppLogTests : IDisposable
         Assert.True(AppLog.Recent().Count <= 40);
         Assert.True(AppLog.WarningCount >= 100);
     }
+
+    [Fact] public void ClearLogsRemovesFilesAndResetsCounters()
+    {
+        Directory.CreateDirectory(dir);
+        AppLog.Warn("T-Clear", "First warning");
+        File.WriteAllText(Path.Combine(dir, "crash.log"), "crash body");
+        File.WriteAllText(Path.Combine(dir, "mochidock.1.log"), "old log");
+
+        Assert.True(AppLog.WarningCount >= 1);
+        Assert.NotEmpty(Mine("T-Clear"));
+        Assert.True(File.Exists(Path.Combine(dir, "mochidock.log")));
+
+        bool cleared = AppLog.ClearLogs();
+
+        Assert.True(cleared);
+        Assert.Empty(Mine("T-Clear"));
+        if (File.Exists(Path.Combine(dir, "mochidock.log")))
+            Assert.DoesNotContain("First warning", Text());
+        Assert.False(File.Exists(Path.Combine(dir, "mochidock.1.log")));
+        Assert.False(File.Exists(Path.Combine(dir, "crash.log")));
+    }
 }

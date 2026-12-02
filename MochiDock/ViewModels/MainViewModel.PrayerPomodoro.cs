@@ -192,6 +192,8 @@ public partial class MainViewModel
         long generation = ++_prayerLocationGeneration;
         _prayerCancellation?.Cancel(); ++_prayerGeneration; CurrentPrayerSchedule = null; PrayerAudio.Stop();
         string city = _settings.WeatherCity;
+        if (!string.Equals(_prayerTimesService.Location?.City, city, StringComparison.OrdinalIgnoreCase))
+            _prayerTimesService.ClearLocation();
         try
         {
             var location = await _weatherService.ResolveLocationAsync(city);
@@ -234,7 +236,17 @@ public partial class MainViewModel
         if (!_settings.EnablePrayerTimes) { PrayerAudio.Stop(); return; }
         var now = DateTimeOffset.UtcNow;
         var schedule = CurrentPrayerSchedule;
-        if (schedule == null) { if ((now - _lastPrayerAttempt).TotalSeconds >= 30) _ = UpdatePrayerScheduleAsync(); return; }
+        if (schedule == null)
+        {
+            if ((now - _lastPrayerAttempt).TotalSeconds >= 30)
+            {
+                _lastPrayerAttempt = now;
+                bool needsLocation = _prayerTimesService.Location == null ||
+                    !string.Equals(_prayerTimesService.Location.City, _settings.WeatherCity, StringComparison.OrdinalIgnoreCase);
+                _ = needsLocation ? UpdatePrayerLocationAndScheduleAsync() : UpdatePrayerScheduleAsync();
+            }
+            return;
+        }
         schedule.UpdateCountdown();
         NotifyPrayerPresentation();
         var date = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(schedule.TimeZoneId)).Date;

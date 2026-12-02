@@ -470,4 +470,15 @@ public static class AgendaLogic
         if (!Uri.TryCreate(t, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo)) return null;
         return uri;
     }
+
+    public static string FormatDayAutomationName(DateTime day, bool isToday, bool isSelected, int holidayCount, int eventCount, bool hasTask)
+    {
+        var parts = new List<string> { day.ToString("D", System.Globalization.CultureInfo.CurrentCulture) };
+        if (isToday) parts.Add("Today");
+        if (isSelected) parts.Add("Selected");
+        if (holidayCount > 0) parts.Add(holidayCount == 1 ? "1 holiday" : $"{holidayCount} holidays");
+        if (eventCount > 0) parts.Add(eventCount == 1 ? "1 event" : $"{eventCount} events");
+        if (hasTask) parts.Add("Has due task");
+        return string.Join(", ", parts);
+    }
 }

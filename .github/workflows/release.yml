@@ -46,6 +46,13 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
 
+      - name: Record toolchain versions
+        shell: pwsh
+        run: |
+          dotnet --info
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) { (Get-Item $iscc).VersionInfo.FileVersion }
+
       - name: Build the installer
         shell: cmd
         run: scripts\build_installer.bat /nopause

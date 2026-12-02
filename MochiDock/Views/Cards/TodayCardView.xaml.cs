@@ -296,6 +296,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             HolidayBannerText.Text = string.Empty;
         }
 
+        bool restoreDayFocus = DaysPanel.IsKeyboardFocusWithin;
+        System.Windows.Controls.Button? selectedBtn = null;
         DaysPanel.Children.Clear();
         var allEvents = _feed?.Events ?? Array.Empty<AgendaEvent>();
         var firstDay = _owner?.WeekStartsOnMonday == true ? DayOfWeek.Monday : DayOfWeek.Sunday;
@@ -451,6 +453,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 Style = (Style)FindResource("DayCellButtonStyle"),
                 Content = dayGrid
             };
+            System.Windows.Automation.AutomationProperties.SetName(btn,
+                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, isHoliday ? holidays.Count : 0, eventDotColors?.Count ?? 0, hasTask));
+            if (isSelected) selectedBtn = btn;
 
             // Holiday tooltip
             if (isHoliday)
@@ -468,6 +473,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
             DaysPanel.Children.Add(btn);
         }
+
+        if (restoreDayFocus) selectedBtn?.Focus();
 
         RenderAgenda(allEvents);
     }

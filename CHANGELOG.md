@@ -2,6 +2,27 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.16-beta]
+
+### Added
+
+- **Opt-In Pinned Clipboard Persistence & Reordering**: enable **Settings → Tabs → Save pinned items across restarts** to store pinned clipboard items encrypted locally (`%LocalAppData%\MochiDock\clipboard-pinned.dat` via Windows DPAPI, deleted when turned off or uninstalled). Pinned items stay grouped at the top, support drag-and-drop and `Alt+Up`/`Alt+Down` reordering, and include an inline **Show more / Show less** expandable preview with richer hover tooltips.
+- **Clear Logs Action**: added a **Clear logs** button under **Settings → Updates & Data → Diagnostic logs**.
+
+### Changed
+
+- **Clearer Pinned Clipboard Styling**: pinned rows now stand out across all themes with a left accent bar, highlighted row border/tint, `· Pinned` label, and a filled accent pin button.
+- **De-Elevated Child Processes & Hardened Update Staging**: local GOWA and `yt-dlp` child processes now launch de-elevated with the desktop user's token; one-click updates stage installers under `%ProgramData%\MochiDock\Updates` with Administrators/SYSTEM-only ACLs and reparse-point checks.
+- **Privacy & Redaction Hardening**: clipboard history collection is now opt-in (default off, capped at 32 KB, honoring Windows password-manager privacy formats), diagnostic/crash logs scrub WhatsApp payloads and sensitive paths/tokens, and settings imports normalize and report skipped fields.
+- **Accessibility & Keyboard Navigation**: deliberate tray opens activate keyboard focus, header tabs advance in a single `Tab` press, WhatsApp message rows are keyboard-focusable, and Today calendar days expose full automation labels.
+- **Stats Tab Prewarming & Calendar Task Dots**: prewarms the **Stats** card in the background after startup for faster first open, and centers task indicator dots on **Today** calendar days.
+
+### Fixed
+
+- **Clipboard Capture Reliability**: switched to a single `IDataObject` read with short retry backoff on clipboard-busy (`COMException`) errors so rapid copies from Chromium/Electron apps are no longer missed, and kept the dock expanded during in-dock drag-and-drop.
+- **WhatsApp Draft & Target Routing**: drafts are now isolated per `(DeviceId, ChatJid)` and quick replies/reactions stay anchored to the active chat even when other conversations receive updates.
+- **Core Reliability & Timing**: fixed `yt-dlp` output verification in `DownloadsCardView`, serialized game-capture transitions and exit flush, fixed stale weather/prayer state on city changes, moved Mailspring polling off the UI thread with composite `(date, id)` pagination, fixed calendar ETag date rollover, added Phone Drop idle batch expiry and download chunk timeouts, and tightened Pomodoro/Script Reader/FX 24h delta accuracy.
+
 ## [0.5.15-beta]
 
 ### Changed

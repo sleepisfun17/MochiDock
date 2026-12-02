@@ -164,10 +164,12 @@ public partial class MainViewModel
         return "";
     }
 
-    public void RemoveImapAccount(string address)
+    public string RemoveImapAccount(string address)
     {
-        MailCredentialStore.Default.Remove(address);
+        if (MailCredentialStore.Default.RemoveOrError(address) is { } err)
+            return "Could not remove the saved app password: " + err;
         UpdateSettings(x => x.ImapAccounts.RemoveAll(a => MochiDock.Core.ImapAccountPolicy.SameAccount(a, address)), SettingsApply.MailAccounts);
+        return "";
     }
 
     private async Task ApplyGowaSettingsAsync()

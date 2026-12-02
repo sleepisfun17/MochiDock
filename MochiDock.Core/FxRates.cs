@@ -26,10 +26,13 @@ public static class FxMath
     public static int Precision(string pair) => pair == "USD/JPY" ? 3 : pair == "USD/IDR" ? 2 : 4;
     public static bool WithinBudget(IEnumerable<DateTimeOffset> ledger, DateTimeOffset now) => ledger.Count(t => t > now.AddDays(-31)) < 900;
 
-    public static decimal? Calculate24hDelta(decimal currentValue, IEnumerable<(DateTimeOffset At, decimal Value)> bars, DateTimeOffset now)
+    public static readonly TimeSpan Default24hMaxGap = TimeSpan.FromHours(6);
+
+    public static decimal? Calculate24hDelta(decimal currentValue, IEnumerable<(DateTimeOffset At, decimal Value)> bars, DateTimeOffset now, TimeSpan? maxGap = null)
     {
         if (currentValue <= 0) return null;
         var target = now.AddHours(-24);
+        double maxDiffSeconds = (maxGap ?? Default24hMaxGap).TotalSeconds;
         decimal? bestValue = null;
         double minDiff = double.MaxValue;
         foreach (var (at, val) in bars)
@@ -42,7 +45,7 @@ public static class FxMath
                 bestValue = val;
             }
         }
-        if (bestValue.HasValue && bestValue.Value > 0)
+        if (bestValue.HasValue && bestValue.Value > 0 && minDiff <= maxDiffSeconds)
         {
             return (currentValue - bestValue.Value) / bestValue.Value * 100m;
         }

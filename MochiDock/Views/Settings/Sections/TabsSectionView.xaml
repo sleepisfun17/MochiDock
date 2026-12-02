@@ -30,5 +30,10 @@
         <s:SettingRow Label="Defaults" Description="Go back to USD/JPY, USD/IDR and JPY/IDR.">
             <Button Style="{StaticResource ActionButton}" Content="Reset to defaults" Click="FxReset_Click" Margin="0"/>
         </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Clipboard" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Save pinned items across restarts" Description="Stores only pinned clipboard items encrypted on this PC (%LocalAppData%\MochiDock). Turning this off deletes the saved file.">
+            <CheckBox Style="{StaticResource ModernDarkCheckBox}" IsChecked="{Binding PersistPinnedClipboard, Mode=TwoWay}" AutomationProperties.Name="Save pinned items across restarts"/>
+        </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

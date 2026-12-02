@@ -59,6 +59,26 @@ public static class AppLog
         lock (Gate) return new List<LogEntry>(RecentEntries);
     }
 
+    /// <summary>Clears in-memory log entries/counters and removes persisted log and crash files.</summary>
+    public static bool ClearLogs()
+    {
+        bool allDeleted = true;
+        lock (Gate)
+        {
+            LastSeen.Clear();
+            RecentEntries.Clear();
+            _warningCount = 0;
+
+            foreach (string name in new[] { "mochidock.log", "mochidock.1.log", "crash.log" })
+            {
+                string path = Path.Combine(_directory, name);
+                try { if (File.Exists(path)) File.Delete(path); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { allDeleted = false; }
+            }
+        }
+        return allDeleted;
+    }
+
     public static void Warn(string area, Exception exception, [CallerMemberName] string? member = null) =>
         Write("WARN", area, Describe(exception, member), exception);
 

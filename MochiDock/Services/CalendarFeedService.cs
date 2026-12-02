@@ -30,6 +30,7 @@ public sealed class CalendarFeedCacheEntry
 {
     public string UrlHash { get; set; } = "";
     public DateTime FetchedUtc { get; set; }
+    public DateTime? ExpandedDate { get; set; }
     public string? ETag { get; set; }
     public List<AgendaEvent> Events { get; set; } = new();
 }
@@ -38,6 +39,7 @@ public sealed class CalendarCache
 {
     public string UrlHash { get; set; } = "";
     public DateTime FetchedUtc { get; set; }
+    public DateTime? ExpandedDate { get; set; }
     public string? ETag { get; set; }
     public List<AgendaEvent> Events { get; set; } = new();
     public List<CalendarFeedCacheEntry>? Feeds { get; set; }
@@ -65,6 +67,7 @@ public sealed class CalendarFeedService : IDisposable
         public string Url { get; set; } = "";
         public string? ETag { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public DateTime? ExpandedDate { get; set; }
         public CalendarFeedState State { get; set; } = CalendarFeedState.Loading;
         public string Message { get; set; } = "";
         public IReadOnlyList<AgendaEvent> Events { get; set; } = Array.Empty<AgendaEvent>();
@@ -90,6 +93,7 @@ public sealed class CalendarFeedService : IDisposable
     readonly ISecretProtector _protector;
     readonly string _folder, _secretPath, _cachePath;
     readonly Func<DateTime> _now;
+    readonly TimeSpan _readChunkTimeout;
     readonly object _gate = new();
     readonly List<FeedSlot> _slots = new();
     System.Threading.Timer? _timer;
@@ -142,7 +146,7 @@ public sealed class CalendarFeedService : IDisposable
         }
     }
 
-    public CalendarFeedService(ISecretProtector protector, HttpClient? http = null, string? folder = null, Func<DateTime>? now = null)
+    public CalendarFeedService(ISecretProtector protector, HttpClient? http = null, string? folder = null, Func<DateTime>? now = null, TimeSpan? readChunkTimeout = null)
     {
         _protector = protector;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
@@ -151,6 +155,7 @@ public sealed class CalendarFeedService : IDisposable
         _secretPath = Path.Combine(_folder, "gcal.dat");
         _cachePath = Path.Combine(_folder, "Calendar", "events.json");
         _now = now ?? (() => DateTime.Now);
+        _readChunkTimeout = readChunkTimeout ?? TimeSpan.FromSeconds(30);
         LoadSecret();
         LoadCache();
         lock (_gate) RebuildSnapshotLocked();
@@ -263,36 +268,56 @@ public sealed class CalendarFeedService : IDisposable
     }
 
     /// <summary>Disconnects one calendar feed and removes its cached events without affecting other linked calendars.</summary>
-    public void RemoveFeed(string id)
+    public string RemoveFeed(string id)
     {
         List<FeedSlot> remaining;
+        FeedSlot? removed = null;
+        int removedIndex = -1;
         lock (_gate)
         {
-            int idx = _slots.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
-            if (idx < 0) return;
-            _slots.RemoveAt(idx);
+            removedIndex = _slots.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+            if (removedIndex < 0) return "";
+            removed = _slots[removedIndex];
+            _slots.RemoveAt(removedIndex);
+            remaining = _slots.ToList();
+        }
+
+        string? error = remaining.Count == 0 ? DeleteSecretsFile() : SaveSecrets(remaining);
+        if (error != null)
+        {
+            lock (_gate)
+            {
+                if (removed != null && !_slots.Any(s => string.Equals(s.Id, removed.Id, StringComparison.Ordinal)))
+                    _slots.Insert(Math.Min(removedIndex, _slots.Count), removed);
+            }
+            return error;
+        }
+
+        lock (_gate)
+        {
             RestartTimer();
             RebuildSnapshotLocked();
-            remaining = _slots.ToList();
         }
 
         if (remaining.Count == 0)
         {
-            DeleteSecretsFile();
             DeleteCache();
         }
         else
         {
-            _ = SaveSecrets(remaining);
             CalendarCache cache;
             lock (_gate) cache = BuildCacheLocked();
             SaveCache(cache);
         }
         RaiseChanged();
+        return "";
     }
 
-    public void Disconnect()
+    public string Disconnect()
     {
+        string? error = DeleteSecretsFile();
+        if (error != null) return error;
+
         lock (_gate)
         {
             _generation++;
@@ -301,9 +326,9 @@ public sealed class CalendarFeedService : IDisposable
             RestartTimer();
             RebuildSnapshotLocked();
         }
-        DeleteSecretsFile();
         DeleteCache();
         RaiseChanged();
+        return "";
     }
 
     const string InvalidUrlMessage =
@@ -365,7 +390,7 @@ public sealed class CalendarFeedService : IDisposable
 
     async Task RefreshSlotAsync(string id, bool force)
     {
-        string url; long generation; string? etag; CancellationToken token;
+        string url; long generation; string? etag; bool windowStale; CancellationToken token;
         lock (_gate)
         {
             if (_disposed) return;
@@ -377,6 +402,7 @@ public sealed class CalendarFeedService : IDisposable
             url = slot.Url;
             generation = _generation;
             etag = slot.ETag;
+            windowStale = slot.ExpandedDate is null || _now().Date > slot.ExpandedDate.Value.Date;
             token = _cts.Token;
             if (slot.Events.Count == 0) slot.State = CalendarFeedState.Loading;
             RebuildSnapshotLocked();
@@ -388,39 +414,39 @@ public sealed class CalendarFeedService : IDisposable
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Accept.ParseAdd("text/calendar");
-            if (!string.IsNullOrEmpty(etag) && !force) request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+            if (!string.IsNullOrEmpty(etag) && !force && !windowStale) request.Headers.TryAddWithoutValidation("If-None-Match", etag);
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
 
             if (response.StatusCode == HttpStatusCode.NotModified)
             {
-                shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Updated, "");
+                shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Updated, "");
             }
             else if (response.IsSuccessStatusCode)
             {
                 if (response.Content.Headers.ContentLength is > MaxFeedBytes)
-                { shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Invalid, "Calendar feed is too large to read."); return; }
-                string body = await ReadCappedAsync(response.Content, token);
+                { shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Invalid, "Calendar feed is too large to read."); return; }
+                string body = await ReadCappedAsync(response.Content, _readChunkTimeout, token);
                 if (body.Length == 0 && response.Content.Headers.ContentLength is > 0)
-                { shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Invalid, "Calendar feed is too large to read."); return; }
+                { shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Invalid, "Calendar feed is too large to read."); return; }
                 if (!IcsParser.LooksLikeCalendar(body))
-                { shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Invalid, "That link isn't a calendar feed (.ics)."); return; }
+                { shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Invalid, "That link isn't a calendar feed (.ics)."); return; }
 
                 var today = _now().Date;
                 var events = await Task.Run(() => IcsParser.Read(body, today.AddDays(-DaysBefore), today.AddDays(DaysAfter)), token);
-                shouldRaise = ApplySlot(id, generation, url, events, response.Headers.ETag?.ToString(), CalendarFeedState.Updated, "");
+                shouldRaise = ApplySlot(id, generation, url, events, response.Headers.ETag?.ToString(), today, CalendarFeedState.Updated, "");
             }
             else if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
-                shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Invalid, $"Calendar link not accepted (HTTP {(int)response.StatusCode}). Check the secret address.");
+                shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Invalid, $"Calendar link not accepted (HTTP {(int)response.StatusCode}). Check the secret address.");
             }
             else
             {
-                shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Offline, $"HTTP {(int)response.StatusCode}");
+                shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Offline, $"HTTP {(int)response.StatusCode}");
             }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException or TimeoutException)
         {
-            if (!token.IsCancellationRequested) shouldRaise = ApplySlot(id, generation, url, null, null, CalendarFeedState.Offline, "");
+            if (!token.IsCancellationRequested) shouldRaise = ApplySlot(id, generation, url, null, null, null, CalendarFeedState.Offline, "");
         }
         finally
         {
@@ -433,20 +459,31 @@ public sealed class CalendarFeedService : IDisposable
         }
     }
 
-    static async Task<string> ReadCappedAsync(HttpContent content, CancellationToken token)
+    static async Task<string> ReadCappedAsync(HttpContent content, TimeSpan chunkTimeout, CancellationToken token)
     {
         await using var stream = await content.ReadAsStreamAsync(token);
         using var buffer = new MemoryStream();
         var chunk = new byte[81920]; int read;
-        while ((read = await stream.ReadAsync(chunk, token)) > 0)
+        while (true)
         {
+            using var readCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            readCts.CancelAfter(chunkTimeout);
+            try
+            {
+                read = await stream.ReadAsync(chunk, readCts.Token);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                throw new TimeoutException("Calendar feed read stalled.");
+            }
+            if (read <= 0) break;
             buffer.Write(chunk, 0, read);
             if (buffer.Length > MaxFeedBytes) return "";
         }
         return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
     }
 
-    bool ApplySlot(string id, long generation, string url, IReadOnlyList<AgendaEvent>? events, string? etag, CalendarFeedState state, string message)
+    bool ApplySlot(string id, long generation, string url, IReadOnlyList<AgendaEvent>? events, string? etag, DateTime? expandedDate, CalendarFeedState state, string message)
     {
         CalendarCache? toSave = null;
         lock (_gate)
@@ -459,6 +496,7 @@ public sealed class CalendarFeedService : IDisposable
             {
                 slot.Events = TagEvents(events, slot.Name, slot.Color);
                 slot.ETag = etag;
+                slot.ExpandedDate = expandedDate ?? _now().Date;
                 slot.UpdatedAt = _now();
             }
             else if (state == CalendarFeedState.Updated)
@@ -559,11 +597,17 @@ public sealed class CalendarFeedService : IDisposable
         }
     }
 
-    void DeleteSecretsFile()
+    string? DeleteSecretsFile()
     {
-        try { if (File.Exists(_secretPath)) File.Delete(_secretPath); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        try
+        {
+            if (File.Exists(_secretPath)) File.Delete(_secretPath);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "Couldn't delete saved calendar link: " + e.Message;
+        }
     }
 
     void LoadSecret()
@@ -627,6 +671,7 @@ public sealed class CalendarFeedService : IDisposable
                     if (entry is null) continue;
                     slot.Events = TagEvents(entry.Events, slot.Name, slot.Color);
                     slot.ETag = entry.ETag;
+                    slot.ExpandedDate = entry.ExpandedDate ?? entry.FetchedUtc.ToLocalTime().Date;
                     slot.UpdatedAt = entry.FetchedUtc.ToLocalTime();
                     slot.State = CalendarFeedState.Updated;
                 }
@@ -651,6 +696,7 @@ public sealed class CalendarFeedService : IDisposable
             {
                 UrlHash = Hash(s.Url),
                 FetchedUtc = s.UpdatedAt?.ToUniversalTime() ?? DateTime.UtcNow,
+                ExpandedDate = s.ExpandedDate,
                 ETag = s.ETag,
                 Events = s.Events.ToList(),
             }).ToList(),
@@ -665,6 +711,21 @@ public sealed class CalendarFeedService : IDisposable
     void DeleteCache()
     {
         try { if (File.Exists(_cachePath)) File.Delete(_cachePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { if (File.Exists(_cachePath + ".bak")) File.Delete(_cachePath + ".bak"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try
+        {
+            string? cacheDir = Path.GetDirectoryName(_cachePath);
+            if (!string.IsNullOrEmpty(cacheDir) && Directory.Exists(cacheDir))
+            {
+                string prefix = Path.GetFileName(_cachePath) + ".corrupt-";
+                foreach (var file in Directory.EnumerateFiles(cacheDir, prefix + "*"))
+                {
+                    try { File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     static string Hash(string url) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)));

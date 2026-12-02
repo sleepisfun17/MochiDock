@@ -171,9 +171,9 @@ public partial class MainWindow
         }
 
         // Open
-        menu.Items.Add(Item("Show Dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; }));
-        menu.Items.Add(Item("Music", "NavMusic", () => _viewModel.ShowMedia()));
-        menu.Items.Add(Item("Performance", "NavGauge", () => _viewModel.ShowHardware()));
+        menu.Items.Add(Item("Show Dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Music", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Performance", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
         bool waEnabled = _viewModel.Settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {
@@ -280,6 +280,7 @@ public partial class MainWindow
             EnsureWindowTopmost();
             _viewModel.PrepareHoverExpand();
             _viewModel.IsExpanded = true;
+            ActivateForKeyboard();
         }));
         Sep();
 

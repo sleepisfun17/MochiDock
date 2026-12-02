@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using MochiDock.Core;
 using MochiDock.Services;
 
+[Collection("UpdateInstaller")]
 public class UpdateInstallerDownloadTests
 {
     const string Url = "https://github.com/sleepisfun17/MochiDock/releases/download/v0.2.0-beta/MochiDock-Setup-0.2.0-beta.exe";

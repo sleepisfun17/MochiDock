@@ -65,7 +65,9 @@ public sealed class MailCredentialStore
         }
     }
 
-    public void Remove(string address)
+    public bool Remove(string address) => RemoveOrError(address) == null;
+
+    public string? RemoveOrError(string address)
     {
         lock (_gate)
         {
@@ -73,8 +75,13 @@ public sealed class MailCredentialStore
             {
                 var map = ReadAll();
                 if (map.Remove(address.Trim())) WriteAll(map);
+                return null;
             }
-            catch (Exception ex) { AppLog.Warn("Mail", ex); }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Mail", ex);
+                return ex.Message;
+            }
         }
     }
 }

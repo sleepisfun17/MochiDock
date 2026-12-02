@@ -101,7 +101,15 @@ public partial class EmailSectionView : SettingsSectionBase
         if (sender is not FrameworkElement { Tag: string address } || ViewModel is not { } vm) return;
         // Read the account first: after removal its host (and so its provider) is gone.
         var account = vm.Settings.ImapAccounts.FirstOrDefault(a => ImapAccountPolicy.SameAccount(a, address));
-        vm.RemoveImapAccount(address);
+        string error = vm.RemoveImapAccount(address);
+        if (!string.IsNullOrEmpty(error))
+        {
+            _revokeUrl = null;
+            RevokeText.Text = error;
+            RevokeButton.Visibility = Visibility.Collapsed;
+            RevokePanel.Visibility = Visibility.Visible;
+            return;
+        }
         if (account == null) return;
         _revokeUrl = ImapAccountPolicy.RevokeUrl(account);
         RevokeText.Text = ImapAccountPolicy.RemovedNotice(account);

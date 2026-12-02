@@ -10,7 +10,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `MochiDock.Core/` | Pure logic with no WPF or I/O dependencies (policies, parsers, validation, Outlook COM reader) |
 | `MochiDock.OutlookHelper/` | Non-elevated helper process that reads Outlook Classic over a named pipe |
 | `MochiDock.Tests/` | xUnit regression tests |
-| `GOWA/` | Bundled WhatsApp engine binary (never package its session storage) |
+| `GOWA/` | `readme.md` only; the pinned WhatsApp engine is downloaded on demand to `%LocalAppData%\MochiDock\GOWA\bin\` (never package session storage) |
 | `installer/` | Inno Setup script (`MochiDock.iss`) and notes |
 | `scripts/` | Portable publish and installer build scripts (`build_and_publish.bat`, `build_installer.bat`, `publish.ps1`) and `release-notes.ps1`; run from anywhere |
 | `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request) and `release.yml` (installer and draft release on a `v*` tag) |
@@ -94,7 +94,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
 | FX rates | Implemented | Yahoo with keyless fallbacks; indicative prices only |
 | AI usage | Implemented | Parsers unit-tested; sign-in states need a human check |
-| Pomodoro, Clipboard, Script, Downloads | Implemented | Downloads need yt-dlp and ffmpeg |
+| Pomodoro, Clipboard, Script, Downloads | Implemented | Downloads use `yt-dlp` (`ffmpeg` is required only for MP3 extraction); Clipboard collection is opt-in when its tab is enabled |
 | Update check and one-click update (GitHub Releases) | Not runtime-verified | Feed, asset checks, download and SHA-256 verification unit-tested with fakes; the silent install and restart need a real newer release to verify; the repo must be public for the live check |
 | Phone drop (File Shelf) | Implemented | Loopback tests only; real phone and firewall checks are manual |
 | Taskbar readouts (CPU/GPU, memory/disk, network, prayer, weather, device batteries) | Implemented | Multi-monitor display picker (`Primary`, `FollowDock`, specific display, `All`), per-block Left/Right taskbar zones, per-item toggles, custom block order, placement (`LeftOfTray`/`AfterTaskButtons` + per-side & vertical offsets), Windows taskbar font + auto/explicit size + bold + block spacing + stable width + device battery layout (`Auto`/`Horizontal`/`Stacked`) + adaptive colours, compact labels, network units (`Bytes`/`Bits`), swap up/down, arrow styles (incl. colour emoji), 1/2/3 s refresh, live settings preview, PDH `GPU Engine` + sensor GPU fallback; core rules unit-tested; render-verified at four scales incl. 64 px Windhawk; GPU readouts checked on an NVIDIA laptop GPU, AMD desktop GPU and Intel iGPU (no GPU temp sensor exposed on Intel iGPU); live multi-monitor/Left+Right placement, Windhawk-tall taskbar, Explorer restart and sampler cost are manual checks |
@@ -123,7 +123,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Playback and rapid track changes | Controls stay responsive; old lyric requests never replace the new track's lyrics |
 | Notifications | Correct source, message, selection and dismissal; no false successful sends |
 | Quiet hours and snooze | No presentation while suppressed; overnight intervals handled |
-| Gaming transitions | Dock moves to the bottom, click-through, end-of-session summary |
+| Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, end-of-session summary |
 | Lock and display wake | Summary correct; no replayed stale actions or sounds |
 | Monitors | Mixed DPI, negative coordinates, removal and reconnection keep the dock reachable |
 | Themes and cards | All 18 cards readable in Default, Hojicha, Kuro Night and Matcha at 100/125/150%; in Kuro Night the capsule, the gaming capsule and the card header show Kuro with ears and a tail on the left (Shiro the same, in white; pick each in the quick settings Mascot row or Settings > Mascot with each theme, test the 4 badge styles in the live preview, and check Auto follows the theme; the headset matches each mascot, with red lights on the cups for gaming and a microphone in a meeting) (it sways now and then, never while he sleeps or the dock is hidden), petting him crackles and flicks the tail, the Stats Battery page gives the electric face and FX/Weather the spin |

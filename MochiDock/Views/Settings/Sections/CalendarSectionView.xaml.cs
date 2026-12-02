@@ -211,7 +211,8 @@ public partial class CalendarSectionView : SettingsSectionBase
         if (sender is FrameworkElement { Tag: string id })
         {
             AddRow.Validation = "";
-            _calendar?.RemoveFeed(id);
+            string error = _calendar?.RemoveFeed(id) ?? "";
+            if (!string.IsNullOrEmpty(error)) AddRow.Validation = error;
             RefreshStatus();
         }
     }

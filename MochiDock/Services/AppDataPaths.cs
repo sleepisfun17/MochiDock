@@ -19,6 +19,10 @@ public static class AppDataPaths
         ? Path.Combine(_testRoot, "Local", "MochiDock")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock");
 
+    public static string ProgramData => _testRoot != null
+        ? Path.Combine(_testRoot, "ProgramData", "MochiDock")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MochiDock");
+
     /// <summary>True when the paths point at a test scratch folder.</summary>
     public static bool IsRedirected => _testRoot != null;
 

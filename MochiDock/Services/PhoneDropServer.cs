@@ -17,14 +17,17 @@ public sealed class PhoneDropServer
     {
         public DropFile[] Files { get; } = files;
         public DateTimeOffset Created { get; } = now;
+        public DateTimeOffset LastActivity = now;
         public string State = "pending";
         public HashSet<int> Claimed { get; } = new();
+        public int ActiveUploads;
         public int Completed;
     }
     private readonly string _folder;
     private readonly Func<DateTimeOffset> _now;
     private readonly TimeSpan _uploadIdleTimeout;
     private readonly TimeSpan _stopDrainTimeout;
+    private readonly TimeSpan _approvedIdleTimeout;
     private static readonly TimeSpan ResponseWriteTimeout = TimeSpan.FromSeconds(10);
     private static readonly JsonSerializerOptions WebJsonOptions = new(JsonSerializerDefaults.Web);
     internal Func<HttpListenerResponse, byte[], CancellationToken, Task>? WriteResponseOverride { get; set; }
@@ -46,7 +49,7 @@ public sealed class PhoneDropServer
     public event Action? Changed;
     public event Action<DropProposal>? ApprovalRequested;
     public event Action<string>? FileReceived;
-    public PhoneDropServer(string folder, Func<DateTimeOffset>? now = null, TimeSpan? uploadIdleTimeout = null, TimeSpan? stopDrainTimeout = null) { _folder = Path.GetFullPath(folder); _now = now ?? (() => DateTimeOffset.UtcNow); _uploadIdleTimeout = uploadIdleTimeout ?? TimeSpan.FromSeconds(60); _stopDrainTimeout = stopDrainTimeout ?? TimeSpan.FromSeconds(5); }
+    public PhoneDropServer(string folder, Func<DateTimeOffset>? now = null, TimeSpan? uploadIdleTimeout = null, TimeSpan? stopDrainTimeout = null, TimeSpan? approvedIdleTimeout = null) { _folder = Path.GetFullPath(folder); _now = now ?? (() => DateTimeOffset.UtcNow); _uploadIdleTimeout = uploadIdleTimeout ?? TimeSpan.FromSeconds(60); _stopDrainTimeout = stopDrainTimeout ?? TimeSpan.FromSeconds(5); _approvedIdleTimeout = approvedIdleTimeout ?? TimeSpan.FromMinutes(2); }
 
     public async Task StartAsync(IPAddress address, int port)
     {
@@ -99,10 +102,21 @@ public sealed class PhoneDropServer
         {
             if (!IsRunning || !_batches.TryGetValue(id, out var batch) || batch.State != "pending" || _now() - batch.Created >= TimeSpan.FromSeconds(60)) return false;
             batch.State = approve ? "approved" : "rejected";
+            batch.LastActivity = _now();
         }
         SetStatus(approve ? "Transfer approved — waiting for files" : "Transfer rejected"); return true;
     }
     private void SetStatus(string status) { Status = status; Changed?.Invoke(); }
+    private void ExpireBatchesLocked(DateTimeOffset now)
+    {
+        foreach (var batch in _batches.Values)
+        {
+            if (batch.State == "pending" && now - batch.Created >= TimeSpan.FromSeconds(60))
+                batch.State = "expired";
+            else if (batch.State == "approved" && batch.ActiveUploads == 0 && now - batch.LastActivity >= _approvedIdleTimeout)
+                batch.State = "expired";
+        }
+    }
     private async Task ExpireAsync(CancellationToken token)
     {
         try
@@ -113,9 +127,9 @@ public sealed class PhoneDropServer
                 bool expire;
                 lock (_gate)
                 {
-                    expire = _now() - _lastActivity >= TimeSpan.FromMinutes(15);
-                    foreach (var batch in _batches.Values)
-                        if (batch.State == "pending" && _now() - batch.Created >= TimeSpan.FromSeconds(60)) batch.State = "expired";
+                    var now = _now();
+                    expire = now - _lastActivity >= TimeSpan.FromMinutes(15);
+                    ExpireBatchesLocked(now);
                 }
                 Changed?.Invoke();
                 if (expire) { await StopCoreAsync(token).ConfigureAwait(false); return; }
@@ -191,6 +205,7 @@ public sealed class PhoneDropServer
                 lock (_gate)
                 {
                     if (!IsRunning || token.IsCancellationRequested) throw new OperationCanceledException();
+                    ExpireBatchesLocked(_now());
                     if (_batches.Values.Any(b => b.State == "pending") || _batches.Values.Count(b => b.State == "approved") >= 2) throw new InvalidOperationException("Another transfer is awaiting approval or completion.");
                     foreach (string old in _batches.Where(p => p.Value.State is "rejected" or "expired" or "completed" or "failed").Select(p => p.Key).ToArray()) _batches.Remove(old);
                     _batches[id] = new Batch(safe, _now());
@@ -228,6 +243,7 @@ public sealed class PhoneDropServer
         Batch batch; DropFile file;
         lock (_gate)
         {
+            ExpireBatchesLocked(_now());
             if (!_batches.TryGetValue(id, out batch!) || batch.State != "approved" || index < 0 || index >= batch.Files.Length) throw new InvalidOperationException("Transfer is not approved.");
             file = batch.Files[index];
             if (context.Request.ContentLength64 < 0) { context.Response.StatusCode = 411; return; }
@@ -235,6 +251,8 @@ public sealed class PhoneDropServer
             if (_uploads >= 2) { context.Response.StatusCode = 429; return; }
             if (!batch.Claimed.Add(index)) throw new InvalidOperationException("File already uploaded or in progress.");
             _uploads++;
+            batch.ActiveUploads++;
+            batch.LastActivity = _now();
         }
         string temporary = Path.Combine(_folder, ".partial-" + Guid.NewGuid().ToString("N"));
         bool committed = false;
@@ -253,7 +271,7 @@ public sealed class PhoneDropServer
                     catch (Exception) when (idle.IsCancellationRequested) { throw new OperationCanceledException(idle.Token); }
                     if (read == 0) throw new IOException("Incomplete upload.");
                     await output.WriteAsync(buffer.AsMemory(0, read), token); received += read;
-                    lock (_gate) _lastActivity = _now();
+                    lock (_gate) { var now = _now(); _lastActivity = now; batch.LastActivity = now; }
                     if (System.Diagnostics.Stopwatch.GetElapsedTime(progressTick) >= TimeSpan.FromMilliseconds(200))
                     {
                         progressTick = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -269,6 +287,7 @@ public sealed class PhoneDropServer
                 if (!IsRunning) throw new OperationCanceledException();
                 destination = CommitFile(temporary, file.Name);
                 batch.Completed++;
+                batch.LastActivity = _now();
                 if (batch.Completed == batch.Files.Length) batch.State = "completed";
                 committed = true;
             }
@@ -276,7 +295,7 @@ public sealed class PhoneDropServer
             SetStatus("File received — " + batch.Completed + "/" + batch.Files.Length);
         }
         catch when (!committed) { lock (_gate) batch.State = "failed"; throw; }
-        finally { lock (_gate) _uploads--; if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { lock (_gate) { _uploads--; batch.ActiveUploads--; batch.LastActivity = _now(); } if (File.Exists(temporary)) File.Delete(temporary); }
         await JsonAsync(context.Response, 200, new { success = true }, token);
     }
     private string CommitFile(string temporary, string name)

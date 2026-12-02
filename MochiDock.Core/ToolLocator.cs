@@ -34,4 +34,33 @@ public static class ToolLocator
         }
         return null;
     }
+
+    /// <summary>Candidate yt-dlp.exe paths in priority order: per-user MochiDock folder, app folder, app Tools folder, then PATH.</summary>
+    public static IEnumerable<string> YtDlpCandidates(string appDir, string localAppData, string? pathEnv)
+    {
+        if (!string.IsNullOrWhiteSpace(localAppData)) yield return Path.Combine(localAppData, "MochiDock", "yt-dlp.exe");
+        if (!string.IsNullOrWhiteSpace(appDir))
+        {
+            yield return Path.Combine(appDir, "yt-dlp.exe");
+            yield return Path.Combine(appDir, "Tools", "yt-dlp.exe");
+        }
+        if (string.IsNullOrWhiteSpace(pathEnv)) yield break;
+        foreach (var raw in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var dir = raw.Trim().Trim('"');
+            if (dir.Length == 0) continue;
+            yield return Path.Combine(dir, "yt-dlp.exe");
+        }
+    }
+
+    /// <summary>Returns the first existing yt-dlp.exe, or null when none is installed.</summary>
+    public static string? FindYtDlp(string appDir, string localAppData, string? pathEnv, Func<string, bool> fileExists)
+    {
+        foreach (var candidate in YtDlpCandidates(appDir, localAppData, pathEnv))
+        {
+            try { if (fileExists(candidate)) return candidate; }
+            catch (ArgumentException) { /* malformed PATH entry */ }
+        }
+        return null;
+    }
 }

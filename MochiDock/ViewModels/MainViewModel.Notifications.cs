@@ -248,6 +248,9 @@ public partial class MainViewModel
         }
     }
 
+    private readonly MochiDock.Core.WhatsAppDraftStore _whatsAppDrafts = new();
+    private bool _loadingWhatsAppDraft;
+
     public string ReplyText
     {
         get => _replyText;
@@ -256,9 +259,40 @@ public partial class MainViewModel
             if (_replyText != value)
             {
                 _replyText = value;
+                if (!_loadingWhatsAppDraft && _currentWhatsApp != null)
+                    _whatsAppDrafts.Set(_currentWhatsApp.DeviceId, _currentWhatsApp.FromJid, value);
                 OnPropertyChanged();
             }
         }
+    }
+
+    private void LoadDraftForCurrentWhatsApp()
+    {
+        _loadingWhatsAppDraft = true;
+        try
+        {
+            ReplyText = _currentWhatsApp == null
+                ? ""
+                : _whatsAppDrafts.Get(_currentWhatsApp.DeviceId, _currentWhatsApp.FromJid);
+        }
+        finally { _loadingWhatsAppDraft = false; }
+    }
+
+    private void SwitchWhatsAppTarget(WhatsAppNotification? next)
+    {
+        if (_currentWhatsApp != null)
+            _whatsAppDrafts.Set(_currentWhatsApp.DeviceId, _currentWhatsApp.FromJid, ReplyText);
+        CurrentWhatsApp = next;
+        if (next != null)
+        {
+            var conv = ActiveWhatsAppConversations.FirstOrDefault(c =>
+                MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, next.DeviceId) &&
+                string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(c.ChatJid),
+                    MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(next.FromJid), StringComparison.OrdinalIgnoreCase));
+            if (conv != null) _selectedWhatsAppConversation = conv;
+            OnPropertyChanged(nameof(SelectedWhatsAppConversation));
+        }
+        LoadDraftForCurrentWhatsApp();
     }
 
     private void OnEmailReceived(EmailNotification notif)
@@ -529,6 +563,7 @@ public partial class MainViewModel
                 }
             }
 
+            var previousTarget = _currentWhatsApp;
             SetCurrentSilently(!ShouldShowNotification("WhatsApp"), () =>
             {
                 if (SelectedWhatsAppConversation != null && !ActiveWhatsAppConversations.Contains(SelectedWhatsAppConversation))
@@ -536,9 +571,9 @@ public partial class MainViewModel
                     SelectedWhatsAppConversation = ActiveWhatsAppConversations.FirstOrDefault();
                 }
 
-                if (RecentWhatsAppMessages.Count > 0)
+                if (RecentWhatsAppMessages.Count > 0 && (previousTarget == null || !RecentWhatsAppMessages.Contains(previousTarget)))
                 {
-                    CurrentWhatsApp = RecentWhatsAppMessages[0];
+                    SwitchWhatsAppTarget(RecentWhatsAppMessages[0]);
                 }
             });
             if (RecentWhatsAppMessages.Count == 0)
@@ -603,7 +638,8 @@ public partial class MainViewModel
             string jid = CurrentWhatsApp.FromJid, device = CurrentWhatsApp.DeviceId;
             bool sent = await _gowaService.SendReplyAsync(jid, emoji, device);
             if (sent) await MarkWhatsAppChatReadAsync(jid, device);
-            DismissWhatsApp();
+            _whatsAppDrafts.Clear(device, jid);
+            PurgeWhatsAppChatAfterReply(jid, device);
         }
     }
 
@@ -968,8 +1004,11 @@ public partial class MainViewModel
         {
             var target = CurrentWhatsApp;
             string jid = target.FromJid, device = target.DeviceId;
+            string targetChatKey = MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(jid);
             string sentText = ReplyText.Trim();
-            ReplyText = "";
+            _whatsAppDrafts.Clear(device, jid);
+            _loadingWhatsAppDraft = true;
+            try { ReplyText = ""; } finally { _loadingWhatsAppDraft = false; }
             _replyGraceJid = jid;
             _replyGraceDeviceId = device;
             _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + MochiDock.Core.WhatsAppReplyGracePolicy.DefaultGraceDuration;
@@ -996,7 +1035,10 @@ public partial class MainViewModel
                 {
                     RecentWhatsAppMessages.RemoveAt(RecentWhatsAppMessages.Count - 1);
                 }
-                SelectedWhatsAppConversation?.Messages.Add(sentNotif);
+                var targetConv = ActiveWhatsAppConversations.FirstOrDefault(c =>
+                    MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, device) &&
+                    string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(c.ChatJid), targetChatKey, StringComparison.OrdinalIgnoreCase));
+                targetConv?.Messages.Add(sentNotif);
                 _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + MochiDock.Core.WhatsAppReplyGracePolicy.DefaultGraceDuration;
                 _replyGraceTimer ??= CreateReplyGraceTimer();
                 _replyGraceTimer.Start();
@@ -1007,7 +1049,11 @@ public partial class MainViewModel
             else
             {
                 ClearWhatsAppReplyGrace();
-                if (string.IsNullOrWhiteSpace(ReplyText))
+                _whatsAppDrafts.Set(device, jid, sentText);
+                bool stillOnSameChat = CurrentWhatsApp != null &&
+                    MochiDock.Core.GowaAccountPolicy.AppliesTo(CurrentWhatsApp.DeviceId, device) &&
+                    string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(CurrentWhatsApp.FromJid), targetChatKey, StringComparison.OrdinalIgnoreCase);
+                if (stillOnSameChat && string.IsNullOrWhiteSpace(ReplyText))
                     ReplyText = sentText;
             }
         }
@@ -1032,8 +1078,7 @@ public partial class MainViewModel
         if (notif == null || notif.IsFromMe || ReferenceEquals(_currentWhatsApp, notif)) return;
         if (!MochiDock.Core.WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(_replyGraceJid, _replyGraceDeviceId, notif.FromJid, notif.DeviceId))
             ClearWhatsAppReplyGrace();
-        CurrentWhatsApp = notif;
-        ReplyText = "";
+        SwitchWhatsAppTarget(notif);
     }
 
     public void DismissWhatsAppMessage(WhatsAppNotification? notif)
@@ -1041,6 +1086,7 @@ public partial class MainViewModel
         if (notif != null && MochiDock.Core.WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(_replyGraceJid, _replyGraceDeviceId, notif.FromJid, notif.DeviceId))
         {
             ClearWhatsAppReplyGrace();
+            _whatsAppDrafts.Clear(notif.DeviceId, notif.FromJid);
             PurgeWhatsAppChatAfterReply(notif.FromJid, notif.DeviceId);
             return;
         }
@@ -1067,10 +1113,12 @@ public partial class MainViewModel
 
         if (RecentWhatsAppMessages.Count > 0)
         {
-            CurrentWhatsApp = RecentWhatsAppMessages[0];
+            if (_currentWhatsApp == null || !RecentWhatsAppMessages.Contains(_currentWhatsApp))
+                SwitchWhatsAppTarget(RecentWhatsAppMessages[0]);
         }
         else
         {
+            _whatsAppDrafts.ClearAll();
             DismissWhatsApp();
         }
     }
@@ -1087,6 +1135,9 @@ public partial class MainViewModel
     public void DismissWhatsApp()
     {
         ClearWhatsAppReplyGrace();
+        _whatsAppDrafts.ClearAll();
+        _loadingWhatsAppDraft = true;
+        try { ReplyText = ""; } finally { _loadingWhatsAppDraft = false; }
         CurrentWhatsApp = null;
         RecentWhatsAppMessages.Clear();
         ActiveWhatsAppConversations.Clear();

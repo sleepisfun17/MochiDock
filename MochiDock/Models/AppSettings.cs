@@ -273,6 +273,7 @@ public class AppSettings
     public bool TasksTabMerged { get; set; }
     public bool ShowFileShelfTab { get; set; } = false;
     public bool ShowClipboardTab { get; set; } = false;
+    public bool PersistPinnedClipboard { get; set; } = false;
 
     // Lyrics & Pronunciation
     public bool ShowLyricsPronunciation { get; set; } = true;
@@ -369,5 +370,134 @@ public class AppSettings
         CpuTempHotThreshold = migrated.CpuHot;
         GpuTempWarmThreshold = migrated.GpuWarm;
         GpuTempHotThreshold = migrated.GpuHot;
+    }
+
+    /// <summary>
+    /// Coalesces null collections/strings (e.g. from hand-edited or imported JSON) and clamps out-of-range values
+    /// so startup and runtime consumers never fail on missing or null fields.
+    /// </summary>
+    public void Normalize()
+    {
+        PowerComponents ??= new();
+        PowerComponents.RemoveAll(p => p is null);
+        HiddenDeviceBatteryKeys ??= new();
+        HiddenDeviceBatteryKeys.RemoveAll(string.IsNullOrWhiteSpace);
+
+        TaskbarBlockOrder ??= new(MochiDock.Core.TaskbarReadouts.DefaultOrderNames);
+        TaskbarBlockOrder.RemoveAll(string.IsNullOrWhiteSpace);
+        TaskbarBlockZones = TaskbarBlockZones is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(TaskbarBlockZones.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+
+        HiddenAiProviders ??= new();
+        HiddenAiProviders.RemoveAll(string.IsNullOrWhiteSpace);
+
+        FxPairs = MochiDock.Core.FxPairPolicy.Normalize(FxPairs).ToList();
+
+        GameProfiles ??= new();
+        GameProfiles.RemoveAll(p => p is null);
+
+        WindowSizePresets ??= MochiDock.Core.WindowSizing.Defaults();
+        WindowSizePresets.RemoveAll(p => p is null);
+
+        GamingAllowList ??= new();
+        GamingAllowList.RemoveAll(e => e is null);
+
+        AudioCycleDeviceIds ??= new();
+        AudioCycleDeviceIds.RemoveAll(string.IsNullOrWhiteSpace);
+
+        OutlookTrackedFolders ??= new();
+        OutlookTrackedFolders.RemoveAll(string.IsNullOrWhiteSpace);
+
+        ImapAccounts ??= new();
+        ImapAccounts.RemoveAll(a => a is null);
+        foreach (var account in ImapAccounts)
+        {
+            account.Address = (account.Address ?? "").Trim();
+            account.Host = (account.Host ?? "").Trim();
+        }
+
+        MutedWhatsAppChatJids ??= new();
+        MutedWhatsAppChatJids.RemoveAll(string.IsNullOrWhiteSpace);
+        WhatsAppAllowedGroups ??= new();
+        WhatsAppAllowedGroups.RemoveAll(string.IsNullOrWhiteSpace);
+
+        WhatsAppChatNames = WhatsAppChatNames is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(WhatsAppChatNames.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+        WhatsAppAccountAliases = WhatsAppAccountAliases is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(WhatsAppAccountAliases.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+
+        WatchedApps ??= new();
+        WatchedApps.RemoveAll(a => a is null);
+
+        CalendarTitleActivities = CalendarTitleActivities is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(CalendarTitleActivities.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+        CalendarFeedActivities = CalendarFeedActivities is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(CalendarFeedActivities.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+
+        TaskbarMonitor ??= "";
+        TaskbarPlacement ??= "LeftOfTray";
+        TaskbarFontFamily ??= "";
+        TaskbarLabelColor ??= "";
+        TaskbarValueColor ??= "";
+        TaskbarNetworkArrows ??= "Arrow";
+        TaskbarNetworkUnit ??= "Bytes";
+        TaskbarBatteryLayout ??= "Auto";
+        TaskbarPrayerDisplay ??= "TimeAndRemaining";
+        TaskbarWeatherIcon ??= "Emoji";
+        TargetMonitor ??= "";
+        DockStyle = string.IsNullOrWhiteSpace(DockStyle) ? "Floating" : DockStyle;
+        DockVisibilityMode = string.IsNullOrWhiteSpace(DockVisibilityMode) ? "Always" : DockVisibilityMode;
+        ActiveSystemModule = string.IsNullOrWhiteSpace(ActiveSystemModule) ? "CPU" : ActiveSystemModule;
+        LastActiveCardType = string.IsNullOrWhiteSpace(LastActiveCardType) ? "Media" : LastActiveCardType;
+        FxHistorySpan = string.IsNullOrWhiteSpace(FxHistorySpan) ? "7D" : FxHistorySpan;
+        PreferredGamingResolution ??= "";
+        PingHost = string.IsNullOrWhiteSpace(PingHost) ? "1.1.1.1" : PingHost;
+        PubgPlayerName ??= "";
+        PubgPlatform = string.IsNullOrWhiteSpace(PubgPlatform) ? "steam" : PubgPlatform;
+        ResolutionHotkey = string.IsNullOrWhiteSpace(ResolutionHotkey) ? "Ctrl+Alt+R" : ResolutionHotkey;
+        WindowFlipHotkey = string.IsNullOrWhiteSpace(WindowFlipHotkey) ? MochiDock.Core.WindowSizing.DefaultFlipHotkey : WindowFlipHotkey;
+        HiddenReminderFallback = string.IsNullOrWhiteSpace(HiddenReminderFallback) ? "SoundAndNotification" : HiddenReminderFallback;
+        PrivacyScreenHotkey = string.IsNullOrWhiteSpace(PrivacyScreenHotkey) ? MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey : PrivacyScreenHotkey;
+        PrivacyScreenPinHash ??= "";
+        AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
+        LastAnnouncedUpdate ??= "";
+        DismissedUpdateVersion ??= "";
+        GowaMode = string.IsNullOrWhiteSpace(GowaMode) ? "Local" : GowaMode;
+        RemoteGowaUrl ??= "";
+        RemoteWebhookToken ??= "";
+        QuietHoursStart = string.IsNullOrWhiteSpace(QuietHoursStart) ? "22:00" : QuietHoursStart;
+        QuietHoursEnd = string.IsNullOrWhiteSpace(QuietHoursEnd) ? "07:00" : QuietHoursEnd;
+        StatsChartSpan = string.IsNullOrWhiteSpace(StatsChartSpan) ? "2m" : StatsChartSpan;
+        WeatherCity = string.IsNullOrWhiteSpace(WeatherCity) ? "Tokyo" : WeatherCity;
+        CompanionSize = string.IsNullOrWhiteSpace(CompanionSize) ? "Medium" : CompanionSize;
+        BirthdayMonthDay ??= "";
+        CapsuleClockLayout = string.IsNullOrWhiteSpace(CapsuleClockLayout) ? "EqualEdges" : CapsuleClockLayout;
+        DateFormat = string.IsNullOrWhiteSpace(DateFormat) ? "Automatic" : DateFormat;
+        PrayerCalculationMethod = string.IsNullOrWhiteSpace(PrayerCalculationMethod) ? "Kemenag" : PrayerCalculationMethod;
+        PrayerAudioWavPath ??= "";
+        PrayerSoundMode ??= "Tone";
+
+        InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);
+        if (!double.IsFinite(TopMargin)) TopMargin = 4;
+        else TopMargin = Math.Clamp(TopMargin, MochiDock.Core.SettingsValidation.TopMarginMin, MochiDock.Core.SettingsValidation.TopMarginMax);
+        if (!double.IsFinite(GamingTopOffset)) GamingTopOffset = DefaultGamingTopOffset;
+        if (!double.IsFinite(CapsuleScrollSpeed) || CapsuleScrollSpeed <= 0) CapsuleScrollSpeed = 35;
+        CpuAlertThreshold = MochiDock.Core.SettingsValidation.ClampCpuGpuThreshold(CpuAlertThreshold);
+        GpuAlertThreshold = MochiDock.Core.SettingsValidation.ClampCpuGpuThreshold(GpuAlertThreshold);
+        TemperatureAlertThreshold = MochiDock.Core.SettingsValidation.ClampTemperatureThreshold(TemperatureAlertThreshold);
+        AgendaReminderLeadMinutes = MochiDock.Core.SettingsValidation.NormalizeReminderLead(AgendaReminderLeadMinutes);
+        if (ScriptWpm <= 0) ScriptWpm = MochiDock.Core.ScriptReaderEngine.DefaultWpm;
+        if (!MochiDock.Core.SettingsValidation.IsValidPort(GowaPort)) GowaPort = 3099;
+        if (!MochiDock.Core.SettingsValidation.IsValidPort(WebhookPort)) WebhookPort = 47823;
     }
 }

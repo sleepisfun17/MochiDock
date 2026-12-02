@@ -192,7 +192,7 @@ public partial class FxRatesCardView : UserControl
         UpdateTile(pairs[2], Pair3Value, Pair3Badge, Pair3Change, markets);
 
         markets.TryGetValue(pair, out var selected);
-        var headerChange = selected?.ChangePercent ?? (selected != null ? Calculate24hDelta(selected.Value, pair, markets) : null);
+        var headerChange = selected != null ? Calculate24hDelta(selected.Value, pair, markets) : null;
         ApplyChange(HeaderTrendBadge, HeaderTrend, headerChange, true);
         string spanLabel = span switch { "1M" => "1-Month", "1Y" => "1-Year", _ => "7-Day" };
         ChartTitle.Text = $"{spanLabel} Trajectory: {pair.Replace("/", " / ")} ({FxPairPolicy.Direction(pair)})";
@@ -206,7 +206,7 @@ public partial class FxRatesCardView : UserControl
         if (markets.TryGetValue(name, out var quote))
         {
             valueText.Text = FxPairPolicy.Format(quote.Value, name);
-            var change = quote.ChangePercent ?? Calculate24hDelta(quote.Value, name, markets);
+            var change = Calculate24hDelta(quote.Value, name, markets);
             ApplyChange(badge, changeText, change, false);
             valueText.ToolTip = $"1 {name[..3]} = {quote.Value.ToString(CultureInfo.InvariantCulture)} {name[4..]} · {quote.Provider}";
         }

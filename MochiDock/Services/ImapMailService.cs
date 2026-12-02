@@ -74,12 +74,15 @@ public sealed class ImapMailService : IMailService
     }
 
     /// <summary>Replaces the account list; a running service restarts so removed accounts stop and new ones start.</summary>
-    public void Configure(IEnumerable<ImapAccount> accounts)
+    public void Configure(IEnumerable<ImapAccount>? accounts)
     {
         bool running;
         lock (_gate)
         {
-            _accounts = accounts.Select(a => new ImapAccount { Address = a.Address.Trim(), Host = a.Host.Trim(), Port = a.Port, MarkAsRead = a.MarkAsRead }).ToList();
+            _accounts = (accounts ?? Enumerable.Empty<ImapAccount>())
+                .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Address) && !string.IsNullOrWhiteSpace(a.Host))
+                .Select(a => new ImapAccount { Address = a.Address.Trim(), Host = a.Host.Trim(), Port = a.Port, MarkAsRead = a.MarkAsRead })
+                .ToList();
             running = _cts != null;
         }
         if (running) { Stop(); Start(); }

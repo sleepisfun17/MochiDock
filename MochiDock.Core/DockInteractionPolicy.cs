@@ -12,12 +12,14 @@ public static class DockInteractionPolicy
         bool hasOpenMenu,
         bool isEditingInDock,
         bool isWindowActive,
-        bool isEditableTextFocused) =>
+        bool isEditableTextFocused,
+        bool isDraggingInDock = false) =>
         isConfirmingUpdate
         || isMouseOver
         || hasMouseCapture
         || hasOpenMenu
         || isEditingInDock
+        || isDraggingInDock
         || (isWindowActive && isEditableTextFocused);
 
     public static bool ShouldSwitchTabOnNotification(bool isExpanded) => !isExpanded;

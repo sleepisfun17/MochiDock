@@ -164,7 +164,8 @@ public partial class MainWindow : Window
             hasOpenMenu: ContextMenu?.IsOpen ?? false,
             isEditingInDock: _viewModel.IsEditingInDock,
             isWindowActive: IsActive,
-            isEditableTextFocused: IsEditableTextInputFocused());
+            isEditableTextFocused: IsEditableTextInputFocused(),
+            isDraggingInDock: _viewModel.IsDraggingInDock);
         _mouseLeaveTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(700)
@@ -402,7 +403,8 @@ public partial class MainWindow : Window
 
         PositionWindow();
         UpdateCompactPillWidth();
-        _viewModel.ClipboardServiceInstance.Initialize(this);
+        _viewModel.ClipboardServiceInstance.SetPersistPinned(_viewModel.PersistPinnedClipboard);
+        _viewModel.ClipboardServiceInstance.Initialize(this, _viewModel.ShowClipboardTab);
         ThemeService.ApplyTheme(this, _viewModel.CapsuleTheme);
         SyncDesktopCompanion();
         if (_viewModel.IsFirstRunWelcomeVisible) _viewModel.ShowFirstRunCapsuleNotice();
@@ -530,16 +532,36 @@ public partial class MainWindow : Window
 
     private void ApplyScreenCaptureAffinity(bool exclude)
     {
+        bool applied = true;
         try
         {
             var helper = new WindowInteropHelper(this);
             if (helper.Handle != IntPtr.Zero)
             {
-                SetWindowDisplayAffinity(helper.Handle, exclude ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+                if (!SetWindowDisplayAffinity(helper.Handle, exclude ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE))
+                {
+                    applied = false;
+                    MochiDock.Services.AppLog.Warn("Window", $"SetWindowDisplayAffinity({exclude}) failed with Win32 error {Marshal.GetLastWin32Error()}.");
+                }
             }
-            _companionWindow?.ApplyScreenCaptureAffinity(exclude);
+            if (_companionWindow != null && !_companionWindow.ApplyScreenCaptureAffinity(exclude))
+                applied = false;
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
+        catch (System.Exception logEx)
+        {
+            applied = false;
+            MochiDock.Services.AppLog.Warn("Window", logEx);
+        }
+        _viewModel.ReportScreenCaptureAffinityResult(exclude, applied);
+    }
+
+    private void ActivateForKeyboard()
+    {
+        if (_viewModel.IsGamingSessionActive) return;
+        Activate();
+        Dispatcher.BeginInvoke(
+            () => MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First)),
+            System.Windows.Threading.DispatcherPriority.Input);
     }
 
     public void SwitchMonitor(MonitorOption option)
@@ -1461,7 +1483,7 @@ public partial class MainWindow : Window
             _suppressHoverExpandUntilLeave = false;
         }
 
-        if (!_viewModel.IsPinned && _viewModel.IsExpanded)
+        if (!_viewModel.IsPinned && _viewModel.IsExpanded && !_viewModel.IsDraggingInDock)
         {
             _mouseLeaveTimer.Stop();
             _shrinkGraceTimer.Stop();

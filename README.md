@@ -251,7 +251,7 @@ Build the installer (Inno Setup 6 required; outputs `installer\Output\MochiDock-
 
 - **Storage:** Settings and tasks live in `%AppData%\MochiDock`. Caches, logs, and local WhatsApp (GOWA) session data live in `%LocalAppData%\MochiDock`. Phone drop and shared GOWA servers use unencrypted local-network HTTP.
 - **Updates:** Automatic/manual update checks only query this repository's GitHub Releases API and verify downloads against GitHub's SHA-256 digest before execution.
-- **Credentials:** Mail app passwords, shared GOWA server tokens, and Google Calendar links are encrypted for your Windows user with Windows DPAPI in `%LocalAppData%\MochiDock` — never in `settings.json`, exports, or logs. Removing an email account or uninstalling MochiDock deletes its saved credential immediately.
+- **Credentials:** Mail app passwords, shared GOWA server tokens, and Google Calendar links are encrypted for your Windows user with Windows DPAPI in `%LocalAppData%\MochiDock` — never in `settings.json`, exports, or logs (the shared GOWA read-sync webhook token lives in local `settings.json` and is excluded from exports). Removing an email account or uninstalling MochiDock verifies deletion of its saved credential; Clipboard collection is opt-in and only listens while its tab is enabled.
 
 ## Issues and ideas
 

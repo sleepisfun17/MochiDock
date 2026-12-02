@@ -81,6 +81,16 @@ public partial class WhatsAppCardView : UserControl
         }
     }
 
+    private void HistoryItem_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (sender is FrameworkElement elem && elem.DataContext is MochiDock.Models.WhatsAppNotification notif)
+        {
+            ViewModel?.SelectWhatsAppMessage(notif);
+            e.Handled = true;
+        }
+    }
+
     private void OpenWhatsAppApp_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.LaunchWhatsAppApp();

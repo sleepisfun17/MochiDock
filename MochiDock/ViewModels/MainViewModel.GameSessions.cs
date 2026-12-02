@@ -98,9 +98,14 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasRecentGameSessions));
     }
 
-    // Runs on the UI thread (the hardware timer ends the capture). The summary card is shown by the gaming-stopped transition.
+    // Runs on the UI thread (poller returns the ended record and applies it on the dispatcher). The summary card is shown by the gaming-stopped transition.
     private void OnGameSessionEnded(GameSessionRecord record)
     {
+        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+        {
+            App.BeginOnUI(() => OnGameSessionEnded(record));
+            return;
+        }
         if (!_settings.EnableGameSessionSummary) return;
         // The trend is worked out from the sessions before this one, so it comes before the record joins the history.
         var trend = GameTrend.Compare(record, _gameSessions.Sessions);
@@ -112,7 +117,7 @@ public partial class MainViewModel
         _pendingGameSession = record;
         _pendingGameSessionAt = DateTime.UtcNow;
         // The poll tick that noticed the end of the game sets the resting face; show the result just after it.
-        if (record.Match is { } match) App.Current.Dispatcher.BeginInvoke(new Action(() => ShowMatchResultMoment(match)), System.Windows.Threading.DispatcherPriority.Background);
+        if (record.Match is { } match) App.Current?.Dispatcher?.BeginInvoke(new Action(() => ShowMatchResultMoment(match)), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private bool HasFreshGameSession() => _pendingGameSession != null && DateTime.UtcNow - _pendingGameSessionAt < TimeSpan.FromMinutes(2);
@@ -133,4 +138,7 @@ public partial class MainViewModel
         _pendingGameSession = null;
         RefreshRecentGameSessions();
     }
+
+    /// <summary>Flushes any queued game session history writes before application exit.</summary>
+    public Task FlushGameSessionsAsync() => _gameSessions.FlushAsync();
 }

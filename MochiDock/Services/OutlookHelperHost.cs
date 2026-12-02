@@ -41,11 +41,7 @@ public sealed class OutlookHelperHost : IDisposable
     public static bool IsHelperAvailable => File.Exists(HelperPath);
 
     /// <summary>True when this process runs with an elevated (administrator) token.</summary>
-    public static bool IsElevated()
-    {
-        using var identity = WindowsIdentity.GetCurrent();
-        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-    }
+    public static bool IsElevated() => DeElevatedProcessLauncher.IsElevated();
 
     public void Start()
     {
@@ -123,7 +119,8 @@ public sealed class OutlookHelperHost : IDisposable
                 string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
                 using var server = CreateServer(pipeName);
 
-                helperPid = LaunchDeElevated(HelperPath, $"{pipeName} {secret}");
+                using var helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(HelperPath, $"{pipeName} {secret}");
+                helperPid = helperProcess.ProcessId;
                 Volatile.Write(ref _activeHelperPid, helperPid);
                 AppLog.Warn("Outlook", "Started the non-elevated Outlook helper.");
 
@@ -215,66 +212,4 @@ public sealed class OutlookHelperHost : IDisposable
     }
 
     public void Dispose() => Stop();
-
-    // --- Starting a process with the user's normal token (the shell's token), from an elevated process ---
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    struct STARTUPINFO
-    {
-        public int cb; public string? lpReserved, lpDesktop, lpTitle;
-        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
-        public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
-
-    [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
-    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
-    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
-    [DllImport("advapi32.dll", SetLastError = true)]
-    static extern bool DuplicateTokenEx(IntPtr token, uint access, IntPtr attributes, int impersonationLevel, int tokenType, out IntPtr newToken);
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    static extern bool CreateProcessWithTokenW(IntPtr token, uint logonFlags, string? application, string commandLine, uint creationFlags,
-        IntPtr environment, string? currentDirectory, ref STARTUPINFO startupInfo, out PROCESS_INFORMATION processInformation);
-
-    const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, TOKEN_DUPLICATE = 0x2, MAXIMUM_ALLOWED = 0x02000000;
-    const uint CREATE_NO_WINDOW = 0x08000000;
-
-    /// <summary>Starts the helper using the token of the running shell (Explorer), which is the user's non-elevated token.</summary>
-    static int LaunchDeElevated(string exePath, string arguments)
-    {
-        if (!File.Exists(exePath)) throw new FileNotFoundException("Outlook helper not found.", exePath);
-
-        IntPtr shell = GetShellWindow();
-        if (shell == IntPtr.Zero) throw new InvalidOperationException("No desktop shell is running to take a normal-privilege token from.");
-        GetWindowThreadProcessId(shell, out uint shellPid);
-
-        IntPtr process = IntPtr.Zero, shellToken = IntPtr.Zero, token = IntPtr.Zero;
-        try
-        {
-            process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, shellPid);
-            if (process == IntPtr.Zero) throw new InvalidOperationException($"OpenProcess failed ({Marshal.GetLastWin32Error()}).");
-            if (!OpenProcessToken(process, TOKEN_DUPLICATE, out shellToken)) throw new InvalidOperationException($"OpenProcessToken failed ({Marshal.GetLastWin32Error()}).");
-            if (!DuplicateTokenEx(shellToken, MAXIMUM_ALLOWED, IntPtr.Zero, 2 /* SecurityImpersonation */, 1 /* TokenPrimary */, out token))
-                throw new InvalidOperationException($"DuplicateTokenEx failed ({Marshal.GetLastWin32Error()}).");
-
-            var startup = new STARTUPINFO { cb = Marshal.SizeOf<STARTUPINFO>() };
-            string commandLine = $"\"{exePath}\" {arguments}";
-            if (!CreateProcessWithTokenW(token, 0, null, commandLine, CREATE_NO_WINDOW, IntPtr.Zero, Path.GetDirectoryName(exePath), ref startup, out var info))
-                throw new InvalidOperationException($"CreateProcessWithTokenW failed ({Marshal.GetLastWin32Error()}).");
-
-            CloseHandle(info.hThread);
-            CloseHandle(info.hProcess);
-            return info.dwProcessId;
-        }
-        finally
-        {
-            if (token != IntPtr.Zero) CloseHandle(token);
-            if (shellToken != IntPtr.Zero) CloseHandle(shellToken);
-            if (process != IntPtr.Zero) CloseHandle(process);
-        }
-    }
 }

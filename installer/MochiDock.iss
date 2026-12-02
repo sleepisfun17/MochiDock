@@ -1,10 +1,10 @@
 ; MochiDock beta installer (Inno Setup 6). Build with scripts\build_installer.bat, or:
-;   ISCC.exe /DMyAppVersion=0.5.15-beta installer\MochiDock.iss
+;   ISCC.exe /DMyAppVersion=0.5.16-beta installer\MochiDock.iss
 ; The payload is the self-contained publish in ..\Publish-Installer (scripts\publish.ps1 -Installer).
 ; Optional Downloads tools: put ffmpeg.exe and/or yt-dlp.exe in installer\redist before compiling.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.15-beta"
+  #define MyAppVersion "0.5.16-beta"
 #endif
 #define MyAppName "MochiDock"
 #define MyAppExe "MochiDock.exe"
@@ -181,7 +181,8 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
   Script: String;
-  HadMailPasswords: Boolean;
+  HadMailPasswords, HadGowaCreds, HadGcalCreds, HadClipboardPinned: Boolean;
+  MailDeleted, GowaDeleted, GcalDeleted, ClipboardDeleted: Boolean;
 begin
   if CurUninstallStep = usUninstall then
   begin
@@ -194,17 +195,32 @@ begin
   else if CurUninstallStep = usPostUninstall then
   begin
     { Saved passwords and secrets always go, even when the settings are kept (and on a silent uninstall): mail app passwords,
-      the WhatsApp server login and the calendar feed secret. They only open for this Windows user, but nothing should be left
-      behind that can still sign in. A reinstall asks for them again. The settings question below is unchanged. }
+      the WhatsApp server login, the calendar feed secret and saved pinned clipboard items. They only open for this Windows user,
+      but nothing should be left behind that can still sign in. A reinstall asks for them again. The settings question below is unchanged. }
     HadMailPasswords := FileExists(ExpandConstant('{localappdata}\MochiDock\mail-imap.dat'));
-    DeleteFile(ExpandConstant('{localappdata}\MochiDock\mail-imap.dat'));
-    DeleteFile(ExpandConstant('{localappdata}\MochiDock\gowa-remote.dat'));
-    DeleteFile(ExpandConstant('{localappdata}\MochiDock\gcal.dat'));
-    if HadMailPasswords and not UninstallSilent then
-      MsgBox('Saved mail app passwords were deleted from this PC.' + #13#10#13#10 +
-             'If you added a Gmail, Yahoo, iCloud or other mail account, the app password itself still works until you revoke it ' +
-             'in that account''s security settings (for Gmail: myaccount.google.com/apppasswords).',
-             mbInformation, MB_OK);
+    HadGowaCreds := FileExists(ExpandConstant('{localappdata}\MochiDock\gowa-remote.dat'));
+    HadGcalCreds := FileExists(ExpandConstant('{localappdata}\MochiDock\gcal.dat'));
+    HadClipboardPinned := FileExists(ExpandConstant('{localappdata}\MochiDock\clipboard-pinned.dat'));
+    MailDeleted := DeleteFile(ExpandConstant('{localappdata}\MochiDock\mail-imap.dat'));
+    GowaDeleted := DeleteFile(ExpandConstant('{localappdata}\MochiDock\gowa-remote.dat'));
+    GcalDeleted := DeleteFile(ExpandConstant('{localappdata}\MochiDock\gcal.dat'));
+    ClipboardDeleted := DeleteFile(ExpandConstant('{localappdata}\MochiDock\clipboard-pinned.dat'));
+    if not UninstallSilent then
+    begin
+      if (HadMailPasswords and not MailDeleted) or (HadGowaCreds and not GowaDeleted) or (HadGcalCreds and not GcalDeleted) or (HadClipboardPinned and not ClipboardDeleted) then
+        MsgBox('Some saved credential files in ' + ExpandConstant('{localappdata}\MochiDock') + ' could not be deleted (they may be in use).' + #13#10#13#10 +
+               'Please delete any remaining .dat files manually.',
+               mbError, MB_OK);
+      if HadMailPasswords and MailDeleted then
+        MsgBox('Saved mail app passwords were deleted from this PC.' + #13#10#13#10 +
+               'If you added a Gmail, Yahoo, iCloud or other mail account, the app password itself still works until you revoke it ' +
+               'in that account''s security settings (for Gmail: myaccount.google.com/apppasswords).',
+               mbInformation, MB_OK)
+      else if HadMailPasswords then
+        MsgBox('If you added a Gmail, Yahoo, iCloud or other mail account, the app password itself still works until you revoke it ' +
+               'in that account''s security settings (for Gmail: myaccount.google.com/apppasswords).',
+               mbInformation, MB_OK);
+    end;
     if not UninstallSilent then
       if MsgBox('Also delete your MochiDock settings and data?' + #13#10#13#10 +
                 ExpandConstant('{userappdata}\MochiDock') + #13#10 +

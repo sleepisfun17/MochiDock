@@ -43,9 +43,19 @@ public static class GowaCredentialStore
         }
     }
 
-    public static void Clear()
+    public static bool Clear() => ClearOrError() == null;
+
+    public static string? ClearOrError()
     {
-        try { if (File.Exists(FilePath)) File.Delete(FilePath); }
-        catch (Exception ex) { AppLog.Warn("Gowa", ex); }
+        try
+        {
+            if (File.Exists(FilePath)) File.Delete(FilePath);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Gowa", ex);
+            return ex.Message;
+        }
     }
 }

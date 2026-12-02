@@ -130,4 +130,18 @@ public static class ScriptReaderEngine
         double minutes = (double)wordCount / clampedWpm;
         return TimeSpan.FromMinutes(minutes);
     }
+
+    /// <summary>
+    /// Computes the vertical scroll distance (in DIPs) for <paramref name="elapsedSeconds"/> so scrolling from top to
+    /// bottom finishes in the estimated reading duration for <paramref name="wordCount"/> at <paramref name="wpm"/>.
+    /// </summary>
+    public static double ComputeScrollStep(double scrollableHeight, int wordCount, int wpm, double elapsedSeconds)
+    {
+        if (scrollableHeight <= 0 || elapsedSeconds <= 0) return 0;
+        int clampedWpm = Math.Clamp(wpm, MinWpm, MaxWpm);
+        double durationSeconds = CalculateReadingTime(wordCount, clampedWpm).TotalSeconds;
+        if (durationSeconds > 0)
+            return (scrollableHeight / durationSeconds) * elapsedSeconds;
+        return (clampedWpm / 150.0) * 22.5 * elapsedSeconds;
+    }
 }

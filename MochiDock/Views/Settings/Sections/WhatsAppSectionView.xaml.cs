@@ -200,7 +200,16 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         string password = RemotePasswordBox.Password;
         if (!string.Equals(stored?.User ?? "", user, StringComparison.Ordinal) || !string.Equals(stored?.Password ?? "", password, StringComparison.Ordinal))
         {
-            if (user.Length == 0) GowaCredentialStore.Clear(); else GowaCredentialStore.Save(user, password);
+            if (user.Length == 0)
+            {
+                if (GowaCredentialStore.ClearOrError() is { } err)
+                {
+                    RemoteWarningText.Text = "Could not delete saved WhatsApp login: " + err;
+                    RemoteWarningText.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
+            else GowaCredentialStore.Save(user, password);
             changed = true;
         }
         UpdateRemoteWarning();

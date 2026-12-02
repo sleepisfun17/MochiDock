@@ -39,6 +39,12 @@ public sealed class PrayerTimesService
         }
         finally{_gate.Release();}
     }
+    public void ClearLocation()
+    {
+        Interlocked.Increment(ref _locationVersion);
+        _location = null;
+    }
+
     public void SetCoordinates(double lat,double lon,string city,string resolvedName="")
     {
         if(!double.IsFinite(lat)||!double.IsFinite(lon)||Math.Abs(lat)>90||Math.Abs(lon)>180)throw new ArgumentException("Invalid location.");
@@ -71,7 +77,7 @@ public sealed class PrayerTimesService
                     _=TimeZoneInfo.FindSystemTimeZoneById(zone);
                     location=location with{Zone=zone};
                 }
-                catch(Exception ex) when(ex is not OperationCanceledException)
+                catch(Exception ex) when(ex is not OperationCanceledException || !token.IsCancellationRequested)
                 {
                     var remembered=_cache.LastOrDefault(e=>e.Location.Latitude==location.Latitude&&e.Location.Longitude==location.Longitude&&e.Location.City==location.City);
                     if(remembered==null)throw new InvalidOperationException("Prayer time zone unavailable. Connect once to resolve this location.",ex);
@@ -115,7 +121,7 @@ public sealed class PrayerTimesService
             if(data.GetProperty("date").TryGetProperty("hijri",out var h))hijri=$"{h.GetProperty("day").GetString()} {h.GetProperty("month").GetProperty("en").GetString()} {h.GetProperty("year").GetString()}";
             entry=new(key,date,location,method,"Aladhan",hijri,times);
         }
-        catch(Exception ex) when(ex is not OperationCanceledException && ex is not ArgumentException)
+        catch(Exception ex) when((ex is not OperationCanceledException || !token.IsCancellationRequested) && ex is not ArgumentException)
         {
             var calculator=new LegacyPrayerCalculator{Zone=TimeZoneInfo.FindSystemTimeZoneById(location.Zone)};
             calculator.SetCoordinates(location.Latitude,location.Longitude,location.City,location.Name);

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
-using System.Windows.Threading;
 using MochiDock.Models;
 using Microsoft.Data.Sqlite;
 
@@ -14,39 +13,84 @@ public class MailspringMailService : IMailService
 
     public event Action<EmailNotification>? EmailReceived;
 
-    private readonly string _appDataPath;
     private readonly string _dbPath;
     private readonly string _configPath;
     private readonly Dictionary<string, string> _accountMap = new(); // accountId -> emailAddress
-    private readonly DispatcherTimer _pollTimer;
+    private readonly HashSet<string> _seenIds = new(StringComparer.Ordinal);
+    private readonly Queue<string> _seenOrder = new();
+    private const int MaxSeenIds = 512;
+    private readonly object _lifecycleGate = new();
+    private CancellationTokenSource? _cts;
+    private Task? _pollTask;
     private long _lastMaxDate;
+    private string _lastMaxId = "";
     private bool _initialized;
 
     public MailspringMailService()
+        : this(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mailspring", "edgehill.db"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mailspring", "config.json"))
     {
-        _appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mailspring");
-        _dbPath = Path.Combine(_appDataPath, "edgehill.db");
-        _configPath = Path.Combine(_appDataPath, "config.json");
+    }
 
-        _pollTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(3)
-        };
-        _pollTimer.Tick += (s, e) => CheckNewEmails();
+    public MailspringMailService(string dbPath, string configPath)
+    {
+        _dbPath = dbPath;
+        _configPath = configPath;
     }
 
     public void Start()
     {
         if (!IsAvailable) return;
-
-        LoadAccountsFromConfig();
-        InitLastMaxDate();
-        _pollTimer.Start();
+        lock (_lifecycleGate)
+        {
+            if (_cts != null) return;
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+            _pollTask = Task.Run(() => PollLoopAsync(token), token);
+        }
     }
 
     public void Stop()
     {
-        _pollTimer.Stop();
+        CancellationTokenSource? cts;
+        lock (_lifecycleGate)
+        {
+            cts = _cts;
+            _cts = null;
+            _pollTask = null;
+        }
+        if (cts == null) return;
+        try { cts.Cancel(); } catch { }
+        try { cts.Dispose(); } catch { }
+    }
+
+    private async Task PollLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            LoadAccountsFromConfig();
+            InitLastMaxDate();
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+            while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+            {
+                PollOnce();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { AppLog.Warn("Mailspring", ex); }
+    }
+
+    /// <summary>Runs one poll cycle synchronously (also usable by tests against a temporary SQLite database).</summary>
+    public void PollOnce()
+    {
+        if (!_initialized)
+        {
+            LoadAccountsFromConfig();
+            InitLastMaxDate();
+            return;
+        }
+        CheckNewEmails();
     }
 
     private void LoadAccountsFromConfig()
@@ -73,7 +117,7 @@ public class MailspringMailService : IMailService
                 }
             }
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Mailspring", logEx); }
+        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
     }
 
     private void InitLastMaxDate()
@@ -83,84 +127,108 @@ public class MailspringMailService : IMailService
             using var con = new SqliteConnection($"Data Source={_dbPath};Mode=ReadOnly;Pooling=False;");
             con.Open();
             using var cmd = con.CreateCommand();
-            cmd.CommandText = "SELECT MAX(date) FROM Message WHERE unread = 1 AND draft = 0;";
-            var res = cmd.ExecuteScalar();
-            if (res != null && res != DBNull.Value)
+            cmd.CommandText = "SELECT date, id FROM Message WHERE unread = 1 AND draft = 0 ORDER BY date DESC, id DESC LIMIT 1;";
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
             {
-                _lastMaxDate = Convert.ToInt64(res);
+                _lastMaxDate = reader.GetInt64(0);
+                _lastMaxId = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                RememberSeenId(_lastMaxId);
             }
             else
             {
                 _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
+                _lastMaxId = "";
             }
             _initialized = true;
         }
         catch
         {
             _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
+            _lastMaxId = "";
         }
+    }
+
+    private bool RememberSeenId(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return true;
+        if (!_seenIds.Add(id)) return false;
+        _seenOrder.Enqueue(id);
+        while (_seenOrder.Count > MaxSeenIds)
+            _seenIds.Remove(_seenOrder.Dequeue());
+        return true;
     }
 
     private void CheckNewEmails()
     {
-        if (!_initialized)
-        {
-            InitLastMaxDate();
-            return;
-        }
-
         try
         {
             using var con = new SqliteConnection($"Data Source={_dbPath};Mode=ReadOnly;Pooling=False;");
             con.Open();
-            using var cmd = con.CreateCommand();
-            cmd.CommandText = @"
-                SELECT id, accountId, subject, date, data 
-                FROM Message 
-                WHERE unread = 1 AND draft = 0 AND date > @lastDate 
-                ORDER BY date ASC 
-                LIMIT 5;";
-            cmd.Parameters.AddWithValue("@lastDate", _lastMaxDate);
 
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
+            const int pageSize = 25;
+            while (true)
             {
-                string id = reader.GetString(0);
-                string accountId = reader.IsDBNull(1) ? "" : reader.GetString(1);
-                string subject = reader.IsDBNull(2) ? "(No Subject)" : reader.GetString(2);
-                long dateUnix = reader.GetInt64(3);
-                string dataJson = reader.IsDBNull(4) ? "{}" : reader.GetString(4);
+                int rows = 0;
+                using var cmd = con.CreateCommand();
+                cmd.CommandText = @"
+                    SELECT id, accountId, subject, date, data
+                    FROM Message
+                    WHERE unread = 1 AND draft = 0
+                      AND (date > @lastDate OR (date = @lastDate AND id > @lastId))
+                    ORDER BY date ASC, id ASC
+                    LIMIT @limit;";
+                cmd.Parameters.AddWithValue("@lastDate", _lastMaxDate);
+                cmd.Parameters.AddWithValue("@lastId", _lastMaxId);
+                cmd.Parameters.AddWithValue("@limit", pageSize);
 
-                if (dateUnix > _lastMaxDate)
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
                 {
-                    _lastMaxDate = dateUnix;
+                    rows++;
+                    string id = reader.GetString(0);
+                    string accountId = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                    string subject = reader.IsDBNull(2) ? "(No Subject)" : reader.GetString(2);
+                    long dateUnix = reader.GetInt64(3);
+                    string dataJson = reader.IsDBNull(4) ? "{}" : reader.GetString(4);
+
+                    if (dateUnix > _lastMaxDate || (dateUnix == _lastMaxDate && string.CompareOrdinal(id, _lastMaxId) > 0))
+                    {
+                        _lastMaxDate = dateUnix;
+                        _lastMaxId = id;
+                    }
+
+                    if (!RememberSeenId(id)) continue;
+
+                    var (senderDisplay, snippet) = ParseMessageData(dataJson);
+                    string accountEmail = _accountMap.TryGetValue(accountId, out var mappedEmail) ? mappedEmail : "Gmail";
+
+                    var notif = new EmailNotification
+                    {
+                        MessageId = id,
+                        Sender = senderDisplay,
+                        Subject = string.IsNullOrWhiteSpace(subject) ? "(No Subject)" : subject,
+                        BodyPreview = snippet,
+                        AccountEmail = accountEmail,
+                        FolderName = accountEmail,
+                        ClientSource = "Mailspring",
+                        ReceivedTime = DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime,
+                        ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(subject, snippet)
+                    };
+
+                    EmailReceived?.Invoke(notif);
                 }
 
-                string senderDisplay = ParseSender(dataJson);
-                string snippet = ParseSnippet(dataJson);
-                string accountEmail = _accountMap.TryGetValue(accountId, out var mappedEmail) ? mappedEmail : "Gmail";
-
-                var notif = new EmailNotification
-                {
-                    MessageId = id,
-                    Sender = senderDisplay,
-                    Subject = string.IsNullOrWhiteSpace(subject) ? "(No Subject)" : subject,
-                    BodyPreview = snippet,
-                    AccountEmail = accountEmail,
-                    FolderName = accountEmail,
-                    ClientSource = "Mailspring",
-                    ReceivedTime = DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime,
-                    ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(subject, snippet)
-                };
-
-                EmailReceived?.Invoke(notif);
+                if (rows < pageSize) break;
             }
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Mailspring", logEx); }
+        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
     }
 
-    private static string ParseSender(string json)
+    private static (string Sender, string Snippet) ParseMessageData(string json)
     {
+        string sender = "Unknown Sender";
+        string snippet = "";
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -170,26 +238,14 @@ public class MailspringMailService : IMailService
                 string name = first.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                 string email = first.TryGetProperty("email", out var e) ? e.GetString() ?? "" : "";
 
-                if (!string.IsNullOrWhiteSpace(name)) return name;
-                if (!string.IsNullOrWhiteSpace(email)) return email;
+                if (!string.IsNullOrWhiteSpace(name)) sender = name;
+                else if (!string.IsNullOrWhiteSpace(email)) sender = email;
             }
-        }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Mailspring", logEx); }
-        return "Unknown Sender";
-    }
-
-    private static string ParseSnippet(string json)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("snippet", out var s))
-            {
-                return s.GetString() ?? "";
-            }
+                snippet = s.GetString() ?? "";
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Mailspring", logEx); }
-        return "";
+        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
+        return (sender, snippet);
     }
 
     public void OpenEmail(EmailNotification email)
@@ -206,7 +262,7 @@ public class MailspringMailService : IMailService
                 Process.Start(new ProcessStartInfo("mailspring://") { UseShellExecute = true });
             }
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Mailspring", logEx); }
+        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
     }
 
     public void MarkAsRead(EmailNotification email)
