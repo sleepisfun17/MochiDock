@@ -301,6 +301,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         var firstDay = _owner?.WeekStartsOnMonday == true ? DayOfWeek.Monday : DayOfWeek.Sunday;
         var monthDays = LocalCalendar.Days(_month, firstDay).ToList();
         var dayColors = monthDays.Count > 0 ? AgendaLogic.DayEventColors(allEvents, monthDays[0], monthDays[^1].AddDays(1)) : new Dictionary<DateTime, List<string>>();
+        var taskDays = monthDays.Count > 0 && _owner != null
+            ? AgendaLogic.DaysWithTasks(_owner.Tasks.Select(t => (t.DueTime, t.IsCompleted)), monthDays[0], monthDays[^1].AddDays(1), DateTime.Today)
+            : new HashSet<DateTime>();
 
         // 1. Weekday Headers, starting on the configured first day
         var weekdayLabels = new[] { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" }; // indexed by DayOfWeek
@@ -337,6 +340,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             dayColors.TryGetValue(day.Date, out var eventDotColors);
             bool hasEvent = eventDotColors is { Count: > 0 };
+            bool hasTask = taskDays.Contains(day.Date);
             var holidays = HolidayEngine.GetHolidays(day, enableJp, enableId);
             bool isHoliday = holidays.Count > 0;
             bool isSunday = day.DayOfWeek == DayOfWeek.Sunday;
@@ -349,7 +353,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             // Fills the UniformGrid slot (no fixed size) so the highlight can never exceed its cell.
             var dayGrid = new Grid
             {
-                Margin = new Thickness(1.5),
+                Margin = new Thickness(2),
                 SnapsToDevicePixels = true,
                 UseLayoutRounding = true
             };
@@ -380,6 +384,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 Text = day.Day.ToString(),
                 FontSize = 12,
                 FontWeight = (isToday || isHoliday) ? FontWeights.Bold : FontWeights.SemiBold,
+                TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 // Same lift on every cell so numbers share one baseline; dots sit below it in the freed space.
@@ -402,7 +407,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             }
             dayGrid.Children.Add(dayText);
 
-            if ((isHoliday && isCurrentMonth) || hasEvent)
+            if ((isHoliday && isCurrentMonth) || hasEvent || hasTask)
             {
                 var dotsPanel = new StackPanel
                 {
@@ -412,33 +417,30 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                     Margin = new Thickness(0, 0, 0, 3)
                 };
 
-                if (isHoliday && isCurrentMonth)
+                void AddDot(string brushKey, double opacity = 1.0)
                 {
                     var dot = new System.Windows.Shapes.Ellipse
                     {
                         Width = 4,
                         Height = 4,
-                        Margin = new Thickness(1.5, 0, 1.5, 0)
+                        Margin = new Thickness(dotsPanel.Children.Count > 0 ? 3 : 0, 0, 0, 0),
+                        Opacity = opacity
                     };
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "IslandNegativeBrush");
+                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
                     dotsPanel.Children.Add(dot);
                 }
+
+                if (isHoliday && isCurrentMonth)
+                    AddDot("IslandNegativeBrush");
 
                 if (eventDotColors != null)
                 {
                     foreach (string colorKey in eventDotColors)
-                    {
-                        var eventDot = new System.Windows.Shapes.Ellipse
-                        {
-                            Width = 4,
-                            Height = 4,
-                            Margin = new Thickness(1.5, 0, 1.5, 0),
-                            Opacity = isCurrentMonth ? 1.0 : 0.5
-                        };
-                        eventDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, CalendarFeedPolicy.BrushKey(colorKey));
-                        dotsPanel.Children.Add(eventDot);
-                    }
+                        AddDot(CalendarFeedPolicy.BrushKey(colorKey), isCurrentMonth ? 1.0 : 0.5);
                 }
+
+                if (hasTask)
+                    AddDot("IslandAccentBrush", isCurrentMonth ? 1.0 : 0.5);
 
                 dayGrid.Children.Add(dotsPanel);
             }

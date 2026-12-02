@@ -18,7 +18,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="Hover" CornerRadius="7" Margin="1.5" Background="{DynamicResource IslandIconButtonHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
+                            <Border x:Name="Hover" CornerRadius="7" Margin="2" Background="{DynamicResource IslandIconButtonHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
                             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -36,8 +36,8 @@
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <!-- Left Column: Calendar (Width 290) -->
-            <ColumnDefinition Width="290"/>
+            <!-- Left Column: Calendar (Width 288 -> 266 inner = 7 * 38 DIPs exact) -->
+            <ColumnDefinition Width="288"/>
             <ColumnDefinition Width="14"/>
             <!-- Right Column: Agenda & Tasks -->
             <ColumnDefinition Width="*"/>

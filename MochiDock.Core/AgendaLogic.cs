@@ -161,6 +161,34 @@ public static class AgendaLogic
         return map;
     }
 
+    /// <summary>Days (local dates) that have at least one open task, for the calendar dots.</summary>
+    public static HashSet<DateTime> DaysWithTasks(
+        IEnumerable<(DateTime? DueTime, bool IsCompleted)> tasks,
+        DateTime from,
+        DateTime to,
+        DateTime today)
+    {
+        var days = new HashSet<DateTime>();
+        var fromDate = from.Date;
+        var toDate = to.Date;
+        var todayDate = today.Date;
+        foreach (var (due, done) in tasks)
+        {
+            if (done) continue;
+            if (due is { } at)
+            {
+                var d = at.Date;
+                if (d >= fromDate && d < toDate) days.Add(d);
+                if (d < todayDate && todayDate >= fromDate && todayDate < toDate) days.Add(todayDate);
+            }
+            else if (todayDate >= fromDate && todayDate < toDate)
+            {
+                days.Add(todayDate);
+            }
+        }
+        return days;
+    }
+
     /// <summary>The event on now (the latest to start), else the next timed event starting within 60 minutes. All-day events are never the focus.</summary>
     public static AgendaFocus? Focus(IEnumerable<AgendaEvent> events, DateTime now)
     {

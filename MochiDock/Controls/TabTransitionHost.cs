@@ -22,6 +22,17 @@ public sealed class TabTransitionHost : Grid
     }
     static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((TabTransitionHost)d).Select(true);
     public void Settle() => Select(false);
+    public void Preload(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+        if (Children.OfType<FrameworkElement>().Any(c => Equals(c.Tag, key))) return;
+        if (CardFactory?.Invoke(key) is not { } created) return;
+        created.Tag = key;
+        created.Visibility = Visibility.Collapsed;
+        created.IsHitTestVisible = false;
+        Children.Add(created);
+        MochiDock.Services.ThemeService.ApplyToElement(created);
+    }
     void Select(bool animate)
     {
         string key = SelectedKey ?? "";

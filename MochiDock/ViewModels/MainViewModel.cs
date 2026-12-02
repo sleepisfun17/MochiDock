@@ -1906,9 +1906,17 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public void ShowHardware(bool rememberSelection = true)
     {
-        HardwareStats = _hardwareService.GetCurrentStats();
         if (rememberSelection) NavigateManually(IslandCardType.Hardware); else ActiveCardType = IslandCardType.Hardware;
         IsExpanded = true;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var fresh = _hardwareService.GetCurrentStats();
+                App.BeginOnUI(() => HardwareStats = fresh);
+            }
+            catch (Exception ex) { MochiDock.Services.AppLog.Warn("Hardware", ex); }
+        });
     }
 
     public void ShowGamingSummary()

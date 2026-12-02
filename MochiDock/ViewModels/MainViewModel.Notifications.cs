@@ -369,8 +369,14 @@ public partial class MainViewModel
             }
 
             bool whatsAppShown = ShouldShowNotification("WhatsApp");
-            SetCurrentSilently(!whatsAppShown, () => { SelectedWhatsAppConversation = conv; CurrentWhatsApp = notif; });
-            ReplyText = "";
+            bool preserveTarget = MochiDock.Core.WhatsAppReplyGracePolicy.ShouldPreserveActiveReplyTarget(
+                CurrentWhatsApp != null,
+                !string.IsNullOrWhiteSpace(ReplyText),
+                _isWhatsAppReplyFocused);
+            if (!preserveTarget)
+            {
+                SetCurrentSilently(!whatsAppShown, () => { SelectedWhatsAppConversation = conv; CurrentWhatsApp = notif; });
+            }
             if (!whatsAppShown) return;
             bool isGaming = _hardwareService.IsGameRunning();
 
@@ -963,6 +969,7 @@ public partial class MainViewModel
             var target = CurrentWhatsApp;
             string jid = target.FromJid, device = target.DeviceId;
             string sentText = ReplyText.Trim();
+            ReplyText = "";
             _replyGraceJid = jid;
             _replyGraceDeviceId = device;
             _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + MochiDock.Core.WhatsAppReplyGracePolicy.DefaultGraceDuration;
@@ -990,7 +997,6 @@ public partial class MainViewModel
                     RecentWhatsAppMessages.RemoveAt(RecentWhatsAppMessages.Count - 1);
                 }
                 SelectedWhatsAppConversation?.Messages.Add(sentNotif);
-                ReplyText = "";
                 _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + MochiDock.Core.WhatsAppReplyGracePolicy.DefaultGraceDuration;
                 _replyGraceTimer ??= CreateReplyGraceTimer();
                 _replyGraceTimer.Start();
@@ -1001,6 +1007,8 @@ public partial class MainViewModel
             else
             {
                 ClearWhatsAppReplyGrace();
+                if (string.IsNullOrWhiteSpace(ReplyText))
+                    ReplyText = sentText;
             }
         }
     }

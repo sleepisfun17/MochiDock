@@ -61,4 +61,16 @@ public class WhatsAppReplyGracePolicyTests
         Assert.Equal(expectedSend, WhatsAppReplyGracePolicy.ShouldSendOnEnter(isEnter, isShift));
         Assert.Equal(expectedNewline, WhatsAppReplyGracePolicy.ShouldInsertNewline(isEnter, isShift));
     }
+
+    [Theory]
+    [InlineData(false, false, false, false)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, true, true)]
+    public void ShouldPreserveActiveReplyTarget_PreservesWhenTypingOrFocused(
+        bool hasCurrent, bool hasDraft, bool isFocused, bool expected)
+    {
+        Assert.Equal(expected, WhatsAppReplyGracePolicy.ShouldPreserveActiveReplyTarget(hasCurrent, hasDraft, isFocused));
+    }
 }

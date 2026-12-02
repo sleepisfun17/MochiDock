@@ -63,4 +63,28 @@ public class CalendarFeedPolicyTests
         Assert.Equal(new[] { "Blue" }, map[day1.Date.AddDays(1)]);
         Assert.False(map.ContainsKey(day1.Date.AddDays(2)));
     }
+
+    [Fact]
+    public void DaysWithTasksIncludesOpenDueFloatingAndOverdueExcludingCompleted()
+    {
+        var today = new DateTime(2026, 12, 2);
+        var from = new DateTime(2026, 11, 29);
+        var to = new DateTime(2027, 1, 10);
+        var tasks = new (DateTime? DueTime, bool IsCompleted)[]
+        {
+            (new DateTime(2026, 12, 5, 14, 0, 0), false), // future open task
+            (new DateTime(2026, 12, 6, 10, 0, 0), true),  // completed: no dot
+            (null, false),                                // floating: marks today
+            (new DateTime(2026, 11, 30, 9, 0, 0), false), // overdue: marks due date and today
+            (new DateTime(2027, 2, 1, 9, 0, 0), false),   // out of grid range
+        };
+
+        var days = AgendaLogic.DaysWithTasks(tasks, from, to, today);
+
+        Assert.Contains(new DateTime(2026, 12, 5), days);
+        Assert.DoesNotContain(new DateTime(2026, 12, 6), days);
+        Assert.Contains(today, days);
+        Assert.Contains(new DateTime(2026, 11, 30), days);
+        Assert.DoesNotContain(new DateTime(2027, 2, 1), days);
+    }
 }

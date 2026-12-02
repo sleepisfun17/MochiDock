@@ -58,4 +58,7 @@ public static class WhatsAppReplyGracePolicy
 
     public static bool ShouldInsertNewline(bool isEnterKey, bool isShiftDown) =>
         isEnterKey && isShiftDown;
+
+    public static bool ShouldPreserveActiveReplyTarget(bool hasCurrentWhatsApp, bool hasDraftText, bool isReplyFocused) =>
+        hasCurrentWhatsApp && (hasDraftText || isReplyFocused);
 }
