@@ -1,0 +1,40 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MochiDock", "MochiDock\MochiDock.csproj", "{D41ACD4E-FADC-447C-85E9-E94F17CD75D0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MochiDock.Core", "MochiDock.Core\MochiDock.Core.csproj", "{BA8734CA-7B48-46EC-B8DF-5B74C7FA36B1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MochiDock.OutlookHelper", "MochiDock.OutlookHelper\MochiDock.OutlookHelper.csproj", "{22FEA64B-C395-44CC-8F49-CCB0E80D81CC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MochiDock.Tests", "MochiDock.Tests\MochiDock.Tests.csproj", "{3D467D40-41BF-4F49-895E-28E15B8513C4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D41ACD4E-FADC-447C-85E9-E94F17CD75D0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D41ACD4E-FADC-447C-85E9-E94F17CD75D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D41ACD4E-FADC-447C-85E9-E94F17CD75D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D41ACD4E-FADC-447C-85E9-E94F17CD75D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BA8734CA-7B48-46EC-B8DF-5B74C7FA36B1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA8734CA-7B48-46EC-B8DF-5B74C7FA36B1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA8734CA-7B48-46EC-B8DF-5B74C7FA36B1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA8734CA-7B48-46EC-B8DF-5B74C7FA36B1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{22FEA64B-C395-44CC-8F49-CCB0E80D81CC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22FEA64B-C395-44CC-8F49-CCB0E80D81CC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22FEA64B-C395-44CC-8F49-CCB0E80D81CC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22FEA64B-C395-44CC-8F49-CCB0E80D81CC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3D467D40-41BF-4F49-895E-28E15B8513C4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D467D40-41BF-4F49-895E-28E15B8513C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D467D40-41BF-4F49-895E-28E15B8513C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D467D40-41BF-4F49-895E-28E15B8513C4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

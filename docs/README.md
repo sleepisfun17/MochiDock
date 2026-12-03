@@ -16,6 +16,9 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request) and `release.yml` (installer and draft release on a `v*` tag) |
 | `tools/` | Render harnesses (`verify/verify-*.ps1`), icon/capture scripts, GOWA server and relay helpers |
 | `docs/` | This file, README images (`images/`) and GIFs (`media/`) |
+| `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
+| `notes/` | Working notes |
+| `MochiDock.sln`, `global.json` | Solution with the four projects; SDK pin used locally and by CI |
 
 ## Build, test and publish
 
@@ -28,6 +31,9 @@ dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
 .\scripts\build_installer.bat        # self-contained Publish-Installer\ then installer\Output\MochiDock-Setup-<version>.exe (Inno Setup 6)
 ```
 
+- `dotnet build` and `dotnet test` also work on `MochiDock.sln` from the root. `global.json` pins the .NET SDK (8.0.4xx, latest patch); install that SDK if the build reports it missing.
+- Package versions are locked in each project's `packages.lock.json`, and CI restores with `--locked-mode`. After adding or changing a package, run `dotnet restore MochiDock/MochiDock.csproj --force-evaluate` and `dotnet restore MochiDock.Tests/MochiDock.Tests.csproj --force-evaluate`, then commit the updated lock files. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for NuGet packages and the pinned GitHub Actions.
+- Coverage: `dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release --collect:"XPlat Code Coverage" --results-directory MochiDock.Tests/TestResults`, then `pwsh -NoProfile -File scripts/coverage-summary.ps1 -ResultsDirectory MochiDock.Tests/TestResults`. Only `MochiDock.Core` is measured (app files compiled into the test project are excluded); CI fails below 85 % of its lines.
 - `Publish\` needs the .NET 8 Windows Desktop Runtime and must be kept together as a folder. The installer payload is self-contained.
 - Publish logs are under `MochiDock/obj/publish-logs/`. See `installer/README.md` for installer details.
 - Do not launch `MochiDock.exe` from automated tools: it needs Administrator and holds a global single-instance mutex.
@@ -70,7 +76,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Dock, capsule, hover and navigation | Implemented | Mutually exclusive capsule content; manual card selection persists |
-| Themes, typography, Advanced Settings window | Implemented | Default, Hojicha, Kuro Night and Matcha; 5-group Settings sidebar (`Dock & Look`, `Messaging & Alerts`, `Daily & Media`, `PC & Gaming`, `System`) with live search; dedicated **Mascot** section with character picker (Auto, Mochi, Matcha Mochi, Hojicha Mochi, Kuro the black cat, Shiro the white cat), 4 corner status badge styles (`3D Charm`, `Speech Bubble`, `3D Sticker`, `Off`) and live multi-size preview; the headset matches each mascot; distinct eyes (wide, round, half-lidded, glancing); settings saved atomically; window not runtime-verified; Hojicha and Kuro Night render-verified only |
+| Themes, typography, Advanced Settings window | Implemented | Default, Hojicha, Kuro Night, Matcha and Penguin; 5-group Settings sidebar (`Dock & Look`, `Messaging & Alerts`, `Daily & Media`, `PC & Gaming`, `System`) with live search; dedicated **Mascot** section with character picker (Auto, Mochi, Matcha Mochi, Hojicha Mochi, Kuro the black cat, Shiro the white cat, Pengu, Usagi, Shiba, Kuma) and optional Desktop Companion, 4 corner status badge styles (`3D Charm`, `Speech Bubble`, `3D Sticker`, `Off`) and live multi-size preview; the headset matches each mascot; distinct eyes (wide, round, half-lidded, glancing); settings saved atomically; window not runtime-verified; Hojicha and Kuro Night render-verified only |
 | Date format (Automatic, year/day/month first, ISO) | Implemented | `DateDisplay` unit-tested across regions; header, Today, tasks, prayer, power and FX dates follow it |
 | Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent` |
 | Startup (logon task) and publish/installer scripts | Implemented | Installer not run on a clean machine; unsigned |
@@ -104,7 +110,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` builds the app and runs the unit tests on Windows for every push to `main` and every pull request (documentation-only changes are skipped). It never launches the app, and the render harnesses are not run there.
+`.github/workflows/ci.yml` restores packages from the lock files, builds the app, runs the unit tests with coverage and checks the Core coverage minimum on Windows for every push to `main` and every pull request (documentation-only changes are skipped). Actions are pinned to commit SHAs and the SDK comes from `global.json`. It never launches the app, and the render harnesses are not run there.
 
 ## Releasing a version
 

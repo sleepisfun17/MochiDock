@@ -1,5 +1,9 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Windows;
+using System.Windows.Data;
+using MochiDock.Core;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -24,12 +28,78 @@ public partial class ClipboardCardView : UserControl
     private Grid? _activeDropRow;
     private bool _suppressNextCopyClick;
 
+    // The list shows a filtered view of the history (search box and kind); the history itself is never changed by filtering.
+    private ListCollectionView? _view;
+    private ObservableCollection<ClipboardHistoryItem>? _source;
+
     public ClipboardCardView()
     {
         InitializeComponent();
+        foreach (var (kind, label) in ClipboardFilter.Kinds)
+            KindCombo.Items.Add(new ComboBoxItem { Content = label, Tag = kind });
+        KindCombo.SelectedIndex = 0;
+        Loaded += (_, _) => AttachHistory();
+        Unloaded += (_, _) => DetachHistory();
+        DataContextChanged += (_, _) => { if (IsLoaded) AttachHistory(); };
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    private ClipboardFilterKind SelectedKind => KindCombo.SelectedItem is ComboBoxItem { Tag: ClipboardFilterKind kind } ? kind : ClipboardFilterKind.All;
+
+    private void AttachHistory()
+    {
+        var source = ViewModel?.ClipboardHistory;
+        if (_view != null && ReferenceEquals(source, _source)) return;
+        DetachHistory();
+        if (source == null) return;
+        _source = source;
+        _view = new ListCollectionView(source) { Filter = o => o is ClipboardHistoryItem item && ClipboardFilter.Matches(item.Text, item.IsPinned, SearchBox.Text, SelectedKind) };
+        // Pinning or unpinning while "Pinned" is selected adds or removes the row at once.
+        _view.IsLiveFiltering = true;
+        _view.LiveFilteringProperties.Add(nameof(ClipboardHistoryItem.IsPinned));
+        ItemsList.ItemsSource = _view;
+        source.CollectionChanged += History_CollectionChanged;
+        UpdateEmptyState();
+    }
+
+    private void DetachHistory()
+    {
+        if (_source != null) _source.CollectionChanged -= History_CollectionChanged;
+        _source = null;
+        _view?.DetachFromSourceCollection();
+        _view = null;
+        ItemsList.ItemsSource = null;
+    }
+
+    private void History_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateEmptyState();
+
+    private void ApplyFilter()
+    {
+        _view?.Refresh();
+        UpdateEmptyState();
+    }
+
+    private void UpdateEmptyState()
+    {
+        int total = _source?.Count ?? 0;
+        bool nothingShown = _view == null || _view.Count == 0;
+        string text = ClipboardFilter.EmptyText(total, SearchBox.Text, SelectedKind);
+        EmptyText.Text = text;
+        EmptyState.Visibility = nothingShown && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void SearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && SearchBox.Text.Length > 0) { SearchBox.Clear(); e.Handled = true; }
+    }
+
+    private void KindCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) ApplyFilter();
+    }
 
     private async void CopyItem_Click(object sender, RoutedEventArgs e)
     {

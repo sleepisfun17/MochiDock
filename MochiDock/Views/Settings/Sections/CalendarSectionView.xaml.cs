@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Shapes;
 using MochiDock.Core;
 using MochiDock.Services;
+using MochiDock.ViewModels;
 using Button = System.Windows.Controls.Button;
 using ComboBox = System.Windows.Controls.ComboBox;
 
@@ -44,6 +45,51 @@ public partial class CalendarSectionView : SettingsSectionBase
             if (_calendar != null) _calendar.Changed += OnCalendarChanged;
         }
         RefreshStatus();
+        if (ViewModel != null)
+        {
+            EnableQuickAddCheck.IsChecked = ViewModel.Settings.EnableQuickAddTaskHotkey;
+            QuickAddHotkeyBox.Text = ViewModel.Settings.QuickAddTaskHotkey;
+            QuickAddHotkeyRow.Validation = QuickAddValidation();
+        }
+    }
+
+    // ---- Quick-add task shortcut ----------------------------------------------------------------------------------------
+
+    private string QuickAddValidation()
+    {
+        if (ViewModel == null) return "";
+        if (!string.IsNullOrEmpty(ViewModel.QuickAddTaskHotkeyProblem)) return ViewModel.QuickAddTaskHotkeyProblem;
+        return ViewModel.Settings.EnableQuickAddTaskHotkey && !ViewModel.ShowTodayTab
+            ? "The Today tab is off, so the shortcut only shows a notice. Turn it on in Tabs & Modules."
+            : "";
+    }
+
+    private void EnableQuickAdd_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        bool on = EnableQuickAddCheck.IsChecked == true;
+        ViewModel.UpdateSettings(x => x.EnableQuickAddTaskHotkey = on, SettingsApply.Hotkey);
+        QuickAddHotkeyRow.Validation = QuickAddValidation();
+    }
+
+    private void QuickAddHotkey_LostFocus(object sender, RoutedEventArgs e) => CommitQuickAddHotkey();
+
+    private void QuickAddHotkey_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) { CommitQuickAddHotkey(); e.Handled = true; }
+    }
+
+    private void CommitQuickAddHotkey()
+    {
+        if (ViewModel == null) return;
+        if (!HotkeyParser.TryParse(QuickAddHotkeyBox.Text, out var parsed, out string? error))
+        {
+            QuickAddHotkeyRow.Validation = error ?? "";
+            return;
+        }
+        QuickAddHotkeyBox.Text = parsed.Text;
+        ViewModel.UpdateSettings(x => x.QuickAddTaskHotkey = parsed.Text, SettingsApply.Hotkey);
+        QuickAddHotkeyRow.Validation = QuickAddValidation();
     }
 
     private void Detach()

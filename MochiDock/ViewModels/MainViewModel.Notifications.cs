@@ -499,14 +499,6 @@ public partial class MainViewModel
             if (MochiDock.Core.WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(_replyGraceJid, _replyGraceDeviceId, chatJid, deviceId))
                 return;
 
-            // Normalize targets: strip @s.whatsapp.net, @c.us, @lid, @g.us
-            string cleanTarget = chatJid
-                .Replace("@s.whatsapp.net", "")
-                .Replace("@c.us", "")
-                .Replace("@lid", "")
-                .Replace("@g.us", "")
-                .Trim();
-
             if (readIds != null && readIds.Count > 0)
             {
                 var readSet = new HashSet<string>(readIds, StringComparer.OrdinalIgnoreCase);
@@ -525,17 +517,11 @@ public partial class MainViewModel
                 for (int i = RecentWhatsAppMessages.Count - 1; i >= 0; i--)
                 {
                     var msg = RecentWhatsAppMessages[i];
-                    string msgClean = msg.FromJid
-                        .Replace("@s.whatsapp.net", "")
-                        .Replace("@c.us", "")
-                        .Replace("@lid", "")
-                        .Replace("@g.us", "")
-                        .Trim();
 
-                    // A chat read or answered on one account must not clear the same contact's messages on another account.
+                    // A chat read or answered on one account must not clear the same contact's messages on another account,
+                    // and reading one chat must never clear another whose id merely contains it.
                     if (MochiDock.Core.GowaAccountPolicy.AppliesTo(msg.DeviceId, deviceId) &&
-                        (string.Equals(msg.FromJid, chatJid, StringComparison.OrdinalIgnoreCase) ||
-                        (!string.IsNullOrEmpty(cleanTarget) && (msgClean.Contains(cleanTarget) || cleanTarget.Contains(msgClean)))))
+                        MochiDock.Core.GowaAccountPolicy.SameChat(msg.FromJid, chatJid))
                     {
                         RecentWhatsAppMessages.RemoveAt(i);
                     }
@@ -546,17 +532,10 @@ public partial class MainViewModel
             for (int i = ActiveWhatsAppConversations.Count - 1; i >= 0; i--)
             {
                 var c = ActiveWhatsAppConversations[i];
-                string cClean = c.ChatJid
-                    .Replace("@s.whatsapp.net", "")
-                    .Replace("@c.us", "")
-                    .Replace("@lid", "")
-                    .Replace("@g.us", "")
-                    .Trim();
 
                 if (MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, deviceId) &&
-                    (string.Equals(c.ChatJid, chatJid, StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrEmpty(cleanTarget) && (cClean.Contains(cleanTarget) || cleanTarget.Contains(cClean)))) &&
-                    !RecentWhatsAppMessages.Any(m => string.Equals(m.FromJid, c.ChatJid, StringComparison.OrdinalIgnoreCase) &&
+                    MochiDock.Core.GowaAccountPolicy.SameChat(c.ChatJid, chatJid) &&
+                    !RecentWhatsAppMessages.Any(m => MochiDock.Core.GowaAccountPolicy.SameChat(m.FromJid, c.ChatJid) &&
                         MochiDock.Core.GowaAccountPolicy.AppliesTo(m.DeviceId, c.DeviceId)))
                 {
                     ActiveWhatsAppConversations.RemoveAt(i);
@@ -962,14 +941,11 @@ public partial class MainViewModel
 
     private void PurgeWhatsAppChatAfterReply(string chatJid, string deviceId)
     {
-        string cleanTarget = MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(chatJid);
         for (int i = RecentWhatsAppMessages.Count - 1; i >= 0; i--)
         {
             var msg = RecentWhatsAppMessages[i];
-            string msgClean = MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(msg.FromJid);
             if (MochiDock.Core.GowaAccountPolicy.AppliesTo(msg.DeviceId, deviceId) &&
-                (string.Equals(msg.FromJid, chatJid, StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(cleanTarget) && (msgClean.Contains(cleanTarget, StringComparison.OrdinalIgnoreCase) || cleanTarget.Contains(msgClean, StringComparison.OrdinalIgnoreCase)))))
+                MochiDock.Core.GowaAccountPolicy.SameChat(msg.FromJid, chatJid))
             {
                 RecentWhatsAppMessages.RemoveAt(i);
             }
@@ -978,10 +954,8 @@ public partial class MainViewModel
         for (int i = ActiveWhatsAppConversations.Count - 1; i >= 0; i--)
         {
             var c = ActiveWhatsAppConversations[i];
-            string cClean = MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(c.ChatJid);
             if (MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, deviceId) &&
-                (string.Equals(c.ChatJid, chatJid, StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(cleanTarget) && (cClean.Contains(cleanTarget, StringComparison.OrdinalIgnoreCase) || cleanTarget.Contains(cClean, StringComparison.OrdinalIgnoreCase)))))
+                MochiDock.Core.GowaAccountPolicy.SameChat(c.ChatJid, chatJid))
             {
                 ActiveWhatsAppConversations.RemoveAt(i);
             }

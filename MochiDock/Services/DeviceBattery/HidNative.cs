@@ -213,20 +213,7 @@ public static class HidNative
         {
             using var stream = new FileStream(handle, FileAccess.ReadWrite, 0, true);
             if (!WriteWithTimeout(stream, request, timeoutMs)) return null;
-            var deadline = Environment.TickCount64 + timeoutMs;
-            var buffer = new byte[inputLength];
-            while (true)
-            {
-                var left = deadline - Environment.TickCount64;
-                if (left <= 0) return null;
-                using var timeout = new CancellationTokenSource((int)left);
-                int read;
-                try { read = stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).GetAwaiter().GetResult(); }
-                catch (OperationCanceledException) { return null; }
-                if (read <= 0) return null;
-                var frame = buffer.AsSpan(0, read).ToArray();
-                if (accept(frame)) return frame;
-            }
+            return ReadMatchingInput(stream, inputLength, accept, timeoutMs);
         }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
@@ -247,23 +234,33 @@ public static class HidNative
             using var stream = new FileStream(replyHandle, FileAccess.Read, 0, true);
             using (var command = Open(commandPath, GenericReadWrite))
                 if (command.IsInvalid || !HidD_SetFeature(command, request, (uint)request.Length)) return null;
-            var deadline = Environment.TickCount64 + timeoutMs;
-            var buffer = new byte[inputLength];
-            while (true)
-            {
-                var left = deadline - Environment.TickCount64;
-                if (left <= 0) return null;
-                using var timeout = new CancellationTokenSource((int)left);
-                int read;
-                try { read = stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).GetAwaiter().GetResult(); }
-                catch (OperationCanceledException) { return null; }
-                if (read <= 0) return null;
-                var frame = buffer.AsSpan(0, read).ToArray();
-                if (accept(frame)) return frame;
-            }
+            return ReadMatchingInput(stream, inputLength, accept, timeoutMs);
         }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>
+    /// Reads input reports from <paramref name="stream"/> until <paramref name="accept"/> takes one (returned) or <paramref name="timeoutMs"/>
+    /// passes, the stream ends or a read is cancelled (null). Reports that do not match (other traffic on the collection) are skipped.
+    /// I/O and access errors propagate to the caller.
+    /// </summary>
+    internal static byte[]? ReadMatchingInput(Stream stream, int inputLength, Func<byte[], bool> accept, int timeoutMs)
+    {
+        var deadline = Environment.TickCount64 + timeoutMs;
+        var buffer = new byte[inputLength];
+        while (true)
+        {
+            var left = deadline - Environment.TickCount64;
+            if (left <= 0) return null;
+            using var timeout = new CancellationTokenSource((int)left);
+            int read;
+            try { read = stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).GetAwaiter().GetResult(); }
+            catch (OperationCanceledException) { return null; }
+            if (read <= 0) return null;
+            var frame = buffer.AsSpan(0, read).ToArray();
+            if (accept(frame)) return frame;
+        }
     }
 
     /// <summary>Reads a standard HID Battery Strength value (usage page 0x06/0x20 or 0x85/0x65) from a collection, feature reports first.</summary>

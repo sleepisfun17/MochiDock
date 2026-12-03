@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private const int HOTKEY_ID_SCRIPT = 9003;
     private const int HOTKEY_ID_PRIVACY_SCREEN = 9004;
     private const int HOTKEY_ID_AUDIO_SWITCH = 9005;
+    private const int HOTKEY_ID_QUICK_ADD_TASK = 9006;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -383,6 +384,7 @@ public partial class MainWindow : Window
                 ApplyResolutionHotkey();
                 ApplyPrivacyScreenHotkey();
                 ApplyAudioSwitchHotkey();
+                ApplyQuickAddTaskHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
             }
@@ -446,6 +448,7 @@ public partial class MainWindow : Window
                     UnregisterHotKey(h.Handle, HOTKEY_ID_RESOLUTION);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_AUDIO_SWITCH);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_QUICK_ADD_TASK);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
                     UnregisterWindowSizeShortcuts(h.Handle);
                 }
@@ -838,6 +841,11 @@ public partial class MainWindow : Window
                 ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
             });
         }
+        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_QUICK_ADD_TASK)
+        {
+            handled = true;
+            Dispatcher.Invoke(OpenQuickAddTask);
+        }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
         {
             handled = true;
@@ -937,6 +945,49 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
 
+    // Registers, moves or removes the quick-add task hotkey to match the current settings; safe to call repeatedly.
+    private void ApplyQuickAddTaskHotkey()
+    {
+        try
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            UnregisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK);
+            var settings = _viewModel.Settings;
+            if (!settings.EnableQuickAddTaskHotkey) { _viewModel.QuickAddTaskHotkeyProblem = ""; return; }
+
+            string? problem = null;
+            if (!MochiDock.Core.HotkeyParser.TryParse(settings.QuickAddTaskHotkey, out var hotkey, out string? parseError))
+            {
+                MochiDock.Core.HotkeyParser.TryParse(MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey, out hotkey, out _);
+                problem = parseError + " Using " + hotkey.Text + ".";
+            }
+            if (!RegisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
+            {
+                problem = hotkey.Text + " is already used by another application. Choose a different shortcut.";
+                MochiDock.Services.AppLog.Warn("Window", new InvalidOperationException(problem));
+            }
+            _viewModel.QuickAddTaskHotkeyProblem = problem ?? "";
+        }
+        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
+    }
+
+    // The quick-add hotkey: open Today with the task box focused. A hotkey press lets this process take the foreground,
+    // so Activate gives the dock keyboard focus; the Today card then focuses its task box (IsTaskInputFocusRequested).
+    private void OpenQuickAddTask()
+    {
+        switch (MochiDock.Core.QuickAddTaskPolicy.Decide(_viewModel.ShowTodayTab, _viewModel.IsGamingSessionActive))
+        {
+            case MochiDock.Core.QuickAddTaskAction.OpenToday:
+                _viewModel.ShowTodayForQuickAdd();
+                Activate();
+                break;
+            case MochiDock.Core.QuickAddTaskAction.NeedsTodayTab:
+                ShowResolutionNotice(MochiDock.Core.QuickAddTaskPolicy.NeedsTodayTabNotice);
+                break;
+        }
+    }
+
     private void OnSettingsChanged(SettingsApply effects)
     {
         if (effects.HasFlag(SettingsApply.Hotkey))
@@ -947,11 +998,13 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_RESOLUTION);
                 UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
                 UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
+                UnregisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK);
                 UnregisterWindowSizeShortcuts(hwnd);
             }
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
             ApplyAudioSwitchHotkey();
+            ApplyQuickAddTaskHotkey();
             ApplyWindowSizeShortcuts();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).

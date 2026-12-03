@@ -81,6 +81,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
         _timer.Start();
         Render();
+        FocusTaskInputIfRequested();
     }
 
     private void Stop(object s, RoutedEventArgs e)
@@ -148,6 +149,23 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.WeekStartsOnMonday))
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
+        else if (e.PropertyName == nameof(MainViewModel.IsTaskInputFocusRequested))
+            FocusTaskInputIfRequested();
+    }
+
+    // The quick-add task hotkey asks for the task box. Focus it once the card is laid out (Input priority runs after the
+    // window's activation), and clear the request so a later visit to Today does not grab focus again.
+    private void FocusTaskInputIfRequested()
+    {
+        if (_owner is not { IsTaskInputFocusRequested: true } owner || !IsVisible) return;
+        owner.IsTaskInputFocusRequested = false;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!IsVisible) return;
+            TaskInputBox.Focus();
+            System.Windows.Input.Keyboard.Focus(TaskInputBox);
+            TaskInputBox.SelectAll();
+        }, DispatcherPriority.Input);
     }
 
     // ---- Tasks (merged from the former Tasks tab) -------------------------------------------------------------------

@@ -73,6 +73,22 @@ public static class GowaAccountPolicy
         return false;
     }
 
+    /// <summary>
+    /// True when both ids name the same chat: equal ids (ignoring case and spaces), the same phone number in any of its forms
+    /// ("628123@s.whatsapp.net", "628123:12@s.whatsapp.net", "628123@c.us", a bare "628123"), or the same id with the domain left off
+    /// on one side ("120363...@g.us" and "120363..."). Ids are never matched by one containing the other, so "628123" is not "6281234",
+    /// and a group, a linked id (@lid) and a phone number with the same digits stay different chats. Empty ids never match.
+    /// </summary>
+    public static bool SameChat(string? a, string? b)
+    {
+        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
+        string ta = a.Trim(), tb = b.Trim();
+        if (string.Equals(ta, tb, StringComparison.OrdinalIgnoreCase)) return true;
+        if (SamePhone(ta, tb)) return true;
+        bool bareA = !ta.Contains('@'), bareB = !tb.Contains('@');
+        return bareA != bareB && string.Equals(WhatsAppReplyGracePolicy.NormalizeChatKey(ta), WhatsAppReplyGracePolicy.NormalizeChatKey(tb), StringComparison.OrdinalIgnoreCase);
+    }
+
     // One person's phone id comes in forms such as "628123@s.whatsapp.net", "628123:12@s.whatsapp.net" and "628123@c.us": same number, same chat.
     // Groups, linked ids (@lid) and channels are different chats to WhatsApp and are never matched by their digits.
     private static bool SamePhone(string a, string b)

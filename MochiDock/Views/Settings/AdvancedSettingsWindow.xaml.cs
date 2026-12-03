@@ -162,7 +162,8 @@ public partial class AdvancedSettingsWindow : Window
         finally { _selecting = false; }
     }
 
-    // Sections are created on first visit and then kept. Sections not yet moved here show a placeholder.
+    // Sections are created on first visit and then kept. Every id in SettingsSections has a view; an unknown id is a missing mapping,
+    // logged and shown as General rather than crashing the window.
     private UserControl CreateSection(string id) => id switch
     {
         SettingsSections.General => new GeneralSectionView { DataContext = _viewModel },
@@ -180,8 +181,14 @@ public partial class AdvancedSettingsWindow : Window
         SettingsSections.Tabs => new TabsSectionView { DataContext = _viewModel },
         SettingsSections.Music => new MusicSectionView { DataContext = _viewModel },
         SettingsSections.AiUsage => new AiUsageSectionView { DataContext = _viewModel },
-        _ => new PlaceholderSectionView { DataContext = _viewModel },
+        _ => UnknownSection(id),
     };
+
+    private UserControl UnknownSection(string id)
+    {
+        AppLog.Warn("Settings", $"No view for settings section '{id}'; showing General.");
+        return new GeneralSectionView { DataContext = _viewModel };
+    }
 
     protected override void OnClosing(CancelEventArgs e)
     {

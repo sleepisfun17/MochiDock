@@ -29,15 +29,7 @@ public static class WhatsAppReplyGracePolicy
         if (!GowaAccountPolicy.AppliesTo(graceDeviceId, eventDeviceId))
             return false;
 
-        if (string.Equals(graceJid, eventChatJid, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        string cleanGrace = NormalizeChatKey(graceJid);
-        string cleanEvent = NormalizeChatKey(eventChatJid);
-        return !string.IsNullOrEmpty(cleanGrace)
-            && !string.IsNullOrEmpty(cleanEvent)
-            && (cleanEvent.Contains(cleanGrace, StringComparison.OrdinalIgnoreCase)
-                || cleanGrace.Contains(cleanEvent, StringComparison.OrdinalIgnoreCase));
+        return GowaAccountPolicy.SameChat(graceJid, eventChatJid);
     }
 
     public static bool ShouldAutoDismissNow(

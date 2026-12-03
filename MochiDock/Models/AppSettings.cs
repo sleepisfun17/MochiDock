@@ -153,6 +153,10 @@ public class AppSettings
     public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
     public List<string> AudioCycleDeviceIds { get; set; } = new();
 
+    // Quick-add task hotkey: opens Today with the task box focused (off by default)
+    public bool EnableQuickAddTaskHotkey { get; set; } = false;
+    public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey;
+
     // Messaging Integrations
     /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>
     /// <summary>Ask GitHub for a newer release at startup and every 12 hours. Read-only; the user installs updates themselves.</summary>
@@ -475,6 +479,7 @@ public class AppSettings
         PrivacyScreenHotkey = string.IsNullOrWhiteSpace(PrivacyScreenHotkey) ? MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey : PrivacyScreenHotkey;
         PrivacyScreenPinHash ??= "";
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
+        QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey : QuickAddTaskHotkey;
         LastAnnouncedUpdate ??= "";
         DismissedUpdateVersion ??= "";
         LastSeenVersion ??= "";

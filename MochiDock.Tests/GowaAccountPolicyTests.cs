@@ -15,6 +15,28 @@ public class GowaAccountPolicyTests
         Assert.Equal(expected, GowaAccountPolicy.SameAccount(a, b));
 
     [Theory]
+    [InlineData("628123@s.whatsapp.net", "628123@s.whatsapp.net", true)]
+    [InlineData(" 628123@S.WHATSAPP.NET ", "628123@s.whatsapp.net", true)]
+    [InlineData("628123:12@s.whatsapp.net", "628123@s.whatsapp.net", true)]    // device suffix
+    [InlineData("628123@c.us", "628123@s.whatsapp.net", true)]
+    [InlineData("628123", "628123@s.whatsapp.net", true)]                        // bare number
+    [InlineData("120363149869384300", "120363149869384300@g.us", true)]          // bare group id
+    [InlineData("142262386323602@lid", "142262386323602@lid", true)]
+    // Regression: these used to match because one id contained the other, so reading one chat cleared another.
+    [InlineData("628123@s.whatsapp.net", "6281234567@s.whatsapp.net", false)]
+    [InlineData("6281234567@s.whatsapp.net", "628123@s.whatsapp.net", false)]
+    [InlineData("628123@s.whatsapp.net", "9628123@s.whatsapp.net", false)]
+    [InlineData("120363149869384300@g.us", "12036314986938@g.us", false)]
+    // The same digits under different domains are different chats.
+    [InlineData("142262386323602@lid", "142262386323602@s.whatsapp.net", false)]
+    [InlineData("120363149869384300@g.us", "120363149869384300@s.whatsapp.net", false)]
+    [InlineData("", "628123@s.whatsapp.net", false)]
+    [InlineData("628123@s.whatsapp.net", " ", false)]
+    [InlineData(null, null, false)]
+    public void SameChatMatchesExactlyNeverBySubstring(string? a, string? b, bool expected) =>
+        Assert.Equal(expected, GowaAccountPolicy.SameChat(a, b));
+
+    [Theory]
     [InlineData("a", "a", true)]
     [InlineData("a", "b", false)]
     [InlineData("", "b", true)]    // unknown account: the event may apply

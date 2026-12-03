@@ -9,6 +9,8 @@
         <Grid.RowDefinitions>
             <!-- Header bar: Title & Clear Button -->
             <RowDefinition Height="Auto" />
+            <!-- Search box and kind filter -->
+            <RowDefinition Height="Auto" />
             <!-- Clipboard items list -->
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -18,8 +20,20 @@
             <Button HorizontalAlignment="Right" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
         </Grid>
 
-        <ScrollViewer Grid.Row="1" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl ItemsSource="{Binding ClipboardHistory}">
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" VerticalAlignment="Center"
+                     controls:TextBoxHint.Text="Search copied items" AutomationProperties.Name="Search copied items" />
+            <ComboBox x:Name="KindCombo" Grid.Column="1" Style="{StaticResource ModernDarkComboBox}" MinWidth="92" Margin="8,0,0,0"
+                      VerticalAlignment="Center" SelectionChanged="KindCombo_SelectionChanged" AutomationProperties.Name="Show which copied items" />
+        </Grid>
+
+        <!-- The list shows a filtered view of ClipboardHistory, set in code (ClipboardFilter decides what matches). -->
+        <ScrollViewer Grid.Row="2" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="ItemsList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,0,0,4"
@@ -156,20 +170,10 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Empty state -->
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding ClipboardHistory.Count}" Value="0">
-                            <Setter Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </StackPanel.Style>
+        <!-- Empty state: nothing copied yet, or nothing matches the search or filter (UpdateEmptyState) -->
+        <StackPanel x:Name="EmptyState" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed">
             <Image Source="{StaticResource IconClipboard}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="22" Height="22" Opacity="0.55" HorizontalAlignment="Center"/>
-            <TextBlock Text="Nothing copied yet" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            <TextBlock x:Name="EmptyText" Text="Nothing copied yet" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
     </Grid>
 </UserControl>

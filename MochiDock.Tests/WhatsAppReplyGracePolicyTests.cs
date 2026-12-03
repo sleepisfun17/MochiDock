@@ -33,6 +33,12 @@ public class WhatsAppReplyGracePolicyTests
 
         Assert.False(WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(
             null, "dev-1", "628123@s.whatsapp.net", "dev-1"));
+
+        // A reply to one chat must not swallow another chat's read event whose id contains it.
+        Assert.False(WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(
+            "628123@s.whatsapp.net", "dev-1", "6281234567@s.whatsapp.net", "dev-1"));
+        Assert.True(WhatsAppReplyGracePolicy.ShouldSuppressOutgoingEcho(
+            "628123@s.whatsapp.net", "dev-1", "628123:7@s.whatsapp.net", "dev-1"));
     }
 
     [Fact]

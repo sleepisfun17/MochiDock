@@ -2,6 +2,25 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Quick-add task shortcut**: an optional global hotkey (**Settings → Calendar → Tasks**, off by default, `Ctrl+Alt+T`) opens **Today** with the task box focused, so you can type something like `Call Sam tomorrow 5pm` and press Enter. It needs the Today tab (otherwise it shows a short capsule notice), never takes focus from a running game, and reports a shortcut already used by another app.
+- **Clipboard search & filter**: a search box (every word must match, any order) and an **All / Pinned / Links** filter on the **Clipboard** card; `Esc` clears the search, and the empty state says when nothing matches.
+
+### Fixed
+
+- **WhatsApp read sync clearing the wrong chat**: a read receipt or reply for one chat could clear another chat whose number contained it (for example `628123` and `6281234567`). Chats now match exactly, still treating `628123:12@s.whatsapp.net`, `628123@c.us` and `628123@s.whatsapp.net` as the same person, and never matching a group or linked id by its digits.
+
+### Security
+
+- **Bundled SQLite patched**: `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 replaces 2.1.6, whose SQLite had CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, High).
+
+### Changed
+
+- **Reproducible builds**: `global.json` pins the .NET SDK, NuGet versions are locked in `packages.lock.json` (CI and release restore with `--locked-mode`), GitHub Actions are pinned to commit SHAs, Dependabot proposes weekly updates, CI reports code coverage and fails below 85 % for `MochiDock.Core`, and a `MochiDock.sln` builds and tests everything from the root.
+
 ## [0.5.18-beta]
 
 ### Added

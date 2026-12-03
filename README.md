@@ -36,7 +36,7 @@ MochiDock sits quietly at the top of your monitor as a compact pill — notched 
 - **Compact first:** Resting clock and weather pills, paced one-line capsule lyrics, and non-intrusive notification banners that expand only when you hover.
 - **Built for desktop & gaming:** Real-time ETW FPS, GPU/CPU temps with colour limits, click-through overlay, taskbar system strips, and per-game resolution/window shortcuts.
 - **Quiet multi-source inbox:** WhatsApp, Email (IMAP, Outlook Classic, Mailspring), Discord, and Windows apps (all apps or selected), with per-source Mute, Snooze, Quiet hours, and Gaming DND.
-- **4 themes & 5 mascots:** Switch between `Default`, `Hojicha`, `Kuro Night`, and `Matcha`, and pair them with grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, or Shiro.
+- **5 themes & 9 mascots:** Switch between `Default`, `Hojicha`, `Kuro Night`, `Matcha`, and `Penguin`, and pair them with grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba, or Kuma — in the dock or as an optional floating Desktop Companion.
 
 ---
 
@@ -126,7 +126,7 @@ Optional daily modules you can switch on anytime from **Settings > Tabs & Module
 
 ## Themes, mascots and quick settings
 
-Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night` (storm-night indigo), and `Matcha` (warm oat and green) in the dock's **Quick Settings** or searchable 5-group **Settings** window. Pair any theme with **Auto**, grey **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro** (electric black cat), or **Shiro** (white cat), toggle the **Cat mouth** (`:3`) option for Kuro & Shiro, and pick your status badge style (**3D Charm**, **Speech Bubble**, **3D Sticker**, or **Off**).
+Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night` (storm-night indigo), `Matcha` (warm oat and green), and `Penguin` (deep arctic charcoal with amber accents) in the dock's **Quick Settings** or searchable 5-group **Settings** window. Pair any theme with **Auto**, grey **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro** (electric black cat), **Shiro** (white cat), **Pengu** (penguin), **Usagi** (bunny), **Shiba** (Shiba Inu), or **Kuma** (bear), toggle the mouth separately for Kuro, Shiro, Pengu, Usagi, Shiba, and Kuma, and pick your status badge style (**3D Charm**, **Speech Bubble**, **3D Sticker**, or **Off**). Turn on the **Desktop Companion** to keep a draggable mascot on the desktop with speech bubbles for reminders and alerts.
 
 <p align="center">
   <img src="docs/media/mochidock-themes.webp" alt="Switching between Default, Matcha, and Kuro Night themes in MochiDock Quick Settings" width="660"><br>
@@ -138,7 +138,7 @@ Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night
   <sub><b>Mascot switching &amp; spin</b></sub>
 </p>
 
-![All five mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, and Shiro) rendered across all four themes with 3D Sticker status badges](docs/images/mascots-on-themes.png)
+![The original five mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, and Shiro) rendered across the original four themes with 3D Sticker status badges; Pengu, Usagi, Shiba, Kuma and the Penguin theme are not pictured yet](docs/images/mascots-on-themes.png)
 
 [What triggers each mascot expression](docs/USER_GUIDE.md#mochis-faces)
 
@@ -199,16 +199,16 @@ A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus d
 | **WhatsApp** | Multi-account messages, aliases, multi-line (`Shift+Enter`) & multi-reply flow, reactions, and read-sync via local or shared GOWA engine (starts nothing until enabled). | Off | WhatsApp |
 | **Email** | IMAP accounts (Gmail, Yahoo, iCloud with app password), Outlook Classic, Mailspring; verification code copy. | Ready, add an account | Email |
 | **Prayer times** | Location-aware Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders. | Off | Tabs & Modules, or Location & Prayer |
-| **Today & calendar** | Month calendar, up to 10 named, colour-coded Google Calendar / `.ics` links (Work, Personal & more; [setup guide](docs/USER_GUIDE.md#connecting-google-calendar)), automatic & right-click mascot schedule badges (`Meeting`, `Eating`, `Gym`, `Working` with 45 min Coffee breaks), tasks with inline edit, snooze/reschedule & reminders, optional Japan/Indonesia holidays. | Off | Tabs & Modules; links & holidays in Calendar |
+| **Today & calendar** | Month calendar, up to 10 named, colour-coded Google Calendar / `.ics` links (Work, Personal & more; [setup guide](docs/USER_GUIDE.md#connecting-google-calendar)), automatic & right-click mascot schedule badges (`Meeting`, `Eating`, `Gym`, `Working` with 45 min Coffee breaks), tasks with inline edit, snooze/reschedule & reminders, an optional quick-add task hotkey (`Ctrl+Alt+T`), optional Japan/Indonesia holidays. | Off | Tabs & Modules; links & holidays in Calendar |
 | **FX rates** | Three currency pairs from 25 currencies (defaults USD/JPY, USD/IDR, JPY/IDR) with trajectory chart, no API key required. | Off | Tabs & Modules |
 | **AI usage** | Remaining quota tracking (with fractional % precision) for Claude, Codex, Antigravity, Cursor, Gemini, and GitHub Copilot, with optional low-usage alert. | Off | Tabs & Modules; providers in AI Usage |
 | **Taskbar readouts** | Custom Left/Right blocks beside the tray (CPU, GPU, memory, disk, network, prayer, weather, batteries) with themed hover cards & block menus. | Off | Taskbar |
 | **Wireless device batteries** | Mouse, keyboard, and headset levels on the Battery page and taskbar readout. | Off | Hardware & Power, Taskbar |
 | **Window-size shortcuts** | Global hotkeys to resize/centre the foreground window (`Ctrl+Alt+1–4`) or swap width/height (`Ctrl+Alt+F`). | Off | Gaming & Display |
-| **Pomodoro, File Shelf, Clipboard, Script, Downloads** | Focus timer; Wi-Fi Phone Drop shelf; clipboard history; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). | Off | Tabs & Modules |
-| **Mascots & badges** | 5 characters, optional `:3` cat mouth for Kuro & Shiro, 4 status badge styles with live preview, and mood triggers ([mood guide](docs/USER_GUIDE.md#mochis-faces)). | On | Mascot |
+| **Pomodoro, File Shelf, Clipboard, Script, Downloads** | Focus timer; Wi-Fi Phone Drop shelf; clipboard history with search and an All/Pinned/Links filter; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). | Off | Tabs & Modules |
+| **Mascots & badges** | 9 characters, per-mascot mouth toggles, 4 status badge styles with live preview, an optional floating Desktop Companion, and mood triggers ([mood guide](docs/USER_GUIDE.md#mochis-faces)). | On (companion off) | Mascot |
 | **Dock visibility & Privacy Screen** | Visibility modes (`Always`, `Minimal dot`, `Auto-hide`, `Auto-hide when maximized`, `Mascot only` with companion speech bubbles), `Left / Center / Right` presets + header drag, and multi-monitor blackout (`Ctrl+Alt+L`). | Always, hotkey on | Appearance & Dock, General, Quick settings |
-| **Updates** | Checks GitHub Releases (4-hour interval & manual check chip), persistent subtle `↑` dot + expandable banner until dismissed, and SHA-256 verified silent setup + relaunch. | Check on | Quick settings chip; Updates & Data |
+| **Updates** | Checks GitHub Releases (4-hour interval & manual check chip), persistent subtle `↑` dot + expandable banner with release highlights until dismissed, SHA-256 verified silent setup + relaunch, and a **What's New** banner after updating (replay it from Updates & Data). | Check on | Quick settings chip; Updates & Data |
 
 Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).
 

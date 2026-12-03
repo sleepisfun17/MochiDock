@@ -38,5 +38,12 @@
         <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
             <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Tasks" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Quick-add shortcut" Description="Global hotkey that opens Today with the task box ready to type (for example 'Call Sam tomorrow 5pm'). Needs the Today tab; does nothing while a game is running.">
+            <CheckBox x:Name="EnableQuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableQuickAdd_Changed" Unchecked="EnableQuickAdd_Changed" AutomationProperties.Name="Enable quick-add task shortcut"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="QuickAddHotkeyRow" Label="Quick-add key" Description="Default is Ctrl+Alt+T.">
+            <TextBox x:Name="QuickAddHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="QuickAddHotkey_LostFocus" KeyDown="QuickAddHotkey_KeyDown" AutomationProperties.Name="Quick-add task shortcut"/>
+        </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

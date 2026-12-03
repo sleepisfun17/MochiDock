@@ -22,10 +22,10 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | Email | New-mail notifications with sender, subject and a short preview; verification codes can be copied. **Mark Read** appears for Outlook mail and for accounts with "Mark as read on the server"; Mailspring mail and read-only accounts are only dismissed. | A Gmail, Yahoo, iCloud or other IMAP account (app password), or Outlook Classic or Mailspring installed. |
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
 | Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Notifications > Other apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
-| Today | Month calendar, the day's agenda and your tasks with reminders. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
+| Today | Month calendar, the day's agenda and your tasks with reminders. An optional quick-add shortcut (Settings > Calendar > Tasks, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
 | Pomodoro | Focus timer. | Nothing. |
 | File shelf | A temporary shelf for files, and phone drop over your Wi-Fi. | Phone and PC on the same network. |
-| Clipboard | Clipboard history. | Nothing. |
+| Clipboard | Clipboard history. Type in the search box to find items (every word must match, in any order; Esc clears it) and pick All, Pinned or Links to narrow the list. | Nothing. |
 | AI usage | Remaining usage for Claude, Codex, Antigravity, Cursor, Gemini and GitHub Copilot. | You signed in to those tools. |
 | Script | A teleprompter-style script reader (Alt+Shift+S). | Nothing. |
 | Downloads | A media downloader. | `yt-dlp` and `ffmpeg` (the installer can include them; ffmpeg is found in `Tools\`, `%LocalAppData%\MochiDock\Tools` or PATH). |
@@ -36,11 +36,11 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | Section | What you set there |
 | --- | --- |
 | General | Start with Windows, hide in fullscreen, hide from screen capture. |
-| Appearance & Dock | Theme (Default, Hojicha, Kuro Night or Matcha), dock style, date format (Automatic follows the Windows region; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`), monitor, capsule content, interface size, Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha and Kuro, the black electric cat, on Kuro Night; or choose grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro or Shiro, the white cat, with any theme; the same choice is in the dock's quick settings under Theme). |
+| Appearance & Dock | Theme (Default, Hojicha, Kuro Night, Matcha or Penguin), dock style, date format (Automatic follows the Windows region; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`), monitor, capsule content, interface size, Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha, Kuro, the black electric cat, on Kuro Night and Pengu on Penguin; or choose grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro the white cat, Pengu, Usagi the bunny, Shiba or Kuma the bear with any theme; the same choice is in the dock's quick settings under Theme). |
 | Tabs | Which tabs the dock shows. |
 | WhatsApp | Enable WhatsApp, pairing, short names for linked accounts (for example JP and ID), engine (local or remote), ports, read sync, muted and listed chats. |
 | Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), which Outlook folders to watch (empty by default) and ad filtering. |
-| Calendar | Calendar links (Work, Personal & more), colours, week start and holidays. |
+| Calendar | Calendar links (Work, Personal & more), colours, week start and holidays. Under Tasks, the quick-add shortcut (off by default; Ctrl+Alt+T) opens Today with the task box focused. It needs the Today tab, does nothing while a game is running, and says so when another app already uses the key. |
 | Location & Prayer | City for weather and prayer, calculation method, prayer sound. |
 | Notifications | Mutes, quiet hours, snooze, reminders and sounds. |
 | Gaming & Display | Resolution presets and hotkey (default Ctrl+Alt+R); window-size shortcuts, off until you turn them on, that resize the window you are using and centre it (defaults Ctrl+Alt+1 to 4 for 1920x1080, 2560x1440, 1080x1920 and 720x1280, Ctrl+Alt+F to flip width and height; editable); click-through, gaming offset, session summary. |

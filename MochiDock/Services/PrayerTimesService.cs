@@ -1,139 +1,149 @@
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
 using MochiDock.Models;
+
 namespace MochiDock.Services;
-
-// Approximate offline solar fallback. API schedules are authoritative when available.
-internal sealed class LegacyPrayerCalculator
+public sealed record PrayerLocation(double Latitude,double Longitude,string City,string Name,string Zone);
+public sealed record PrayerCacheEntry(string Key, DateTime Date, PrayerLocation Location,string Method,string Source,string Hijri,long[] Ticks);
+public sealed class PrayerTimesService
 {
-    private double _latitude, _longitude;
-    private string _cachedCity="", _resolvedLocationName="", _hijriDate="";
-    public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
-    public void SetCoordinates(double latitude,double longitude,string city,string name)
-    { _latitude=latitude;_longitude=longitude;_cachedCity=city;_resolvedLocationName=name; }
-    public PrayerSchedule CalculateSchedule(DateTime date, string method = "MWL")
+    private readonly HttpClient _http;
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly string _path;
+    private readonly SemaphoreSlim _gate = new(1);
+    private List<PrayerCacheEntry>? _cache;
+    private PrayerLocation? _location;
+    private long _locationVersion;
+    public PrayerLocation? Location => _location;
+    public PrayerTimesService(HttpClient? http=null,Func<DateTimeOffset>? clock=null,string? cachePath=null)
     {
-        double fajrAngle = 18.0;
-        double ishaAngle = 17.0;
-        bool ishaInterval = false;
-
-        switch (method)
+        _http=http??new HttpClient{Timeout=TimeSpan.FromSeconds(10)};
+        _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",AppUserAgent.Value);
+        _clock=clock??(()=>DateTimeOffset.UtcNow);
+        _path=cachePath??Path.Combine(AppDataPaths.Local,"prayer-cache.json");
+    }
+    public async Task<bool> RestoreCachedLocationAsync(string city)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            case "MWL":
-                fajrAngle = 18.0;
-                ishaAngle = 17.0;
-                break;
-            case "ISNA":
-                fajrAngle = 15.0;
-                ishaAngle = 15.0;
-                break;
-            case "Egypt":
-                fajrAngle = 19.5;
-                ishaAngle = 17.5;
-                break;
-            case "UmmAlQura":
-                fajrAngle = 18.5;
-                ishaInterval = true;
-                break;
-            case "Karachi":
-                fajrAngle = 18.0;
-                ishaAngle = 18.0;
-                break;
-            case "Kemenag":
-                fajrAngle = 20.0;
-                ishaAngle = 18.0;
-                break;
-            default: // Default to MWL for global / Japan accuracy
-                fajrAngle = 18.0;
-                ishaAngle = 17.0;
-                break;
+            _cache??=await Task.Run(()=>AtomicJsonStore.Load(_path,()=>new List<PrayerCacheEntry>()).Value).ConfigureAwait(false);
+            var remembered=_cache.LastOrDefault(e=>string.Equals(e.Location.City,city,StringComparison.OrdinalIgnoreCase));
+            if(remembered==null)return false;
+            var location=remembered.Location;
+            if(!double.IsFinite(location.Latitude)||!double.IsFinite(location.Longitude)||Math.Abs(location.Latitude)>90||Math.Abs(location.Longitude)>180)return false;
+            _=TimeZoneInfo.FindSystemTimeZoneById(location.Zone);
+            Interlocked.Increment(ref _locationVersion);_location=location;return true;
         }
+        finally{_gate.Release();}
+    }
+    public void ClearLocation()
+    {
+        Interlocked.Increment(ref _locationVersion);
+        _location = null;
+    }
 
-        var schedule = new PrayerSchedule
+    public void SetCoordinates(double lat,double lon,string city,string resolvedName="")
+    {
+        if(!double.IsFinite(lat)||!double.IsFinite(lon)||Math.Abs(lat)>90||Math.Abs(lon)>180)throw new ArgumentException("Invalid location.");
+        if(_location?.Latitude==lat&&_location.Longitude==lon&&_location.City==city)return;
+        Interlocked.Increment(ref _locationVersion);
+        _location=new(lat,lon,city,string.IsNullOrEmpty(resolvedName)?city:resolvedName,"");
+    }
+    public async Task UpdateLocationByCityAsync(string city,WeatherService? weatherService=null)
+    {
+        if(weatherService==null)throw new InvalidOperationException("Location resolver unavailable.");
+        var result=await weatherService.ResolveLocationAsync(city);
+        if(!result.Success)throw new InvalidOperationException("Cannot resolve prayer location.");
+        SetCoordinates(result.Latitude,result.Longitude,city,result.ShortName);
+    }
+    public async Task<PrayerSchedule> FetchOrCalculateScheduleAsync(DateTime ignored,string method="MWL",CancellationToken token=default)
+    {
+        await _gate.WaitAsync(token).ConfigureAwait(false);
+        try
         {
-            City = _cachedCity,
-            ResolvedLocation = _resolvedLocationName,
-            HijriDate = _hijriDate,
-            Date = date
-        };
-
-        // Astronomical calculations
-        double timeZone = Zone.GetUtcOffset(date).TotalHours;
-        int dayOfYear = date.DayOfYear;
-
-        // Equation of time & solar declination
-        double b = 2.0 * Math.PI * (dayOfYear - 81) / 365.0;
-        double eot = 9.87 * Math.Sin(2 * b) - 7.53 * Math.Cos(b) - 1.5 * Math.Sin(b); // minutes
-        double declination = 23.45 * Math.Sin((360.0 / 365.0) * (dayOfYear - 81) * Math.PI / 180.0); // degrees
-        double declinationRad = declination * Math.PI / 180.0;
-        double latRad = _latitude * Math.PI / 180.0;
-
-        // Solar Noon (Zero artificial offsets for exact alignment with Awqat Salaat)
-        double noonHours = 12.0 + timeZone - (_longitude / 15.0) - (eot / 60.0);
-
-        // Sunrise & Sunset angle (accounting for refraction 0.833°)
-        double sunAngle = -0.833;
-        double sunHourAngle = GetHourAngle(latRad, declinationRad, sunAngle);
-
-        // Fajr angle
-        double fajrHourAngle = GetHourAngle(latRad, declinationRad, -fajrAngle);
-
-        // Isha angle
-        double ishaHourAngle = ishaInterval ? 0 : GetHourAngle(latRad, declinationRad, -ishaAngle);
-
-        // Asr angle: Standard Shafi'i / Maliki / Hanbali
-        double asrAltitude = Math.Atan(1.0 / (1.0 + Math.Tan(Math.Abs(latRad - declinationRad)))) * 180.0 / Math.PI;
-        double asrHourAngle = GetHourAngle(latRad, declinationRad, asrAltitude);
-
-        // Convert hour angles to local times (No arbitrary +2m offsets)
-        double fajrHours = noonHours - (fajrHourAngle / 15.0);
-        double sunriseHours = noonHours - (sunHourAngle / 15.0);
-        double dhuhrHours = noonHours;
-        double asrHours = noonHours + (asrHourAngle / 15.0);
-        double maghribHours = noonHours + (sunHourAngle / 15.0);
-        double ishaHours = ishaInterval ? maghribHours + 1.5 : noonHours + (ishaHourAngle / 15.0);
-        double imsakHours = fajrHours - (10.0 / 60.0); // 10 min before Fajr
-
-        schedule.Imsak.Time = HoursToTimeSpan(imsakHours);
-        schedule.Fajr.Time = HoursToTimeSpan(fajrHours);
-        schedule.Sunrise.Time = HoursToTimeSpan(sunriseHours);
-        schedule.Dhuhr.Time = HoursToTimeSpan(dhuhrHours);
-        schedule.Asr.Time = HoursToTimeSpan(asrHours);
-        schedule.Maghrib.Time = HoursToTimeSpan(maghribHours);
-        schedule.Isha.Time = HoursToTimeSpan(ishaHours);
-
-        EvaluateScheduleStatus(schedule);
-        return schedule;
-    }
-
-    private static void EvaluateScheduleStatus(PrayerSchedule schedule)
-    {
-        schedule.QiblaBearingText=$"Qibla {MochiDock.Core.PrayerGeometry.QiblaBearing(schedule.Latitude,schedule.Longitude):0}°";
-    }
-    private static double GetHourAngle(double latRad, double decRad, double altitudeDeg)
-    {
-        double altRad = altitudeDeg * Math.PI / 180.0;
-        double cosHA = (Math.Sin(altRad) - Math.Sin(latRad) * Math.Sin(decRad)) / (Math.Cos(latRad) * Math.Cos(decRad));
-        if (cosHA > 1.0 || cosHA < -1.0) throw new InvalidOperationException("Offline calculation unavailable at this latitude/date.");
-        return Math.Acos(cosHA) * 180.0 / Math.PI;
-    }
-
-    private static TimeSpan HoursToTimeSpan(double hours)
-    {
-        while (hours < 0) hours += 24.0;
-        while (hours >= 24) hours -= 24.0;
-        int h = (int)hours;
-        double remainMin = (hours - h) * 60.0;
-        int m = (int)remainMin;
-        int s = (int)Math.Round((remainMin - m) * 60.0);
-        if (s >= 60)
-        {
-            s = 0;
-            m++;
-            if (m >= 60)
+            var location=_location??throw new InvalidOperationException("Choose a valid prayer location.");
+            long version=Interlocked.Read(ref _locationVersion);
+            _cache??=(await Task.Run(()=>AtomicJsonStore.Load(_path,()=>new List<PrayerCacheEntry>()).Value,token)).TakeLast(32).ToList();
+            if(string.IsNullOrEmpty(location.Zone))
             {
-                m = 0;
-                h = (h + 1) % 24;
+                try
+                {
+                    string url=FormattableString.Invariant($"https://api.open-meteo.com/v1/forecast?latitude={location.Latitude:F4}&longitude={location.Longitude:F4}&current=temperature_2m&timezone=auto");
+                    using var document=JsonDocument.Parse(await _http.GetStringAsync(url,token).ConfigureAwait(false));
+                    string zone=document.RootElement.GetProperty("timezone").GetString()??"";
+                    _=TimeZoneInfo.FindSystemTimeZoneById(zone);
+                    location=location with{Zone=zone};
+                }
+                catch(Exception ex) when(ex is not OperationCanceledException || !token.IsCancellationRequested)
+                {
+                    var remembered=_cache.LastOrDefault(e=>e.Location.Latitude==location.Latitude&&e.Location.Longitude==location.Longitude&&e.Location.City==location.City);
+                    if(remembered==null)throw new InvalidOperationException("Prayer time zone unavailable. Connect once to resolve this location.",ex);
+                    location=location with{Zone=remembered.Location.Zone};
+                }
             }
+            if(version!=Interlocked.Read(ref _locationVersion))throw new OperationCanceledException("Location changed.");
+            _location=location;
+            var zoneInfo=TimeZoneInfo.FindSystemTimeZoneById(location.Zone);
+            DateTime date=TimeZoneInfo.ConvertTime(_clock(),zoneInfo).Date;
+            var today=await DailyAsync(location,date,method,token);
+            var tomorrow=await DailyAsync(location,date.AddDays(1),method,token);
+            if(version!=Interlocked.Read(ref _locationVersion))throw new OperationCanceledException("Location changed.");
+            var schedule=Build(today);
+            schedule.TomorrowFajr=MochiDock.Core.PrayerTime.At(date.AddDays(1).AddTicks(tomorrow.Ticks[1]),zoneInfo);
+            schedule.Clock=_clock;
+            schedule.UpdateCountdown();
+            return schedule;
         }
-        return new TimeSpan(h, m, s);
+        finally{_gate.Release();}
+    }
+    private async Task<PrayerCacheEntry> DailyAsync(PrayerLocation location,DateTime date,string method,CancellationToken token)
+    {
+        string key=JsonSerializer.Serialize(new{location.Latitude,location.Longitude,location.Zone,method,date});
+        var existing=_cache!.LastOrDefault(e=>e.Key==key&&e.Ticks.Length==7);
+        if(existing!=null&&existing.Source=="Aladhan"){try{Validate(existing.Ticks);return existing with{Source="Aladhan (cached)"};}catch(JsonException){existing=null;}}
+        PrayerCacheEntry entry;
+        try
+        {
+            int number=method switch{"MWL"=>3,"ISNA"=>2,"Egypt"=>5,"UmmAlQura"=>4,"Karachi"=>1,"Kemenag"=>20,_=>throw new ArgumentException("Unknown calculation method.")};
+            string url=FormattableString.Invariant($"https://api.aladhan.com/v1/timings/{date:dd-MM-yyyy}?latitude={location.Latitude:F4}&longitude={location.Longitude:F4}&method={number}&timezonestring={Uri.EscapeDataString(location.Zone)}");
+            using var doc=JsonDocument.Parse(await _http.GetStringAsync(url,token).ConfigureAwait(false));
+            var data=doc.RootElement.GetProperty("data");
+            if(data.GetProperty("date").GetProperty("gregorian").GetProperty("date").GetString()!=date.ToString("dd-MM-yyyy",CultureInfo.InvariantCulture))throw new JsonException("Wrong prayer date.");
+            if(data.GetProperty("meta").GetProperty("timezone").GetString()!=location.Zone)throw new JsonException("Wrong prayer time zone.");
+            var timings=data.GetProperty("timings");
+            string[] names=["Imsak","Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"];
+            long[] times=names.Select(n=>TimeSpan.ParseExact((timings.GetProperty(n).GetString()??"").Split(' ')[0],"hh\\:mm",CultureInfo.InvariantCulture).Ticks).ToArray();
+            Validate(times);
+            string hijri="";
+            if(data.GetProperty("date").TryGetProperty("hijri",out var h))hijri=$"{h.GetProperty("day").GetString()} {h.GetProperty("month").GetProperty("en").GetString()} {h.GetProperty("year").GetString()}";
+            entry=new(key,date,location,method,"Aladhan",hijri,times);
+        }
+        catch(Exception ex) when((ex is not OperationCanceledException || !token.IsCancellationRequested) && ex is not ArgumentException)
+        {
+            var calculator=new LegacyPrayerCalculator{Zone=TimeZoneInfo.FindSystemTimeZoneById(location.Zone)};
+            calculator.SetCoordinates(location.Latitude,location.Longitude,location.City,location.Name);
+            var calculated=calculator.CalculateSchedule(date,method);
+            long[] times=[calculated.Imsak.Time.Ticks,calculated.Fajr.Time.Ticks,calculated.Sunrise.Time.Ticks,calculated.Dhuhr.Time.Ticks,calculated.Asr.Time.Ticks,calculated.Maghrib.Time.Ticks,calculated.Isha.Time.Ticks];
+            Validate(times);
+            entry=new(key,date,location,method,"Offline calculation","",times);
+        }
+        _cache!.RemoveAll(e=>e.Key==key); _cache.Add(entry);_cache=_cache.TakeLast(32).ToList();
+        try{await Task.Run(()=>AtomicJsonStore.Save(_path,_cache),token);}catch(IOException){ }
+        return entry;
+    }
+    private static void Validate(long[] times)
+    {
+        if(times.Length!=7||times.Any(t=>t<0||t>=TimeSpan.TicksPerDay)||!times.SequenceEqual(times.Order()))throw new JsonException("Invalid prayer timings.");
+    }
+    private PrayerSchedule Build(PrayerCacheEntry entry)
+    {
+        var result=new PrayerSchedule{Date=entry.Date,Latitude=entry.Location.Latitude,Longitude=entry.Location.Longitude,City=entry.Location.Name,TimeZoneId=entry.Location.Zone,Source=entry.Source,HijriDate=entry.Hijri,Clock=_clock};
+        PrayerTimeItem[] items=[result.Imsak,result.Fajr,result.Sunrise,result.Dhuhr,result.Asr,result.Maghrib,result.Isha];
+        for(int i=0;i<items.Length;i++)items[i].Time=TimeSpan.FromTicks(entry.Ticks[i]);
+        result.QiblaBearingText=$"Qibla {MochiDock.Core.PrayerGeometry.QiblaBearing(result.Latitude,result.Longitude):0}°";
+        return result;
     }
 }

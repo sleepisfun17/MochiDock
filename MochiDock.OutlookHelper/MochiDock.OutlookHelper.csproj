@@ -8,6 +8,8 @@
     <AssemblyName>MochiDock.OutlookHelper</AssemblyName>
     <RootNamespace>MochiDock.OutlookHelper</RootNamespace>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MochiDock.Core\MochiDock.Core.csproj" />

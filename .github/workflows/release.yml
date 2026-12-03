@@ -23,11 +23,11 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
 
       - name: Check the tag matches the app version
         id: version
@@ -37,6 +37,13 @@ jobs:
           $version = ([xml](Get-Content MochiDock/MochiDock.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if ("v$version" -ne $tag) { throw "Tag $tag does not match <Version>$version</Version> in MochiDock.csproj." }
           "version=$version" >> $env:GITHUB_OUTPUT
+
+      # Fails when a package version differs from the committed packages.lock.json files.
+      - name: Restore packages from the lock files
+        run: |
+          dotnet restore MochiDock/MochiDock.csproj --locked-mode
+          dotnet restore MochiDock/MochiDock.csproj -r win-x64 -p:SelfContained=true --locked-mode
+          dotnet restore MochiDock.Tests/MochiDock.Tests.csproj --locked-mode
 
       - name: Run the tests
         run: dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
@@ -60,7 +67,7 @@ jobs:
       # Code signing (for example SignPath) goes here: sign MochiDock.exe and the setup before they are uploaded.
 
       - name: Keep the installer as a workflow artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: MochiDock-Setup-${{ steps.version.outputs.version }}
           path: installer/Output/MochiDock-Setup-${{ steps.version.outputs.version }}.exe

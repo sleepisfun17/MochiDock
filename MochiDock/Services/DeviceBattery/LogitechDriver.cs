@@ -27,20 +27,7 @@ sealed class HidppChannel : IDisposable
         try
         {
             if (!HidNative.WriteWithTimeout(stream, request, timeoutMs)) return null;
-            var deadline = Environment.TickCount64 + timeoutMs;
-            var buffer = new byte[inputLength];
-            while (true)
-            {
-                var left = deadline - Environment.TickCount64;
-                if (left <= 0) return null;
-                using var timeout = new CancellationTokenSource((int)left);
-                int read;
-                try { read = stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).GetAwaiter().GetResult(); }
-                catch (OperationCanceledException) { return null; }
-                if (read <= 0) return null;
-                var frame = buffer.AsSpan(0, read).ToArray();
-                if (accept(frame)) return frame;
-            }
+            return HidNative.ReadMatchingInput(stream, inputLength, accept, timeoutMs);
         }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
