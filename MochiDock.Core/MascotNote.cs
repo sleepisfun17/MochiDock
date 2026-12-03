@@ -15,6 +15,7 @@ public static class MascotNote
         ThemePolicy.Matcha => "#EFE6CF",
         ThemePolicy.Hojicha => "#14100D",
         ThemePolicy.KuroNight => "#0C0D18",
+        ThemePolicy.Penguin => "#0E1118",
         _ => "#000000",
     };
 

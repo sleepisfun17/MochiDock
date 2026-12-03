@@ -44,6 +44,8 @@ public partial class MediaCardView : UserControl
         if (ViewModel != null) await ViewModel.TogglePlayPauseAsync();
     }
 
+    private void ClearMediaButton_Click(object sender, RoutedEventArgs e) => ViewModel?.ClearMedia();
+
     private async void PrevButton_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel != null) await ViewModel.SkipPreviousAsync();

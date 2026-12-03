@@ -29,6 +29,7 @@ public partial class AppearanceSectionView : SettingsSectionBase
         ThemeMatchaRadio.IsChecked = theme == ThemePolicy.Matcha;
         ThemeHojichaRadio.IsChecked = theme == ThemePolicy.Hojicha;
         ThemeKuroNightRadio.IsChecked = theme == ThemePolicy.KuroNight;
+        ThemePenguinRadio.IsChecked = theme == ThemePolicy.Penguin;
         ThemeDefaultRadio.IsChecked = theme == ThemePolicy.Default;
         bool notch = string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
         DockNotchRadio.IsChecked = notch;
@@ -65,6 +66,7 @@ public partial class AppearanceSectionView : SettingsSectionBase
         string theme = ThemeMatchaRadio.IsChecked == true ? ThemePolicy.Matcha
                      : ThemeHojichaRadio.IsChecked == true ? ThemePolicy.Hojicha
                      : ThemeKuroNightRadio.IsChecked == true ? ThemePolicy.KuroNight
+                     : ThemePenguinRadio.IsChecked == true ? ThemePolicy.Penguin
                      : ThemePolicy.Default;
         ViewModel?.UpdateSettings(x => x.CapsuleTheme = theme, SettingsApply.Theme);
     }

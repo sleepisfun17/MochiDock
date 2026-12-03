@@ -20,12 +20,13 @@ public class MascotRimTests
     [InlineData("Default")]
     [InlineData("Hojicha")]
     [InlineData("KuroNight")]
+    [InlineData("Penguin")]
     public void DarkGroundsKeepTheNormalRim(string theme)
     {
         foreach (var kind in Enum.GetValues<MascotKind>())
         {
             Assert.False(MascotRim.NeedsDarkRim(kind, theme));
-            Assert.Equal(kind is MascotKind.Kuro or MascotKind.Shiro ? 1.0 : 0.8, MascotRim.Thickness(kind, theme));
+            Assert.Equal(kind is MascotKind.Kuro or MascotKind.Shiro or MascotKind.PenguinMochi ? 1.0 : 0.8, MascotRim.Thickness(kind, theme));
         }
     }
 

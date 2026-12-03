@@ -864,6 +864,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         MascotTheme.Matcha => MochiDock.Core.ThemePolicy.Matcha,
         MascotTheme.Hojicha => MochiDock.Core.ThemePolicy.Hojicha,
         MascotTheme.KuroNight => MochiDock.Core.ThemePolicy.KuroNight,
+        MascotTheme.Penguin => MochiDock.Core.ThemePolicy.Penguin,
         _ => MochiDock.Core.ThemePolicy.Default,
     };
 
@@ -980,6 +981,15 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             // Shiro: Mochi's normal tints on every theme with a white body for the neutral faces; the Electric face stays white too.
             var shiro = MochiDock.Core.ShiroTint.For(new[] { top, bottom, edge, cheek }, ThemeName, forceNeutral: _electricFace);
             (top, bottom, edge, cheek) = (shiro.Top, shiro.Bottom, shiro.Edge, shiro.Cheek);
+        }
+        else if (_isPenguin)
+        {
+            // Pengu keeps his charcoal body and cream face mask; neutral faces use the slate rim while expressive faces tint the rim.
+            bool neutral = string.Equals(top, "#EDEDEF", StringComparison.OrdinalIgnoreCase);
+            top = "#434D63";
+            bottom = "#30384A";
+            if (neutral) edge = "#A8B3C8";
+            cheek = "#00000000";
         }
         // Grey Mochi, Hojicha Mochi and Shiro on the Matcha ground: a darker rim (and a thicker one, see ApplyCatParts) so they stay visible there.
         if (!_isKuro && MochiDock.Core.MascotRim.NeedsDarkRim(_kind, ThemeName)) edge = MochiDock.Core.MascotRim.OnLightGround(edge);
@@ -1555,7 +1565,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     }
 
 
-    public enum MascotTheme { Default, Matcha, Hojicha, KuroNight }
+    public enum MascotTheme { Default, Matcha, Hojicha, KuroNight, Penguin }
 
     /// <summary>The theme the app is using; set by ThemeService so a Mochi created later starts with the right body. Setting it clears <see cref="CurrentKind"/> back to Auto.</summary>
     public static MascotTheme CurrentTheme { get => _currentTheme; set { _currentTheme = value; _currentKind = null; } }
@@ -1630,6 +1640,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     // gives the ground, which matters for the rim on Matcha and for grey Mochi's headset on Kuro Night.
     private bool _isMatcha => _kind == MochiDock.Core.MascotKind.MatchaMochi;
     private bool _isHojicha => _kind == MochiDock.Core.MascotKind.HojichaMochi;
+    private bool _isPenguin => _kind == MochiDock.Core.MascotKind.PenguinMochi;
 
     // Who is drawn (the theme above is only the palette): Mochi, Kuro (the black electric cat) or Shiro (the white cat).
     private MochiDock.Core.MascotKind _kind = CurrentKind;
@@ -1672,8 +1683,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void ApplyCatParts()
     {
         if (KuroEars == null || KuroTail == null) return;
-        bool kuro = _isKuro, cat = _isCat;
+        bool kuro = _isKuro, cat = _isCat, penguin = _isPenguin;
         KuroEars.Visibility = KuroTail.Visibility = CatOutlineLayer.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
+        if (PenguinFaceLayer != null) PenguinFaceLayer.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
+        if (PenguinBeak != null) PenguinBeak.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
+        if (FaceGrid != null) FaceGrid.Margin = new Thickness(0, -1, 0, 0);
+        if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = penguin ? 1.08 : 1.0;
         var mouthVis = cat && _currentShowCatMouth ? Visibility.Visible : Visibility.Collapsed;
         CatMouth.Visibility = CatNose.Visibility = mouthVis;
         BodyGlow.Visibility = _kuroGlows ? Visibility.Visible : Visibility.Collapsed;
@@ -1705,13 +1720,18 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 UseShadow(TailGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
             }
         }
-        Resources["MascotEyeBrush"] = Ink(kuro ? "#FFD43B" : "#1A1412");
-        Resources["MascotInkBrush"] = Ink(kuro ? "#F3EEDC" : "#1A1412");
-        Resources["MascotSleepyBrush"] = Ink(kuro ? "#D9B433" : "#2C2422");
-        BodySheen.Opacity = kuro ? 0.3 : 1;
+        Resources["MascotEyeBrush"] = Ink(kuro ? "#FFD43B" : penguin ? "#20232B" : "#1A1412");
+        Resources["MascotInkBrush"] = Ink(kuro ? "#F3EEDC" : penguin ? "#20232B" : "#1A1412");
+        Resources["MascotSleepyBrush"] = Ink(kuro ? "#D9B433" : penguin ? "#383E4C" : "#2C2422");
+        BodySheen.Opacity = kuro ? 0.3 : penguin ? 0.22 : 1;
         // Kuro's glow replaces the black drop shadow on the dark grounds (its colour comes with the face, ApplyKuroLook); on the light ground he
-        // keeps the soft black shadow like the others.
-        UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, _kuroGlows ? 0 : 0.25);
+        // keeps the soft black shadow like the others. Pengu gets a subtle cool-slate halo on dark docks so his dark hood reads as full-size.
+        if (_kuroGlows)
+            UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0);
+        else if (penguin && !_onLightGround)
+            UseShadow(BodyShadow, System.Windows.Media.Color.FromRgb(0x9E, 0xB2, 0xD2), 3.5, 0, 0.35);
+        else
+            UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
         if (!cat) TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         ApplyHeadset(HeadsetMood.Music);   // the band moves in front of or behind the ears with the mascot; the face adds its marks later
     }
@@ -1843,6 +1863,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         MochiDock.Core.ThemePolicy.Matcha => MascotTheme.Matcha,
         MochiDock.Core.ThemePolicy.Hojicha => MascotTheme.Hojicha,
         MochiDock.Core.ThemePolicy.KuroNight => MascotTheme.KuroNight,
+        MochiDock.Core.ThemePolicy.Penguin => MascotTheme.Penguin,
         _ => MascotTheme.Default,
     };
 

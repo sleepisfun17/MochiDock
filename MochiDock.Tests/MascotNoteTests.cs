@@ -7,6 +7,7 @@ public class MascotNoteTests
     [InlineData("Default")]
     [InlineData("Hojicha")]
     [InlineData("KuroNight")]
+    [InlineData("Penguin")]
     [InlineData("Matcha")]
     public void TheNoteStandsOutOnEveryThemeGround(string theme)
     {
@@ -29,6 +30,7 @@ public class MascotBadgeRingTests
     [InlineData("Default")]
     [InlineData("Hojicha")]
     [InlineData("KuroNight")]
+    [InlineData("Penguin")]
     [InlineData("Matcha")]
     public void TheOutlineStandsOutOnEveryGround(string theme)
     {

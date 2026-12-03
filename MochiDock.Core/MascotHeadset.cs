@@ -23,6 +23,7 @@ public static class MascotHeadset
             MascotKind.Shiro => new("#F7F7FA", t == ThemePolicy.Matcha ? MascotRim.DarkNeutral : "#B8B9C0", "#F7F7FA", "#5AA9E6"),
             MascotKind.HojichaMochi => new("#5A4030", "#E0A96D", "#5A4030", "#E0A96D"),
             MascotKind.MatchaMochi => new("#365D2A", "#F5F0DF", "#365D2A", "#F5F0DF"),
+            MascotKind.PenguinMochi => new("#303747", "#EAA34A", "#303747", "#EAA34A"),
             _ => t == ThemePolicy.KuroNight
                 ? new("#2A2C3D", "#FFD43B", "#2A2C3D", "#FFD43B")
                 : new("#3A3D4A", "#EBEBF0", "#3A3D4A", "#EBEBF0"),

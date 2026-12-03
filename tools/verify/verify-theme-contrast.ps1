@@ -11,11 +11,15 @@ if ($hojichaStart -lt 0) { throw "Could not locate ApplyHojichaPalette in ThemeS
 $hojichaEnd = $source.IndexOf("private static void ApplyKuroNightPalette", $hojichaStart)
 $kuroNightStart = $source.IndexOf("private static void ApplyKuroNightPalette")
 if ($kuroNightStart -lt 0) { throw "Could not locate ApplyKuroNightPalette in ThemeService.cs" }
-$kuroNightEnd = $source.IndexOf("private static void SetBrushes", $kuroNightStart)
+$penguinStart = $source.IndexOf("private static void ApplyPenguinPalette", $kuroNightStart)
+if ($penguinStart -lt 0) { throw "Could not locate ApplyPenguinPalette in ThemeService.cs" }
+$kuroNightEnd = $penguinStart
+$penguinEnd = $source.IndexOf("private static void SetBrushes", $penguinStart)
 $darkEnd = $source.IndexOf("if (isHojicha) ApplyHojichaPalette", $darkStart)
 $blocks = @{ Matcha = $source.Substring($matchaStart, $darkStart - $matchaStart); Dark = $source.Substring($darkStart, $darkEnd - $darkStart)
              Hojicha = $source.Substring($hojichaStart, $hojichaEnd - $hojichaStart)
-             KuroNight = $source.Substring($kuroNightStart, $kuroNightEnd - $kuroNightStart) }
+             KuroNight = $source.Substring($kuroNightStart, $kuroNightEnd - $kuroNightStart)
+             Penguin = $source.Substring($penguinStart, $penguinEnd - $penguinStart) }
 
 function Read-Palette([string]$text) {
     $palette = @{}
@@ -45,9 +49,9 @@ $textBrushes = "IslandInkBrush", "IslandSecondaryInkBrush", "IslandMutedInkBrush
     "IslandPositiveBrush", "IslandNegativeBrush", "IslandWarningBrush", "IslandGreenBrush", "IslandOrangeBrush", "IslandRedBrush",
     "IslandBlueBrush", "IslandInfoBrush", "IslandWhatsAppBrush", "IslandSaturdayBrush"
 $failures = @()
-foreach ($theme in "Dark", "Matcha", "Hojicha", "KuroNight") {
+foreach ($theme in "Dark", "Matcha", "Hojicha", "KuroNight", "Penguin") {
     $p = Read-Palette $blocks[$theme]
-    if ($theme -eq "Hojicha" -or $theme -eq "KuroNight") { $layered = Read-Palette $blocks["Dark"]; foreach ($k in $p.Keys) { $layered[$k] = $p[$k] }; $p = $layered }
+    if ($theme -eq "Hojicha" -or $theme -eq "KuroNight" -or $theme -eq "Penguin") { $layered = Read-Palette $blocks["Dark"]; foreach ($k in $p.Keys) { $layered[$k] = $p[$k] }; $p = $layered }
     $surface = $p["IslandSubCardBackgroundBrush"]; if (-not $surface) { throw "$theme card surface not found" }
     foreach ($name in $textBrushes) {
         if (-not $p.ContainsKey($name)) { $failures += "$theme $name is not defined"; continue }

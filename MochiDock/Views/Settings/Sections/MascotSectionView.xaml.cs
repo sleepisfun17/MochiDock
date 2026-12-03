@@ -18,6 +18,7 @@ public partial class MascotSectionView : SettingsSectionBase
         TileHojichaMascot.KindOverride = MascotKind.HojichaMochi;
         TileKuroMascot.KindOverride = MascotKind.Kuro;
         TileShiroMascot.KindOverride = MascotKind.Shiro;
+        TilePenguinMascot.KindOverride = MascotKind.PenguinMochi;
         InitPreviewMoods();
     }
 
@@ -59,6 +60,7 @@ public partial class MascotSectionView : SettingsSectionBase
         TileHojicha.IsChecked = mascot == MascotChoice.HojichaMochi;
         TileKuro.IsChecked = mascot == MascotChoice.Kuro;
         TileShiro.IsChecked = mascot == MascotChoice.Shiro;
+        TilePenguin.IsChecked = mascot == MascotChoice.PenguinMochi;
 
         var badgeStyle = MascotBadge.ParseStyle(settings.MascotBadgeStyle);
         BadgeCharmRadio.IsChecked = badgeStyle == MascotBadgeStyle.Charm;
@@ -97,13 +99,14 @@ public partial class MascotSectionView : SettingsSectionBase
             MascotKind.HojichaMochi => "Theme · Hojicha",
             MascotKind.Kuro => "Theme · Kuro",
             MascotKind.Shiro => "Theme · Shiro",
+            MascotKind.PenguinMochi => "Theme · Pengu",
             _ => "Theme · Mochi",
         };
 
         foreach (var tileMascot in new[]
         {
             TileAutoMascot, TileMochiMascot, TileMatchaMascot,
-            TileHojichaMascot, TileKuroMascot, TileShiroMascot,
+            TileHojichaMascot, TileKuroMascot, TileShiroMascot, TilePenguinMascot,
         })
         {
             tileMascot.ApplyTheme(theme, tileMascot.KindOverride ?? autoKind);

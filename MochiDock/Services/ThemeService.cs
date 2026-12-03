@@ -48,6 +48,9 @@ public static class ThemeService
     public static bool IsKuroNightTheme(string? theme) =>
         string.Equals(theme, "KuroNight", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsPenguinTheme(string? theme) =>
+        string.Equals(theme, "Penguin", StringComparison.OrdinalIgnoreCase);
+
     private static SolidColorBrush FrozenBrush(MediaColor color)
     {
         var b = new SolidColorBrush(color);
@@ -74,6 +77,7 @@ public static class ThemeService
         bool isMatcha = IsMatchaTheme(theme);
         bool isHojicha = IsHojichaTheme(theme);
         bool isKuroNight = IsKuroNightTheme(theme);
+        bool isPenguin = IsPenguinTheme(theme);
         var app = WpfApplication.Current;
         if (app == null) return;
         var mascotTheme = Controls.MascotControl.ToMascotTheme(theme);
@@ -237,6 +241,8 @@ public static class ThemeService
             if (isHojicha) ApplyHojichaPalette(app);
             // KuroNight is the same idea: a storm-night indigo dark with an electric-yellow accent.
             else if (isKuroNight) ApplyKuroNightPalette(app);
+            // Penguin is charcoal & slate (#303747 / #788294) with cream text (#F5F1E6) and amber accents (#EAA34A).
+            else if (isPenguin) ApplyPenguinPalette(app);
         }
 
         // 2. Recursively style / restore elements across the visual tree (Hojicha keeps the XAML's own dark colours)
@@ -382,6 +388,70 @@ public static class ThemeService
         SetBrushes(app, "#F4F6FF", "WeatherClearCloudBrush");
         SetBrushes(app, "#D6DAF0", "WeatherPartlyCloudBrush");
         SetBrushes(app, "#8A90AE", "WeatherMistBrush");
+    }
+
+    /// <summary>
+    /// Penguin: deep arctic-charcoal dark palette (#191E2B sub-card, #30394D slate borders), cream text (#F5F1E6) and amber accents
+    /// (#EAA34A), layered over the Default dark palette. Every text brush is at least 4.5:1 on the sub-card (#191E2B); verify-theme-contrast checks it.
+    /// </summary>
+    private static void ApplyPenguinPalette(WpfApplication app)
+    {
+        SetBrushes(app, "#0E1118", "IslandGroundBrush");
+        SetBrushes(app, "#141822", "IslandSurfaceBrush");
+        SetBrushes(app, "#191E2B", "IslandSubCardBackgroundBrush");
+        SetBrushes(app, "#202636", "IslandChipBackgroundBrush");
+        SetBrushes(app, "#2A3246", "IslandChipActiveBrush");
+        SetBrushes(app, "#283044", "IslandTabActiveBrush");
+        SetBrushes(app, "#14F5F1E6", "IslandTabHoverBrush");
+        SetBrushes(app, "#1D2230", "IslandControlBackgroundBrush");
+        SetBrushes(app, "#222838", "IslandIconButtonBackgroundBrush", "IslandPrayerBadgeBackgroundBrush", "IslandEmailBadgeBackgroundBrush");
+        SetBrushes(app, "#2E364B", "IslandIconButtonHoverBrush");
+        SetBrushes(app, "#3B455E", "IslandIconButtonPressedBrush", "IslandControlBorderBrush");
+        SetBrushes(app, "#232A3B", "IslandActionButtonBackgroundBrush");
+        SetBrushes(app, "#303950", "IslandActionButtonHoverBrush");
+        SetBrushes(app, "#3D4864", "IslandActionButtonPressedBrush");
+        SetBrushes(app, "#30394D", "IslandBorderBrush", "IslandSubCardBorderBrush", "IslandGaugeTrackBrush", "IslandTrackBrush", "IslandVolumeTrackBrush");
+        SetBrushes(app, "#3C465E", "IslandChipBorderBrush");
+        SetBrushes(app, "#4D5873", "IslandScrollBarThumbBrush");
+        SetBrushes(app, "#788294", "IslandScrollBarThumbHoverBrush");
+        SetBrushes(app, "#F5F1E6", "IslandInkBrush", "IslandEmailBadgeInkBrush");
+        SetBrushes(app, "#BCC4D6", "IslandSecondaryInkBrush");
+        SetBrushes(app, "#95A0B8", "IslandMutedInkBrush");
+        SetBrushes(app, "#EAA34A", "IslandAccentBrush", "IslandAccentFillBrush", "IslandVolumeBrush", "IslandPrayerBadgeStrokeBrush", "IslandSelectionBorderBrush");
+        SetBrushes(app, "#141822", "IslandAccentButtonInkBrush", "IslandMediaGlyphBrush");
+        SetBrushes(app, "#FFF5E4", "IslandSliderThumbBrush");
+        app.Resources["IslandAccentColor"] = MediaColor.FromRgb(234, 163, 74);
+        app.Resources["IslandSelectionColor"] = MediaColor.FromRgb(234, 163, 74);
+        SetBrushes(app, "#26EAA34A", "IslandSelectionFillBrush");
+        SetBrushes(app, "#2EEAA34A", "IslandAccentSubtleBrush");
+        SetBrushes(app, "#8EC5F0", "IslandHighlightBrush", "IslandQiblaBrush");
+        SetBrushes(app, "#268EC5F0", "IslandHighlightSubtleBrush");
+        SetBrushes(app, "#F5C451", "IslandStatusBrush");
+        SetBrushes(app, "#7CC4E8", "IslandSaturdayBrush");
+        SetBrushes(app, "#7FD495", "IslandGreenBrush");
+        SetBrushes(app, "#F0A64D", "IslandOrangeBrush");
+        SetBrushes(app, "#FF8072", "IslandRedBrush");
+        SetBrushes(app, "#76B0FF", "IslandBlueBrush");
+        SetBrushes(app, "#8EC5F0", "IslandInfoBrush");
+        SetBrushes(app, "#CBA4F5", "IslandPurpleBrush");
+        SetBrushes(app, "#6CD4A0", "IslandPositiveBrush");
+        SetBrushes(app, "#266CD4A0", "IslandPositiveSubtleBrush");
+        SetBrushes(app, "#FF8FA0", "IslandNegativeBrush");
+        SetBrushes(app, "#26FF8FA0", "IslandNegativeSubtleBrush");
+        SetBrushes(app, "#F2B13C", "IslandWarningBrush");
+        SetBrushes(app, "#26F2B13C", "IslandWarningSubtleBrush");
+        SetBrushes(app, "#16F5F1E6", "IslandChartGridBrush");
+        SetBrushes(app, "#28F5F1E6", "IslandChartGridStrongBrush");
+
+        SetBrushes(app, "#FFFDF7", "ActiveLyricBrush");
+        SetBrushes(app, "#D0F5F1E6", "ActiveLyricRomajiBrush");
+        SetBrushes(app, "#8CF5F1E6", "InactiveLyricBrush");
+        SetBrushes(app, "#6EF5F1E6", "InactiveLyricRomajiBrush");
+
+        SetBrushes(app, "#AAB4C8", "WeatherCloudBrush");
+        SetBrushes(app, "#F5F1E6", "WeatherClearCloudBrush");
+        SetBrushes(app, "#D6DCE8", "WeatherPartlyCloudBrush");
+        SetBrushes(app, "#95A0B8", "WeatherMistBrush");
     }
 
     private static void SetBrushes(WpfApplication app, string color, params string[] keys)

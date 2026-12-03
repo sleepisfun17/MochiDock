@@ -2,7 +2,7 @@ using MochiDock.Core;
 
 public class MascotHeadsetTests
 {
-    private static readonly string[] Themes = { "Default", "Hojicha", "Matcha", "KuroNight" };
+    private static readonly string[] Themes = { "Default", "Hojicha", "Matcha", "KuroNight", "Penguin" };
 
     [Theory]
     [InlineData("Default")]

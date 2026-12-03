@@ -41,6 +41,8 @@ public class MediaService : IDisposable
     private TimeSpan _totalDuration = TimeSpan.Zero;
     private bool _isPlaying;
     private bool _isIdle;
+    private MediaDismissKey? _dismissedKey;
+    private bool _dismissedWhilePlaying;
     private MediaInfo _lastMediaInfo = new();
 
     public event Action<MediaInfo>? MediaUpdated;
@@ -148,6 +150,8 @@ public class MediaService : IDisposable
                         if (playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed ||
                             playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped)
                         {
+                            _dismissedKey = null;
+                            _dismissedWhilePlaying = false;
                             EmitIdleMedia();
                         }
                     }
@@ -187,6 +191,8 @@ public class MediaService : IDisposable
         }
         else
         {
+            _dismissedKey = null;
+            _dismissedWhilePlaying = false;
             EmitIdleMedia();
         }
     }
@@ -222,6 +228,15 @@ public class MediaService : IDisposable
             {
                 var playback = _currentSession.GetPlaybackInfo();
                 if (playback == null) return;
+                if (_dismissedKey != null)
+                {
+                    bool playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                    if (!playing) { _dismissedWhilePlaying = false; return; }
+                    if (_dismissedWhilePlaying) return;
+                    _dismissedKey = null;
+                    ScheduleRefresh();
+                    return;
+                }
                 var duration=timeline.EndTime-timeline.StartTime;
                 var position=timeline.Position-timeline.StartTime;
                 var rate=playback.PlaybackRate??1;
@@ -299,6 +314,17 @@ public class MediaService : IDisposable
                 EmitIdleMedia();
                 return;
             }
+
+            bool playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var incomingKey = MediaDismissPolicy.KeyOf(captured.SourceAppUserModelId, props.Title, props.Artist, props.AlbumTitle);
+            if (MediaDismissPolicy.Evaluate(_dismissedKey, _dismissedWhilePlaying, incomingKey, playing) == MediaDismissDecision.Suppress)
+            {
+                if (!playing) _dismissedWhilePlaying = false;
+                EmitIdleMedia();
+                return;
+            }
+            _dismissedKey = null;
+            _dismissedWhilePlaying = false;
 
             bool trackChanged = props.Title!=_lastMediaInfo.Title || (props.Artist??"")!=_lastMediaInfo.Artist || (props.AlbumTitle??"")!=_lastMediaInfo.Album;
             if (trackChanged)
@@ -417,6 +443,32 @@ public class MediaService : IDisposable
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Clears stale/cached media from the dock and suppresses re-emitting the same paused session until playback resumes or a new track starts.
+    /// </summary>
+    public void DismissCurrentMedia()
+    {
+        OnUI(() =>
+        {
+            var key = MediaDismissPolicy.KeyOf(_lastMediaInfo.SessionIdentity, _lastMediaInfo.Title, _lastMediaInfo.Artist, _lastMediaInfo.Album);
+            if (!key.IsEmpty) _dismissedKey = key;
+            _dismissedWhilePlaying = _isPlaying;
+            if (_isPlaying && _currentSession != null)
+            {
+                var session = _currentSession;
+                _ = TryPauseQuietlyAsync(session);
+            }
+            _isIdle = false;
+            EmitIdleMedia();
+        });
+    }
+
+    private static async Task TryPauseQuietlyAsync(GlobalSystemMediaTransportControlsSession session)
+    {
+        try { await session.TryPauseAsync(); }
+        catch (Exception ex) { MochiDock.Services.AppLog.Warn("Media", ex); }
     }
 
     public async Task TogglePlayPauseAsync()

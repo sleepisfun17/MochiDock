@@ -19,6 +19,8 @@ public class ThemePolicyTests
     [InlineData("KURONIGHT", "KuroNight")]
     [InlineData("KuroNight", "KuroNight")]
     [InlineData("KUROMAME", "KuroNight")]
+    [InlineData("penguin", "Penguin")]
+    [InlineData(" PENGU ", "Penguin")]
     public void SettingsNormalizeAndRoundTrip(string? input, string expected)
     {
         var settings = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(new { CapsuleTheme = input }))!;
@@ -30,6 +32,7 @@ public class ThemePolicyTests
     [InlineData("Default", true)]
     [InlineData("Hojicha", true)]
     [InlineData("KuroNight", true)]
+    [InlineData("Penguin", true)]
     [InlineData("Matcha", false)]
     [InlineData("whatever", true)]
     public void OnlyMatchaIsLight(string theme, bool dark) => Assert.Equal(dark, MochiDock.Core.ThemePolicy.IsDark(theme));

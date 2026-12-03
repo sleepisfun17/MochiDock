@@ -2,6 +2,22 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.17-beta]
+
+### Added
+
+- **Pengu Mascot & Penguin Theme**: added **Pengu** (`PenguinMochi`) as a selectable mascot across the dock, Mascot gallery, and Desktop Companion, along with the **Penguin** deep arctic-charcoal dark theme (`#191E2B` surfaces, `#F5F1E6` cream text, `#EAA34A` amber accents; Auto mascot selects Pengu).
+- **Clear Cached Media Button (`×`)**: added a compact `×` button beside the Media card track title to clear stale cached media, artwork, and lyrics (such as closed YouTube tabs left paused in Windows GSMTC) until playback resumes or a new track starts.
+- **Configurable Download Folder & Live Capsule Progress**: added a folder picker and Reset control in **Downloads** (`DownloadDirectory`, local-only), live de-elevated `yt-dlp` progress streaming, and compact capsule progress/completion notices when the dock collapses mid-download.
+
+### Changed
+
+- **Retired Legacy Keyed FX Provider**: removed the unused legacy keyed FX provider and credential store, keeping the keyless FX rates cache and display.
+
+### Fixed
+
+- **Downloads "Show file" Selection**: fixed **Show file** to highlight the downloaded file directly in File Explorer instead of opening the Documents folder on paths with spaces.
+
 ## [0.5.16-beta]
 
 ### Added

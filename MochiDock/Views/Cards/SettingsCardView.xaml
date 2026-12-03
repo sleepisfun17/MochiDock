@@ -213,9 +213,10 @@
                                 <RadioButton x:Name="ThemeClassicRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Default" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeHojichaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeKuroNightRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro Night" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
+                                <RadioButton x:Name="ThemePenguinRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Penguin" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                             </WrapPanel>
-                            <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource CardBodyText}" VerticalAlignment="Top" Margin="0,2,0,6" ToolTip="Who is drawn: Auto is the theme's own mascot (Kuro in Kuro Night); the others work with every theme."/>
+                            <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource CardBodyText}" VerticalAlignment="Top" Margin="0,2,0,6" ToolTip="Who is drawn: Auto is the theme's own mascot (Kuro in Kuro Night, Pengu in Penguin); the others work with every theme."/>
                             <WrapPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                 <RadioButton x:Name="MascotAutoRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto" ToolTip="The theme's own mascot" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotMochiRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Mochi" ToolTip="Grey Mochi" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
@@ -223,6 +224,7 @@
                                 <RadioButton x:Name="MascotHojichaMochiRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" ToolTip="Hojicha Mochi (tan)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotKuroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro" ToolTip="Kuro, the black cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotShiroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Shiro" ToolTip="Shiro, the white cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
+                                <RadioButton x:Name="MascotPenguinMochiRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Pengu" ToolTip="Pengu (Penguin Mochi)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                             </WrapPanel>
                             <TextBlock Grid.Row="2" Text="Badge" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6" ToolTip="How mascot status badges are styled on the dock."/>
                             <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">

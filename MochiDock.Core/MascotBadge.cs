@@ -181,6 +181,7 @@ public static class MascotBadge
             MascotKind.Shiro => "Shiro",
             MascotKind.MatchaMochi => "Matcha Mochi",
             MascotKind.HojichaMochi => "Hojicha Mochi",
+            MascotKind.PenguinMochi => "Pengu",
             _ => "Mochi",
         };
         string state = mood switch

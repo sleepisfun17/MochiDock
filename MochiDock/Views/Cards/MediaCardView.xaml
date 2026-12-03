@@ -30,8 +30,27 @@
 
             <!-- Title, Artist, Timeline Scrubber & Controls -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <!-- Smooth Marquee for Long Track Titles -->
-                <controls:MarqueeTextBlock Text="{Binding CurrentMedia.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="14" FontWeight="{DynamicResource IslandSmallLabelWeight}" MaxWidth="245" />
+                <!-- Title Row with Clear Cached Media button -->
+                <Grid MaxWidth="245">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <controls:MarqueeTextBlock Grid.Column="0" Text="{Binding CurrentMedia.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="14" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <Button x:Name="ClearMediaButton" Grid.Column="1"
+                            Style="{StaticResource IslandIconButton}"
+                            Width="22" Height="22" Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding CanClearMedia, Converter={StaticResource BoolToVisibility}}"
+                            Click="ClearMediaButton_Click"
+                            ToolTip="Clear cached media"
+                            AutomationProperties.Name="Clear cached media">
+                        <Path Width="8" Height="8" Stretch="Uniform"
+                              Stroke="{DynamicResource IslandMutedInkBrush}" StrokeThickness="1.6"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M1,1 L9,9 M9,1 L1,9" />
+                    </Button>
+                </Grid>
 
                 <!-- Artist -->
                 <TextBlock Text="{Binding CurrentMedia.Artist}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" MaxWidth="245" />

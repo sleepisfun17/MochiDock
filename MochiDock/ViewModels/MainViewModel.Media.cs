@@ -154,9 +154,27 @@ public partial class MainViewModel
         {
             _currentMedia = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(CanClearMedia));
             OnPropertyChanged(nameof(HeaderBadgeText));
             RaiseCapsuleStateChanged();
         }
+    }
+
+    public bool CanClearMedia => MochiDock.Core.MediaDismissPolicy.HasClearableMedia(
+        _currentMedia.Title, _currentMedia.SessionIdentity, _currentMedia.AppSource, _currentMedia.IsPlaying);
+
+    /// <summary>Clears cached media, artwork, and lyrics from the dock until playback resumes or a new track starts.</summary>
+    public void ClearMedia()
+    {
+        _lyricCancellation?.Cancel();
+        _lyricRequests.Next();
+        _currentLyrics = null;
+        _lastFetchedTrack = "";
+        _lyricsLoading = false;
+        _lyricLookupFailed = false;
+        ClearVisibleLyrics();
+        RefreshLyricsStatus();
+        _mediaService.DismissCurrentMedia();
     }
 
     private void OnMediaUpdated(MediaInfo info)

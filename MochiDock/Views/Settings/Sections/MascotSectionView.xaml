@@ -159,6 +159,14 @@
                     <TextBlock Text="White cat" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                 </StackPanel>
             </RadioButton>
+            <RadioButton x:Name="TilePenguin" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="PenguinMochi" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Pengu">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TilePenguinMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Pengu" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Charcoal &amp; amber" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
         </UniformGrid>
         <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
             <WrapPanel Orientation="Horizontal">

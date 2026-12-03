@@ -13,6 +13,9 @@ public class MascotChoiceTests
     [InlineData("Hojicha Mochi", "HojichaMochi")]
     [InlineData(" KURO ", "Kuro")]
     [InlineData("shiro", "Shiro")]
+    [InlineData("pengu", "PenguinMochi")]
+    [InlineData("Penguin Mochi", "PenguinMochi")]
+    [InlineData("penguin", "PenguinMochi")]
     [InlineData("", "Auto")]
     [InlineData(null, "Auto")]
     [InlineData("Pikachu", "Auto")]
@@ -26,6 +29,7 @@ public class MascotChoiceTests
     [InlineData("Matcha", MascotKind.MatchaMochi)]
     [InlineData("KuroNight", MascotKind.Kuro)]
     [InlineData("Kuromame", MascotKind.Kuro)]
+    [InlineData("Penguin", MascotKind.PenguinMochi)]
     [InlineData("unknown", MascotKind.Mochi)]
     [InlineData(null, MascotKind.Mochi)]
     public void AutoIsTheThemesOwnMascot(string? theme, MascotKind expected) => Assert.Equal(expected, MascotChoice.Resolve("Auto", theme));
@@ -35,6 +39,7 @@ public class MascotChoiceTests
     [InlineData("Hojicha")]
     [InlineData("Matcha")]
     [InlineData("KuroNight")]
+    [InlineData("Penguin")]
     public void AChosenMascotIsTheSameOnEveryTheme(string theme)
     {
         Assert.Equal(MascotKind.Mochi, MascotChoice.Resolve("Mochi", theme));
@@ -42,6 +47,7 @@ public class MascotChoiceTests
         Assert.Equal(MascotKind.HojichaMochi, MascotChoice.Resolve("HojichaMochi", theme));
         Assert.Equal(MascotKind.Kuro, MascotChoice.Resolve("Kuro", theme));
         Assert.Equal(MascotKind.Shiro, MascotChoice.Resolve("Shiro", theme));
+        Assert.Equal(MascotKind.PenguinMochi, MascotChoice.Resolve("PenguinMochi", theme));
         Assert.Equal(MascotChoice.Resolve("Auto", theme), MascotChoice.Resolve("nonsense", theme));
     }
 
@@ -51,6 +57,7 @@ public class MascotChoiceTests
         Assert.True(MascotChoice.IsMochi(MascotKind.Mochi));
         Assert.True(MascotChoice.IsMochi(MascotKind.MatchaMochi));
         Assert.True(MascotChoice.IsMochi(MascotKind.HojichaMochi));
+        Assert.True(MascotChoice.IsMochi(MascotKind.PenguinMochi));
         Assert.False(MascotChoice.IsMochi(MascotKind.Kuro));
         Assert.False(MascotChoice.IsMochi(MascotKind.Shiro));
     }
@@ -77,6 +84,8 @@ public class MascotChoiceTests
     [InlineData("kuro", "Kuro")]
     [InlineData("matcha mochi", "MatchaMochi")]
     [InlineData("HojichaMochi", "HojichaMochi")]
+    [InlineData("pengu", "PenguinMochi")]
+    [InlineData("PenguinMochi", "PenguinMochi")]
     [InlineData("whatever", "Auto")]
     public void SettingRoundTrips(string input, string expected)
     {

@@ -106,6 +106,7 @@ public partial class SettingsCardView : UserControl
             ThemeMatchaRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Matcha;
             ThemeHojichaRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Hojicha;
             ThemeKuroNightRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.KuroNight;
+            ThemePenguinRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Penguin;
             ThemeClassicRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Default;
             string mascot = MochiDock.Core.MascotChoice.Normalize(settings.Mascot);
             MascotAutoRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Auto;
@@ -114,6 +115,7 @@ public partial class SettingsCardView : UserControl
             MascotHojichaMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.HojichaMochi;
             MascotKuroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Kuro;
             MascotShiroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Shiro;
+            MascotPenguinMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.PenguinMochi;
 
             var badgeStyle = MochiDock.Core.MascotBadge.ParseStyle(settings.MascotBadgeStyle);
             QuickBadgeCharmRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Charm;
@@ -176,6 +178,7 @@ public partial class SettingsCardView : UserControl
                       : MascotHojichaMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.HojichaMochi
                       : MascotKuroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Kuro
                       : MascotShiroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Shiro
+                      : MascotPenguinMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.PenguinMochi
                       : MochiDock.Core.MascotChoice.Auto;
         ViewModel?.ApplyMascotChoice(chosen);
     }
@@ -186,6 +189,7 @@ public partial class SettingsCardView : UserControl
         string chosen = ThemeMatchaRadio.IsChecked == true ? MochiDock.Core.ThemePolicy.Matcha
                       : ThemeHojichaRadio.IsChecked == true ? MochiDock.Core.ThemePolicy.Hojicha
                       : ThemeKuroNightRadio.IsChecked == true ? MochiDock.Core.ThemePolicy.KuroNight
+                      : ThemePenguinRadio.IsChecked == true ? MochiDock.Core.ThemePolicy.Penguin
                       : MochiDock.Core.ThemePolicy.Default;
         ViewModel?.UpdateSettings(x => x.CapsuleTheme = chosen, SettingsApply.Theme);
     }

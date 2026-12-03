@@ -31,6 +31,7 @@
                     <!-- The turn on a change of face: ScaleX 1 -> 0 -> -1 -> 0 -> 1 reads as Mochi spinning round his vertical axis -->
                     <ScaleTransform x:Name="FlipScaleTransform" ScaleX="1.0" />
                     <ScaleTransform x:Name="BodyScaleTransform" ScaleX="1.0" ScaleY="1.0" />
+                    <ScaleTransform x:Name="OpticalScaleTransform" ScaleX="1.0" ScaleY="1.0" />
                     <TranslateTransform x:Name="BodyBounceTransform" Y="0" />
                 </TransformGroup>
             </Grid.RenderTransform>
@@ -114,6 +115,11 @@
                             <TranslateTransform x:Name="FaceTurnShift" X="0" />
                         </TransformGroup>
                     </Grid.RenderTransform>
+                    <!-- Pengu (Penguin Mochi) cream face mask -->
+                    <Canvas x:Name="PenguinFaceLayer" Width="30" Height="26" Margin="-1.0" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Path x:Name="PenguinFaceMask" Fill="#F5F1E6"
+                              Data="M2.0 13.6 C2.0 8.2 5.2 4.2 10.2 4.2 C12.2 4.2 13.9 5.5 15 6.9 C16.1 5.5 17.8 4.2 19.8 4.2 C24.8 4.2 28.0 8.2 28.0 13.6 V17.6 C28.0 21.8 24.8 24.2 20.6 24.2 H9.4 C5.2 24.2 2.0 21.8 2.0 17.6 Z" />
+                    </Canvas>
                     <!-- Soft Pink Blush Cheeks (Coucou exact: rgba(255, 120, 150, 0.45)) -->
                     <Ellipse x:Name="LeftCheek" Width="6" Height="3.2" 
                              Fill="#73FF7896" 
@@ -284,6 +290,9 @@
                                   Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="0.85"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.62" />
                         </Canvas>
+                        <!-- Pengu (Penguin Mochi) amber beak: follows gaze and spin -->
+                        <Path x:Name="PenguinBeak" Visibility="Collapsed" IsHitTestVisible="False" Fill="#EAA34A"
+                              Data="M12.4 16.4 Q15 14.9 17.6 16.4 Q16.6 18.2 15 19.2 Q13.4 18.2 12.4 16.4 Z" />
                     </Canvas>
                     <!-- Vector Sweat Droplet (Shown when GPU/CPU runs hot) -->
                     <Path x:Name="SweatDrop" Visibility="Collapsed" IsHitTestVisible="False"
