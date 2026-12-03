@@ -104,7 +104,24 @@
         </Border>
 
         <!-- Footer -->
-        <TextBlock Grid.Row="3" Text="Powered by yt-dlp &amp; ffmpeg. Destination: %LocalAppData%\MochiDock\PairedDrop" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+        <Grid Grid.Row="3" Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Text="{Binding DownloadDirectoryDisplay, StringFormat='Save to: {0}'}"
+                       ToolTip="{Binding DownloadDirectoryDisplay}"
+                       FontSize="11"
+                       Foreground="{DynamicResource IslandMutedInkBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0"/>
+            <Button Grid.Column="1" Content="Change…" Click="ChooseFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="11" ToolTip="Choose download folder"/>
+            <Button Grid.Column="2" Content="Reset" Click="ResetFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="11" Margin="6,0,0,0" ToolTip="Reset to PairedDrop folder"
+                    Visibility="{Binding HasCustomDownloadDirectory, Converter={StaticResource BoolToVisibility}}"/>
+        </Grid>
     </Grid>
 </UserControl>
 

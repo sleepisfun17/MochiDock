@@ -12,13 +12,17 @@ public sealed class DeElevatedProcess : IDisposable
 {
     private readonly SafeWaitHandle _processHandle;
 
-    internal DeElevatedProcess(int processId, IntPtr processHandle)
+    internal DeElevatedProcess(int processId, IntPtr processHandle, StreamReader? standardOutput = null, StreamReader? standardError = null)
     {
         ProcessId = processId;
         _processHandle = new SafeWaitHandle(processHandle, ownsHandle: true);
+        StandardOutput = standardOutput;
+        StandardError = standardError;
     }
 
     public int ProcessId { get; }
+    public StreamReader? StandardOutput { get; }
+    public StreamReader? StandardError { get; }
 
     public bool TryGetExitCode(out int exitCode)
     {
@@ -64,7 +68,12 @@ public sealed class DeElevatedProcess : IDisposable
         catch { }
     }
 
-    public void Dispose() => _processHandle.Dispose();
+    public void Dispose()
+    {
+        StandardOutput?.Dispose();
+        StandardError?.Dispose();
+        _processHandle.Dispose();
+    }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetExitCodeProcess(IntPtr hProcess, out uint lpExitCode);
@@ -182,12 +191,140 @@ public static class DeElevatedProcessLauncher
         }
     }
 
+    /// <summary>
+    /// Launches a de-elevated child process by parenting it to the desktop shell (<c>explorer.exe</c>) with redirected
+    /// standard output and error pipes so live progress can be streamed back to MochiDock.
+    /// </summary>
+    public static DeElevatedProcess LaunchDeElevatedWithOutput(string exePath, string arguments, string? workingDirectory = null)
+    {
+        if (!File.Exists(exePath)) throw new FileNotFoundException("Executable not found.", exePath);
+
+        IntPtr shell = GetShellWindow();
+        if (shell == IntPtr.Zero) throw new InvalidOperationException("No desktop shell is running to take a normal-privilege token from.");
+        GetWindowThreadProcessId(shell, out uint shellPid);
+
+        IntPtr hExplorer = IntPtr.Zero;
+        IntPtr outRead = IntPtr.Zero, outWrite = IntPtr.Zero;
+        IntPtr errRead = IntPtr.Zero, errWrite = IntPtr.Zero;
+        IntPtr dupOutWrite = IntPtr.Zero, dupErrWrite = IntPtr.Zero;
+        IntPtr attrList = IntPtr.Zero, parentPtrBuf = IntPtr.Zero, handleListBuf = IntPtr.Zero;
+        bool attrListInitialized = false;
+        bool succeeded = false;
+
+        try
+        {
+            var sa = new SECURITY_ATTRIBUTES { nLength = Marshal.SizeOf<SECURITY_ATTRIBUTES>(), bInheritHandle = true };
+            if (!CreatePipe(out outRead, out outWrite, ref sa, 0))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreatePipe (stdout) failed.");
+            if (!CreatePipe(out errRead, out errWrite, ref sa, 0))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreatePipe (stderr) failed.");
+
+            SetHandleInformation(outRead, HANDLE_FLAG_INHERIT, 0);
+            SetHandleInformation(errRead, HANDLE_FLAG_INHERIT, 0);
+
+            hExplorer = OpenProcess(PROCESS_CREATE_PROCESS | PROCESS_DUP_HANDLE, false, shellPid);
+            if (hExplorer == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcess (explorer) failed.");
+
+            IntPtr self = GetCurrentProcess();
+            if (!DuplicateHandle(self, outWrite, hExplorer, out dupOutWrite, 0, true, DUPLICATE_SAME_ACCESS))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateHandle (stdout) failed.");
+            if (!DuplicateHandle(self, errWrite, hExplorer, out dupErrWrite, 0, true, DUPLICATE_SAME_ACCESS))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateHandle (stderr) failed.");
+
+            IntPtr listSize = IntPtr.Zero;
+            InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref listSize);
+            attrList = Marshal.AllocHGlobal(listSize);
+            if (!InitializeProcThreadAttributeList(attrList, 2, 0, ref listSize))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "InitializeProcThreadAttributeList failed.");
+            attrListInitialized = true;
+
+            parentPtrBuf = Marshal.AllocHGlobal(IntPtr.Size);
+            Marshal.WriteIntPtr(parentPtrBuf, hExplorer);
+            if (!UpdateProcThreadAttribute(attrList, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, parentPtrBuf, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "UpdateProcThreadAttribute (parent) failed.");
+
+            handleListBuf = Marshal.AllocHGlobal(IntPtr.Size * 2);
+            Marshal.WriteIntPtr(handleListBuf, 0, dupOutWrite);
+            Marshal.WriteIntPtr(handleListBuf, IntPtr.Size, dupErrWrite);
+            if (!UpdateProcThreadAttribute(attrList, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handleListBuf, (IntPtr)(IntPtr.Size * 2), IntPtr.Zero, IntPtr.Zero))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "UpdateProcThreadAttribute (handles) failed.");
+
+            var startupEx = new STARTUPINFOEX
+            {
+                StartupInfo = new STARTUPINFO
+                {
+                    cb = Marshal.SizeOf<STARTUPINFOEX>(),
+                    dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW,
+                    wShowWindow = SW_HIDE,
+                    hStdOutput = dupOutWrite,
+                    hStdError = dupErrWrite
+                },
+                lpAttributeList = attrList
+            };
+
+            string commandLine = string.IsNullOrEmpty(arguments) ? $"\"{exePath}\"" : $"\"{exePath}\" {arguments}";
+            string? cwd = workingDirectory ?? Path.GetDirectoryName(exePath);
+            if (!CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startupEx, out var info))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessW failed.");
+
+            CloseHandle(info.hThread);
+
+            var outStream = new FileStream(new SafeFileHandle(outRead, ownsHandle: true), FileAccess.Read);
+            outRead = IntPtr.Zero;
+            var errStream = new FileStream(new SafeFileHandle(errRead, ownsHandle: true), FileAccess.Read);
+            errRead = IntPtr.Zero;
+
+            var stdoutReader = new StreamReader(outStream, Encoding.UTF8);
+            var stderrReader = new StreamReader(errStream, Encoding.UTF8);
+            succeeded = true;
+            return new DeElevatedProcess(info.dwProcessId, info.hProcess, stdoutReader, stderrReader);
+        }
+        finally
+        {
+            if (attrListInitialized) DeleteProcThreadAttributeList(attrList);
+            if (attrList != IntPtr.Zero) Marshal.FreeHGlobal(attrList);
+            if (parentPtrBuf != IntPtr.Zero) Marshal.FreeHGlobal(parentPtrBuf);
+            if (handleListBuf != IntPtr.Zero) Marshal.FreeHGlobal(handleListBuf);
+
+            if (outWrite != IntPtr.Zero) CloseHandle(outWrite);
+            if (errWrite != IntPtr.Zero) CloseHandle(errWrite);
+            if (hExplorer != IntPtr.Zero)
+            {
+                if (dupOutWrite != IntPtr.Zero) DuplicateHandle(hExplorer, dupOutWrite, IntPtr.Zero, out _, 0, false, DUPLICATE_CLOSE_SOURCE);
+                if (dupErrWrite != IntPtr.Zero) DuplicateHandle(hExplorer, dupErrWrite, IntPtr.Zero, out _, 0, false, DUPLICATE_CLOSE_SOURCE);
+                CloseHandle(hExplorer);
+            }
+            if (!succeeded)
+            {
+                if (outRead != IntPtr.Zero) CloseHandle(outRead);
+                if (errRead != IntPtr.Zero) CloseHandle(errRead);
+            }
+        }
+    }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct STARTUPINFO
     {
         public int cb; public string? lpReserved, lpDesktop, lpTitle;
         public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
         public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct STARTUPINFOEX
+    {
+        public STARTUPINFO StartupInfo;
+        public IntPtr lpAttributeList;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SECURITY_ATTRIBUTES
+    {
+        public int nLength;
+        public IntPtr lpSecurityDescriptor;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool bInheritHandle;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -198,6 +335,19 @@ public static class DeElevatedProcessLauncher
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern bool CreatePipe(out IntPtr hReadPipe, out IntPtr hWritePipe, ref SECURITY_ATTRIBUTES lpPipeAttributes, uint nSize);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern bool SetHandleInformation(IntPtr hObject, uint dwMask, uint dwFlags);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool DuplicateHandle(IntPtr hSourceProcessHandle, IntPtr hSourceHandle, IntPtr hTargetProcessHandle, out IntPtr lpTargetHandle, uint dwDesiredAccess, bool bInheritHandle, uint dwOptions);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool InitializeProcThreadAttributeList(IntPtr lpAttributeList, int dwAttributeCount, int dwFlags, ref IntPtr lpSize);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool UpdateProcThreadAttribute(IntPtr lpAttributeList, uint dwFlags, IntPtr attribute, IntPtr lpValue, IntPtr cbSize, IntPtr lpPreviousValue, IntPtr lpReturnSize);
+    [DllImport("kernel32.dll")]
+    private static extern void DeleteProcThreadAttributeList(IntPtr lpAttributeList);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool CreateProcessW(string? lpApplicationName, StringBuilder lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, bool bInheritHandles, uint dwCreationFlags, IntPtr lpEnvironment, string? lpCurrentDirectory, ref STARTUPINFOEX lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
+
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int tokenInfoClass, IntPtr tokenInfo, int length, out int returnLength);
     [DllImport("advapi32.dll", SetLastError = true)]
@@ -206,7 +356,12 @@ public static class DeElevatedProcessLauncher
     private static extern bool CreateProcessWithTokenW(IntPtr token, uint logonFlags, string? application, string commandLine, uint creationFlags,
         IntPtr environment, string? currentDirectory, ref STARTUPINFO startupInfo, out PROCESS_INFORMATION processInformation);
 
-    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, TOKEN_DUPLICATE = 0x2, TOKEN_QUERY = 0x0008, MAXIMUM_ALLOWED = 0x02000000;
-    private const uint CREATE_NO_WINDOW = 0x08000000;
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, PROCESS_CREATE_PROCESS = 0x0080, PROCESS_DUP_HANDLE = 0x0040;
+    private const uint TOKEN_DUPLICATE = 0x2, TOKEN_QUERY = 0x0008, MAXIMUM_ALLOWED = 0x02000000;
+    private const uint CREATE_NO_WINDOW = 0x08000000, EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+    private const uint HANDLE_FLAG_INHERIT = 0x00000001, DUPLICATE_CLOSE_SOURCE = 0x00000001, DUPLICATE_SAME_ACCESS = 0x00000002;
+    private const int STARTF_USESHOWWINDOW = 0x00000001, STARTF_USESTDHANDLES = 0x00000100;
+    private const short SW_HIDE = 0;
+    private const int PROC_THREAD_ATTRIBUTE_PARENT_PROCESS = 0x00020000, PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002;
     private const int TokenElevation = 20;
 }

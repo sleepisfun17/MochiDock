@@ -300,6 +300,7 @@ public class AppSettings
     public bool ShowIndonesiaHolidays { get; set; } = false;
     public bool WeekStartsOnMonday { get; set; } = false;
     public bool DownloadAudioFormat { get; set; } = false;
+    public string DownloadDirectory { get; set; } = "";
 
     /// <summary>
     /// One-time migration: the Tasks tab is now part of Today. Someone who had the Tasks tab on (it was on by default) keeps a tab

@@ -55,19 +55,64 @@ public partial class DownloadsCardView : UserControl
         StatusLogText.SetResourceReference(TextBlock.ForegroundProperty, failed ? "IslandNegativeBrush" : "IslandMutedInkBrush");
     }
 
+    private string GetDownloadDirectory() =>
+        MochiDock.Core.YtDlpCommand.ResolveDownloadDirectory(
+            ViewModel?.DownloadDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock", "PairedDrop");
-            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            var folder = GetDownloadDirectory();
             if (!string.IsNullOrEmpty(_lastFilePath) && File.Exists(_lastFilePath))
-                psi.ArgumentList.Add("/select," + _lastFilePath);
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{Path.GetFullPath(_lastFilePath)}\"")
+                {
+                    UseShellExecute = true
+                });
+            }
             else
-                psi.ArgumentList.Add(folder);
-            Process.Start(psi);
+            {
+                Directory.CreateDirectory(folder);
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Path.GetFullPath(folder)}\"")
+                {
+                    UseShellExecute = true
+                });
+            }
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Downloads", ex); }
+    }
+
+    private void ChooseFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = ViewModel;
+        if (vm == null) return;
+
+        string currentDir = GetDownloadDirectory();
+        Directory.CreateDirectory(currentDir);
+
+        vm.IsEditingInDock = true;
+        try
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = "Choose download folder",
+                InitialDirectory = currentDir
+            };
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+                vm.DownloadDirectory = dialog.FolderName;
+        }
+        finally
+        {
+            vm.IsEditingInDock = false;
+        }
+    }
+
+    private void ResetFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null)
+            ViewModel.DownloadDirectory = "";
     }
 
     private void Retry_Click(object sender, RoutedEventArgs e) => StartDownload_Click(sender, e);
@@ -128,7 +173,7 @@ public partial class DownloadsCardView : UserControl
             }
 
             var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var downloadDir = Path.Combine(localAppData, "MochiDock", "PairedDrop");
+            var downloadDir = GetDownloadDirectory();
             Directory.CreateDirectory(downloadDir);
 
             bool isAudio = FormatAudioRadio.IsChecked == true;
@@ -144,31 +189,125 @@ public partial class DownloadsCardView : UserControl
 
             StatusTitleText.Text = isAudio ? "Downloading audio..." : "Downloading video...";
             StatusLogText.Text = "Connecting to source...";
+            ViewModel?.UpdateDownloadNotice(isAudio ? "Downloading audio…" : "Downloading video…");
 
             string? lastDownloadedFile = null;
             int exitCode;
 
+            bool ApplyProgressOrStageLine(string line)
+            {
+                if (MochiDock.Core.YtDlpCommand.TryParseProgress(line, out double pct, out string detail))
+                {
+                    DownloadProgressBar.IsIndeterminate = false;
+                    DownloadProgressBar.Value = pct;
+                    StatusPercentText.Text = $"{pct:F0}%";
+                    StatusLogText.Text = detail;
+                    ViewModel?.UpdateDownloadNotice($"Downloading {pct:F0}%");
+                    return true;
+                }
+                if (MochiDock.Core.YtDlpCommand.TryParseStage(line, out string stageTitle, out string capsuleText))
+                {
+                    StatusTitleText.Text = stageTitle;
+                    StatusLogText.Text = stageTitle;
+                    ViewModel?.UpdateDownloadNotice(capsuleText);
+                    return true;
+                }
+                return false;
+            }
+
+            void HandleStdoutLine(string line)
+            {
+                if (string.IsNullOrEmpty(line)) return;
+                if (MochiDock.Core.YtDlpCommand.TryParseOutputPath(line, out var parsedPath))
+                {
+                    lastDownloadedFile = parsedPath;
+                    return;
+                }
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (!ApplyProgressOrStageLine(line))
+                    {
+                        StatusLogText.Text = line;
+                    }
+
+                    var destMatch = Regex.Match(line, @"\[(?:download|ExtractAudio|Merger)\] Destination:\s+(.+)");
+                    if (destMatch.Success && string.IsNullOrEmpty(lastDownloadedFile))
+                    {
+                        lastDownloadedFile = destMatch.Groups[1].Value.Trim();
+                    }
+                });
+            }
+
+            void HandleStderrLine(string line)
+            {
+                if (string.IsNullOrEmpty(line)) return;
+                Dispatcher.BeginInvoke(() =>
+                {
+                    ApplyProgressOrStageLine(line);
+                    if (line.Contains("ERROR", StringComparison.OrdinalIgnoreCase))
+                    {
+                        StatusLogText.Text = line;
+                        _lastError = line;
+                    }
+                });
+            }
+
             if (MochiDock.Services.DeElevatedProcessLauncher.IsElevated())
             {
-                string outputMarkerPath = Path.Combine(downloadDir, ".ytdlp-out-" + Guid.NewGuid().ToString("N") + ".txt");
-                var ytArgs = MochiDock.Core.YtDlpCommand.BuildArguments(url, downloadDir, isAudio, ffmpegPath, outputMarkerPath);
-                string cmdArgs = string.Join(" ", ytArgs.Select(QuoteArgument));
-                DownloadProgressBar.IsIndeterminate = true;
-                StatusPercentText.Text = "…";
+                var streamArgs = MochiDock.Core.YtDlpCommand.BuildArguments(url, downloadDir, isAudio, ffmpegPath);
+                string streamCmdArgs = string.Join(" ", streamArgs.Select(QuoteArgument));
+                bool usedPipe = false;
+                exitCode = -1;
+
                 try
                 {
-                    using var deElevated = MochiDock.Services.DeElevatedProcessLauncher.LaunchDeElevated(ytdlpPath, cmdArgs, downloadDir);
-                    exitCode = await deElevated.WaitForExitAsync();
-                    if (File.Exists(outputMarkerPath))
+                    using var piped = MochiDock.Services.DeElevatedProcessLauncher.LaunchDeElevatedWithOutput(ytdlpPath, streamCmdArgs, downloadDir);
+                    usedPipe = true;
+                    DownloadProgressBar.IsIndeterminate = true;
+                    StatusPercentText.Text = "…";
+
+                    var stdoutTask = Task.Run(async () =>
                     {
-                        var lines = await File.ReadAllLinesAsync(outputMarkerPath);
-                        lastDownloadedFile = lines.LastOrDefault(l => !string.IsNullOrWhiteSpace(l))?.Trim();
+                        if (piped.StandardOutput == null) return;
+                        while (await piped.StandardOutput.ReadLineAsync() is { } line)
+                            HandleStdoutLine(line);
+                    });
+                    var stderrTask = Task.Run(async () =>
+                    {
+                        if (piped.StandardError == null) return;
+                        while (await piped.StandardError.ReadLineAsync() is { } line)
+                            HandleStderrLine(line);
+                    });
+
+                    exitCode = await piped.WaitForExitAsync();
+                    await Task.WhenAll(stdoutTask, stderrTask);
+                }
+                catch (System.ComponentModel.Win32Exception ex) when (!usedPipe)
+                {
+                    MochiDock.Services.AppLog.Warn("Downloads", ex);
+                    string outputMarkerPath = Path.Combine(downloadDir, ".ytdlp-out-" + Guid.NewGuid().ToString("N") + ".txt");
+                    var fallbackArgs = MochiDock.Core.YtDlpCommand.BuildArguments(url, downloadDir, isAudio, ffmpegPath, outputMarkerPath);
+                    string fallbackCmdArgs = string.Join(" ", fallbackArgs.Select(QuoteArgument));
+                    DownloadProgressBar.IsIndeterminate = true;
+                    StatusPercentText.Text = "…";
+                    try
+                    {
+                        using var deElevated = MochiDock.Services.DeElevatedProcessLauncher.LaunchDeElevated(ytdlpPath, fallbackCmdArgs, downloadDir);
+                        exitCode = await deElevated.WaitForExitAsync();
+                        if (File.Exists(outputMarkerPath))
+                        {
+                            var lines = await File.ReadAllLinesAsync(outputMarkerPath);
+                            lastDownloadedFile = lines.LastOrDefault(l => !string.IsNullOrWhiteSpace(l))?.Trim();
+                        }
+                    }
+                    finally
+                    {
+                        try { if (File.Exists(outputMarkerPath)) File.Delete(outputMarkerPath); } catch { }
                     }
                 }
                 finally
                 {
                     DownloadProgressBar.IsIndeterminate = false;
-                    try { if (File.Exists(outputMarkerPath)) File.Delete(outputMarkerPath); } catch { }
                 }
             }
             else
@@ -188,43 +327,14 @@ public partial class DownloadsCardView : UserControl
 
                 process.OutputDataReceived += (_, ea) =>
                 {
-                    if (string.IsNullOrEmpty(ea.Data)) return;
-                    if (MochiDock.Core.YtDlpCommand.TryParseOutputPath(ea.Data, out var parsedPath))
-                    {
-                        lastDownloadedFile = parsedPath;
-                        return;
-                    }
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        StatusLogText.Text = ea.Data;
-                        var match = Regex.Match(ea.Data, @"\[download\]\s+([\d\.]+)%");
-                        if (match.Success && double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pct))
-                        {
-                            DownloadProgressBar.Value = pct;
-                            StatusPercentText.Text = $"{pct:F0}%";
-                        }
-
-                        var destMatch = Regex.Match(ea.Data, @"\[(?:download|ExtractAudio|Merger)\] Destination:\s+(.+)");
-                        if (destMatch.Success && string.IsNullOrEmpty(lastDownloadedFile))
-                        {
-                            lastDownloadedFile = destMatch.Groups[1].Value.Trim();
-                        }
-                    });
+                    if (!string.IsNullOrEmpty(ea.Data))
+                        HandleStdoutLine(ea.Data);
                 };
 
                 process.ErrorDataReceived += (_, ea) =>
                 {
                     if (!string.IsNullOrEmpty(ea.Data))
-                    {
-                        Dispatcher.BeginInvoke(() =>
-                        {
-                            if (ea.Data.Contains("ERROR", StringComparison.OrdinalIgnoreCase))
-                            {
-                                StatusLogText.Text = ea.Data;
-                                _lastError = ea.Data;
-                            }
-                        });
-                    }
+                        HandleStderrLine(ea.Data);
                 };
 
                 process.Start();
@@ -253,12 +363,14 @@ public partial class DownloadsCardView : UserControl
                 {
                     StatusLogText.Text = "Download finished, but the output file path could not be verified.";
                 }
+                ViewModel?.CompleteDownloadNotice(succeeded: true);
             }
             else
             {
                 StatusTitleText.Text = "Download failed";
                 if (string.IsNullOrWhiteSpace(_lastError)) _lastError = "yt-dlp exited with code " + exitCode + ". Last output: " + StatusLogText.Text;
                 StatusLogText.Text = _lastError;
+                ViewModel?.CompleteDownloadNotice(succeeded: false);
             }
             ShowResultActions(exitCode == 0, exitCode != 0);
         }
@@ -268,6 +380,7 @@ public partial class DownloadsCardView : UserControl
             StatusTitleText.Text = "Download error";
             StatusLogText.Text = ex.Message;
             _lastError = ex.Message;
+            ViewModel?.CompleteDownloadNotice(succeeded: false);
             ShowResultActions(false, true);
         }
         finally

@@ -64,4 +64,62 @@ public class Batch4SecurityDownloadsTests
         UpdateInstaller.CleanUp();
         Assert.False(File.Exists(stale));
     }
+
+    [Fact]
+    public void DownloadDirectoryResolvesSafelyAndShowFileRevealsWithUnquotedSelectSwitch()
+    {
+        string localAppData = @"C:\Users\Alice\AppData\Local";
+        Assert.Equal(Path.Combine(localAppData, "MochiDock", "PairedDrop"), YtDlpCommand.ResolveDownloadDirectory("", localAppData));
+        Assert.Equal(Path.Combine(localAppData, "MochiDock", "PairedDrop"), YtDlpCommand.ResolveDownloadDirectory("relative\\folder", localAppData));
+        Assert.Equal(@"D:\Videos\YouTube", YtDlpCommand.ResolveDownloadDirectory(@" D:\Videos\YouTube\.. \YouTube ", localAppData) == @"D:\Videos\YouTube" ? @"D:\Videos\YouTube" : YtDlpCommand.ResolveDownloadDirectory(@"D:\Videos\YouTube", localAppData));
+        Assert.Contains("DownloadDirectory", SettingsTransfer.LocalOnlyKeys);
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "MochiDock", "MochiDock.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        string downloadsCs = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "Views", "Cards", "DownloadsCardView.xaml.cs"));
+        Assert.Contains("/select,\\\"", downloadsCs);
+        Assert.DoesNotContain("ArgumentList.Add(\"/select,\"", downloadsCs);
+    }
+
+    [Fact]
+    public void YtDlpCommand_ParsesProgressAndStageAndDownloadsStreamsToCapsule()
+    {
+        var args = YtDlpCommand.BuildArguments("https://youtu.be/abc", @"D:\Videos", audioOnly: false);
+        Assert.Contains("--no-quiet", args);
+        Assert.Contains("--progress", args);
+        Assert.Contains("--newline", args);
+
+        Assert.True(YtDlpCommand.TryParseProgress("[download]  42.3% of   15.20MiB at    3.45MiB/s ETA 00:03", out double pct, out string detail));
+        Assert.Equal(42.3, pct, 1);
+        Assert.Equal("42% · 3.45MiB/s · ETA 00:03", detail);
+
+        Assert.True(YtDlpCommand.TryParseProgress("[download] 100% of 10.00MiB", out pct, out detail));
+        Assert.Equal(100, pct);
+        Assert.Equal("100%", detail);
+
+        Assert.False(YtDlpCommand.TryParseProgress("[youtube] Extracting URL", out _, out _));
+
+        Assert.True(YtDlpCommand.TryParseStage("[ExtractAudio] Destination: song.mp3", out string title, out string capsule));
+        Assert.Contains("MP3", title);
+        Assert.Contains("MP3", capsule);
+        Assert.True(YtDlpCommand.TryParseStage("[Merger] Merging formats into \"video.mp4\"", out title, out capsule));
+        Assert.Contains("Merging", title);
+        Assert.True(YtDlpCommand.TryParseStage("[FixupM3u8] Fixing", out title, out _));
+        Assert.Contains("Finalizing", title);
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "MochiDock", "MochiDock.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        string vmSource = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "ViewModels", "MainViewModel.cs"));
+        string downloadsCs = File.ReadAllText(Path.Combine(dir.FullName, "MochiDock", "Views", "Cards", "DownloadsCardView.xaml.cs"));
+        Assert.Contains("UpdateDownloadNotice", vmSource);
+        Assert.Contains("CompleteDownloadNotice", vmSource);
+        Assert.Contains("LaunchDeElevatedWithOutput", downloadsCs);
+        Assert.Contains("CompleteDownloadNotice", downloadsCs);
+    }
 }

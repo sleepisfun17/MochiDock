@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace MochiDock.Core;
 
@@ -28,7 +30,7 @@ public static class YtDlpCommand
 
     public static IReadOnlyList<string> BuildArguments(string url, string outputDirectory, bool audioOnly, string? ffmpegLocation = null, string? printToFilePath = null)
     {
-        var args = new List<string> { "--no-playlist", "--no-simulate" };
+        var args = new List<string> { "--no-playlist", "--no-simulate", "--no-quiet", "--progress", "--newline" };
         if (!string.IsNullOrWhiteSpace(ffmpegLocation))
         {
             args.Add("--ffmpeg-location");
@@ -66,6 +68,60 @@ public static class YtDlpCommand
         return args;
     }
 
+    private static readonly Regex ProgressPercentRegex = new(@"\[download\]\s+([\d\.]+)%", RegexOptions.Compiled);
+    private static readonly Regex ProgressSpeedRegex = new(@"\bat\s+(\S+)", RegexOptions.Compiled);
+    private static readonly Regex ProgressEtaRegex = new(@"\bETA\s+(\S+)", RegexOptions.Compiled);
+
+    public static bool TryParseProgress(string? line, out double percent, out string detail)
+    {
+        percent = 0;
+        detail = string.Empty;
+        if (string.IsNullOrWhiteSpace(line)) return false;
+
+        var match = ProgressPercentRegex.Match(line);
+        if (!match.Success || !double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double pct))
+            return false;
+
+        percent = Math.Clamp(pct, 0, 100);
+        var parts = new List<string> { $"{percent:F0}%" };
+        var speed = ProgressSpeedRegex.Match(line);
+        if (speed.Success && !string.Equals(speed.Groups[1].Value, "Unknown", StringComparison.OrdinalIgnoreCase))
+            parts.Add(speed.Groups[1].Value);
+        var eta = ProgressEtaRegex.Match(line);
+        if (eta.Success && !string.Equals(eta.Groups[1].Value, "Unknown", StringComparison.OrdinalIgnoreCase))
+            parts.Add("ETA " + eta.Groups[1].Value);
+
+        detail = string.Join(" · ", parts);
+        return true;
+    }
+
+    public static bool TryParseStage(string? line, out string stageTitle, out string capsuleText)
+    {
+        stageTitle = string.Empty;
+        capsuleText = string.Empty;
+        if (string.IsNullOrWhiteSpace(line)) return false;
+
+        if (line.Contains("[ExtractAudio]", StringComparison.OrdinalIgnoreCase))
+        {
+            stageTitle = "Converting to MP3…";
+            capsuleText = "Converting MP3…";
+            return true;
+        }
+        if (line.Contains("[Merger]", StringComparison.OrdinalIgnoreCase))
+        {
+            stageTitle = "Merging video & audio…";
+            capsuleText = "Merging video…";
+            return true;
+        }
+        if (line.Contains("[Fixup", StringComparison.OrdinalIgnoreCase))
+        {
+            stageTitle = "Finalizing file…";
+            capsuleText = "Finalizing…";
+            return true;
+        }
+        return false;
+    }
+
     public static bool TryParseOutputPath(string? line, out string path)
     {
         path = string.Empty;
@@ -91,6 +147,25 @@ public static class YtDlpCommand
         {
             return false;
         }
+    }
+
+    public static string ResolveDownloadDirectory(string? configuredDirectory, string localAppData)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredDirectory))
+        {
+            string trimmed = configuredDirectory.Trim();
+            try
+            {
+                if (Path.IsPathRooted(trimmed))
+                    return Path.GetFullPath(trimmed);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                // Fall back to default PairedDrop directory.
+            }
+        }
+
+        return Path.Combine(localAppData, "MochiDock", "PairedDrop");
     }
 
     /// <summary>Finds the hex SHA-256 for <paramref name="fileName"/> in a "hash  filename" checksum list.</summary>
