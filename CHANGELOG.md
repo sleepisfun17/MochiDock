@@ -15,6 +15,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **First-run welcome hidden with hardware alerts off**: the capsule's welcome notice only appeared while hardware alerts were on; it now shows for every new install.
 - **Capsule notice opening the wrong page**: after a sustained-heat notice, clicking a later low-battery, rain, AI usage, PUBG, reminder or hardware notice could open the Stats 24 h page instead of its own page. Each notice now replaces the previous one completely.
 - **Mailspring opening with Administrator rights**: opening an email from a per-user Mailspring install now starts Mailspring with your normal rights instead of MochiDock's elevated ones.
 - **Games readout weather**: the FPS readout showed a blank gap instead of the temperature when weather was available; it shows the temperature again and stays empty only when there is no forecast.

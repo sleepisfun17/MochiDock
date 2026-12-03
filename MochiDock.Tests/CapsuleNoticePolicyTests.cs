@@ -8,7 +8,7 @@ public class CapsuleNoticePolicyTests
     [InlineData(CapsuleNoticeKind.None, true)]
     [InlineData(CapsuleNoticeKind.HardwareAlert, true)]
     [InlineData(CapsuleNoticeKind.SustainedHeat, true)]
-    [InlineData(CapsuleNoticeKind.Welcome, true)]
+    [InlineData(CapsuleNoticeKind.Welcome, false)]
     [InlineData(CapsuleNoticeKind.AiUsage, false)]
     [InlineData(CapsuleNoticeKind.Agenda, false)]
     [InlineData(CapsuleNoticeKind.GameStats, false)]
@@ -16,7 +16,7 @@ public class CapsuleNoticePolicyTests
     [InlineData(CapsuleNoticeKind.Weather, false)]
     [InlineData(CapsuleNoticeKind.Update, false)]
     [InlineData(CapsuleNoticeKind.Download, false)]
-    public void OnlyTheHardwareFamilyAndTheWelcomeNeedHardwareAlerts(CapsuleNoticeKind kind, bool needs) =>
+    public void OnlyTheHardwareFamilyNeedsHardwareAlerts(CapsuleNoticeKind kind, bool needs) =>
         Assert.Equal(needs, CapsuleNoticePolicy.NeedsHardwareAlerts(kind));
 
     [Fact]

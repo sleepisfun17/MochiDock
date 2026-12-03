@@ -32,8 +32,8 @@ public static class CapsuleNoticePolicy
     public static bool IsHardwareAlert(CapsuleNoticeKind kind) =>
         kind is CapsuleNoticeKind.None or CapsuleNoticeKind.HardwareAlert or CapsuleNoticeKind.SustainedHeat;
 
-    /// <summary>Kinds that show only while hardware alerts are on: the hardware family and the first-run welcome.</summary>
-    public static bool NeedsHardwareAlerts(CapsuleNoticeKind kind) => IsHardwareAlert(kind) || kind == CapsuleNoticeKind.Welcome;
+    /// <summary>Kinds that show only while hardware alerts are on: the hardware family. The first-run welcome has no such switch.</summary>
+    public static bool NeedsHardwareAlerts(CapsuleNoticeKind kind) => IsHardwareAlert(kind);
 
     /// <summary>A download the user started is reported even when the Hardware notification category is muted.</summary>
     public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind == CapsuleNoticeKind.Download;
