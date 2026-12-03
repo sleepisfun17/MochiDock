@@ -53,6 +53,8 @@ function New-Model($weatherEnabled,$prayerName){
  Set-Field $schedule '<NextPrayerInstant>k__BackingField' ([DateTimeOffset]'2026-11-07T12:10:00Z')
  Set-Field $vm '_currentPrayerSchedule' $schedule
  Set-Field $vm '_displayAwake' $true
+ # Feature view models the constructor would create, hosted by this model (no update check runs until Start).
+ Set-Field $vm '<Updates>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.UpdatesViewModel'),@($vm,$null,$null)))
  return $vm
 }
 function Find-Visuals($node,$list){$list.Add($node);for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node);$i++){Find-Visuals ([Windows.Media.VisualTreeHelper]::GetChild($node,$i)) $list}}

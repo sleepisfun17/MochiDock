@@ -6,19 +6,19 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Updates" Margin="0,0,0,2"/>
         <s:SettingRow Label="Updates" Description="MochiDock asks GitHub for a newer release and tells you. Update now downloads the release's setup, checks it against the checksum GitHub publishes, installs it silently and restarts MochiDock; nothing is installed without your click.">
             <StackPanel>
-                <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
-                <TextBlock Text="{Binding UpdateInstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
-                           Visibility="{Binding HasUpdateInstallHint, Converter={StaticResource BoolToVisibility}}"/>
+                <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
+                <TextBlock Text="{Binding Updates.InstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
+                           Visibility="{Binding Updates.HasInstallHint, Converter={StaticResource BoolToVisibility}}"/>
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" Margin="0"/>
                     <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
-                            Visibility="{Binding HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
+                            Visibility="{Binding Updates.HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
                     <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"
-                            Visibility="{Binding CanInstallUpdate, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
+                            Visibility="{Binding Updates.CanInstall, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
                     <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="8,0,0,0"
-                            Visibility="{Binding IsUpdateDownloading, Converter={StaticResource BoolToVisibility}}"/>
+                            Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisibility}}"/>
                     <Button Style="{StaticResource ActionButton}" Content="View release" Click="ViewRelease_Click" Margin="8,0,0,0"
-                            Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
+                            Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
                 </StackPanel>
             </StackPanel>
         </s:SettingRow>

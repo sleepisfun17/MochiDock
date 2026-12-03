@@ -225,9 +225,9 @@ public partial class SettingsCardView : UserControl
     {
         if (ViewModel is not { } vm) return;
         // Checking gets the usual refresh feedback on the button; install and release page act directly.
-        if (vm.UpdateChipState == MochiDock.Core.UpdateChipState.Current && sender is System.Windows.Controls.Button button)
-            await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.CheckForUpdatesAsync(manual: true));
-        else await vm.UpdateChipClickAsync();
+        if (vm.Updates.ChipState == MochiDock.Core.UpdateChipState.Current && sender is System.Windows.Controls.Button button)
+            await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.Updates.CheckAsync(manual: true));
+        else await vm.Updates.ChipClickAsync();
     }, "SettingsCard");
 
     private void ScaleDown_Click(object sender, RoutedEventArgs e) => ViewModel?.StepInterfaceScale(-1);

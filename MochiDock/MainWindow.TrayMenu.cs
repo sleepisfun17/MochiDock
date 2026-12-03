@@ -162,10 +162,10 @@ public partial class MainWindow
         }
 
         // Update first, so a known release is never buried.
-        if (_viewModel.HasUpdate)
+        if (_viewModel.Updates.HasUpdate)
         {
-            var updateItem = new MenuItem { Header = _viewModel.TrayUpdateText, Icon = CreateTrayIcon("NavDownload"), Style = itemStyle };
-            updateItem.Click += async (s, e) => await _viewModel.UpdateFromTrayAsync();
+            var updateItem = new MenuItem { Header = _viewModel.Updates.TrayText, Icon = CreateTrayIcon("NavDownload"), Style = itemStyle };
+            updateItem.Click += async (s, e) => await _viewModel.Updates.FromTrayAsync();
             menu.Items.Add(updateItem);
             Sep();
         }

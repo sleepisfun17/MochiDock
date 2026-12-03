@@ -174,7 +174,7 @@ public partial class App : System.Windows.Application
             _mainWindow = new MainWindow(viewModel);
             _settingsWindows = new SettingsWindowService(_mainWindow, viewModel);
             _mainWindow.Show();
-            viewModel.StartUpdateChecks();
+            viewModel.Updates.Start();
 
             _ = Task.Run(async () =>
             {
@@ -212,7 +212,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        try { (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.StopUpdateChecks(); }
+        try { (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.Updates.Stop(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         try { _settingsWindows?.CloseForExit(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }

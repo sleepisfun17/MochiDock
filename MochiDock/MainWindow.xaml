@@ -901,7 +901,7 @@
                                             <Style.Triggers>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsUpdateNudgeVisible}" Value="True" />
+                                                        <Condition Binding="{Binding Updates.IsNudgeVisible}" Value="True" />
                                                         <Condition Binding="{Binding IsGamingSessionActive}" Value="False" />
                                                         <Condition Binding="{Binding IsNotificationInMainPill}" Value="False" />
                                                         <Condition Binding="{Binding IsHardwareNoticeVisible}" Value="False" />
@@ -1518,7 +1518,7 @@
 
                     <!-- Update banner: the version with Update / Release notes / Dismiss; only Cancel while downloading -->
                     <Border x:Name="UpdateBanner"
-                            Visibility="{Binding IsUpdateBannerShown, Converter={StaticResource BoolToVisibility}}"
+                            Visibility="{Binding Updates.IsBannerShown, Converter={StaticResource BoolToVisibility}}"
                             Background="{DynamicResource IslandAccentSubtleBrush}"
                             BorderBrush="{DynamicResource IslandSelectionBorderBrush}"
                             BorderThickness="1"
@@ -1531,11 +1531,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="{Binding UpdateBannerText}"
+                                <TextBlock Text="{Binding Updates.BannerText}"
                                            Foreground="{DynamicResource IslandInkBrush}"
                                            FontSize="11.5" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding UpdateBannerSummary}"
-                                           Visibility="{Binding HasUpdateBannerSummary, Converter={StaticResource BoolToVisibility}}"
+                                <TextBlock Text="{Binding Updates.BannerSummary}"
+                                           Visibility="{Binding Updates.HasBannerSummary, Converter={StaticResource BoolToVisibility}}"
                                            Foreground="{DynamicResource IslandMutedInkBrush}"
                                            FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                             </StackPanel>
@@ -1544,24 +1544,24 @@
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Visible" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsUpdateBannerBusy}" Value="True">
+                                            <DataTrigger Binding="{Binding Updates.IsBannerBusy}" Value="True">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <Button Content="{Binding UpdateBannerActionText}" Click="UpdateBannerAction_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" Margin="0,0,4,0" ToolTip="Install the update, or open the release page" />
+                                <Button Content="{Binding Updates.BannerActionText}" Click="UpdateBannerAction_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" Margin="0,0,4,0" ToolTip="Install the update, or open the release page" />
                                 <Button Content="Release notes" Click="UpdateBannerNotes_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" Margin="0,0,4,0" ToolTip="Open the release page" />
                                 <Button Content="Dismiss" Click="UpdateBannerDismiss_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" ToolTip="Hide this reminder for this version" />
                             </StackPanel>
                             <Button Grid.Column="1" Content="Cancel" Click="UpdateBannerCancel_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" VerticalAlignment="Center"
-                                    Visibility="{Binding IsUpdateDownloading, Converter={StaticResource BoolToVisibility}}" ToolTip="Cancel the download" />
+                                    Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisibility}}" ToolTip="Cancel the download" />
                         </Grid>
                     </Border>
 
                     <!-- Post-update What's New banner: shows 3-4 highlights from the embedded changelog after upgrading -->
                     <Border x:Name="WhatsNewBanner"
-                            Visibility="{Binding IsWhatsNewBannerVisible, Converter={StaticResource BoolToVisibility}}"
+                            Visibility="{Binding Updates.IsWhatsNewBannerVisible, Converter={StaticResource BoolToVisibility}}"
                             Background="{DynamicResource IslandSubCardBackgroundBrush}"
                             BorderBrush="{DynamicResource IslandSelectionBorderBrush}"
                             BorderThickness="1"
@@ -1574,7 +1574,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding WhatsNewTitle}"
+                                <TextBlock Grid.Column="0" Text="{Binding Updates.WhatsNewTitle}"
                                            Foreground="{DynamicResource IslandInkBrush}"
                                            FontSize="12" FontWeight="{DynamicResource IslandSmallStrongWeight}"
                                            VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -1583,7 +1583,7 @@
                                     <Button Content="Got it" Click="WhatsNewDismiss_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" ToolTip="Dismiss What's New" />
                                 </StackPanel>
                             </Grid>
-                            <ItemsControl ItemsSource="{Binding WhatsNewHighlights}" Margin="0,5,0,0">
+                            <ItemsControl ItemsSource="{Binding Updates.WhatsNewHighlights}" Margin="0,5,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock FontSize="11" Margin="0,1.5,0,0" TextTrimming="CharacterEllipsis"

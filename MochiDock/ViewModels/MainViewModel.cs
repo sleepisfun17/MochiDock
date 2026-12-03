@@ -366,7 +366,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         ApplyDateFormat();
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
-        OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));
+        OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
         SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion);
         ApplyReminderSettings();
         ApplyAutoQuietSettings();
@@ -384,6 +384,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(EnableDeviceBatteries));OnPropertyChanged(nameof(ShowDeviceBatteriesOnTaskbar));OnPropertyChanged(nameof(ShowDeviceBatteryBackground));
         ApplyDeviceBatteryConfiguration();DeviceBatterySettingsChanged?.Invoke();
         Taskbar.OnSettingsReplaced();
+        Updates.OnSettingsReplaced();
         OnPropertyChanged(nameof(EnablePowerLogging));_powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();ApplyPowerLogConfiguration();
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
@@ -508,6 +509,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     {
         _saveNavigationSettings = saveNavigationSettings ?? SettingsService.Save;
         Taskbar = new TaskbarReadoutViewModel(this);
+        Updates = new UpdatesViewModel(this);
         _lastClockMinute = CurrentTimeText;
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (s, e) =>
@@ -855,7 +857,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 {
                     _autoCollapseTimer.Stop();
                 }
-                if (!_isExpanded && _pendingUpdateNotice != null)
+                if (!_isExpanded && Updates.HasPendingNotice)
                 {
                     System.Windows.Application.Current?.Dispatcher.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.Background,
@@ -1578,7 +1580,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || _noticeIsAi || _noticeIsAgenda || _noticeIsGame || _noticeIsDevice || _noticeIsWeather || _noticeIsUpdate || _noticeIsDownload) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && (_noticeIsDownload || ShouldShowNotification("Hardware")) && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
     public string HardwareNoticeText => _hardwareNoticeText;
     public string HardwareNoticeToolTip => _noticeIsUpdate
-        ? (CanInstallUpdate ? "Click to update MochiDock" : "Click to view update details")
+        ? (Updates.CanInstall ? "Click to update MochiDock" : "Click to view update details")
         : _noticeIsWelcome ? "Hover or click to explore MochiDock"
         : _noticeIsDownload ? "Open Downloads"
         : _noticeIsAgenda ? "Open Today"
@@ -1656,7 +1658,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             _hardwareNoticeUntil = default;
             NotifyHardwareNotice();
         }
-        OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));
+        OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
     }
     public void ShowFirstRunCapsuleNotice()
     {
@@ -1693,7 +1695,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         if (succeeded && EnableSounds) SoundService.PlayNotificationSound();
     }
 
-    public void OpenHardwareNotice(){bool ai=_noticeIsAi,agenda=_noticeIsAgenda,device=_noticeIsDevice,weather=_noticeIsWeather,update=_noticeIsUpdate,welcome=_noticeIsWelcome,download=_noticeIsDownload;string? heat=_noticeHeatModule;_noticeHeatModule=null;if(heat!=null){_hardwareNoticeUntil=default;NotifyHardwareNotice();StatsChartSpan="24h";SelectSystemModule(heat);ShowHardware(false);return;}_hardwareNoticeUntil=default;_noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsWelcome=false;_noticeIsDownload=false;NotifyHardwareNotice();if(welcome){PrepareHoverExpand();IsExpanded=true;}else if(download)ShowDownloads(false);else if(update){ShowSettings(false);if(CanInstallUpdate)_=InstallUpdateAsync();}else if(agenda){AcknowledgeShownReminders();ShowToday(false);}else if(weather)ShowWeather(false);else if(ai)ShowAiUsage(false);else{if(device)SelectSystemModule("Battery");ShowHardware(false);}}
+    public void OpenHardwareNotice(){bool ai=_noticeIsAi,agenda=_noticeIsAgenda,device=_noticeIsDevice,weather=_noticeIsWeather,update=_noticeIsUpdate,welcome=_noticeIsWelcome,download=_noticeIsDownload;string? heat=_noticeHeatModule;_noticeHeatModule=null;if(heat!=null){_hardwareNoticeUntil=default;NotifyHardwareNotice();StatsChartSpan="24h";SelectSystemModule(heat);ShowHardware(false);return;}_hardwareNoticeUntil=default;_noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsWelcome=false;_noticeIsDownload=false;NotifyHardwareNotice();if(welcome){PrepareHoverExpand();IsExpanded=true;}else if(download)ShowDownloads(false);else if(update){ShowSettings(false);if(Updates.CanInstall)_=Updates.InstallAsync();}else if(agenda){AcknowledgeShownReminders();ShowToday(false);}else if(weather)ShowWeather(false);else if(ai)ShowAiUsage(false);else{if(device)SelectSystemModule("Battery");ShowHardware(false);}}
     private void CheckHardwareAlerts()
     {
         var now=DateTimeOffset.UtcNow;

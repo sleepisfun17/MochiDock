@@ -31,31 +31,31 @@ public partial class DataSectionView : UserControl
     {
         if (!IsLoaded || _loadingUpdate) return;
         bool on = AutoUpdateCheck.IsChecked == true;
-        if (ViewModel is { } vm) vm.CheckForUpdates = on;   // through the property, so the quick settings checkbox follows
+        if (ViewModel is { } vm) vm.Updates.CheckForUpdates = on;   // through the property, so the quick settings checkbox follows
     }
 
     private void CheckUpdates_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button)
-            await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.CheckForUpdatesAsync(manual: true));
+            await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.Updates.CheckAsync(manual: true));
     }, "DataSection");
 
-    private void ViewRelease_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenUpdatePage();
+    private void ViewRelease_Click(object sender, RoutedEventArgs e) => ViewModel?.Updates.OpenReleasePage();
 
     private void WhatsNew_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is not { } vm) return;
-        vm.ShowWhatsNew();
+        vm.Updates.ShowWhatsNew();
         vm.PrepareHoverExpand();
         vm.IsExpanded = true;
     }
 
     private void InstallUpdate_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
-        if (ViewModel is { } vm) await vm.InstallUpdateAsync();
+        if (ViewModel is { } vm) await vm.Updates.InstallAsync();
     }, "DataSection");
 
-    private void CancelUpdate_Click(object sender, RoutedEventArgs e) => ViewModel?.CancelUpdateDownload();
+    private void CancelUpdate_Click(object sender, RoutedEventArgs e) => ViewModel?.Updates.CancelDownload();
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 

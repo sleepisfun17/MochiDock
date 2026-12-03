@@ -114,6 +114,7 @@ public partial class MainWindow : Window
 
         _settings = _viewModel.Settings;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        _viewModel.Updates.PropertyChanged += Updates_PropertyChanged;
         _viewModel.SettingsChanged += OnSettingsChanged;
         _viewModel.ResolutionPresetRequested += ApplyResolutionPreset;
         _viewModel.GameProfileResolutionRequested += ApplyGameProfileResolution;
@@ -159,7 +160,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.IsDockInteractionActive = () => MochiDock.Core.DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: _viewModel.IsConfirmingUpdate,
+            isConfirmingUpdate: _viewModel.Updates.IsConfirming,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
             hasOpenMenu: ContextMenu?.IsOpen ?? false,
@@ -647,6 +648,24 @@ public partial class MainWindow : Window
         return Math.Clamp(Math.Ceiling(_cardChrome + _aiUsageCard.PreferredHeight), 200, 360);
     }
 
+    // The update banner and What's New change the expanded dock's height; the capsule's update dot changes its width.
+    private void Updates_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(UpdatesViewModel.IsBannerShown) or nameof(UpdatesViewModel.IsWhatsNewBannerVisible))
+        {
+            QueueHeaderSelectionReveal();
+            if (_viewModel.IsExpanded || ExpandedBorder.Visibility == Visibility.Visible)
+            {
+                var (w, h) = GetCardDimensions(_viewModel.ActiveCardType);
+                AnimateExpandedDimensions(w, h);
+            }
+        }
+        else if (e.PropertyName == nameof(UpdatesViewModel.IsNudgeVisible))
+        {
+            UpdateCompactPillWidth();
+        }
+    }
+
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.CapsuleTheme))
@@ -669,7 +688,7 @@ public partial class MainWindow : Window
                 QueueHeaderSelectionReveal();
             }
         }
-        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible) || e.PropertyName == nameof(MainViewModel.IsUpdateBannerShown) || e.PropertyName == nameof(MainViewModel.IsWhatsNewBannerVisible)
+        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible)
                  || ((e.PropertyName == nameof(MainViewModel.IsMediaMixerOpen) || e.PropertyName == nameof(MainViewModel.MediaMixerSessionCount)) && _viewModel.ActiveCardType == IslandCardType.Media))
         {
             QueueHeaderSelectionReveal();
@@ -728,8 +747,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.IsPomodoroInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsBothPomodoroAndWeatherInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsNotificationInMainPill) ||
-                 e.PropertyName == nameof(MainViewModel.IsHardwareNoticeVisible) ||
-                 e.PropertyName == nameof(MainViewModel.IsUpdateNudgeVisible))
+                 e.PropertyName == nameof(MainViewModel.IsHardwareNoticeVisible))
         {
             UpdateCompactPillWidth();
         }
@@ -1678,37 +1696,37 @@ public partial class MainWindow : Window
     private async void UpdateBannerAction_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        try { await _viewModel.UpdateBannerActionAsync(); }
+        try { await _viewModel.Updates.BannerActionAsync(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Update", ex); }
     }
 
     private void UpdateBannerNotes_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.OpenUpdatePage();
+        _viewModel.Updates.OpenReleasePage();
         e.Handled = true;
     }
 
     private void UpdateBannerDismiss_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.DismissUpdateNudge();
+        _viewModel.Updates.DismissNudge();
         e.Handled = true;
     }
 
     private void UpdateBannerCancel_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.CancelUpdateDownload();
+        _viewModel.Updates.CancelDownload();
         e.Handled = true;
     }
 
     private void WhatsNewNotes_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.OpenCurrentReleasePage();
+        _viewModel.Updates.OpenCurrentReleasePage();
         e.Handled = true;
     }
 
     private void WhatsNewDismiss_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.DismissWhatsNew();
+        _viewModel.Updates.DismissWhatsNew();
         e.Handled = true;
     }
 

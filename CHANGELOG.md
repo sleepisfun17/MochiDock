@@ -30,7 +30,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
-- **Taskbar readout code**: the taskbar readout's settings, sampler and blocks moved out of the main view model into their own `TaskbarReadoutViewModel` with app tests; nothing changes on screen. Tray and hotkey handlers no longer wait on the UI thread, and the prayer card redraws once per change.
+- **Taskbar readout and updater code**: the taskbar readout (settings, sampler, blocks) and the updater (check, banner, chip, What's New, one-click install) moved out of the main view model into `TaskbarReadoutViewModel` and `UpdatesViewModel`, each with app tests; nothing changes on screen. What's New now also reappears as soon as the first-run welcome banner closes. Tray and hotkey handlers no longer wait on the UI thread, and the prayer card redraws once per change.
 - **Documentation check**: Markdown changes now run a link and whitespace check in CI.
 - **UI tests**: a new `MochiDock.AppTests` project builds every card and settings section in the Default and Matcha themes and checks that all themes define the same resources; CI runs it. The render checks in `tools/verify` were brought up to date with the current controls.
 - **.NET 10**: MochiDock, its Outlook helper and the GOWA relay now target .NET 10 (`net10.0-windows10.0.19041.0`), with the .NET 10 versions of Microsoft.Data.Sqlite, System.Management and ProtectedData. The portable `Publish\` folder needs the **.NET 10 Desktop Runtime**; the installer stays self-contained.
