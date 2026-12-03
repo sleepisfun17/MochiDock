@@ -359,7 +359,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         double scale = dpiInfo.DpiScaleY > 0 ? dpiInfo.DpiScaleY : 1.0;
         int heightPx = Math.Max(24, (int)Math.Round(48 * scale));
         var style = vm.Taskbar.CurrentAppearance;
-        bool bg = vm.ShowDeviceBatteryBackground;
+        bool bg = vm.Battery.ShowTaskbarBackground;
 
         PreviewLeftImage.Source = RenderPreviewBitmap(left, dpi, _previewDark, heightPx, bg, style);
         PreviewRightImage.Source = RenderPreviewBitmap(right, dpi, _previewDark, heightPx, bg, style);
@@ -420,30 +420,30 @@ public partial class TaskbarSectionView : SettingsSectionBase
         switch (kind)
         {
             case TaskbarBlockKind.System:
-                items.Children.Add(ItemCheck("CPU load", nameof(vm.Taskbar.ShowCpuLoad), "Show CPU load on the taskbar"));
-                items.Children.Add(ItemCheck("CPU temp", nameof(vm.Taskbar.ShowCpuTemp), "Show CPU temperature on the taskbar (~ indicates estimate)"));
-                items.Children.Add(ItemCheck("GPU load", nameof(vm.Taskbar.ShowGpuLoad), "Show GPU load on the taskbar"));
-                items.Children.Add(ItemCheck("GPU temp", nameof(vm.Taskbar.ShowGpuTemp), "Show GPU temperature on the taskbar"));
+                items.Children.Add(ItemCheck("CPU load", vm.Taskbar, nameof(vm.Taskbar.ShowCpuLoad), "Show CPU load on the taskbar"));
+                items.Children.Add(ItemCheck("CPU temp", vm.Taskbar, nameof(vm.Taskbar.ShowCpuTemp), "Show CPU temperature on the taskbar (~ indicates estimate)"));
+                items.Children.Add(ItemCheck("GPU load", vm.Taskbar, nameof(vm.Taskbar.ShowGpuLoad), "Show GPU load on the taskbar"));
+                items.Children.Add(ItemCheck("GPU temp", vm.Taskbar, nameof(vm.Taskbar.ShowGpuTemp), "Show GPU temperature on the taskbar"));
                 break;
             case TaskbarBlockKind.MemoryDisk:
-                items.Children.Add(ItemCheck("Memory", nameof(vm.Taskbar.ShowMemory), "Show memory usage on the taskbar"));
-                items.Children.Add(ItemCheck("Disk", nameof(vm.Taskbar.ShowDisk), "Show disk activity on the taskbar"));
+                items.Children.Add(ItemCheck("Memory", vm.Taskbar, nameof(vm.Taskbar.ShowMemory), "Show memory usage on the taskbar"));
+                items.Children.Add(ItemCheck("Disk", vm.Taskbar, nameof(vm.Taskbar.ShowDisk), "Show disk activity on the taskbar"));
                 break;
             case TaskbarBlockKind.Network:
-                items.Children.Add(ItemCheck("Upload", nameof(vm.Taskbar.ShowUpload), "Show network upload rate on the taskbar"));
-                items.Children.Add(ItemCheck("Download", nameof(vm.Taskbar.ShowDownload), "Show network download rate on the taskbar"));
+                items.Children.Add(ItemCheck("Upload", vm.Taskbar, nameof(vm.Taskbar.ShowUpload), "Show network upload rate on the taskbar"));
+                items.Children.Add(ItemCheck("Download", vm.Taskbar, nameof(vm.Taskbar.ShowDownload), "Show network download rate on the taskbar"));
                 break;
             case TaskbarBlockKind.Prayer:
-                items.Children.Add(ItemCheck("Next prayer", nameof(vm.Taskbar.ShowPrayer), "Show the next prayer on the taskbar", s.EnablePrayerTimes));
+                items.Children.Add(ItemCheck("Next prayer", vm.Taskbar, nameof(vm.Taskbar.ShowPrayer), "Show the next prayer on the taskbar", s.EnablePrayerTimes));
                 if (!s.EnablePrayerTimes) left.Children.Add(NoteText("Turn on prayer times in Location & Prayer first."));
                 break;
             case TaskbarBlockKind.Weather:
-                items.Children.Add(ItemCheck("Temperature", nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
-                items.Children.Add(ItemCheck("Wind", nameof(vm.Taskbar.ShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
+                items.Children.Add(ItemCheck("Temperature", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
+                items.Children.Add(ItemCheck("Wind", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
                 if (!s.ShowWeatherTab) left.Children.Add(NoteText("Turn on the Weather tab in Tabs first."));
                 break;
             case TaskbarBlockKind.Batteries:
-                items.Children.Add(ItemCheck("Device batteries", nameof(vm.ShowDeviceBatteriesOnTaskbar), "Show wireless device batteries on the taskbar", s.EnableDeviceBatteries));
+                items.Children.Add(ItemCheck("Device batteries", vm.Battery, nameof(vm.Battery.ShowDevicesOnTaskbar), "Show wireless device batteries on the taskbar", s.EnableDeviceBatteries));
                 if (!s.EnableDeviceBatteries) left.Children.Add(NoteText("Turn on wireless device batteries in Hardware & power first."));
                 break;
         }
@@ -516,7 +516,8 @@ public partial class TaskbarSectionView : SettingsSectionBase
         return card;
     }
 
-    private CheckBox ItemCheck(string label, string propertyName, string automationName, bool enabled = true)
+    // The source is explicit: the section's DataContext is MainViewModel, and these settings live on its feature view models.
+    private CheckBox ItemCheck(string label, object source, string propertyName, string automationName, bool enabled = true)
     {
         var box = new CheckBox
         {
@@ -526,7 +527,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             Margin = new Thickness(0, 4, 14, 0),
         };
         System.Windows.Automation.AutomationProperties.SetName(box, automationName);
-        box.SetBinding(CheckBox.IsCheckedProperty, new Binding(propertyName) { Mode = BindingMode.TwoWay });
+        box.SetBinding(CheckBox.IsCheckedProperty, new Binding(propertyName) { Source = source, Mode = BindingMode.TwoWay });
         return box;
     }
 

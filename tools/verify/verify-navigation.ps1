@@ -34,7 +34,7 @@ $hardwareMarkup=$hardwareMarkup -replace '\s+(Click|MouseLeftButtonUp|MouseLeftB
 foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){
  $themeWindow=[Windows.Window]::new();$assembly.GetType('MochiDock.Services.ThemeService').GetMethod('ApplyTheme').Invoke($null,@($themeWindow,$theme))
  $vm=New-Model $false 'Fajr';Set-Field $vm '_saveNavigationSettings' $save;Set-Field $vm '_autoCollapseTimer' ([Windows.Threading.DispatcherTimer]::new());Set-Field $vm '_pomodoroService' $null
- $settings=$vm.Settings;$settings.EnablePrayerPreNotification=$false;$settings.LastActiveCardType='Media';$settings.ActiveSystemModule='CPU';$settings.ShowTodayTab=$true;Set-Field $vm '_hasSystemBattery' $true # the Battery chip needs a system battery (or wireless batteries) to be visible
+ $settings=$vm.Settings;$settings.EnablePrayerPreNotification=$false;$settings.LastActiveCardType='Media';$settings.ActiveSystemModule='CPU';$settings.ShowTodayTab=$true;Set-Field $vm.Battery '_hasSystemBattery' $true # the Battery chip needs a system battery (or wireless batteries) to be visible
  foreach($name in @('ShowStatsTab','ShowWeatherTab','ShowPomodoroTab','ShowFileShelfTab','ShowClipboardTab','ShowFxRatesTab')){$settings.$name=$true}
  $hardwareView=[Windows.Markup.XamlReader]::Parse($hardwareMarkup,$context)
  $cards=[Activator]::CreateInstance($hostType);$cards.DataContext=$vm;$cards.Width=620;$cards.Height=345

@@ -71,7 +71,7 @@ public partial class MainWindow
                 };
                 menu.Items.Add(Item(openLabel, openIcon, () => _viewModel.OpenTaskbarBlock(k)));
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
-                    menu.Items.Add(Item("Refresh Device Batteries", null, () => _viewModel.RefreshDeviceBatteries()));
+                    menu.Items.Add(Item("Refresh Device Batteries", null, () => _viewModel.Battery.RefreshDevices()));
 
                 var targetZone = _viewModel.Taskbar.GetBlockZone(k) == MochiDock.Core.TaskbarZone.Left
                     ? MochiDock.Core.TaskbarZone.Right

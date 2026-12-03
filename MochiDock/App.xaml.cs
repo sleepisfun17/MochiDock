@@ -165,7 +165,7 @@ public partial class App : System.Windows.Application
             var viewModel = new MainViewModel(_mediaService, _mailService, _gowaService, _discordService, _weatherService, _pomodoroService, _prayerTimesService, _lrclibService, _tasksService, _fileShelfService, _clipboardService, initialSettings: settings);
             _fxHttp=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(8)};
             _fxRates=new FxRatesService(new KeylessFxProvider(_fxHttp), initialPairs: settings.FxPairs);viewModel.ConfigureFx(_fxRates);_ = _fxRates.StartAsync(settings.ShowFxRatesTab);
-            _deviceBatteries = new DeviceBatteryService();viewModel.ConfigureDeviceBatteries(_deviceBatteries);
+            _deviceBatteries = new DeviceBatteryService();viewModel.Battery.ConfigureDevices(_deviceBatteries);
             _powerLog = new PowerLogService();_powerLog.PersistenceError += message => MochiDock.Services.AppLog.Warn("PowerLog", message);viewModel.ConfigurePowerLog(_powerLog);
             _statsHistory = new StatsHistoryService();_statsHistory.PersistenceError += message => MochiDock.Services.AppLog.Warn("StatsHistory", message);viewModel.ConfigureStatsHistory(_statsHistory);
             // A suspend leaves a gap the log ignores; save what we have first in case the PC never comes back (battery runs out).

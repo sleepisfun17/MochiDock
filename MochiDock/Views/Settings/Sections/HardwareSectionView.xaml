@@ -82,7 +82,7 @@
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Wireless devices" Margin="0,18,0,2"/>
         <s:SettingRow Label="Wireless device batteries" Description="Read mouse and keyboard battery levels (Rongyuan/Monsgeek, LAMZU, Bluetooth, standard HID). Shown on the Battery page; a low device gives a silent notice at 15%.">
-            <CheckBox IsChecked="{Binding EnableDeviceBatteries, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+            <CheckBox IsChecked="{Binding Battery.EnableDevices, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
         <s:SettingRow Label="Device batteries on the taskbar" Description="The taskbar readout (and its plate) now lives in Settings > Taskbar.">
             <Button Style="{StaticResource ActionButton}" Content="Open Taskbar settings" Click="OpenTaskbarSettings_Click" Margin="0"/>
@@ -91,7 +91,7 @@
         <!-- Power use -->
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Power use" Margin="0,18,0,2"/>
         <s:SettingRow Label="Log power usage" Description="Keep a running estimate of this PC's power use (energy, average and peak) per session and show the last session on the Battery page. About one sample every 10 seconds; stored only on this PC.">
-            <CheckBox IsChecked="{Binding EnablePowerLogging, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+            <CheckBox IsChecked="{Binding Battery.EnablePowerLogging, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
 
         <Border Margin="0,6,0,8" Padding="12" CornerRadius="8" Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1">

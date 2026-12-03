@@ -54,32 +54,32 @@
                 </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="4"/></Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Style="{StaticResource HardwareChipLabel}" Text="{Binding BatteryChipLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="0" Style="{StaticResource HardwareChipLabel}" Text="{Binding Battery.ChipLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" />
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE945;" Foreground="{DynamicResource IslandGreenBrush}" VerticalAlignment="Center" Margin="0,0,2,0" Visibility="{Binding BatteryChipCharging, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE945;" Foreground="{DynamicResource IslandGreenBrush}" VerticalAlignment="Center" Margin="0,0,2,0" Visibility="{Binding Battery.ChipCharging, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource HardwareChipValue}">
-                                    <Setter Property="Text" Value="{Binding BatteryChipText}" />
+                                    <Setter Property="Text" Value="{Binding Battery.ChipText}" />
                                     <Style.Triggers>
                                         <!-- Desktop: the latest total power, sampled continuously like the other chips. -->
-                                        <DataTrigger Binding="{Binding ShowPowerChip}" Value="True">
-                                            <Setter Property="Text" Value="{Binding PowerChipText}" />
-                                            <Setter Property="ToolTip" Value="{Binding LatestPower.Detail}" />
+                                        <DataTrigger Binding="{Binding Battery.ShowPowerChip}" Value="True">
+                                            <Setter Property="Text" Value="{Binding Battery.PowerChipText}" />
+                                            <Setter Property="ToolTip" Value="{Binding Battery.LatestPower.Detail}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
-                    <Viewbox Grid.Row="2" Height="4" Stretch="Fill" ClipToBounds="True" Visibility="{Binding ShowPowerChip, Converter={StaticResource BoolToVisibility}}"><Canvas Width="80" Height="4"><Polyline Points="{Binding PowerChipSparkPoints}" Stroke="{DynamicResource IslandAccentBrush}" StrokeThickness="1.5" Opacity="0.8" /></Canvas></Viewbox>
-                    <ProgressBar Grid.Row="2" Height="2" Minimum="0" Maximum="100" Value="{Binding BatteryChipPercent, Mode=OneWay}" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Visibility="{Binding ShowPowerChip, Converter={StaticResource InverseBoolToVisibility}}">
+                    <Viewbox Grid.Row="2" Height="4" Stretch="Fill" ClipToBounds="True" Visibility="{Binding Battery.ShowPowerChip, Converter={StaticResource BoolToVisibility}}"><Canvas Width="80" Height="4"><Polyline Points="{Binding Battery.PowerChipSparkPoints}" Stroke="{DynamicResource IslandAccentBrush}" StrokeThickness="1.5" Opacity="0.8" /></Canvas></Viewbox>
+                    <ProgressBar Grid.Row="2" Height="2" Minimum="0" Maximum="100" Value="{Binding Battery.ChipPercent, Mode=OneWay}" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Visibility="{Binding Battery.ShowPowerChip, Converter={StaticResource InverseBoolToVisibility}}">
                         <ProgressBar.Style>
                             <Style TargetType="ProgressBar">
                                 <Setter Property="Foreground" Value="{DynamicResource IslandAccentBrush}" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding BatteryChipLow}" Value="True"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding BatteryChipCharging}" Value="True"><Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Battery.ChipLow}" Value="True"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Battery.ChipCharging}" Value="True"><Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}" /></DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </ProgressBar.Style>

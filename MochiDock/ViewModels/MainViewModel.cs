@@ -381,11 +381,9 @@ public partial class MainViewModel : INotifyPropertyChanged
         Fx?.Configure(ShowFxRatesTab, _isWorkstationLocked || !_displayAwake);
         Fx?.SetPairs(_settings.FxPairs);   // imported or reloaded settings bring their own pairs (no-op when unchanged)
         OnPropertyChanged(nameof(FxPairs));
-        OnPropertyChanged(nameof(EnableDeviceBatteries));OnPropertyChanged(nameof(ShowDeviceBatteriesOnTaskbar));OnPropertyChanged(nameof(ShowDeviceBatteryBackground));
-        ApplyDeviceBatteryConfiguration();DeviceBatterySettingsChanged?.Invoke();
         Taskbar.OnSettingsReplaced();
         Updates.OnSettingsReplaced();
-        OnPropertyChanged(nameof(EnablePowerLogging));_powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();ApplyPowerLogConfiguration();
+        _powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();Battery.OnSettingsReplaced();
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
         OnPropertyChanged(nameof(ShowFileShelfTab));
@@ -508,6 +506,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public MainViewModel(MediaService mediaService, IMailService mailService, GowaService gowaService, DiscordNotificationService discordService, WeatherService weatherService, PomodoroService pomodoroService, PrayerTimesService prayerTimesService, LrclibService lrclibService, TasksService tasksService, FileShelfService fileShelfService, ClipboardService clipboardService, Action<AppSettings>? saveNavigationSettings = null, AppSettings? initialSettings = null)
     {
         _saveNavigationSettings = saveNavigationSettings ?? SettingsService.Save;
+        Battery = new BatteryViewModel(this);
         Taskbar = new TaskbarReadoutViewModel(this);
         Updates = new UpdatesViewModel(this);
         _lastClockMinute = CurrentTimeText;
@@ -807,7 +806,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                             NoteFullSample();
                             UpdateMascotFromHardware(HardwareStats);
                             if (EnableHardwareAlerts) CheckHardwareAlerts();
-                            SamplePowerTick();
+                            Battery.SamplePowerTick();
                         }
                         else if (_mascotGpuHot || _mascotOverloaded)
                         {
@@ -993,7 +992,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void OnPowerState(MochiDock.Core.PowerState? state)
     {
         if(state is not {} s) return;
-        UpdateSystemPower(s);
+        Battery.UpdateSystemPower(s);
         _mascotBatteryLow = MochiDock.Core.MascotTriggers.BatteryLow(s, _mascotBatteryLow);
         RefreshMascotMood();
         var kind=_powerPolicy.Evaluate(s,DateTimeOffset.UtcNow);
@@ -1017,7 +1016,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     private long _appliedHardwareSampleSeq;
 
     public void StopHardwareCapture(){EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
-    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);_deviceBatteries?.Configure(EnableDeviceBatteries,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
+    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
     public void ConfigureFx(FxRatesService service){Fx=service;OnPropertyChanged(nameof(Fx));}
@@ -2136,8 +2135,9 @@ public partial class MainViewModel : INotifyPropertyChanged
         PrayerAudio.Stop(); _prayerReminders.Reset(DateTimeOffset.UtcNow);
         _mediaService.SetSuspended(true);
         _hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();
-        Fx?.Configure(ShowFxRatesTab,true);_deviceBatteries?.Configure(EnableDeviceBatteries,true);
+        Fx?.Configure(ShowFxRatesTab,true);
         _isWorkstationLocked = true;
+        Battery.ApplyConfiguration();   // device scans pause while the PC is locked
         Taskbar.ApplySampler();   // the readout sampler pauses while the PC is locked
         NotifyPrayerPresentation();
         var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
@@ -2161,7 +2161,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _isWorkstationLocked = false;
         Taskbar.ApplySampler();
         NotifyPrayerPresentation();
-        Fx?.Configure(ShowFxRatesTab,!_displayAwake);_deviceBatteries?.Configure(EnableDeviceBatteries,!_displayAwake);
+        Fx?.Configure(ShowFxRatesTab,!_displayAwake);Battery.ApplyConfiguration();
 
         var awayDuration = DateTime.Now - _lockTimestamp;
         bool wakeUp = MochiDock.Core.MascotTriggers.WakingUp(awayDuration);

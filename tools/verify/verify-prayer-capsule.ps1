@@ -54,6 +54,7 @@ function New-Model($weatherEnabled,$prayerName){
  Set-Field $vm '_currentPrayerSchedule' $schedule
  Set-Field $vm '_displayAwake' $true
  # Feature view models the constructor would create, hosted by this model (no update check runs until Start).
+ Set-Field $vm '<Battery>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.BatteryViewModel'),@($vm)))
  Set-Field $vm '<Updates>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.UpdatesViewModel'),@($vm,$null,$null)))
  return $vm
 }

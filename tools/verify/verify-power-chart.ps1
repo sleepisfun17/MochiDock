@@ -20,12 +20,12 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   if($kind -eq 'laptop'){$history.Add(14+6*[Math]::Sin($i/3),$null,$null)}
   else{$cpu=40+25*[Math]::Sin($i/4);$gpu=if($i -gt 12){180+40*[Math]::Sin($i/2)}else{25};$history.Add($cpu+$gpu+35,$cpu,$gpu)}
  }
- Set-Field $vm '_powerHistory' $history
+ Set-Field $vm.Battery '_powerHistory' $history
  $last=$history.Points()[$history.Count-1]
  $reading=if($kind -eq 'laptop'){[Activator]::CreateInstance($readingType,@([double]$last.Total,[Enum]::Parse($sourceType,'Measured'),[DateTimeOffset]::Now,'Battery discharge rate',$null,$null))}else{[Activator]::CreateInstance($readingType,@([double]$last.Total,[Enum]::Parse($sourceType,'Estimated'),[DateTimeOffset]::Now,'CPU + GPU + 35 other',$last.CpuW,$last.GpuW))}
  # The page itself is built without its constructor (no timers, power notifications or XAML); only BuildPowerPanel runs.
  $view=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($viewType)
- Set-Field $view 'vm' $vm;Set-Field $view 'power' $reading;Set-Field $view 'powerLaptop' ($kind -eq 'laptop')
+ Set-Field $view 'vm' $vm.Battery;Set-Field $view 'power' $reading;Set-Field $view 'powerLaptop' ($kind -eq 'laptop')
  $gauge=[Activator]::CreateInstance($gaugeType)
  if($kind -eq 'laptop'){$gauge.SetValue($gaugeType.GetField("PercentProperty").GetValue($null),[object][int]62);$args2=@('On battery','IslandMutedInkBrush',$gauge,'62%','3h 10m left')}else{$gauge.IsPsu=$true;$args2=@('Wall power','IslandPositiveBrush',$gauge,'','Estimated from CPU + GPU')}
  $panel=$viewType.GetMethod('BuildPowerPanel',$flags).Invoke($view,$args2)

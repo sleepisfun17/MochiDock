@@ -833,7 +833,7 @@ public partial class MainWindow : Window
         }
         // Device arrival/removal (DBT_DEVNODES_CHANGED) and resume (PBT_APMRESUMEAUTOMATIC) refresh the wireless battery list.
         if ((msg == 0x0219 && wParam.ToInt32() == 0x0007) || (msg == 0x0218 && wParam.ToInt32() == 0x0012))
-            _viewModel.RequestDeviceBatteryRefresh(TimeSpan.FromSeconds(2));
+            _viewModel.Battery.RequestDeviceRefresh(TimeSpan.FromSeconds(2));
         if (msg == WM_HOTKEY && HandleWindowSizeHotkey(wParam.ToInt32()))
         {
             handled = true;

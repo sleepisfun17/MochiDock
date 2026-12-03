@@ -132,17 +132,17 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
  void RefreshButton_Click(object s,RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
  {
   // Re-read this PC's power state and the total power now, and rescan the wireless devices; the shared helper shows the spinner and "Updated HH:mm".
-  await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton,async()=>{Refresh();vm?.SamplePowerTick(true);if(vm!=null)await vm.RefreshDeviceBatteries();});
+  await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton,async()=>{Refresh();vm?.SamplePowerTick(true);if(vm!=null)await vm.RefreshDevices();});
  }, "BatteryModule");
 
- MochiDock.ViewModels.MainViewModel? vm;
+ MochiDock.ViewModels.BatteryViewModel? vm;
  System.Collections.Specialized.INotifyCollectionChanged? watched;
  Power last;
  bool haveStatus;
  void Refresh(){haveStatus=GetSystemPowerStatus(out last);Rebuild();}
- void Attach(){Detach();vm=DataContext as MochiDock.ViewModels.MainViewModel;if(vm!=null){vm.DeviceBatterySettingsChanged+=SettingsChanged;if(IsVisible)vm.PowerSampled+=PowerSampled;}if(vm?.DeviceBatteries is {} devices){watched=devices;devices.CollectionChanged+=DevicesChanged;}}
+ void Attach(){Detach();vm=(DataContext as MochiDock.ViewModels.MainViewModel)?.Battery;if(vm!=null){vm.SettingsChanged+=SettingsChanged;if(IsVisible)vm.PowerSampled+=PowerSampled;}if(vm?.Devices is {} devices){watched=devices;devices.CollectionChanged+=DevicesChanged;}}
  void SettingsChanged(){Dispatcher.BeginInvoke(()=>{if(IsVisible)Rebuild();});}
- void Detach(){if(vm!=null){vm.DeviceBatterySettingsChanged-=SettingsChanged;vm.PowerSampled-=PowerSampled;}if(watched!=null)watched.CollectionChanged-=DevicesChanged;watched=null;}
+ void Detach(){if(vm!=null){vm.SettingsChanged-=SettingsChanged;vm.PowerSampled-=PowerSampled;}if(watched!=null)watched.CollectionChanged-=DevicesChanged;watched=null;}
  void DevicesChanged(object? s,System.Collections.Specialized.NotifyCollectionChangedEventArgs e){Dispatcher.BeginInvoke(()=>{if(IsVisible)Rebuild();});}
 
  Brush Res(string key)=>(Brush)FindResource(key);
@@ -177,11 +177,11 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
   if(deviceKey!=null&&vm!=null)
   {
    // Per-device hide: removes it from the taskbar readout and the low-battery notice; it stays on this page.
-   var hidden=vm.IsDeviceBatteryHidden(deviceKey);
+   var hidden=vm.IsDeviceHidden(deviceKey);
    var eye=Text(hidden?"":"",13,hidden?"IslandMutedInkBrush":"IslandSecondaryInkBrush");
    eye.FontFamily=new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
    var hit=new Border{Background=System.Windows.Media.Brushes.Transparent,Padding=new Thickness(6,0,0,0),Cursor=System.Windows.Input.Cursors.Hand,Child=eye,ToolTip=hidden?"Hidden from the taskbar. Click to show it again.":"Shown on the taskbar. Click to hide it there."};
-   hit.MouseLeftButtonUp+=(_,e)=>{vm.SetDeviceBatteryHidden(deviceKey,!hidden);e.Handled=true;};
+   hit.MouseLeftButtonUp+=(_,e)=>{vm.SetDeviceHidden(deviceKey,!hidden);e.Handled=true;};
    Grid.SetColumn(hit,2);top.Children.Add(hit);
    if(hidden)card.Opacity=0.65;
   }
@@ -209,13 +209,13 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
   }
   else
    PowerPanelHost.Child=BuildPowerPanel("Wall power","IslandPositiveBrush",new BatteryGauge{IsPsu=true,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},"","Estimated from CPU + GPU");
-  if(vm?.DeviceBatteries==null)return;
-  foreach(var r in vm.DeviceBatteries)
+  if(vm?.Devices==null)return;
+  foreach(var r in vm.Devices)
   {
    var badge=r.Stale?"Last seen":r.Charging?"Charging":r.Percent is <=15?"Low":"Connected";
    var badgeBrush=r.Stale?"IslandMutedInkBrush":r.Charging?"IslandPositiveBrush":r.Percent is <=15?"IslandWarningBrush":"IslandPositiveBrush";
    var caption=r.Stale?$"{r.Via} · last seen {r.ReadAtUtc.ToLocalTime():HH:mm}":r.Via;
-   CardsPanel.Children.Add(Card(r.Name,DeviceBatteryRowConverter.Glyph(r.Kind),badge,badgeBrush,new BatteryGauge{Percent=r.Percent,Charging=r.Charging,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},r.Percent is {} p?p+"%":"?",vm.IsDeviceBatteryHidden(r.Key)?caption+" · hidden from taskbar":caption,r.Key));
+   CardsPanel.Children.Add(Card(r.Name,DeviceBatteryRowConverter.Glyph(r.Kind),badge,badgeBrush,new BatteryGauge{Percent=r.Percent,Charging=r.Charging,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},r.Percent is {} p?p+"%":"?",vm.IsDeviceHidden(r.Key)?caption+" · hidden from taskbar":caption,r.Key));
   }
  }
 }

@@ -123,7 +123,7 @@
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Background behind taskbar text" Description="Draw a plate behind the readout so it stays readable on transparent or restyled taskbars.">
-                    <CheckBox IsChecked="{Binding ShowDeviceBatteryBackground, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Background behind the taskbar readout"/>
+                    <CheckBox IsChecked="{Binding Battery.ShowTaskbarBackground, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Background behind the taskbar readout"/>
                 </s:SettingRow>
             </StackPanel>
         </Expander>

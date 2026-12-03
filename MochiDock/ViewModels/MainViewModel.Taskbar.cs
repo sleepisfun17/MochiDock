@@ -3,14 +3,13 @@ using MochiDock.Core;
 namespace MochiDock.ViewModels;
 
 // The taskbar readout lives in TaskbarReadoutViewModel; this file hosts it (ITaskbarReadoutHost) and keeps the card navigation
-// a click on a block starts. Settings, Weather, the prayer schedule, hardware stats, lock state and device batteries are
-// implemented by the existing public members of MainViewModel; the rest is below.
+// a click on a block starts. Settings, Weather, the prayer schedule, hardware stats and lock state are implemented by the
+// existing public members of MainViewModel; the device-battery members are forwarded in MainViewModel.Battery.cs.
 public partial class MainViewModel : ITaskbarReadoutHost
 {
     /// <summary>The taskbar readout: its settings, sampler and blocks. Created in the constructor, started once settings are loaded.</summary>
     public TaskbarReadoutViewModel Taskbar { get; }
 
-    void ITaskbarReadoutHost.HideDeviceBatteriesOnTaskbar() => ShowDeviceBatteriesOnTaskbar = false;
     void ITaskbarReadoutHost.ResetTaskbarSampling() => _hardwareService.ResetTaskbarSampling();
     TaskbarSample ITaskbarReadoutHost.SampleTaskbar(TaskbarNeeds needs) => _hardwareService.SampleTaskbar(needs);
     string ITaskbarReadoutHost.DetectedCpuName => _hardwareService.DetectedCpuName;

@@ -117,7 +117,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         hoverRefreshTimer.Tick += (_, _) => OnHoverRefreshTick();
         viewModel.Taskbar.BlocksChanged += Refresh;
         viewModel.Taskbar.StyleChanged += Refresh;
-        viewModel.DeviceBatterySettingsChanged += Refresh;   // the plate behind the text
+        viewModel.Battery.SettingsChanged += Refresh;   // the plate behind the text
         Refresh();
     }
 
@@ -149,7 +149,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
 
             var leftBlocks = viewModel.Taskbar.LeftBlocks;
             var rightBlocks = viewModel.Taskbar.RightBlocks;
-            var background = viewModel.ShowDeviceBatteryBackground;
+            var background = viewModel.Battery.ShowTaskbarBackground;
             var style = viewModel.Taskbar.CurrentAppearance;
             var placement = viewModel.Taskbar.CurrentPlacement;
             int rightOffset = viewModel.Taskbar.EffectiveOffsetPx;
@@ -787,7 +787,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         hoverRefreshTimer.Stop();
         viewModel.Taskbar.BlocksChanged -= Refresh;
         viewModel.Taskbar.StyleChanged -= Refresh;
-        viewModel.DeviceBatterySettingsChanged -= Refresh;
+        viewModel.Battery.SettingsChanged -= Refresh;
         HideAll();
         hoverCard?.CloseSafely();
         hoverCard = null;
