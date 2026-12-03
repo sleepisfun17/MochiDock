@@ -83,16 +83,10 @@ public partial class MainViewModel
 
         AppLog.Warn("Hardware", $"Sustained heat: {fired} at {threshold:0} °C or more for {hold.TotalMinutes:0} min.");
         if (_hardwarePresentationSuppressed || _wasGaming || IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false;
-        _noticeHeatModule = fired;
-        _hardwareNoticeText = $"{fired} at {threshold:0} °C+ for {hold.TotalMinutes:0} min";
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Start();
+        // Tapping it opens that Stats page in the 24 h view.
+        ShowCapsuleNotice(CapsuleNoticeKind.SustainedHeat, $"{fired} at {threshold:0} °C+ for {hold.TotalMinutes:0} min", module: fired);
         NotifyHardwareNotice();
     }
-
-    // The module the last sustained-heat notice was about: tapping it opens that Stats page in the 24 h view.
-    private string? _noticeHeatModule;
 
     // ---- Charts: "2 min | 24 h". The 24 h lines are frozen geometries in the 2-minute charts' 220 x 100 point space.
     public static readonly TimeSpan ChartSpan24h = TimeSpan.FromHours(24);

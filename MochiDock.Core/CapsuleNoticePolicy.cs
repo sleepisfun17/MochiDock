@@ -1,0 +1,53 @@
+namespace MochiDock.Core;
+
+/// <summary>
+/// What the capsule's notice slot is showing. One value replaces a flag per feature, so a new notice can never inherit a
+/// stale flag from an older one (which used to send a click to the wrong page).
+/// </summary>
+public enum CapsuleNoticeKind
+{
+    /// <summary>Nothing announced yet, or the last notice ended.</summary>
+    None,
+    /// <summary>A CPU or GPU usage or temperature alert.</summary>
+    HardwareAlert,
+    /// <summary>A CPU or GPU that stayed hot; the notice carries the Stats module it is about.</summary>
+    SustainedHeat,
+    AiUsage,
+    Agenda,
+    GameStats,
+    DeviceBattery,
+    Weather,
+    Update,
+    Welcome,
+    Download,
+}
+
+/// <summary>The rules that depend only on the notice kind: when it needs hardware alerts on, the Hardware mute, and the tooltip.</summary>
+public static class CapsuleNoticePolicy
+{
+    /// <summary>
+    /// The hardware-alert family: shown only while hardware alerts are on, and dropped when they are turned off. Every other
+    /// kind has its own switch.
+    /// </summary>
+    public static bool IsHardwareAlert(CapsuleNoticeKind kind) =>
+        kind is CapsuleNoticeKind.None or CapsuleNoticeKind.HardwareAlert or CapsuleNoticeKind.SustainedHeat;
+
+    /// <summary>Kinds that show only while hardware alerts are on: the hardware family and the first-run welcome.</summary>
+    public static bool NeedsHardwareAlerts(CapsuleNoticeKind kind) => IsHardwareAlert(kind) || kind == CapsuleNoticeKind.Welcome;
+
+    /// <summary>A download the user started is reported even when the Hardware notification category is muted.</summary>
+    public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind == CapsuleNoticeKind.Download;
+
+    /// <summary>What a click does, as the notice's tooltip.</summary>
+    public static string ToolTip(CapsuleNoticeKind kind, bool canInstallUpdate) => kind switch
+    {
+        CapsuleNoticeKind.Update => canInstallUpdate ? "Click to update MochiDock" : "Click to view update details",
+        CapsuleNoticeKind.Welcome => "Hover or click to explore MochiDock",
+        CapsuleNoticeKind.Download => "Open Downloads",
+        CapsuleNoticeKind.Agenda => "Open Today",
+        CapsuleNoticeKind.Weather => "Open Weather",
+        CapsuleNoticeKind.AiUsage => "Open AI Usage",
+        CapsuleNoticeKind.DeviceBattery => "Open Battery",
+        _ => "Open Performance",
+    };
+}

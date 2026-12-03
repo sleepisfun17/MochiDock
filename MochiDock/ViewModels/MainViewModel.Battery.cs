@@ -12,9 +12,6 @@ public partial class MainViewModel : IBatteryHost
     /// <summary>Device batteries, the header chip, total power and the power log. Created in the constructor.</summary>
     public BatteryViewModel Battery { get; }
 
-    // The capsule notice currently shown is a device's low battery (a click opens the Battery page).
-    private bool _noticeIsDevice;
-
     (double? CpuW, double? MemoryW, double? GpuW) IBatteryHost.SampleComponentPower() => _hardwareService.SamplePower();
     double IBatteryHost.PowerAllowanceWatts => _powerAllowance;
     string? IBatteryHost.PowerAllowanceNote => _powerAllowanceNote;
@@ -24,10 +21,7 @@ public partial class MainViewModel : IBatteryHost
     {
         if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
             IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = true; _noticeIsWeather = false; _noticeIsUpdate = false;
-        _hardwareNoticeText = DeviceBatteryAlertPolicy.Text(reading);
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Start();
+        ShowCapsuleNotice(CapsuleNoticeKind.DeviceBattery, DeviceBatteryAlertPolicy.Text(reading));
         NotifyHardwareNotice();
     }
 

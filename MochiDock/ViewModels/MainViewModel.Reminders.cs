@@ -11,7 +11,6 @@ public partial class MainViewModel
 {
     // Reminder for a calendar event or a task with a due time. It reuses the capsule notice slot of the hardware and AI alerts
     // (8 seconds, a click opens the Today tab) and never expands the dock by itself.
-    private bool _noticeIsAgenda;
     private readonly HashSet<string> _shownReminders = new();
     private DispatcherTimer? _reminderTimer;
 
@@ -125,14 +124,8 @@ public partial class MainViewModel
         }
 
         AppLog.Warn("Reminder", $"Shown: \"{text}\".");
-        _noticeIsAi = false;
-        _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false;
-        _noticeIsAgenda = true;
         _noticeAgendaItems = due.Where(r => AgendaReminderPolicy.ShouldAcknowledgeOnClick(r.Stage)).Select(r => r.ItemKey).ToList();
-        _hardwareNoticeText = text;
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        _hardwareNoticeTimer.Stop();
-        _hardwareNoticeTimer.Start();
+        ShowCapsuleNotice(CapsuleNoticeKind.Agenda, text);
         NotifyHardwareNotice();
         if (!_fallbackFired.Contains(due[0].Key)) SoundService.PlayNotificationSound();   // the fallback already made a sound; does nothing while sounds are off
     }

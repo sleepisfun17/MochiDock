@@ -11,9 +11,6 @@ public partial class MainViewModel : IUpdatesHost
     /// <summary>The updater: check, banner, chip, What's New and install. Created in the constructor; checks start with <see cref="UpdatesViewModel.Start"/>.</summary>
     public UpdatesViewModel Updates { get; }
 
-    // The capsule notice currently shown is the "update available" one (a click opens Settings and offers the install).
-    private bool _noticeIsUpdate;
-
     bool IUpdatesHost.CanShowUpdateNotice() => UpdateAnnouncePolicy.CanShowCapsule(
         _isExpanded,
         _hardwarePresentationSuppressed,
@@ -27,11 +24,7 @@ public partial class MainViewModel : IUpdatesHost
 
     void IUpdatesHost.ShowUpdateNotice(string text)
     {
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsWelcome = false; _noticeHeatModule = null;
-        _noticeIsUpdate = true;
-        _hardwareNoticeText = text;
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(12);
-        StartHardwareNoticeTimer(12);
+        ShowCapsuleNotice(CapsuleNoticeKind.Update, text, 12);
         SoundService.PlayNotificationSound();
         NotifyHardwareNotice();
     }

@@ -1,3 +1,5 @@
+using CapsuleNoticeKind = MochiDock.Core.CapsuleNoticeKind;
+using CapsuleNoticePolicy = MochiDock.Core.CapsuleNoticePolicy;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -700,7 +702,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         MascotControl.AnyMochiPetted += OnMochiPetted;
 
         _prayerArrivalTimer.Tick += (_, _) => { _prayerArrivalTimer.Stop(); _prayerArrivalUntil = default; NotifyPrayerArrival(); };
-        _hardwareNoticeTimer.Tick+=(_,_)=>{_hardwareNoticeTimer.Stop();_hardwareNoticeUntil=default;_noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsDownload=false;NotifyHardwareNotice();};
+        _hardwareNoticeTimer.Tick+=(_,_)=>{_hardwareNoticeTimer.Stop();ClearCapsuleNotice();NotifyHardwareNotice();};
         _autoCollapseTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(15)
@@ -1074,7 +1076,6 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     // Low-usage notice: reuses the capsule notice slot of the hardware alerts, but opens the AI tab and does not need hardware alerts on.
-    private bool _noticeIsAi;
     private void OnAiLowUsage(MochiDock.Core.AiUsageAlertReading reading)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -1083,13 +1084,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-            _noticeIsAi = true;
-            _noticeIsAgenda = false;
-            _noticeIsGame = false;
-            _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false;
-            _hardwareNoticeText = $"{reading.ProviderName} {MochiDock.Core.AiUsageParsing.FormatLeftPercent(reading.LeftPercent)} left";
-            _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-            _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Start();
+            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, $"{reading.ProviderName} {MochiDock.Core.AiUsageParsing.FormatLeftPercent(reading.LeftPercent)} left");
             NotifyHardwareNotice();
         });
     }
@@ -1568,25 +1563,35 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void StopPresentationTimers(){StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     private DateTimeOffset _hardwareNoticeUntil;
     private string _hardwareNoticeText="";
-    private bool _noticeIsWelcome;
-    private bool _noticeIsDownload;
+    // What the notice slot shows (its click target and tooltip), and the Stats module a sustained-heat notice is about.
+    private CapsuleNoticeKind _noticeKind;
+    private string? _noticeModule;
+
+    /// <summary>Puts a notice in the capsule's notice slot for <paramref name="seconds"/>, replacing whatever it showed. The caller raises the change.</summary>
+    private void ShowCapsuleNotice(CapsuleNoticeKind kind, string text, int seconds = 8, string? module = null)
+    {
+        _noticeKind = kind;
+        _noticeModule = module;
+        _hardwareNoticeText = text;
+        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
+        StartHardwareNoticeTimer(seconds);
+    }
+
+    private void ClearCapsuleNotice()
+    {
+        _hardwareNoticeUntil = default;
+        _noticeKind = CapsuleNoticeKind.None;
+        _noticeModule = null;
+    }
     private bool _hardwarePresentationSuppressed;
     public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}
     public Func<bool>? IsDockInteractionActive {get;set;}
-    public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || _noticeIsAi || _noticeIsAgenda || _noticeIsGame || _noticeIsDevice || _noticeIsWeather || _noticeIsUpdate || _noticeIsDownload) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && (_noticeIsDownload || ShouldShowNotification("Hardware")) && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
+    public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || !CapsuleNoticePolicy.NeedsHardwareAlerts(_noticeKind)) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && (CapsuleNoticePolicy.IgnoresHardwareMute(_noticeKind) || ShouldShowNotification("Hardware")) && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
     public string HardwareNoticeText => _hardwareNoticeText;
-    public string HardwareNoticeToolTip => _noticeIsUpdate
-        ? (Updates.CanInstall ? "Click to update MochiDock" : "Click to view update details")
-        : _noticeIsWelcome ? "Hover or click to explore MochiDock"
-        : _noticeIsDownload ? "Open Downloads"
-        : _noticeIsAgenda ? "Open Today"
-        : _noticeIsWeather ? "Open Weather"
-        : _noticeIsAi ? "Open AI Usage"
-        : _noticeIsDevice ? "Open Battery"
-        : "Open Performance";
+    public string HardwareNoticeToolTip => CapsuleNoticePolicy.ToolTip(_noticeKind, Updates.CanInstall);
     public bool IsWorkstationLocked => _isWorkstationLocked;
     public bool IsDisplayAwake => _displayAwake;
     public event Action<string, int, bool>? CompanionSpeechRequested;
@@ -1651,10 +1656,9 @@ public partial class MainViewModel : INotifyPropertyChanged
         // Got it always hides the banner: if the flag is already set (an import or reload set it while the banner was showing),
         // only the save is skipped, never the notifications below, so the button can never look dead.
         if (!_settings.OnboardingDismissed) UpdateSettings(x => x.OnboardingDismissed = true, SettingsApply.None);
-        if (_noticeIsWelcome)
+        if (_noticeKind == CapsuleNoticeKind.Welcome)
         {
-            _noticeIsWelcome = false;
-            _hardwareNoticeUntil = default;
+            ClearCapsuleNotice();
             NotifyHardwareNotice();
         }
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
@@ -1662,54 +1666,61 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ShowFirstRunCapsuleNotice()
     {
         if (!IsFirstRunWelcomeVisible || IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || IsHardwareNoticeVisible) return;
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false; _noticeIsDownload = false; _noticeHeatModule = null;
-        _noticeIsWelcome = true;
-        _hardwareNoticeText = "Welcome to MochiDock · Hover to explore";
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(12);
-        StartHardwareNoticeTimer(12);
+        ShowCapsuleNotice(CapsuleNoticeKind.Welcome, "Welcome to MochiDock · Hover to explore", 12);
         NotifyHardwareNotice();
     }
 
     public void UpdateDownloadNotice(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false; _noticeIsWelcome = false; _noticeHeatModule = null;
-        _noticeIsDownload = true;
-        _hardwareNoticeText = text;
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddMinutes(5);
-        _hardwareNoticeTimer.Stop();
+        ShowCapsuleNotice(CapsuleNoticeKind.Download, text, seconds: 300);   // progress: replaced by the next update or the result
         NotifyHardwareNotice(raiseCompanionSpeech: false);
     }
 
     public void CompleteDownloadNotice(bool succeeded, string? detail = null)
     {
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false; _noticeIsWelcome = false; _noticeHeatModule = null;
-        _noticeIsDownload = true;
-        _hardwareNoticeText = succeeded
+        ShowCapsuleNotice(CapsuleNoticeKind.Download, succeeded
             ? (string.IsNullOrWhiteSpace(detail) ? "Download complete · Click to view" : detail)
-            : "Download failed · Click for details";
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        StartHardwareNoticeTimer(8);
+            : "Download failed · Click for details");
         NotifyHardwareNotice(raiseCompanionSpeech: true);
         if (succeeded && EnableSounds) SoundService.PlayNotificationSound();
     }
 
-    public void OpenHardwareNotice(){bool ai=_noticeIsAi,agenda=_noticeIsAgenda,device=_noticeIsDevice,weather=_noticeIsWeather,update=_noticeIsUpdate,welcome=_noticeIsWelcome,download=_noticeIsDownload;string? heat=_noticeHeatModule;_noticeHeatModule=null;if(heat!=null){_hardwareNoticeUntil=default;NotifyHardwareNotice();StatsChartSpan="24h";SelectSystemModule(heat);ShowHardware(false);return;}_hardwareNoticeUntil=default;_noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsWelcome=false;_noticeIsDownload=false;NotifyHardwareNotice();if(welcome){PrepareHoverExpand();IsExpanded=true;}else if(download)ShowDownloads(false);else if(update){ShowSettings(false);if(Updates.CanInstall)_=Updates.InstallAsync();}else if(agenda){AcknowledgeShownReminders();ShowToday(false);}else if(weather)ShowWeather(false);else if(ai)ShowAiUsage(false);else{if(device)SelectSystemModule("Battery");ShowHardware(false);}}
+    /// <summary>A click on the capsule notice: ends it and opens what it was about.</summary>
+    public void OpenHardwareNotice()
+    {
+        var kind = _noticeKind;
+        var module = _noticeModule;
+        ClearCapsuleNotice();
+        NotifyHardwareNotice();
+        switch (kind)
+        {
+            case CapsuleNoticeKind.SustainedHeat when module != null: StatsChartSpan = "24h"; SelectSystemModule(module); ShowHardware(false); break;
+            case CapsuleNoticeKind.Welcome: PrepareHoverExpand(); IsExpanded = true; break;
+            case CapsuleNoticeKind.Download: ShowDownloads(false); break;
+            case CapsuleNoticeKind.Update: ShowSettings(false); if (Updates.CanInstall) _ = Updates.InstallAsync(); break;
+            case CapsuleNoticeKind.Agenda: AcknowledgeShownReminders(); ShowToday(false); break;
+            case CapsuleNoticeKind.Weather: ShowWeather(false); break;
+            case CapsuleNoticeKind.AiUsage: ShowAiUsage(false); break;
+            case CapsuleNoticeKind.DeviceBattery: SelectSystemModule("Battery"); ShowHardware(false); break;
+            default: ShowHardware(false); break;   // hardware alerts and the PUBG result
+        }
+    }
     private void CheckHardwareAlerts()
     {
         var now=DateTimeOffset.UtcNow;
         bool wasVisible = IsHardwareNoticeVisible;
         string wasText = _hardwareNoticeText;
-        if(!EnableHardwareAlerts||_isWorkstationLocked||!_displayAwake){if((!_noticeIsAi&&!_noticeIsAgenda&&!_noticeIsGame&&!_noticeIsDevice&&!_noticeIsWeather&&!_noticeIsUpdate&&!_noticeIsWelcome&&!_noticeIsDownload)||_isWorkstationLocked||!_displayAwake){_hardwareNoticeUntil=default;_noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsWelcome=false;_noticeIsDownload=false;}_hardwareAlerts.ResetContinuity();if(IsHardwareNoticeVisible!=wasVisible||!string.Equals(_hardwareNoticeText,wasText,StringComparison.Ordinal))NotifyHardwareNotice();return;}
+        if(!EnableHardwareAlerts||_isWorkstationLocked||!_displayAwake){if(CapsuleNoticePolicy.IsHardwareAlert(_noticeKind)||_isWorkstationLocked||!_displayAwake)ClearCapsuleNotice();_hardwareAlerts.ResetContinuity();if(IsHardwareNoticeVisible!=wasVisible||!string.Equals(_hardwareNoticeText,wasText,StringComparison.Ordinal))NotifyHardwareNotice();return;}
         var s=HardwareStats;
         double cpuHot = MochiDock.Core.SettingsValidation.ClampTempColorThreshold(_settings.CpuTempHotThreshold, MochiDock.Core.SettingsValidation.DefaultCpuTempHot);
         double gpuHot = MochiDock.Core.SettingsValidation.ClampTempColorThreshold(_settings.GpuTempHotThreshold, MochiDock.Core.SettingsValidation.DefaultGpuTempHot);
         foreach(var metric in new[]{("CPU usage",s.CpuUsageReading,_settings.CpuAlertThreshold,"%"),("GPU usage",s.GpuUsageReading,_settings.GpuAlertThreshold,"%"),("CPU temperature",s.CpuTemperatureReading,cpuHot,"°C"),("GPU temperature",s.GpuTemperatureReading,gpuHot,"°C")}) {
             if(!_hardwareAlerts.Evaluate(metric.Item1,metric.Item2,metric.Item3,now))continue;
             if(_hardwarePresentationSuppressed||_wasGaming||IsNotificationInMainPill||IsPrayerReminderVisible||!ShouldShowNotification("Hardware"))continue;
-            _noticeIsAi=false;_noticeIsAgenda=false;_noticeIsGame=false;_noticeIsDevice=false;_noticeIsWeather=false;_noticeIsUpdate=false;_noticeIsWelcome=false;_noticeIsDownload=false;_hardwareNoticeText=$"{metric.Item1} {metric.Item2!.Value:0}{metric.Item4}";_hardwareNoticeUntil=now.AddSeconds(8);StartHardwareNoticeTimer(8);
+            ShowCapsuleNotice(CapsuleNoticeKind.HardwareAlert,$"{metric.Item1} {metric.Item2!.Value:0}{metric.Item4}");
         }
-        if(_hardwarePresentationSuppressed||IsNotificationInMainPill||IsPrayerReminderVisible||(!_noticeIsDownload&&!ShouldShowNotification("Hardware")))_hardwareNoticeUntil=default;
+        if(_hardwarePresentationSuppressed||IsNotificationInMainPill||IsPrayerReminderVisible||(!CapsuleNoticePolicy.IgnoresHardwareMute(_noticeKind)&&!ShouldShowNotification("Hardware")))_hardwareNoticeUntil=default;
         if(IsHardwareNoticeVisible!=wasVisible||!string.Equals(_hardwareNoticeText,wasText,StringComparison.Ordinal))NotifyHardwareNotice();
     }
 

@@ -11,7 +11,6 @@ namespace MochiDock.ViewModels;
 public partial class MainViewModel
 {
     private static readonly TimeSpan WeatherPollNormal = TimeSpan.FromMinutes(20), WeatherPollRainExpected = TimeSpan.FromMinutes(10);
-    private bool _noticeIsWeather;
     private readonly RainSoonPolicy _rainSoon = new();
 
     public bool RainSoonNotice
@@ -40,10 +39,7 @@ public partial class MainViewModel
         if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
             IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
         AppLog.Warn("Weather", $"Rain soon notice: {rain.Text}.");
-        _noticeIsAi = false; _noticeIsAgenda = false; _noticeIsGame = false; _noticeIsDevice = false; _noticeIsWeather = true; _noticeIsUpdate = false;
-        _hardwareNoticeText = rain.Text;
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Start();
+        ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
         NotifyHardwareNotice();
     }
 }

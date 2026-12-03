@@ -11,7 +11,6 @@ public partial class MainViewModel
     private readonly PubgStatsService _pubg = new();
     private IPubgCredentialStore _pubgKey = new PubgCredentialStore();
     private CancellationTokenSource? _pubgCts;
-    private bool _noticeIsGame;
 
     // The API publishes a match a few minutes after it ends, so the lookup waits first and then tries a few times.
     private static readonly TimeSpan[] PubgSchedule = { TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(4) };
@@ -85,13 +84,7 @@ public partial class MainViewModel
         ShowMatchResultMoment(match);
         // A short capsule notice (the same slot as the hardware and reminder notices), unless a game is being played now.
         if (_wasGaming || _isWorkstationLocked || !_displayAwake) return;
-        _noticeIsAi = false;
-        _noticeIsAgenda = false;
-        _noticeIsGame = true;_noticeIsDevice = false; _noticeIsWeather = false; _noticeIsUpdate = false;
-        _hardwareNoticeText = "PUBG stats ready · " + GameMatchFormat.Line(match).Split(" · ", 3)[0] + " · " + match.Kills + (match.Kills == 1 ? " kill" : " kills");
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(8);
-        _hardwareNoticeTimer.Stop();
-        _hardwareNoticeTimer.Start();
+        ShowCapsuleNotice(CapsuleNoticeKind.GameStats, "PUBG stats ready · " + GameMatchFormat.Line(match).Split(" · ", 3)[0] + " · " + match.Kills + (match.Kills == 1 ? " kill" : " kills"));
         NotifyHardwareNotice();
         SoundService.PlayNotificationSound();   // does nothing while notification sounds are off
     }
