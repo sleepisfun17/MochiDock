@@ -15,6 +15,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **WhatsApp draft sent to the wrong chat**: muting a chat, or dismissing or reading a message so the card moved to another chat, could leave the first chat's unsent text in the reply box, ready to be sent to the next chat. The text now always stays with the chat it was typed for.
 - **Discord messages staying in the dock after being read**: a Discord item now leaves the dock when its Windows notification leaves Action Center, for example after opening the message in Discord or clearing the notification.
 - **First-run welcome hidden with hardware alerts off**: the capsule's welcome notice only appeared while hardware alerts were on; it now shows for every new install.
 - **Capsule notice opening the wrong page**: after a sustained-heat notice, clicking a later low-battery, rain, AI usage, PUBG, reminder or hardware notice could open the Stats 24 h page instead of its own page. Each notice now replaces the previous one completely.
@@ -34,7 +35,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
-- **Taskbar readout, updater and battery code**: the taskbar readout (settings, sampler, blocks), the updater (check, banner, chip, What's New, one-click install) and device batteries with total power (device list, Battery chip, power history and log) moved out of the main view model into `TaskbarReadoutViewModel`, `UpdatesViewModel` and `BatteryViewModel`, each with app tests; nothing changes on screen. The power chip's tooltip now follows each new reading. What's New now also reappears as soon as the first-run welcome banner closes. Tray and hotkey handlers no longer wait on the UI thread, and the prayer card redraws once per change.
+- **Taskbar readout, updater, battery and WhatsApp code**: the taskbar readout (settings, sampler, blocks), the updater (check, banner, chip, What's New, one-click install), device batteries with total power (device list, Battery chip, power history and log) and the WhatsApp card (messages, drafts, sending, read sync) moved out of the main view model into `TaskbarReadoutViewModel`, `UpdatesViewModel`, `BatteryViewModel` and `WhatsAppViewModel`, each with app tests; nothing changes on screen. The power chip's tooltip now follows each new reading. What's New now also reappears as soon as the first-run welcome banner closes. Tray and hotkey handlers no longer wait on the UI thread, and the prayer card redraws once per change.
 - **Documentation check**: Markdown changes now run a link and whitespace check in CI.
 - **UI tests**: a new `MochiDock.AppTests` project builds every card and settings section in the Default and Matcha themes and checks that all themes define the same resources; CI runs it. The render checks in `tools/verify` were brought up to date with the current controls.
 - **.NET 10**: MochiDock, its Outlook helper and the GOWA relay now target .NET 10 (`net10.0-windows10.0.19041.0`), with the .NET 10 versions of Microsoft.Data.Sqlite, System.Management and ProtectedData. The portable `Publish\` folder needs the **.NET 10 Desktop Runtime**; the installer stays self-contained.

@@ -180,7 +180,7 @@ public partial class MainWindow
             if (MochiDock.Core.OnboardingPolicy.ShouldOpenWhatsAppSettings(waEnabled))
                 App.OpenSettings(MochiDock.Core.SettingsSections.WhatsApp);
             else
-                _viewModel.OpenWhatsAppDashboard();
+                _viewModel.WhatsApp.OpenDashboard();
         }));
         Sep();
 

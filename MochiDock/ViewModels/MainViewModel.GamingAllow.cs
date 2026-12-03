@@ -35,7 +35,7 @@ public partial class MainViewModel
     /// <summary>Adds the chat of the latest WhatsApp notification to the list. Returns a message to show, or "" when it worked.</summary>
     public string AllowLastWhatsAppWhileGaming()
     {
-        var last = RecentWhatsAppMessages.FirstOrDefault();
+        var last = WhatsApp.Messages.FirstOrDefault();
         if (last == null || string.IsNullOrWhiteSpace(last.FromJid)) return "No WhatsApp notification yet. Add one after a message arrives.";
         string label = last.IsGroup && !string.IsNullOrWhiteSpace(last.GroupName) ? last.GroupName : last.Sender;
         AddGamingAllow(new GamingAllowEntry { Kind = GamingAllowList.WhatsApp, Key = _gowaService.MuteKeyFor(last.FromJid, last.DeviceId), Label = label });

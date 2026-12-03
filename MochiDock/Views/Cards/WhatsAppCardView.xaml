@@ -48,24 +48,24 @@
                 </Border>
                 <!-- Account badge: shown only when more than one WhatsApp account is linked -->
                 <Border Grid.Column="1" Background="{DynamicResource IslandChipBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
-                        Visibility="{Binding HasMultipleWhatsAppAccounts, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding CurrentWhatsApp.AccountName}" Foreground="{DynamicResource IslandInfoBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                        Visibility="{Binding WhatsApp.HasMultipleAccounts, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding WhatsApp.Current.AccountName}" Foreground="{DynamicResource IslandInfoBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                 </Border>
                 <!-- Group Indicator Badge (Visible if Group) -->
                 <Border Grid.Column="2" Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
-                        Visibility="{Binding CurrentWhatsApp.IsGroup, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{Binding WhatsApp.Current.IsGroup, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconGroup}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/><TextBlock Text="Group" Foreground="{DynamicResource IslandInfoBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" /></StackPanel>
                 </Border>
                 <TextBlock Grid.Column="3"
-                           Text="{Binding CurrentWhatsApp.Sender}"
-                           ToolTip="{Binding CurrentWhatsApp.Sender}"
+                           Text="{Binding WhatsApp.Current.Sender}"
+                           ToolTip="{Binding WhatsApp.Current.Sender}"
                            Foreground="{DynamicResource IslandInkBrush}" 
                            FontSize="13" 
                            FontWeight="{DynamicResource IslandSmallLabelWeight}"
                            TextTrimming="CharacterEllipsis" 
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="4"
-                           Text="{Binding CurrentWhatsApp.FormattedTime, StringFormat=' · {0}'}"
+                           Text="{Binding WhatsApp.Current.FormattedTime, StringFormat=' · {0}'}"
                            Foreground="{DynamicResource IslandMutedInkBrush}" 
                            FontSize="11" 
                            VerticalAlignment="Center" />
@@ -74,7 +74,7 @@
             <!-- Message Counter Badge (Dynamic 'XX+ msgs') -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
                 <Border Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3" Margin="0,0,4,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding SelectedWhatsAppConversation.CounterBadgeText, FallbackValue='1 msg'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <TextBlock Text="{Binding WhatsApp.SelectedConversation.CounterBadgeText, FallbackValue='1 msg'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                 </Border>
             </StackPanel>
         </Grid>
@@ -89,7 +89,7 @@
                           PreviewMouseWheel="MessageScrollViewer_PreviewMouseWheel"
                           Padding="0,0,4,0">
                 <!-- If multiple messages exist: vertical thread stack -->
-                <ItemsControl ItemsSource="{Binding RecentWhatsAppMessages}">
+                <ItemsControl ItemsSource="{Binding WhatsApp.Messages}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Vertical" />
@@ -146,7 +146,7 @@
                                                 <TextBlock Text="{Binding AccountName, StringFormat=' · {0}'}"
                                                            Foreground="{DynamicResource IslandMutedInkBrush}"
                                                            FontSize="11"
-                                                           Visibility="{Binding DataContext.HasMultipleWhatsAppAccounts, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
+                                                           Visibility="{Binding DataContext.WhatsApp.HasMultipleAccounts, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
                                             <TextBlock controls:Emoji.Text="{Binding Message}" 
                                                        FontFamily="{DynamicResource IslandUiFont}"
@@ -171,7 +171,7 @@
                                     <DataTrigger.Binding>
                                         <MultiBinding Converter="{StaticResource ReferenceEqualsConverter}">
                                             <Binding />
-                                            <Binding Path="DataContext.CurrentWhatsApp" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                            <Binding Path="DataContext.WhatsApp.Current" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                                         </MultiBinding>
                                     </DataTrigger.Binding>
                                     <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandWhatsAppSubtleBrush}" />
@@ -262,8 +262,8 @@
 
         <!-- Row 3: Inline Reply Box -->
         <StackPanel Grid.Row="3" Margin="0,0,0,5">
-            <TextBlock Text="{Binding WhatsAppSentStatusText}"
-                       Visibility="{Binding IsWhatsAppReplyGraceActive, Converter={StaticResource BoolToVisibility}}"
+            <TextBlock Text="{Binding WhatsApp.SentStatusText}"
+                       Visibility="{Binding WhatsApp.IsReplyGraceActive, Converter={StaticResource BoolToVisibility}}"
                        Foreground="{DynamicResource IslandWhatsAppBrush}"
                        FontSize="10.5"
                        Margin="2,0,0,3" />
@@ -274,7 +274,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Grid.Column="0">
                     <TextBox x:Name="ReplyTextBox"
-                             Text="{Binding ReplyText, UpdateSourceTrigger=PropertyChanged}"
+                             Text="{Binding WhatsApp.ReplyText, UpdateSourceTrigger=PropertyChanged}"
                              PreviewKeyDown="ReplyTextBox_PreviewKeyDown"
                              GotKeyboardFocus="ReplyTextBox_GotFocus"
                              LostKeyboardFocus="ReplyTextBox_LostFocus"
@@ -284,7 +284,7 @@
                              VerticalScrollBarVisibility="Auto"
                              AutomationProperties.Name="Reply"
                              VerticalAlignment="Center"
-                             controls:TextBoxHint.Text="{Binding WhatsAppReplyHint}" />
+                             controls:TextBoxHint.Text="{Binding WhatsApp.ReplyHint}" />
                 </Grid>
                 <Button Grid.Column="1"
                         Style="{StaticResource IslandPrimaryButtonStyle}"
@@ -308,7 +308,7 @@
         <WrapPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Bottom">
             <Button Style="{StaticResource ActionButton}" Content="Open App" Click="OpenWhatsAppApp_Click" Margin="0,0,6,2" />
             <Button Style="{StaticResource ActionButton}" Click="MuteChat_Click" Margin="0,0,6,2" ToolTip="Mute notifications from this contact or group"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconBellOff}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Mute Chat" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
-            <Button Style="{StaticResource ActionButton}" Click="AllowGroup_Click" Margin="0,0,6,2" ToolTip="This group keeps notifying while only listed groups do" Visibility="{Binding CanAllowCurrentWhatsAppGroup, Converter={StaticResource BoolToVisibility}}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconBell}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Always notify" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+            <Button Style="{StaticResource ActionButton}" Click="AllowGroup_Click" Margin="0,0,6,2" ToolTip="This group keeps notifying while only listed groups do" Visibility="{Binding WhatsApp.CanAllowCurrentGroup, Converter={StaticResource BoolToVisibility}}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconBell}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Always notify" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
             <Button Style="{StaticResource ActionButton}" Content="Dismiss" Click="DismissWhatsApp_Click" Margin="0,0,6,2" />
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear All" Click="ClearAllWhatsApp_Click" Margin="0,0,6,2" />
             <Button Style="{StaticResource ActionButton}" Content="Pairing / Dashboard" Click="OpenWhatsAppQR_Click" Margin="0,0,0,2"/>

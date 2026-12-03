@@ -26,7 +26,7 @@ public class NotificationSelectionContractTests
     }
 
     [Theory]
-    [InlineData("WhatsAppCardView.xaml", "DataContext.CurrentWhatsApp")]
+    [InlineData("WhatsAppCardView.xaml", "DataContext.WhatsApp.Current")]
     [InlineData("EmailCardView.xaml", "DataContext.CurrentEmail")]
     [InlineData("DiscordCardView.xaml", "DataContext.CurrentDiscord")]
     [InlineData("AppsCardView.xaml", "DataContext.CurrentApp")]
@@ -60,6 +60,6 @@ public class NotificationSelectionContractTests
     {
         var path = Path.Combine(FindMochiDockRoot(), "Views", "Cards", "WhatsAppCardView.xaml");
         var text = File.ReadAllText(path);
-        Assert.Contains("TextBoxHint.Text=\"{Binding WhatsAppReplyHint}\"", text);
+        Assert.Contains("TextBoxHint.Text=\"{Binding WhatsApp.ReplyHint}\"", text);
     }
 }

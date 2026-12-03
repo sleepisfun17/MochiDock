@@ -56,6 +56,9 @@ function New-Model($weatherEnabled,$prayerName){
  # Feature view models the constructor would create, hosted by this model (no update check runs until Start).
  Set-Field $vm '<Battery>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.BatteryViewModel'),@($vm)))
  Set-Field $vm '<Updates>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.UpdatesViewModel'),@($vm,$null,$null)))
+ # WhatsApp over a GOWA connection that is never started: the card stays empty.
+ $gowa=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($assembly.GetType('MochiDock.Services.GowaService'))
+ Set-Field $vm '<WhatsApp>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.WhatsAppViewModel'),@($vm,$gowa)))
  return $vm
 }
 function Find-Visuals($node,$list){$list.Add($node);for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node);$i++){Find-Visuals ([Windows.Media.VisualTreeHelper]::GetChild($node,$i)) $list}}

@@ -273,8 +273,6 @@ public partial class MainViewModel : INotifyPropertyChanged
         get => _idleStatusText;
         set { _idleStatusText = value; OnPropertyChanged(); OnPropertyChanged(nameof(CompactCapsuleText)); }
     }
-    /// <summary>True when more than one WhatsApp account is linked; account labels are shown only then.</summary>
-    public bool HasMultipleWhatsAppAccounts => MochiDock.Core.GowaAccountPolicy.ShowLabels(_gowaService.Accounts.Count);
 
     /// <summary>True when WhatsApp is on and at least one device is linked.</summary>
     public bool WhatsAppIsLinked => _gowaService.Enabled && _gowaService.Accounts.Count > 0;
@@ -579,6 +577,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _mediaService = mediaService;
         _mailService = mailService;
         _gowaService = gowaService;
+        WhatsApp = new WhatsAppViewModel(this, gowaService);
         _discordService = discordService;
         _weatherService = weatherService;
         _pomodoroService = pomodoroService;
@@ -687,6 +686,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _gowaService.MessageReadOrDismissed += OnGowaMessageReadOrDismissed;
         _gowaService.AccountsChanged += () => App.Current.Dispatcher.BeginInvoke(() =>
         {
+            WhatsApp.NotifyAccountsChanged();
             OnPropertyChanged(nameof(HasMultipleWhatsAppAccounts));
             OnPropertyChanged(nameof(IntegrationStatus));
         });
@@ -1258,7 +1258,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     // Multitasking Activity Tracking
-    public bool HasActiveWhatsApp => _currentWhatsApp != null;
+    public bool HasActiveWhatsApp => WhatsApp.HasCurrent;
     public bool HasActiveEmail => _currentEmail != null;
     public bool HasActiveDiscord => _currentDiscord != null;
     public bool HasActiveMedia => _currentMedia.IsPlaying;
@@ -1433,7 +1433,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     // The account that received the message is named only while several accounts are linked.
     private string? CapsuleWhatsAppSender()
     {
-        var message = _currentWhatsApp;
+        var message = WhatsApp.Current;
         if (message == null) return null;
         return HasMultipleWhatsAppAccounts && !string.IsNullOrWhiteSpace(message.AccountName) ? $"{message.Sender} · {message.AccountName}" : message.Sender;
     }
@@ -1465,7 +1465,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             {
                 return CurrentRotationItem.Value switch
                 {
-                    IslandCardType.WhatsApp => PrefixEachLine(CapsuleWhatsAppSender(), _currentWhatsApp?.Message),
+                    IslandCardType.WhatsApp => PrefixEachLine(CapsuleWhatsAppSender(), WhatsApp.Current?.Message),
                     IslandCardType.Discord => PrefixEachLine(_currentDiscord?.Sender, _currentDiscord?.Message),
                     IslandCardType.Apps => PrefixEachLine(_currentApp?.Title, _currentApp?.Message),
                     IslandCardType.Email => $"{_currentEmail?.Sender}: {(_currentEmail?.Subject ?? "").Replace("\r", " ").Replace("\n", " ")}",

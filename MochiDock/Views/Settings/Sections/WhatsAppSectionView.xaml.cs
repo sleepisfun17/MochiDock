@@ -467,7 +467,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         RebuildPicker();
     }
 
-    private void OpenQr_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenWhatsAppDashboard();
+    private void OpenQr_Click(object sender, RoutedEventArgs e) => ViewModel?.WhatsApp.OpenDashboard();
 
     private void Reconnect_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {

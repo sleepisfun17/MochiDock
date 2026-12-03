@@ -25,7 +25,7 @@ public partial class SummaryCardView : System.Windows.Controls.UserControl
 
     private void OpenWhatsApp_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.LaunchWhatsAppApp();
+        ViewModel?.WhatsApp.LaunchApp();
         ViewModel?.DismissSummary();
     }
 

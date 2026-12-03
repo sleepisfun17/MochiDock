@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         _viewModel.SettingsChanged += OnSettingsChanged;
         _viewModel.ResolutionPresetRequested += ApplyResolutionPreset;
         _viewModel.GameProfileResolutionRequested += ApplyGameProfileResolution;
-        _viewModel.RecentWhatsAppMessages.CollectionChanged += (s, e) =>
+        _viewModel.WhatsApp.Messages.CollectionChanged += (s, e) =>
         {
             if (_viewModel.ActiveCardType == IslandCardType.WhatsApp && (_viewModel.IsExpanded || ExpandedBorder.Visibility == Visibility.Visible))
             {

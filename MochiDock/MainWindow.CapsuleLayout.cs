@@ -11,7 +11,7 @@ public partial class MainWindow
     {
         var (w, h) = cardType switch
         {
-            IslandCardType.WhatsApp => (_viewModel.RecentWhatsAppMessages.Count > 1 ? (620, 340) : (620, 295)),
+            IslandCardType.WhatsApp => (_viewModel.WhatsApp.Messages.Count > 1 ? (620, 340) : (620, 295)),
             IslandCardType.Discord => (620, 230),
             IslandCardType.Apps => (620, 230),
             IslandCardType.Settings => (620, 400),

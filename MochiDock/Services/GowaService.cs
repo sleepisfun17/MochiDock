@@ -9,7 +9,7 @@ using MochiDock.Models;
 
 namespace MochiDock.Services;
 
-public class GowaService
+public class GowaService : IWhatsAppClient
 {
     private Process? _gowaProcess;
     private HttpListener? _httpListener;
