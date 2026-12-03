@@ -29,6 +29,9 @@
         <s:SettingRow Label="Reminders" Description="Get a notice shortly before an event or a task with a time starts. This is one switch for both; set it and the lead time in Notifications.">
             <Button Style="{StaticResource ActionButton}" Content="Open Notifications" Click="OpenNotifications_Click" Margin="0"/>
         </s:SettingRow>
+        <s:SettingRow Label="Meeting countdown" Description="Show the next meeting in the capsule from 10 minutes before it starts until 5 minutes after, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is. Media and notifications take the capsule first.">
+            <CheckBox x:Name="MeetingCountdownCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="MeetingCountdown_Changed" Unchecked="MeetingCountdown_Changed"/>
+        </s:SettingRow>
         <s:SettingRow Label="Week starts on Monday" Description="Otherwise weeks start on Sunday.">
             <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>

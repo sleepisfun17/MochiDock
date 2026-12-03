@@ -216,6 +216,16 @@ public class AppSettings
     public string QuietHoursStart { get; set; } = "22:00";
     public string QuietHoursEnd { get; set; } = "07:00";
     public long SnoozeUntilTicks { get; set; }
+    /// <summary>Automatic quiet: hold notifications while a calendar event classified as a meeting is in progress.</summary>
+    public bool AutoQuietDuringMeetings { get; set; }
+    /// <summary>Automatic quiet: hold notifications during a Pomodoro work session (not during breaks or while paused).</summary>
+    public bool AutoQuietDuringFocus { get; set; }
+    /// <summary>Automatic quiet: hold notifications while Windows reports a full-screen app or presentation mode (games excluded).</summary>
+    public bool AutoQuietDuringFullScreen { get; set; }
+    /// <summary>When automatic quiet, quiet hours or snooze end, summarise what arrived meanwhile instead of dropping it silently.</summary>
+    public bool ShowQuietSummary { get; set; } = true;
+    /// <summary>Count down to a calendar meeting in the resting capsule (10 minutes before until 5 minutes after it starts).</summary>
+    public bool ShowMeetingCountdown { get; set; } = true;
 
     // Capsule customization and hardware alerts
     private string capsuleTheme = "Default";

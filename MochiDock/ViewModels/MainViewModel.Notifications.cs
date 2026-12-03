@@ -307,7 +307,7 @@ public partial class MainViewModel
 
             bool emailShown = ShouldShowNotification("Email");
             SetCurrentSilently(!emailShown, () => CurrentEmail = notif);
-            if (!emailShown) { MochiDock.Services.AppLog.Warn("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); return; }
+            if (!emailShown) { MochiDock.Services.AppLog.Warn("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); NoteQuietMiss("Email", $"✉️ {notif.Sender}: {notif.Subject}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
             if (_isWorkstationLocked && _settings.EnableOvernightGreeting)
@@ -327,6 +327,8 @@ public partial class MainViewModel
                 _queuedGamingPreviews.Add($"✉️ {notif.Sender}: {notif.Subject}");
                 return;
             }
+
+            if (HoldForAutoQuiet("Email", $"✉️ {notif.Sender}: {notif.Subject}")) return;
 
             // Normal Desktop state: play sound and show notification
             PresentIncomingNotification(IslandCardType.Email, $"✉️ {notif.Sender}: {notif.Subject}");
@@ -410,7 +412,7 @@ public partial class MainViewModel
             {
                 SetCurrentSilently(!whatsAppShown, () => { SelectedWhatsAppConversation = conv; CurrentWhatsApp = notif; });
             }
-            if (!whatsAppShown) return;
+            if (!whatsAppShown) { NoteQuietMiss("WhatsApp", $"💬 {notif.Sender}: {notif.Message}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
             if (_isWorkstationLocked && _settings.EnableOvernightGreeting)
@@ -435,6 +437,9 @@ public partial class MainViewModel
                 _queuedGamingPreviews.Add($"💬 {notif.Sender}: {notif.Message}");
                 return;
             }
+
+            if (HoldForAutoQuiet("WhatsApp", $"💬 {notif.Sender}: {notif.Message}",
+                    MochiDock.Core.GamingAllowList.AllowsWhatsApp(_settings.GamingAllowList, notif.FromJid, notif.DeviceId))) return;
 
             // Normal Desktop state: play sound and show notification
             string speechSender = notif.IsGroup && !string.IsNullOrWhiteSpace(notif.GroupName) ? notif.GroupName : notif.Sender;
@@ -579,7 +584,7 @@ public partial class MainViewModel
 
             bool discordShown = ShouldShowNotification("Discord");
             SetCurrentSilently(!discordShown, () => CurrentDiscord = notif);
-            if (!discordShown) return;
+            if (!discordShown) { NoteQuietMiss("Discord", $"🎮 {notif.Sender}: {notif.Message}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
             if (_isWorkstationLocked && _settings.EnableOvernightGreeting)
@@ -603,6 +608,9 @@ public partial class MainViewModel
                 _queuedGamingPreviews.Add($"🎮 {notif.Sender}: {notif.Message}");
                 return;
             }
+
+            if (HoldForAutoQuiet("Discord", $"🎮 {notif.Sender}: {notif.Message}",
+                    MochiDock.Core.GamingAllowList.AllowsDiscord(_settings.GamingAllowList, notif.Sender))) return;
 
             // Normal Desktop state: play sound and show notification
             PresentIncomingNotification(IslandCardType.Discord, $"🎮 {notif.Sender}: {notif.Message}");

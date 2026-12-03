@@ -4,6 +4,10 @@ Add-Type -AssemblyName PresentationFramework
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
+# GamingReadout.Update takes the user's temperature colour limits; use the defaults of a new settings object.
+$defaultSettings=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.AppSettings'))
+$thresholdType=$assembly.GetType('MochiDock.Controls.GamingReadout').GetMethod('Update').GetParameters()[2].ParameterType
+$thresholds=[Activator]::CreateInstance($thresholdType,@([double]$defaultSettings.CpuTempWarmThreshold,[double]$defaultSettings.CpuTempHotThreshold,[double]$defaultSettings.GpuTempWarmThreshold,[double]$defaultSettings.GpuTempHotThreshold))
 # Load resources only: never instantiate MochiDock.App or MainWindow.
 
 $application = New-Object System.Windows.Application
@@ -96,7 +100,7 @@ function Assert-Contrast($foreground,$background,$label){
 [xml]$hardwareSource=Get-Content (Join-Path $repo "MochiDock/Views/Cards/HardwareCardView.xaml") -Raw
 $pingNode=$hardwareSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding HardwareStats.PingText}"]')
 $pingMarkup=$pingNode.ParentNode.ParentNode.ParentNode.OuterXml
-$gamesNode=$hardwareSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding HardwareStats.GameStatusText}"]')
+$gamesNode=$hardwareSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding GamesChipText}"]')
 $hoverKey=[Windows.UIElement].GetField("IsMouseOverPropertyKey",[Reflection.BindingFlags]"NonPublic,Static").GetValue($null)
 foreach($scale in @(1,1.25,1.5,2)){
  $panel=[Windows.Controls.StackPanel]::new();$panel.Margin=[Windows.Thickness]::new(12)
@@ -106,7 +110,7 @@ foreach($scale in @(1,1.25,1.5,2)){
  $row.Children.Add($selected)|Out-Null;$row.Children.Add($other)|Out-Null;$panel.Children.Add($row)|Out-Null
  $ping=[Windows.Markup.XamlReader]::Parse($pingMarkup,$context);$panel.Children.Add($ping)|Out-Null
  $games=[Windows.Markup.XamlReader]::Parse($gamesNode.OuterXml,$context);$panel.Children.Add($games)|Out-Null
- $panel.DataContext=[pscustomobject]@{HardwareStats=$stats}
+ $panel.DataContext=[pscustomobject]@{HardwareStats=$stats;GamesChipText='144 FPS';GamesChipToolTip='Game · 144 FPS'}
  $surface=[Windows.Controls.Border]::new();$surface.Child=$panel;$surface.Width=320;$surface.Height=118;$surface.SetResourceReference([Windows.Controls.Border]::BackgroundProperty,"IslandGroundBrush")
  [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale))
  foreach($theme in @("Dark","Matcha","Dark")){
@@ -167,7 +171,7 @@ foreach($scale in @(1,1.25,1.5,2)){
  $panel.Children.Add($row)|Out-Null
  $sliders=@()
  foreach($name in @("GamingOffsetSlider","ScrollSpeedSlider","CpuThresholdSlider","GpuThresholdSlider","TemperatureThresholdSlider")){
-  $sliderNames=@{GamingOffsetSlider="OffsetSlider";ScrollSpeedSlider="ScrollSpeedSlider";CpuThresholdSlider="CpuSlider";GpuThresholdSlider="GpuSlider";TemperatureThresholdSlider="TempSlider"}
+  $sliderNames=@{GamingOffsetSlider="OffsetSlider";ScrollSpeedSlider="ScrollSpeedSlider";CpuThresholdSlider="CpuSlider";GpuThresholdSlider="GpuSlider";TemperatureThresholdSlider="CpuHotSlider"}
   $node=$sectionSources[$sliderFiles[$name]].SelectSingleNode('//*[@*[local-name()="Name"]="'+$sliderNames[$name]+'"]')
   $slider=[Windows.Markup.XamlReader]::Parse(($node.OuterXml -replace '\s+ValueChanged="[^"]*"',''),$context);$slider.Width=260;$slider.Height=25;$slider.HorizontalAlignment=[Windows.HorizontalAlignment]::Left
   $panel.Children.Add($slider)|Out-Null;$sliders+=,$slider
@@ -386,12 +390,12 @@ foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
   $readout=[Activator]::CreateInstance($assembly.GetType("MochiDock.Controls.GamingReadout"))
   $readout.SetResourceReference([Windows.Documents.TextElement]::FontFamilyProperty,"IslandUiFont")
   $gamingStats=[Activator]::CreateInstance($assembly.GetType("MochiDock.Services.HardwareStats"));$gamingStats.CurrentFps=$fpsValue;$gamingStats.GpuUsage=100;$gamingStats.CpuUsage=100;$gamingStats.GpuTemp=71
-  $readout.Update($gamingStats,$null);$readout.Measure([Windows.Size]::new(600,32))
+  $readout.Update($gamingStats,$null,$thresholds);$readout.Measure([Windows.Size]::new(600,32))
   if($fpsValue -lt 1000){if($null -ne $lastWidth -and [Math]::Abs($readout.DesiredSize.Width-$lastWidth) -gt 0.1){throw "Gaming width changed inside three-digit capacity"};$lastWidth=$readout.DesiredSize.Width}
   $weatherInfo=$null
   if($weatherCase -ne "Off"){$weatherInfo=[Activator]::CreateInstance($assembly.GetType("MochiDock.Models.WeatherInfo"));$weatherInfo.IconKind=if($weatherCase -eq "Clear"){"Clear"}else{"Cloudy"};$weatherInfo.Temperature=if($weatherCase -eq "Negative"){-12}else{18}}
   if($weatherCase -eq "Negative"){$gamingStats.GpuTemp=0}
-  $readout.Update($gamingStats,$weatherInfo)
+  $readout.Update($gamingStats,$weatherInfo,$thresholds)
   $complete=[Windows.Controls.StackPanel]::new();$complete.Orientation=[Windows.Controls.Orientation]::Horizontal;$complete.VerticalAlignment=[Windows.VerticalAlignment]::Center
   $mascot=[Activator]::CreateInstance($assembly.GetType("MochiDock.Controls.MascotControl"));$mascot.Width=22;$mascot.Height=19;$mascot.Margin=[Windows.Thickness]::new(0,0,9,0);$mascot.VerticalAlignment=[Windows.VerticalAlignment]::Center;$complete.Children.Add($mascot)|Out-Null;$complete.Children.Add($readout)|Out-Null
   $mascot.ApplyTheme($theme -eq "Matcha")

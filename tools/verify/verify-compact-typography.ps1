@@ -4,6 +4,10 @@ $ErrorActionPreference='Stop'
 $setup=(Get-Content (Join-Path $PSScriptRoot 'verify-prayer-capsule.ps1') -Raw).Split('$checks=0')[0]
 $setup=$setup.Replace('$PSScriptRoot',('{0}{1}{0}' -f [char]39,$PSScriptRoot))
 Invoke-Expression $setup
+# GamingReadout.Update takes the user's temperature colour limits; use the defaults of a new settings object.
+$defaultSettings=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.AppSettings'))
+$thresholdType=$assembly.GetType('MochiDock.Controls.GamingReadout').GetMethod('Update').GetParameters()[2].ParameterType
+$thresholds=[Activator]::CreateInstance($thresholdType,@([double]$defaultSettings.CpuTempWarmThreshold,[double]$defaultSettings.CpuTempHotThreshold,[double]$defaultSettings.GpuTempWarmThreshold,[double]$defaultSettings.GpuTempHotThreshold))
 $output=Join-Path $repo 'MochiDock/obj/compact-typography';$null=New-Item -ItemType Directory -Force $output
 $reports=[Collections.Generic.List[object]]::new()
 foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming')){
@@ -19,7 +23,7 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   $markup=$window.SelectSingleNode('//*[@*[local-name()="Name"]="GamingCapsuleContent"]').OuterXml.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
   $grid=[Windows.Markup.XamlReader]::Parse($markup,$context);$grid.Visibility=[Windows.Visibility]::Visible;$grid.DataContext=$vm
   $stats=$vmType.GetField('_hardwareStats',$flags).GetValue($vm);$stats.CurrentFps=144;$stats.GpuUsage=97;$stats.CpuUsage=38;$stats.GpuTemp=71
-  $grid.FindName('CompactGamingReadout').Update($stats,$vm.WeatherInfo)
+  $grid.FindName('CompactGamingReadout').Update($stats,$vm.WeatherInfo,$thresholds)
  }
  $surface=[Activator]::CreateInstance($assembly.GetType('MochiDock.Controls.IslandChrome'));$surface.Width=$width;$surface.Height=$height;$surface.Child=$grid;$surface.CornerRadius=[Windows.CornerRadius]::new(18)
  $surface.SetResourceReference([Windows.Documents.TextElement]::FontFamilyProperty,'IslandUiFont');[Windows.Controls.TextBlock]::SetFontSize($surface,12)
@@ -36,13 +40,13 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  if($mode -eq 'Gaming'){
   # The capsule must not change width as telemetry and weather change (it is centered, so a lagging pill clips the Mochi and the last value).
   $readout=$grid.FindName('CompactGamingReadout');$widths=[Collections.Generic.List[double]]::new()
-  $readout.Update($stats,$vm.WeatherInfo);$surface.UpdateLayout() # warm-up: fonts and weights resolve on the first layout
+  $readout.Update($stats,$vm.WeatherInfo,$thresholds);$surface.UpdateLayout() # warm-up: fonts and weights resolve on the first layout
   foreach($sample in @(@(144,97,38,71,17),@(679,85,33,54,-12),@(60,5,3,40,9),@(0,0,0,0,100),@(240,100,100,100,-5))){
    $stats.CurrentFps=$sample[0];$stats.GpuUsage=$sample[1];$stats.CpuUsage=$sample[2];$stats.GpuTemp=$sample[3];$vm.WeatherInfo.Temperature=$sample[4]
-   $readout.Update($stats,$vm.WeatherInfo);$surface.UpdateLayout();$grid.Measure([Windows.Size]::new([double]::PositiveInfinity,32));$widths.Add($grid.DesiredSize.Width)
+   $readout.Update($stats,$vm.WeatherInfo,$thresholds);$surface.UpdateLayout();$grid.Measure([Windows.Size]::new([double]::PositiveInfinity,32));$widths.Add($grid.DesiredSize.Width)
   }
   if(($widths|Measure-Object -Maximum -Minimum|ForEach-Object{$_.Maximum-$_.Minimum}) -gt 1){throw "Gaming capsule width changes with telemetry: $($widths -join ', ')"}
-  $readout.Reset();$readout.Update($stats,$vm.WeatherInfo);$surface.UpdateLayout()
+  $readout.Reset();$readout.Update($stats,$vm.WeatherInfo,$thresholds);$surface.UpdateLayout()
  }
  if($mode -eq 'Prayer'){$width=$grid.FindName('PrayerReminderContent').MeasureCapsuleWidth();$surface.Width=$width;$surface.Measure([Windows.Size]::new($width,$height));$surface.Arrange([Windows.Rect]::new(0,0,$width,$height));$surface.UpdateLayout()}
  $visuals=[Collections.Generic.List[object]]::new();Find-Visuals $grid $visuals

@@ -142,6 +142,8 @@ public partial class DataSectionView : UserControl
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RetryIntegrations);
     }, "DataSection");
 
+    private void OpenHealth_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Health);
+
     private static void Reveal(string path)
     {
         try

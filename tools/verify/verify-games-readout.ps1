@@ -38,7 +38,7 @@ foreach($game in 'Valorant','PUBG: BATTLEGROUNDS'){$record=[Activator]::CreateIn
  $labelFound=$false;$helpFound=$false
  foreach($visual in $visuals|Where-Object{$_ -is [Windows.Controls.TextBlock] -and $_.Text}){
   if($visual.Text -eq 'Pin readout'){$labelFound=$true}
-  if($visual.Text -like 'FPS mode appears automatically*'){$helpFound=$true}
+  if($visual.Text -like 'FPS mode appears automatically*' -or ($visual.Text -like 'Auto in games*' -and "$($visual.ToolTip)" -like 'FPS mode appears automatically*')){$helpFound=$true} # short help, full text in the tooltip
   $position=$visual.TransformToAncestor($surface).Transform([Windows.Point]::new(0,0))
   if($position.X -lt 0 -or $position.Y -lt 0 -or $position.X+$visual.ActualWidth -gt 620.5 -or $position.Y+$visual.ActualHeight -gt 270.5 -or $visual.DesiredSize.Height-$visual.Margin.Top-$visual.Margin.Bottom -gt $visual.ActualHeight+0.5){throw "Games text clips: $theme/$scale $($visual.Text) pos=$position actual=$($visual.ActualWidth),$($visual.ActualHeight) desired=$($visual.DesiredSize)"}
     $background=$surface.Background;$ancestor=[Windows.Media.VisualTreeHelper]::GetParent($visual)

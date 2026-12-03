@@ -72,6 +72,20 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Automatic quiet" Margin="0,18,0,2"/>
+        <s:SettingRow Label="During meetings" Description="Hold notifications while a calendar event that looks like a meeting is in progress (a call link, or a title such as standup or 1:1). All-day events never count.">
+            <CheckBox x:Name="AutoQuietMeetingsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow Label="During focus sessions" Description="Hold notifications while a Pomodoro work session runs. Breaks and pauses let them through.">
+            <CheckBox x:Name="AutoQuietFocusCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming instead.">
+            <CheckBox x:Name="AutoQuietFullScreenCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow Label="Summary when quiet ends" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people under Let through while gaming also get through automatic quiet.">
+            <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+        </s:SettingRow>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Pop-ups" Margin="0,18,0,2"/>
         <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
             <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>

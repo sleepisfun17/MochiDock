@@ -137,6 +137,7 @@ public partial class MainViewModel
         if (effects.HasFlag(SettingsApply.MailFilter) && ImapMail is { } imapFilter) imapFilter.FilterAds = _settings.FilterAds;
         if (effects.HasFlag(SettingsApply.MailAccounts)) ImapMail?.Configure(_settings.ImapAccounts);
         if (effects.HasFlag(SettingsApply.Reminders)) ApplyReminderSettings();
+        ApplyAutoQuietSettings();
         if (effects.HasFlag(SettingsApply.HardwareAlerts)) _hardwareAlerts.ResetContinuity();
         if (effects.HasFlag(SettingsApply.Gowa)) _ = ApplyGowaSettingsAsync();
         if (effects.HasFlag(SettingsApply.Weather)) _ = RefreshWeatherAsync();

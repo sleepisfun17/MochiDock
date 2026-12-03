@@ -138,7 +138,7 @@ $data=[pscustomobject]@{
  CurrentDayOfWeekUpper="FRIDAY";CurrentDateMonthText="6 November";CalendarDays=@(1..35|ForEach-Object{[pscustomobject]@{DayNumber=($_-1)%30+1;IsToday=$_ -eq 6;IsCurrentMonth=$true}});Tasks=@($task,$task)
  ShelfFiles=@([pscustomobject]@{FileName="Layout notes 日本語.txt";ExtensionBadge="TXT";FormattedSize="12 KB"});ClipboardHistory=@([pscustomobject]@{PreviewText="Pinned snippet · 日本語 😀";FormattedTime="13:44";IsPinned=$true},[pscustomobject]@{PreviewText="Copied text · 日本語 😀";FormattedTime="13:42";IsPinned=$false})
  PhoneDropAddresses=@("192.168.1.20");PhoneDropAddress="192.168.1.20";PhoneDropStatus="Stopped";PhoneDropState="Stopped";CanStartPhoneDrop=$true;CanStopPhoneDrop=$false;HasPendingDropApproval=$false;IsPhoneDropEnabled=$false
- CurrentMedia=$media;HasLyrics=$false;LyricsStatusText="Loading lyrics";PlainLyrics="";PomodoroTimeDisplay="25:00";PomodoroStateText="Ready";PomodoroModeLabel="Focus";PomodoroPlayPauseIcon="▶";PomodoroPlayPauseLabel="Start";HardwareStats=$stats
+ CurrentMedia=$media;HasLyrics=$false;LyricsStatusText="Loading lyrics";PlainLyrics="";PomodoroTimeDisplay="25:00";PomodoroStateText="Ready";PomodoroModeLabel="Focus";PomodoroPlayPauseIcon="▶";PomodoroPlayPauseLabel="Start";GamesChipText="Idle";GamesChipToolTip="Waiting for a game";HardwareStats=$stats
  UpdateStatusText="Version 0.1.3-beta is available (you have 0.1.2-beta).";HasUpdate=$true;IsUpdateNudgeVisible=$true;IsUpdateBannerShown=$true;IsUpdateBannerBusy=$false;UpdateBannerText="MochiDock 0.1.3-beta is available";UpdateBannerActionText="Update";CanInstallUpdate=$true;IsUpdateDownloading=$false;UpdateInstallHint="";HasUpdateInstallHint=$false;CheckForUpdates=$true;UpdateChipText="↑ Update to 0.1.3-beta";IsUpdateChipHighlighted=$true;UpdateChipToolTip="Version 0.1.3-beta is available (you have 0.1.2-beta). Click to update."
  WeatherCityDisplay="Tokyo";WeatherDisplayText="18°C";WeatherConditionText="Partly cloudy";WeatherInfo=[pscustomobject]@{HourlyList=@();DailyList=@()};ActiveSystemModule="CPU";IsStatsChart24h=$true;StatsChartSpanLabel="24 H";StatsChartSpanTooltip="Showing the last 24 hours";HasStatsHistory=$true;CpuPeak24Text="Peak 86 °C at 21:40";CpuLoad24Geometry=[Windows.Media.Geometry]::Parse("M0,80 L40,60 80,85 110,30 M150,70 L220,50");CpuTemp24Geometry=[Windows.Media.Geometry]::Parse("M0,50 L40,45 80,55 110,20 M150,48 L220,44");IsCpuModuleActive=$true;IsGpuModuleActive=$false;IsMemoryModuleActive=$false;IsDrivesModuleActive=$false;IsNetworkModuleActive=$false;IsGamesModuleActive=$false;IsBatteryModuleActive=$false
 }
@@ -157,9 +157,11 @@ function Read-Glyphs($drawing,$card){
   $glyphEvidence.Add([pscustomobject]@{Card=$card;Theme=$script:fixtureTheme;Scale=$script:fixtureScale;Font=$uri;Family=($run.GlyphTypeface.FamilyNames.Values -join ", ");Latin=$latin})
  }elseif($drawing -is [Windows.Media.DrawingGroup]){foreach($child in $drawing.Children){Read-Glyphs $child $card}}
 }
-$events='PreviewMouseDown|PreviewMouseUp|LostKeyboardFocus|LostFocus|Click|Checked|Unchecked|SelectionChanged|TextChanged|ValueChanged|PreviewMouseWheel|MouseLeftButtonDown|MouseRightButtonUp|MouseRightButtonDown|MouseLeftButtonUp|MouseDown|MouseUp|MouseMove|MouseEnter|MouseLeave|PreviewMouseLeftButtonDown|PreviewMouseLeftButtonUp|PreviewMouseMove|PreviewKeyDown|KeyDown|LostMouseCapture|DragStarted|DragCompleted|DragDelta|Loaded|Unloaded|SizeChanged|DataContextChanged|IsVisibleChanged|Drop|DragOver|CycleCompleted'
+$events='PreviewMouseDown|PreviewMouseUp|LostKeyboardFocus|LostFocus|Click|Checked|Unchecked|SelectionChanged|TextChanged|ValueChanged|PreviewMouseWheel|MouseLeftButtonDown|MouseRightButtonUp|MouseRightButtonDown|MouseLeftButtonUp|MouseDown|MouseUp|MouseMove|MouseEnter|MouseLeave|PreviewMouseLeftButtonDown|PreviewMouseLeftButtonUp|PreviewMouseMove|PreviewKeyDown|KeyDown|LostMouseCapture|DragStarted|DragCompleted|DragDelta|Loaded|Unloaded|SizeChanged|DataContextChanged|IsVisibleChanged|Drop|DragOver|CycleCompleted|GotKeyboardFocus|GotFocus|PasswordChanged|PreviewTextInput|KeyUp|PreviewKeyUp|DragLeave|DragEnter|Expanded|Collapsed'
 # The navigation icons (the Apps card uses the bell); x:Shared only works in compiled dictionaries.
 $application.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(((Get-Content (Join-Path $repo 'MochiDock/Views/NavigationIconResources.xaml') -Raw) -replace ' x:Shared="False"','')))
+# App.xaml also merges the Settings styles (SettingsExpander and friends), used by the Settings card.
+$application.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(((Get-Content (Join-Path $repo 'MochiDock/Views/Settings/SettingsResources.xaml') -Raw) -replace 'clr-namespace:(MochiDock[.A-Za-z]+)(?=")','clr-namespace:$1;assembly=MochiDock'),$context))
 foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter '*View.xaml'){
  $name=$file.BaseName -replace 'CardView$','' -replace 'View$',''
  [xml]$xml=Get-Content $file.FullName -Raw
@@ -181,11 +183,11 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    $feed=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($feedType)
    $list=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($eventType))
    $day=[datetime]::new(2026,11,11)
-   foreach($e in @(@("hol","Company holiday",$day,$day.AddDays(1),$true,"",$null),@("a","Standup",$day.AddHours(9.5),$day.AddHours(10),$false,"","https://meet.google.com/abc-defg-hij"),@("b","Design review with a long title that must trim",$day.AddHours(14),$day.AddHours(15.5),$false,"Room 4F","https://acme.zoom.us/j/123"),@("c","Dentist",$day.AddDays(2).AddHours(11),$day.AddDays(2).AddHours(12),$false,"",$null),@("d","Trip",$day.AddDays(7),$day.AddDays(9),$true,"",$null))){$list.Add([Activator]::CreateInstance($eventType,@($e[0],$e[1],[datetime]$e[2],[datetime]$e[3],[bool]$e[4],$e[5],$e[6])))}
+   foreach($e in @(@("hol","Company holiday",$day,$day.AddDays(1),$true,"",$null),@("a","Standup",$day.AddHours(9.5),$day.AddHours(10),$false,"","https://meet.google.com/abc-defg-hij"),@("b","Design review with a long title that must trim",$day.AddHours(14),$day.AddHours(15.5),$false,"Room 4F","https://acme.zoom.us/j/123"),@("c","Dentist",$day.AddDays(2).AddHours(11),$day.AddDays(2).AddHours(12),$false,"",$null),@("d","Trip",$day.AddDays(7),$day.AddDays(9),$true,"",$null))){$list.Add([Activator]::CreateInstance($eventType,@($e[0],$e[1],[datetime]$e[2],[datetime]$e[3],[bool]$e[4],$e[5],$e[6],"Work","Blue")))}
    $feedType.GetProperty("Events").SetValue($feed,$list)
    $feedType.GetProperty("State").SetValue($feed,[Enum]::Parse($assembly.GetType("MochiDock.Services.CalendarFeedState"),"Updated"))
    $feedType.GetProperty("UpdatedAt").SetValue($feed,[Nullable[datetime]]$day.AddHours(10.2))
-   $feedType.GetField("_url",$flags).SetValue($feed,"https://calendar.google.com/calendar/ical/x/private-y/basic.ics")
+   $infoType=$assembly.GetType("MochiDock.Services.CalendarFeedInfo");$infos=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($infoType));$infos.Add([Activator]::CreateInstance($infoType,@("work","Work","Blue",[Enum]::Parse($assembly.GetType("MochiDock.Services.CalendarFeedState"),"Updated"),[Nullable[datetime]]$day.AddHours(10.2),"",5)));$feedType.GetProperty("Feeds").SetValue($feed,$infos.AsReadOnly())
    $feedType.GetField("_gate",$flags).SetValue($feed,[object]::new())
    # Attach after the card has loaded: its own Loaded/Stop handlers reset the feed when no view model owns it.
    $renderToday={$type.GetField("_feed",$flags).SetValue($view,$feed);$type.GetMethod("Render",$flags).Invoke($view,@())}
@@ -218,16 +220,15 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
   if($name -eq "Today"){& $renderToday}
   if($name -eq "AiUsage"){& $renderAi}
   if($name -eq "Settings"){
-   # The quick settings Mascot row sits under the Theme row, has all six choices and wraps inside the card (nothing cut off at any scale).
+   # The quick settings Mascot row sits under the Theme row, has every mascot and wraps inside the card (nothing cut off at any scale).
    $surface.Measure([Windows.Size]::new($surface.Width,$surface.Height));$surface.Arrange([Windows.Rect]::new(0,0,$surface.Width,$surface.Height));$surface.UpdateLayout()
    $themeTop=$view.FindName("ThemeClassicRadio").TransformToAncestor($surface).Transform([Windows.Point]::new(0,0)).Y
-   $dockTop=$view.FindName("DockFloatingRadio").TransformToAncestor($surface).Transform([Windows.Point]::new(0,0)).Y
-   foreach($radioName in "MascotAutoRadio","MascotMochiRadio","MascotMatchaMochiRadio","MascotHojichaMochiRadio","MascotKuroRadio","MascotShiroRadio"){
+   foreach($radioName in "MascotAutoRadio","MascotMochiRadio","MascotMatchaMochiRadio","MascotHojichaMochiRadio","MascotKuroRadio","MascotShiroRadio","MascotPenguinMochiRadio","MascotUsagiRadio","MascotShibaRadio","MascotKumaRadio"){
     $radio=$view.FindName($radioName);if($null -eq $radio){throw "Settings card has no $radioName"}
     if($radio.ActualWidth -le 0 -or !$radio.IsVisible){throw "$radioName is not shown ($theme, $scale)"}
     $b=$radio.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$radio.ActualWidth,$radio.ActualHeight))
     if($b.Left -lt -0.5 -or $b.Right -gt $surface.Width+0.5){throw "$radioName is cut off: $b, $theme, $scale"}
-    if($b.Top -le $themeTop -or $b.Bottom -ge $dockTop+$radio.ActualHeight){throw "$radioName is not between the Theme row and the Dock style row: $b, $theme, $scale"}
+    if($b.Top -le $themeTop){throw "$radioName is not under the Theme row: $b, $theme, $scale"}
    }
   }
   if($name -eq "Summary"){

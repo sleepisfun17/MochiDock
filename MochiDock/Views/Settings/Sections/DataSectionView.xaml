@@ -55,6 +55,7 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{Binding IntegrationStatus}" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="0,0,10,0" MaxWidth="260" TextWrapping="Wrap"/>
                 <Button Style="{StaticResource ActionButton}" Content="↻ Reconnect" Click="Reconnect_Click" Margin="0"/>
+                <Button Style="{StaticResource ActionButton}" Content="Health" Click="OpenHealth_Click" Margin="8,0,0,0" ToolTip="Every integration's state, with fix buttons and a diagnostics report"/>
             </StackPanel>
         </s:SettingRow>
     </StackPanel>

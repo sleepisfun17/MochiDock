@@ -360,6 +360,20 @@ public class HardwareMonitorService : IDisposable
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out QUERY_USER_NOTIFICATION_STATE pquns);
 
+    /// <summary>
+    /// True while Windows itself holds notifications for a full-screen app (a video, a game, a slideshow) or presentation mode.
+    /// Used by automatic quiet; a game is told apart by <see cref="IsGameRunning"/>.
+    /// </summary>
+    public static bool IsFullScreenOrPresenting()
+    {
+        try
+        {
+            return SHQueryUserNotificationState(out var state) == 0 && state is QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY
+                or QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN or QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
+    }
+
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 

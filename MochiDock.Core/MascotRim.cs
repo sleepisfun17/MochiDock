@@ -11,8 +11,8 @@ public static class MascotRim
     public const string DarkNeutral = "#70727E";
     public const double NormalThickness = 0.8;
     public const double LightGroundThickness = 1.5;
-    /// <summary>The cats' shared outline on Matcha: started at 1.1 and raised (1.2, 1.3, 1.4) until the 22 x 19 visibility check (3:1 at 100%) passed, which took 1.5; always on body, ears and tail together.</summary>
-    public const double CatLightGroundThickness = 1.5;
+    /// <summary>The cats' shared outline on Matcha: started at 1.1 and raised (1.2, 1.3, 1.4) until the 22 x 19 visibility check (3:1 at 100%) passed, which took 1.5; raised to 1.6 when the one CatOutline path (a stroke centred on the outer edge) replaced the inner body border. Always on body, ears and tail together.</summary>
+    public const double CatLightGroundThickness = 1.6;
     /// <summary>The cats' outline on the dark grounds. 1.0, not 0.8: WPF layout rounding used to snap the Mochi border 0.8 to a whole unit, and the cats' exact border at 0.8 fell under 3:1 for the coloured faces.</summary>
     public const double CatNormalThickness = 1.0;
     /// <summary>The darkest-needed relative luminance of a rim on the light ground (about 3.8:1 against Matcha's #EFE6CF).</summary>

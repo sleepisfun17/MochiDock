@@ -10,6 +10,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `MochiDock.Core/` | Pure logic with no WPF or I/O dependencies (policies, parsers, validation, Outlook COM reader) |
 | `MochiDock.OutlookHelper/` | Non-elevated helper process that reads Outlook Classic over a named pipe |
 | `MochiDock.Tests/` | xUnit regression tests |
+| `MochiDock.AppTests/` | WPF tests on an STA thread: every card and settings section is built in Default and Matcha, and all themes define the same resources (App.xaml resources are loaded without starting `App`) |
 | `GOWA/` | `readme.md` only; the pinned WhatsApp engine is downloaded on demand to `%LocalAppData%\MochiDock\GOWA\bin\` (never package session storage) |
 | `installer/` | Inno Setup script (`MochiDock.iss`) and notes |
 | `scripts/` | Portable publish and installer build scripts (`build_and_publish.bat`, `build_installer.bat`, `publish.ps1`) and `release-notes.ps1`; run from anywhere |
@@ -18,7 +19,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `docs/` | This file, README images (`images/`) and GIFs (`media/`) |
 | `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
 | `notes/` | Working notes |
-| `MochiDock.sln`, `global.json` | Solution with the four projects; SDK pin used locally and by CI |
+| `MochiDock.sln`, `global.json` | Solution with the five projects; SDK pin used locally and by CI |
 
 ## Build, test and publish
 
@@ -27,6 +28,7 @@ Run from the repository root.
 ```powershell
 dotnet build MochiDock/MochiDock.csproj -c Release
 dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
+dotnet test MochiDock.AppTests/MochiDock.AppTests.csproj -c Release
 .\scripts\build_and_publish.bat      # portable build to Publish\ (elevates, never launches the app; /nopause for scripts)
 .\scripts\build_installer.bat        # self-contained Publish-Installer\ then installer\Output\MochiDock-Setup-<version>.exe (Inno Setup 6)
 ```
@@ -98,6 +100,9 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Window-size shortcuts (Ctrl+Alt+1-4, flip Ctrl+Alt+F) | Not runtime-verified | Core rules unit-tested; Settings rows not rendered by a harness |
 | Prayer (Aladhan, timeline, reminders, Tone/Silent) | Implemented | Audio and lock/resume checks are manual |
 | Weather | Implemented | Open-Meteo |
+| Automatic quiet and "while you were away" summary | Not runtime-verified | `AutoQuietPolicy` and the missed tally unit-tested; meeting, focus and full-screen holds and the summary card need a human check |
+| Meeting countdown in the capsule | Not runtime-verified | `MeetingCountdownPolicy` unit-tested; a click opens Today (the meeting link is there), no Join button in the capsule |
+| Settings Health page and Copy diagnostics | Not runtime-verified | Row rules and report redaction unit-tested; the view is built by the app tests |
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
 | FX rates | Implemented | Yahoo with keyless fallbacks; indicative prices only |
 | AI usage | Implemented | Parsers unit-tested; sign-in states need a human check |
@@ -111,7 +116,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` restores packages from the lock files, builds the app, runs the unit tests with coverage and checks the Core coverage minimum on Windows for every push to `main` and every pull request (documentation-only changes are skipped). Actions are pinned to commit SHAs and the SDK comes from `global.json`. It never launches the app, and the render harnesses are not run there.
+`.github/workflows/ci.yml` restores packages from the lock files, builds the app, runs the unit tests with coverage, checks the Core coverage minimum and runs the WPF app tests on Windows for every push to `main` and every pull request (documentation-only changes are skipped). Actions are pinned to commit SHAs and the SDK comes from `global.json`. It never launches the app, and the render harnesses are not run there.
 
 ## Releasing a version
 
@@ -130,6 +135,9 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Playback and rapid track changes | Controls stay responsive; old lyric requests never replace the new track's lyrics |
 | Notifications | Correct source, message, selection and dismissal; no false successful sends |
 | Quiet hours and snooze | No presentation while suppressed; overnight intervals handled |
+| Automatic quiet | With each option on: no pop-up during a calendar meeting, a Pomodoro work session or a full-screen video or presentation; allow-listed apps still come through; one summary card afterwards lists what arrived |
+| Meeting countdown | From 10 minutes before a calendar meeting the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |
+| Health page | Settings > Health shows each integration's real state; Fix/Open buttons go to the right section; Copy diagnostics pastes a report with no keys or tokens |
 | Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, end-of-session summary |
 | Lock and display wake | Summary correct; no replayed stale actions or sounds |
 | Monitors | Mixed DPI, negative coordinates, removal and reconnection keep the dock reachable |

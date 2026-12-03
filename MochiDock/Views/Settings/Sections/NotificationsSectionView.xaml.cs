@@ -93,6 +93,10 @@ public partial class NotificationsSectionView : SettingsSectionBase
             SetText(QuietEndBox, settings.QuietHoursEnd ?? "");
             MinimalNoticeCheck.IsChecked = !settings.AutoExpandNotificationsOnArrival;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
+            AutoQuietMeetingsCheck.IsChecked = settings.AutoQuietDuringMeetings;
+            AutoQuietFocusCheck.IsChecked = settings.AutoQuietDuringFocus;
+            AutoQuietFullScreenCheck.IsChecked = settings.AutoQuietDuringFullScreen;
+            QuietSummaryCheck.IsChecked = settings.ShowQuietSummary;
             OvernightGreetingCheck.IsChecked = settings.EnableOvernightGreeting;
             RemindersCheck.IsChecked = settings.EnableAgendaReminders;
             SelectLead(AgendaReminderPolicy.NormalizeLead(settings.AgendaReminderLeadMinutes));
@@ -113,6 +117,8 @@ public partial class NotificationsSectionView : SettingsSectionBase
         bool muteEmail = MuteEmailCheck.IsChecked == true, muteDiscord = MuteDiscordCheck.IsChecked == true, muteApps = MuteAppsCheck.IsChecked == true, muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
         bool quiet = QuietHoursCheck.IsChecked == true, autoExpand = MinimalNoticeCheck.IsChecked != true;
         bool dnd = GamingDndCheck.IsChecked == true, greeting = OvernightGreetingCheck.IsChecked == true;
+        bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
+        bool quietFullScreen = AutoQuietFullScreenCheck.IsChecked == true, quietSummary = QuietSummaryCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
         {
             x.MuteEmail = muteEmail;
@@ -123,6 +129,10 @@ public partial class NotificationsSectionView : SettingsSectionBase
             x.AutoExpandNotificationsOnArrival = autoExpand;
             x.EnableGamingDnd = dnd;
             x.EnableOvernightGreeting = greeting;
+            x.AutoQuietDuringMeetings = quietMeetings;
+            x.AutoQuietDuringFocus = quietFocus;
+            x.AutoQuietDuringFullScreen = quietFullScreen;
+            x.ShowQuietSummary = quietSummary;
         }, SettingsApply.CapsuleRefresh);
     }
 

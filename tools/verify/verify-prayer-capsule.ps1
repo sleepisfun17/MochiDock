@@ -18,8 +18,12 @@ $weatherMarkup=(Get-Content (Join-Path $repo 'MochiDock/Views/WeatherIconResourc
 $app.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse($weatherMarkup,$context))
 # The capsule's notification icons (WhatsApp, Discord, email) are the header's line icons.
 $app.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(((Get-Content (Join-Path $repo 'MochiDock/Views/NavigationIconResources.xaml') -Raw) -replace ' x:Shared="False"','')))
+# App.xaml also merges the Settings styles (SettingsExpander and friends); cards that link to Settings use them.
+$app.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(((Get-Content (Join-Path $repo 'MochiDock/Views/Settings/SettingsResources.xaml') -Raw) -replace 'clr-namespace:(MochiDock[.A-Za-z]+)(?=")','clr-namespace:$1;assembly=MochiDock'),$context))
 $app.Resources['BoolToVisibility']=[Windows.Controls.BooleanToVisibilityConverter]::new()
 $app.Resources['InverseBoolToVisibility']=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.InverseBooleanToVisibilityConverter'))
+# Every converter App.xaml declares from MochiDock.Views (by key), so a card using a newer converter still parses.
+foreach($node in $source.SelectNodes('//*[local-name()="Application.Resources"]//*[namespace-uri()="clr-namespace:MochiDock.Views" and @*[local-name()="Key"]]')){$key=$node.GetAttribute('Key','http://schemas.microsoft.com/winfx/2006/xaml');$type=$assembly.GetType('MochiDock.Views.'+$node.LocalName);if($type -and !$app.Resources.Contains($key)){$app.Resources[$key]=[Activator]::CreateInstance($type)}}
 foreach($node in $source.SelectNodes('//*[local-name()="Style" and @*[local-name()="Key"]="IslandFocusVisual"]')){$app.Resources['IslandFocusVisual']=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)}
 foreach($node in $source.SelectNodes('//*[local-name()="Style" and @*[local-name()="Key"]="ActionButton"]')){$app.Resources['ActionButton']=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)}
 [xml]$window=Get-Content (Join-Path $repo 'MochiDock/MainWindow.xaml') -Raw
@@ -41,8 +45,8 @@ function New-Model($weatherEnabled,$prayerName){
  $queue=[Activator]::CreateInstance($vmType.GetField('_notificationQueue',$flags).FieldType);Set-Field $vm '_notificationQueue' $queue
  $stateType=$vmType.GetField('_prayerCountdown',$flags).FieldType;Set-Field $vm '_prayerCountdown' ([Activator]::CreateInstance($stateType))
  $weather=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.WeatherInfo'));$weather.Temperature=16;Set-Field $vm '_weatherInfo' $weather
- $pomodoroType=$assembly.GetType('MochiDock.Services.PomodoroService');$pomodoro=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($pomodoroType)
- Set-Field $pomodoro '_state' ([Enum]::Parse($assembly.GetType('MochiDock.Services.PomodoroState'),'Working'));Set-Field $vm '_pomodoroService' $pomodoro
+ $pomodoroType=$assembly.GetType('MochiDock.Services.PomodoroService');$pomodoro=[Activator]::CreateInstance($pomodoroType,@($null))
+ $pomodoro.StartWork(25);Set-Field $vm '_pomodoroService' $pomodoro
  $schedule=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.PrayerSchedule'))
  $schedule.Date=[datetime]'2026-11-07';$schedule.TimeZoneId='UTC';$schedule.NowUtc=[DateTimeOffset]'2026-11-07T12:00:00Z'
  $schedule.NextPrayer=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.PrayerTimeItem'));$schedule.NextPrayer.Name=$prayerName

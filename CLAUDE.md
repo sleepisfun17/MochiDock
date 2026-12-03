@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository. The root `AGENTS.md` is the authori
 
 ## What this is
 
-MochiDock: a Windows WPF "dynamic island" overlay (.NET 10, `net10.0-windows10.0.19041.0`). Source is in `MochiDock/`, `MochiDock.Core/`, `MochiDock.OutlookHelper/` and `MochiDock.Tests/`. Preserve the `MochiDock` storage, registry and mutex identities. Code or designs taken from any other project must be credited in `THIRD-PARTY-NOTICES.txt`.
+MochiDock: a Windows WPF "dynamic island" overlay (.NET 10, `net10.0-windows10.0.19041.0`). Source is in `MochiDock/`, `MochiDock.Core/`, `MochiDock.OutlookHelper/`, `MochiDock.Tests/` and `MochiDock.AppTests/`. Preserve the `MochiDock` storage, registry and mutex identities. Code or designs taken from any other project must be credited in `THIRD-PARTY-NOTICES.txt`.
 
 ## Commands
 
@@ -13,6 +13,7 @@ Run from the repository root.
 ```powershell
 dotnet build MochiDock/MochiDock.csproj -c Release            # verify compilation
 dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release  # all tests
+dotnet test MochiDock.AppTests/MochiDock.AppTests.csproj -c Release  # WPF view and theme tests (STA, no App startup)
 dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release --filter "FullyQualifiedName~SomeName"  # one test/class
 scripts\build_and_publish.bat                                            # portable publish (elevates, never launches the app)
 scripts\build_installer.bat                                              # self-contained installer via Inno Setup

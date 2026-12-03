@@ -24,6 +24,7 @@ public static class SettingsSections
     public const string Gaming = "gaming";
     public const string Hardware = "hardware";
     public const string AiUsage = "ai";
+    public const string Health = "health";
     public const string Data = "data";
 
     /// <summary>Sidebar group headings, in order. Sections of one group are listed together in <see cref="All"/>.</summary>
@@ -47,15 +48,15 @@ public static class SettingsSections
         new(Taskbar, "Taskbar", "CPU, GPU, memory, disk, network, prayer, weather and device batteries beside the tray.", GroupDock,
             "taskbar tray readouts font color colour offset position arrows speed hover card popup tooltip"),
         new(Notifications, "Notifications", "Quiet hours, snooze, reminders, other apps, sounds and mutes.", GroupMessaging,
-            "quiet hours snooze gaming dnd popups reminders overdue other apps all windows apps watch all line telegram slack sounds mute"),
+            "quiet hours snooze gaming dnd automatic quiet meetings focus pomodoro full screen presentation summary missed popups reminders overdue other apps all windows apps watch all line telegram slack sounds mute"),
         new(WhatsApp, "WhatsApp", "GOWA server, login, read sync and muted chats.", GroupMessaging,
             "gowa qr phone link engine port webhook muted chats groups"),
         new(Email, "Email", "IMAP webmail accounts, Outlook folders and ad filtering.", GroupMessaging,
             "imap gmail yahoo icloud outlook mailspring folders ads filter password"),
         new(Location, "Location & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
             "city weather rain forecast prayer adhan sound calculation method"),
-        new(Calendar, "Calendar", "Calendar link, week start, holidays and the quick-add task shortcut.", GroupDaily,
-            "google calendar ical monday sunday japan indonesia holidays multiple work personal colour color tasks quick add task hotkey shortcut todo"),
+        new(Calendar, "Calendar", "Calendar link, meeting countdown, week start, holidays and the quick-add task shortcut.", GroupDaily,
+            "google calendar ical monday sunday japan indonesia holidays multiple work personal colour color meeting countdown join capsule tasks quick add task hotkey shortcut todo"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana and timing.", GroupDaily,
             "lyrics spotify lrclib romaji furigana japanese korean chinese offset timing audio output switch device cycle devices hotkey mixer volume"),
         new(Gaming, "Gaming & Display", "Resolution presets, window-size shortcuts, click-through, gaming offset and session stats.", GroupPerformance,
@@ -64,6 +65,8 @@ public static class SettingsSections
             "cpu gpu temperature threshold history pawnio sensors mouse headset wireless battery controller gamepad dualsense dualshock xbox switch power log warm hot orange red colour color"),
         new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupPerformance,
             "claude codex gemini cursor provider alerts"),
+        new(Health, "Health", "Each integration's state with a fix button, and a diagnostics report to copy.", GroupSystem,
+            "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working"),
         new(Data, "Updates & Data", "Updates, export, import, reload, files, logs and integration status.", GroupSystem,
             "updates version download export import reload settings file data folder diagnostic logs integrations"),
     };
@@ -77,6 +80,8 @@ public static class SettingsSections
         ["gowa"] = WhatsApp,
         ["outlook"] = Email,
         ["logs"] = Data,
+        ["integrations"] = Health,
+        ["diagnostics"] = Health,
         ["import-export"] = Data,
         ["taskbar-readouts"] = Taskbar,
         ["updates"] = Data,

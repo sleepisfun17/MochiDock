@@ -33,7 +33,7 @@ foreach($theme in @('Dark','Matcha','KuroNight')){foreach($scale in @(1,1.5,2)){
   foreach($visual in $visuals){$assembly.GetType('MochiDock.Services.ThemeService').GetMethod('ApplyElementStyle').Invoke($null,@($visual.PSObject.BaseObject,($theme -eq 'Matcha')))}
   foreach($m in $visuals){if($m.GetType().FullName -eq 'MochiDock.Controls.MascotControl'){$m.ApplyTheme($(if($theme -eq 'Dark'){'Default'}else{$theme}))}}
   if(!$vm.IsWeatherInMainPill){throw 'Fixture is not in the weather capsule state'}
-  $marquee=$grid.FindName('CapsuleMarquee');$mascot=$grid.FindName('PillMascot');$badge=$grid.FindName('PillWeatherBadge')
+  $marquee=$grid.FindName('CapsuleMarquee');$mascot=$grid.FindName('PillMascotHost');$badge=$grid.FindName('PillWeatherBadge')
   $border=$surface.BorderThickness.Left+$surface.BorderThickness.Right
   $layout=$arranger.GetMethod('Measure').Invoke($null,@($marquee,$reading,$mascot,$badge,$border,$alignment))
   if($null -eq $layout){throw 'Arranger returned no layout'}

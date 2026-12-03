@@ -201,7 +201,21 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsWeatherInMainPill =>
         !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
-        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible;
+        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill;
+
+    /// <summary>The capsule's meeting countdown text ("Standup · in 4 min"), or empty when no meeting is close or the option is off.</summary>
+    public string MeetingCountdownText =>
+        (_settings?.ShowMeetingCountdown ?? false) && CalendarFeed?.Events is { Count: > 0 } events
+            ? MochiDock.Core.MeetingCountdownPolicy.Next(events, DateTime.Now)?.Text ?? ""
+            : "";
+
+    /// <summary>
+    /// The resting capsule shows the meeting countdown: below media, notifications, game and pinned-stats readouts and prayer
+    /// notices; above the Pomodoro timer, the weather clock and the prayer countdown (which it hides while it shows).
+    /// </summary>
+    public bool IsMeetingInMainPill =>
+        !IsMinimalDotActive && !_wasGaming && !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill &&
+        !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsHardwareNoticeVisible && MeetingCountdownText.Length > 0;
     public bool IsWeatherInPrayerReminder => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null && IsPrayerReminderVisible;
     public bool IsWeatherInGamingReadout => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null;
     public string WeatherPillText => CurrentTimeText;
@@ -355,6 +369,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));
         SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion);
         ApplyReminderSettings();
+        ApplyAutoQuietSettings();
         OnPropertyChanged(nameof(ShowStatsTab));
         OnPropertyChanged(nameof(ShowWeatherTab));
         OnPropertyChanged(nameof(ShowPomodoroTab));
@@ -433,6 +448,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     private int _lockedEmailCount;
     private int _lockedDiscordCount;
     private readonly List<string> _lockedPreviews = new();
+    private bool _meetingInPill;
 
     // Summary Card properties
     private string _summaryTitle = "Session Summary";
@@ -512,7 +528,15 @@ public partial class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(CurrentTimeText));
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));
-                if (!_isExpanded && !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill)
+                bool meetingInPill = IsMeetingInMainPill;
+                if (meetingInPill != _meetingInPill)
+                {
+                    // The countdown starts or ends: the weather, Pomodoro and prayer modes give way to it or come back.
+                    _meetingInPill = meetingInPill;
+                    OnPropertyChanged(nameof(IsMeetingInMainPill));
+                    RaiseCapsuleStateChanged();
+                }
+                else if (!_isExpanded && !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill)
                 {
                     OnPropertyChanged(nameof(CompactCapsuleText));
                 }
@@ -620,6 +644,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(IsPomodoroInMainPill));
                 OnPropertyChanged(nameof(PomodoroPillText));
                 RaiseCapsuleStateChanged();
+                if (_autoQuietTimer?.IsEnabled == true) UpdateAutoQuiet();   // a focus session starting or ending holds or releases at once
             });
         };
 
@@ -1015,7 +1040,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     /// <summary>Read-only calendar feed behind the Today agenda (null until the app wires it up).</summary>
     public CalendarFeedService? CalendarFeed {get;private set;}
-    public void ConfigureCalendar(CalendarFeedService service){CalendarFeed=service;OnPropertyChanged(nameof(CalendarFeed));ApplyReminderSettings();}
+    public void ConfigureCalendar(CalendarFeedService service){CalendarFeed=service;OnPropertyChanged(nameof(CalendarFeed));ApplyReminderSettings();ApplyAutoQuietSettings();}
     public bool ShowFxRatesTab {get=>_settings.ShowFxRatesTab;set{UpdateSettings(x => x.ShowFxRatesTab = value);OnPropertyChanged();Fx?.Configure(value,_isWorkstationLocked||!_displayAwake);if(!value&&ActiveCardType==IslandCardType.FxRates)ActiveCardType=IslandCardType.Media;}}
     public bool IsFxRatesActive=>ActiveCardType==IslandCardType.FxRates;
     public bool IsTodayActive => ActiveCardType==IslandCardType.Today;
@@ -1401,6 +1426,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             }
 
             if (HasActiveMedia) return "Media";
+            if (IsMeetingInMainPill) return "Meeting";
             if (IsPomodoroInMainPill) return "Pomodoro";
             if (IsWeatherInMainPill) return "Weather";
             return "";
@@ -1462,6 +1488,11 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (HasActiveMedia && _currentMedia.IsPlaying)
             {
                 if (!string.IsNullOrWhiteSpace(_currentLyricLine)) { return _currentLyricLine; } return MochiDock.Core.MediaPresentation.TitleArtist(_currentMedia.Title,_currentMedia.Artist);
+            }
+
+            if (IsMeetingInMainPill)
+            {
+                return MeetingCountdownText;
             }
 
             if (IsPomodoroInMainPill)
@@ -1542,7 +1573,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     private readonly MochiDock.Core.HardwareAlertPolicy _hardwareAlerts=new();
     private readonly DispatcherTimer _hardwareNoticeTimer=new(){Interval=TimeSpan.FromSeconds(8)};
-    public void StopPresentationTimers(){StopTaskbarSampler();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){StopAutoQuiet();StopTaskbarSampler();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     private DateTimeOffset _hardwareNoticeUntil;
     private string _hardwareNoticeText="";
     private bool _noticeIsWelcome;

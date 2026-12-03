@@ -1610,6 +1610,8 @@ public partial class MainWindow : Window
         CompactPillBorder.BeginAnimation(HeightProperty, null);
         CompactPillBorder.Height = GetCurrentCompactTargetHeight();
         if (_viewModel.IsHardwareNoticeVisible) { _viewModel.OpenHardwareNotice(); return; }
+        // The meeting countdown opens Today, where the meeting's Join button is.
+        if (_viewModel.IsMeetingInMainPill && !_viewModel.IsExpanded) { _viewModel.ShowToday(rememberSelection: false); return; }
         if (!_viewModel.IsExpanded) _viewModel.PrepareHoverExpand();
         _viewModel.IsExpanded = true;
     }

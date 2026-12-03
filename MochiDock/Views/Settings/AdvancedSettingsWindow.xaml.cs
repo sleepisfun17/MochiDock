@@ -168,6 +168,7 @@ public partial class AdvancedSettingsWindow : Window
     {
         SettingsSections.General => new GeneralSectionView { DataContext = _viewModel },
         SettingsSections.Data => new DataSectionView { DataContext = _viewModel },
+        SettingsSections.Health => new HealthSectionView { DataContext = _viewModel },
         SettingsSections.WhatsApp => new WhatsAppSectionView { DataContext = _viewModel },
         SettingsSections.Email => new EmailSectionView { DataContext = _viewModel },
         SettingsSections.Notifications => new NotificationsSectionView { DataContext = _viewModel },

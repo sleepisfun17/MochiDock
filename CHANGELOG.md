@@ -6,11 +6,17 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Added
 
+- **Automatic quiet**: pop-ups can now hold themselves during a calendar meeting, a Pomodoro focus session or a full-screen app or presentation (**Settings → Notifications → Automatic quiet**, each off by default). Games keep their own Do Not Disturb; apps on the gaming allow-list still come through.
+- **While you were away**: when automatic quiet, quiet hours or a snooze ends, one summary card lists what arrived in the meantime (WhatsApp, Discord, other apps and email, with the latest previews). Muted apps are not counted; turn it off with **Show a summary afterwards**.
+- **Meeting countdown**: the capsule shows the next meeting from your calendar (`Standup · in 7 min`, then `· now`) from 10 minutes before until 5 minutes after it starts; clicking it opens **Today**, where the meeting link is. Media, notifications and alerts still take the capsule first. Turn it off in **Settings → Calendar**.
+- **Health page**: **Settings → Health** shows each integration (WhatsApp, email, notification access, calendar, weather, CPU temperature, automatic quiet) as working, needing attention, estimated or off, with a button to the settings that fix it, and **Copy diagnostics** copies the version, these states and recent log lines with keys, tokens and passwords masked.
 - **Quick-add task shortcut**: an optional global hotkey (**Settings → Calendar → Tasks**, off by default, `Ctrl+Alt+T`) opens **Today** with the task box focused, so you can type something like `Call Sam tomorrow 5pm` and press Enter. It needs the Today tab (otherwise it shows a short capsule notice), never takes focus from a running game, and reports a shortcut already used by another app.
 - **Clipboard search & filter**: a search box (every word must match, any order) and an **All / Pinned / Links** filter on the **Clipboard** card; `Esc` clears the search, and the empty state says when nothing matches.
 
 ### Fixed
 
+- **Games readout weather**: the FPS readout showed a blank gap instead of the temperature when weather was available; it shows the temperature again and stays empty only when there is no forecast.
+- **Shiro on light themes**: Shiro's outline is a little thicker so the white mascot keeps its edge on the Matcha background.
 - **WhatsApp reply switching chats**: after you replied in the WhatsApp card, it jumped to the most recent conversation even when the chat you had open was still there. It now stays on your chat and moves only when that chat is gone.
 - **Damaged or hand-edited settings**: a settings file with a missing or `null` value (for example the download folder) no longer breaks the app. Startup and **Import settings** now prepare settings the same way; import still rejects invalid mail accounts and prayer sound modes.
 - **Button actions crashing the app**: an error in an asynchronous button action (media controls, refresh buttons, WhatsApp send, settings actions and more) is now logged instead of closing MochiDock.
@@ -23,6 +29,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
+- **UI tests**: a new `MochiDock.AppTests` project builds every card and settings section in the Default and Matcha themes and checks that all themes define the same resources; CI runs it. The render checks in `tools/verify` were brought up to date with the current controls.
 - **.NET 10**: MochiDock, its Outlook helper and the GOWA relay now target .NET 10 (`net10.0-windows10.0.19041.0`), with the .NET 10 versions of Microsoft.Data.Sqlite, System.Management and ProtectedData. The portable `Publish\` folder needs the **.NET 10 Desktop Runtime**; the installer stays self-contained.
 - **Code analysis**: package versions live in one `Directory.Packages.props`, the recommended .NET analyzers run on every build, and CI fails on any new analyzer warning (`.editorconfig` lists the rules whose existing hits are still to be fixed).
 - **Reproducible builds**: `global.json` pins the .NET SDK, NuGet versions are locked in `packages.lock.json` (CI and release restore with `--locked-mode`), GitHub Actions are pinned to commit SHAs, Dependabot proposes weekly updates, CI reports code coverage and fails below 85 % for `MochiDock.Core`, and a `MochiDock.sln` builds and tests everything from the root.

@@ -141,7 +141,9 @@ public sealed class GamingReadout : StackPanel
         ApplyTemperatureBrush(cpuTemperature, ref cpuSeverity, snap.CpuTemp.Severity);
 
         weatherIcon.Content = weatherInfo;
-        weather.Text = weatherInfo is null ? "" : $"{weatherInfo.Temperature:0}°C";
+        // A fixed slot (room for "-00°C") keeps the centred capsule from changing width as the temperature changes.
+        if (weatherInfo is null) weather.Text = "";
+        else Slot(weather, $"{weatherInfo.Temperature:0}°C", "-00°C");
         weatherGroup.Visibility = weatherInfo is null ? Visibility.Collapsed : Visibility.Visible;
     }
 }

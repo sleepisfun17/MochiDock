@@ -14,7 +14,8 @@ public partial class MainViewModel
     public bool IsPomodoroInMainPill =>
         !IsMinimalDotActive &&
         _pomodoroService != null && _pomodoroService.IsActive &&
-        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible;
+        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible &&
+        !IsMeetingInMainPill;
 
     public bool IsBothPomodoroAndWeatherInMainPill => IsPomodoroInMainPill && IsWeatherInMainPill;
 
@@ -181,7 +182,7 @@ public partial class MainViewModel
         !IsMinimalDotActive &&
         (_settings?.ShowPrayerInCapsule ?? true) &&
         _currentPrayerSchedule?.NextPrayer != null &&
-        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill;
+        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill;
 
     public string PrayerPillCountdownText =>
         _currentPrayerSchedule?.NextPrayer != null ? $"🕌 {_currentPrayerSchedule.NextPrayer.Name} in {_currentPrayerSchedule.CountdownText}" : "";

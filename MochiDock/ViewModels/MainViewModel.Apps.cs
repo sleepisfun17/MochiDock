@@ -82,9 +82,9 @@ public partial class MainViewModel
 
             bool shown = ShouldShowNotification("Apps");
             SetCurrentSilently(!shown, () => CurrentApp = notif);
-            if (!shown) return;
-            bool isGaming = _hardwareService.IsGameRunning();
             string preview = $"🔔 {notif.AppName}: {notif.Title}";
+            if (!shown) { NoteQuietMiss("Apps", preview); return; }
+            bool isGaming = _hardwareService.IsGameRunning();
 
             if (_isWorkstationLocked && _settings.EnableOvernightGreeting)
             {
@@ -98,6 +98,7 @@ public partial class MainViewModel
                 _queuedGamingPreviews.Add(preview);
                 return;
             }
+            if (HoldForAutoQuiet("Apps", preview)) return;
 
             PresentIncomingNotification(IslandCardType.Apps, preview);
         });

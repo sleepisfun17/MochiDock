@@ -47,10 +47,18 @@ public partial class CalendarSectionView : SettingsSectionBase
         RefreshStatus();
         if (ViewModel != null)
         {
+            MeetingCountdownCheck.IsChecked = ViewModel.Settings.ShowMeetingCountdown;
             EnableQuickAddCheck.IsChecked = ViewModel.Settings.EnableQuickAddTaskHotkey;
             QuickAddHotkeyBox.Text = ViewModel.Settings.QuickAddTaskHotkey;
             QuickAddHotkeyRow.Validation = QuickAddValidation();
         }
+    }
+
+    private void MeetingCountdown_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        bool on = MeetingCountdownCheck.IsChecked == true;
+        ViewModel.UpdateSettings(x => x.ShowMeetingCountdown = on, SettingsApply.CapsuleRefresh);
     }
 
     // ---- Quick-add task shortcut ----------------------------------------------------------------------------------------
