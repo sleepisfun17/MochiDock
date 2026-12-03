@@ -72,10 +72,10 @@ public partial class HardwareSectionView : SettingsSectionBase
 
     private void PawnIoCheck_Click(object sender, RoutedEventArgs e) => UpdatePawnIoStatus();
 
-    private async void DetectComponents_Click(object sender, RoutedEventArgs e)
+    private void DetectComponents_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm) await vm.DetectPowerComponentsAsync();
-    }
+    }, "HardwareSection");
 
     private void ResetComponents_Click(object sender, RoutedEventArgs e) => ViewModel?.ResetPowerComponents();
 

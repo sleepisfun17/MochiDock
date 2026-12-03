@@ -167,11 +167,11 @@ public partial class FxRatesCardView : UserControl
         Render();
     }
 
-    async void Refresh_Click(object sender, RoutedEventArgs e)
+    void Refresh_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (owner is null) return;
         await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton, async () => await owner.RefreshAsync(true));
-    }
+    }, "FxRatesCard");
 
     void Chart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawChart(CurrentMarkets());
 

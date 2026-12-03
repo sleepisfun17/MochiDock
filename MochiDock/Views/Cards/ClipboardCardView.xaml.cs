@@ -101,7 +101,7 @@ public partial class ClipboardCardView : UserControl
         if (IsLoaded) ApplyFilter();
     }
 
-    private async void CopyItem_Click(object sender, RoutedEventArgs e)
+    private void CopyItem_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (_suppressNextCopyClick)
         {
@@ -123,7 +123,7 @@ public partial class ClipboardCardView : UserControl
                     copyButton.Content = "Copy";
             }
         }
-    }
+    }, "ClipboardCard");
 
     private void ToggleExpand_Click(object sender, RoutedEventArgs e)
     {

@@ -387,6 +387,7 @@ public class AppSettings
     /// </summary>
     public void Normalize()
     {
+        DownloadDirectory ??= "";
         PowerComponents ??= new();
         PowerComponents.RemoveAll(p => p is null);
         HiddenDeviceBatteryKeys ??= new();

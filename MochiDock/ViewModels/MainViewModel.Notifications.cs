@@ -287,8 +287,7 @@ public partial class MainViewModel
         {
             var conv = ActiveWhatsAppConversations.FirstOrDefault(c =>
                 MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, next.DeviceId) &&
-                string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(c.ChatJid),
-                    MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(next.FromJid), StringComparison.OrdinalIgnoreCase));
+                MochiDock.Core.GowaAccountPolicy.SameChat(c.ChatJid, next.FromJid));
             if (conv != null) _selectedWhatsAppConversation = conv;
             OnPropertyChanged(nameof(SelectedWhatsAppConversation));
         }
@@ -963,8 +962,12 @@ public partial class MainViewModel
 
         if (RecentWhatsAppMessages.Count > 0)
         {
-            SelectedWhatsAppConversation = ActiveWhatsAppConversations.FirstOrDefault();
-            CurrentWhatsApp = RecentWhatsAppMessages[0];
+            // Same rule as read sync: a chat the user moved to during the grace stays open; only a target that was
+            // purged moves to the newest message, through SwitchWhatsAppTarget so drafts are saved and restored.
+            if (SelectedWhatsAppConversation != null && !ActiveWhatsAppConversations.Contains(SelectedWhatsAppConversation))
+                SelectedWhatsAppConversation = ActiveWhatsAppConversations.FirstOrDefault();
+            if (_currentWhatsApp == null || !RecentWhatsAppMessages.Contains(_currentWhatsApp))
+                SwitchWhatsAppTarget(RecentWhatsAppMessages[0]);
         }
         else
         {
@@ -978,7 +981,6 @@ public partial class MainViewModel
         {
             var target = CurrentWhatsApp;
             string jid = target.FromJid, device = target.DeviceId;
-            string targetChatKey = MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(jid);
             string sentText = ReplyText.Trim();
             _whatsAppDrafts.Clear(device, jid);
             _loadingWhatsAppDraft = true;
@@ -1011,7 +1013,7 @@ public partial class MainViewModel
                 }
                 var targetConv = ActiveWhatsAppConversations.FirstOrDefault(c =>
                     MochiDock.Core.GowaAccountPolicy.AppliesTo(c.DeviceId, device) &&
-                    string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(c.ChatJid), targetChatKey, StringComparison.OrdinalIgnoreCase));
+                    MochiDock.Core.GowaAccountPolicy.SameChat(c.ChatJid, jid));
                 targetConv?.Messages.Add(sentNotif);
                 _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + MochiDock.Core.WhatsAppReplyGracePolicy.DefaultGraceDuration;
                 _replyGraceTimer ??= CreateReplyGraceTimer();
@@ -1026,7 +1028,7 @@ public partial class MainViewModel
                 _whatsAppDrafts.Set(device, jid, sentText);
                 bool stillOnSameChat = CurrentWhatsApp != null &&
                     MochiDock.Core.GowaAccountPolicy.AppliesTo(CurrentWhatsApp.DeviceId, device) &&
-                    string.Equals(MochiDock.Core.WhatsAppReplyGracePolicy.NormalizeChatKey(CurrentWhatsApp.FromJid), targetChatKey, StringComparison.OrdinalIgnoreCase);
+                    MochiDock.Core.GowaAccountPolicy.SameChat(CurrentWhatsApp.FromJid, jid);
                 if (stillOnSameChat && string.IsNullOrWhiteSpace(ReplyText))
                     ReplyText = sentText;
             }

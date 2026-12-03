@@ -82,7 +82,7 @@ public sealed class DeElevatedProcess : IDisposable
 /// <summary>
 /// Launches child processes with the desktop shell's normal (medium-integrity) user token from an elevated MochiDock process,
 /// preventing user-writable binaries (Outlook helper, GOWA, yt-dlp) from running at Administrator privilege.
-/// Uses pure Win32 P/Invoke so it compiles on both net8.0-windows and net8.0 tests.
+/// Uses pure Win32 P/Invoke so it compiles on both net10.0-windows and the net10.0 tests.
 /// </summary>
 public static class DeElevatedProcessLauncher
 {

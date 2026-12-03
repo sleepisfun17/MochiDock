@@ -2,7 +2,7 @@ param([string]$Configuration = "Release")
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationFramework
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$dll = Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0/MochiDock.dll"
+$dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
 # EmojiImages reads Assets\emoji.pak beside the app (AppContext.BaseDirectory), which inside pwsh is the pwsh folder. Open the pak once
 # with the base directory pointed at the build output, then restore it; EmojiImages keeps the opened pak for the rest of the run.

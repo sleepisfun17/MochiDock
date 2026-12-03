@@ -4,7 +4,7 @@
 param([string]$Configuration='Release')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$exe=Join-Path $repo "tools/gowa-relay/bin/$Configuration/net8.0/MochiDock.GowaRelay.exe"
+$exe=Join-Path $repo "tools/gowa-relay/bin/$Configuration/net10.0/MochiDock.GowaRelay.exe"
 if(-not (Test-Path $exe)){ & dotnet build (Join-Path $repo 'tools/gowa-relay/MochiDock.GowaRelay.csproj') -c $Configuration --nologo -v q | Out-Null }
 $work=Join-Path ([IO.Path]::GetTempPath()) ('relay-test-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $work|Out-Null
 $relayPort=47931;$livePort=47932;$deadPort=47933

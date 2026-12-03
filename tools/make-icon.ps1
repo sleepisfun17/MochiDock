@@ -4,7 +4,7 @@ param([string]$Configuration='Release',[string]$Mood='Idle',[switch]$Matcha)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework
 $repo=Split-Path $PSScriptRoot -Parent
-$directory=Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0"
+$directory=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.dll'))
 $core=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.Core.dll'))
 [AppDomain]::CurrentDomain.add_AssemblyResolve({param($s,$e) if($e.Name.StartsWith('MochiDock')){return $assembly} if($e.Name.StartsWith('MochiDock.Core')){return $core} return $null})

@@ -2,7 +2,7 @@ param([string]$Configuration = "Release", [switch]$FxOnly, [switch]$ThemeSwitchO
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationFramework
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$dll = Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0/MochiDock.dll"
+$dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
 # Load resources only: never instantiate MochiDock.App or MainWindow.
 

@@ -6,7 +6,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 
 | Path | Contents |
 | --- | --- |
-| `MochiDock/` | WPF application (`net8.0-windows10.0.19041.0`): `Views/`, `ViewModels/`, `Services/`, `Models/`, `Controls/`, `Scripts/` (logon-task scripts copied next to the exe) |
+| `MochiDock/` | WPF application (`net10.0-windows10.0.19041.0`): `Views/`, `ViewModels/`, `Services/`, `Models/`, `Controls/`, `Scripts/` (logon-task scripts copied next to the exe) |
 | `MochiDock.Core/` | Pure logic with no WPF or I/O dependencies (policies, parsers, validation, Outlook COM reader) |
 | `MochiDock.OutlookHelper/` | Non-elevated helper process that reads Outlook Classic over a named pipe |
 | `MochiDock.Tests/` | xUnit regression tests |
@@ -31,16 +31,17 @@ dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
 .\scripts\build_installer.bat        # self-contained Publish-Installer\ then installer\Output\MochiDock-Setup-<version>.exe (Inno Setup 6)
 ```
 
-- `dotnet build` and `dotnet test` also work on `MochiDock.sln` from the root. `global.json` pins the .NET SDK (8.0.4xx, latest patch); install that SDK if the build reports it missing.
-- Package versions are locked in each project's `packages.lock.json`, and CI restores with `--locked-mode`. After adding or changing a package, run `dotnet restore MochiDock/MochiDock.csproj --force-evaluate` and `dotnet restore MochiDock.Tests/MochiDock.Tests.csproj --force-evaluate`, then commit the updated lock files. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for NuGet packages and the pinned GitHub Actions.
+- `dotnet build` and `dotnet test` also work on `MochiDock.sln` from the root. `global.json` pins the .NET SDK (10.0.4xx, latest patch); install that SDK if the build reports it missing.
+- Package versions are set once in `Directory.Packages.props` and locked in each project's `packages.lock.json`; CI restores with `--locked-mode`. After adding or changing a package, change its version in `Directory.Packages.props` (a `PackageReference` in a csproj has no `Version`), run `dotnet restore MochiDock/MochiDock.csproj --force-evaluate`, `dotnet restore MochiDock.Tests/MochiDock.Tests.csproj --force-evaluate` and `dotnet restore MochiDock.OutlookHelper/MochiDock.OutlookHelper.csproj --force-evaluate`, then commit the updated lock files. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for NuGet packages and the pinned GitHub Actions.
+- The recommended .NET analyzers run on every build (`Directory.Build.props`). Locally their warnings stay warnings; on CI (`CI=true`) they fail the build. Rules with existing hits are lowered to suggestions in `.editorconfig`: fix a rule's hits, then delete its line.
 - Coverage: `dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release --collect:"XPlat Code Coverage" --results-directory MochiDock.Tests/TestResults`, then `pwsh -NoProfile -File scripts/coverage-summary.ps1 -ResultsDirectory MochiDock.Tests/TestResults`. Only `MochiDock.Core` is measured (app files compiled into the test project are excluded); CI fails below 85 % of its lines.
-- `Publish\` needs the .NET 8 Windows Desktop Runtime and must be kept together as a folder. The installer payload is self-contained.
+- `Publish\` needs the .NET 10 Windows Desktop Runtime and must be kept together as a folder. The installer payload is self-contained.
 - Publish logs are under `MochiDock/obj/publish-logs/`. See `installer/README.md` for installer details.
 - Do not launch `MochiDock.exe` from automated tools: it needs Administrator and holds a global single-instance mutex.
 
 ## Render harnesses
 
-The scripts in `tools/verify/` render real controls and check layout, fonts, contrast and DPI (100/125/150/200%) without launching the app, reading settings or contacting services. Run them **after** the Release build finishes and **one at a time**: loaded assemblies lock the build output.
+The scripts in `tools/verify/` render real controls and check layout, fonts, contrast and DPI (100/125/150/200%) without launching the app, reading settings or contacting services. Run them **after** the Release build finishes and **one at a time**: loaded assemblies lock the build output. They load the .NET 10 app DLL into PowerShell, so use a `pwsh` that runs on .NET 10 or later (check with `[Runtime.InteropServices.RuntimeInformation]::FrameworkDescription`).
 
 ```powershell
 pwsh -NoProfile -STA -File tools/verify/verify-typography.ps1

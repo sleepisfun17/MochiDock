@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A dynamic-island companion for Windows.</b><br>
-  A native .NET 8 WPF overlay at the top of your screen for media &amp; lyrics, live PC &amp; gaming telemetry, quiet notifications, taskbar readouts, and an expressive mascot.
+  A native .NET 10 WPF overlay at the top of your screen for media &amp; lyrics, live PC &amp; gaming telemetry, quiet notifications, taskbar readouts, and an expressive mascot.
 </p>
 
 <p align="center">
@@ -232,7 +232,7 @@ Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).
 
 ## Build from source
 
-Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). From the repository root:
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (the exact band is pinned in `global.json`). From the repository root:
 
 ```powershell
 dotnet build MochiDock/MochiDock.csproj -c Release
@@ -245,7 +245,7 @@ Build the installer (Inno Setup 6 required; outputs `installer\Output\MochiDock-
 .\scripts\build_installer.bat
 ```
 
-`scripts\build_and_publish.bat` publishes a framework-dependent portable build into `Publish\` (requires the .NET 8 Windows Desktop Runtime). Additional commands and headless render harnesses live in the [developer documentation](docs/README.md).
+`scripts\build_and_publish.bat` publishes a framework-dependent portable build into `Publish\` (requires the .NET 10 Windows Desktop Runtime). Additional commands and headless render harnesses live in the [developer documentation](docs/README.md).
 
 ## Data and privacy
 

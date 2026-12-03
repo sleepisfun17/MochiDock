@@ -27,13 +27,13 @@ public partial class WeatherCardView : UserControl
         }
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    private void Refresh_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button)
         {
             await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RefreshWeatherAsync);
         }
-    }
+    }, "WeatherCard");
 
     private void ChangeCity_Click(object sender, RoutedEventArgs e) =>
         App.OpenSettings(MochiDock.Core.SettingsSections.Location);

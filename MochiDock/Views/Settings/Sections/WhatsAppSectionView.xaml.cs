@@ -262,7 +262,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         _ = RefreshReadSyncUrlAsync();
     }
 
-    private async void EnableWhatsApp_Changed(object sender, RoutedEventArgs e)
+    private void EnableWhatsApp_Changed(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (!IsLoaded || Loading) return;
         bool on = EnableWhatsAppCheck.IsChecked == true;
@@ -272,7 +272,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
             await DownloadLocalEngineWithFeedbackAsync();
         }
         ViewModel?.UpdateSettings(x => x.EnableWhatsApp = on, SettingsApply.Gowa);
-    }
+    }, "WhatsAppSection");
 
     // True while this page downloads or removes the engine: both buttons stay disabled and the status line shows progress.
     private bool _engineBusy;
@@ -385,12 +385,12 @@ public partial class WhatsAppSectionView : SettingsSectionBase
 
     // ---- Chat picker: the server's chat list, ticked once instead of waiting for a popup from each chat ----
 
-    private async void OpenPicker_Click(object sender, RoutedEventArgs e)
+    private void OpenPicker_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (PickerPanel.Visibility == Visibility.Visible) { PickerPanel.Visibility = Visibility.Collapsed; return; }
         PickerPanel.Visibility = Visibility.Visible;
         await LoadPickerAsync();
-    }
+    }, "WhatsAppSection");
 
     private async System.Threading.Tasks.Task LoadPickerAsync()
     {
@@ -446,11 +446,11 @@ public partial class WhatsAppSectionView : SettingsSectionBase
 
     private void PickerSearch_Changed(object sender, TextChangedEventArgs e) { if (IsLoaded && _pickerChats.Count > 0) RebuildPicker(); }
     private void PickerKind_Changed(object sender, RoutedEventArgs e) { if (IsLoaded && _pickerChats.Count > 0) RebuildPicker(); }
-    private async void PickerReload_Click(object sender, RoutedEventArgs e)
+    private void PickerReload_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, LoadPickerAsync);
         else await LoadPickerAsync();
-    }
+    }, "WhatsAppSection");
     private void PickerClose_Click(object sender, RoutedEventArgs e) => PickerPanel.Visibility = Visibility.Collapsed;
 
     private void PickerChat_Click(object sender, RoutedEventArgs e)
@@ -469,8 +469,8 @@ public partial class WhatsAppSectionView : SettingsSectionBase
 
     private void OpenQr_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenWhatsAppDashboard();
 
-    private async void Reconnect_Click(object sender, RoutedEventArgs e)
+    private void Reconnect_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RetryIntegrations);
-    }
+    }, "WhatsAppSection");
 }

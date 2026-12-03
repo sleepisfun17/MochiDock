@@ -2,7 +2,7 @@ param([string]$Configuration="Release")
 $ErrorActionPreference="Stop"
 Add-Type -AssemblyName PresentationFramework
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$assembly=[Reflection.Assembly]::LoadFrom((Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0/MochiDock.dll"))
+$assembly=[Reflection.Assembly]::LoadFrom((Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"))
 $application=[Windows.Application]::new();$application.ShutdownMode=[Windows.ShutdownMode]::OnExplicitShutdown
 [xml]$appSource=Get-Content (Join-Path $repo "MochiDock/App.xaml") -Raw
 foreach($node in $appSource.SelectNodes('//*[local-name()="FontFamily"]')){$application.Resources[$node.GetAttribute("Key","http://schemas.microsoft.com/winfx/2006/xaml")]=[Windows.Media.FontFamily]::new([uri]"pack://application:,,,/",$node.InnerText)}

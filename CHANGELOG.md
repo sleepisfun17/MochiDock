@@ -11,14 +11,20 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **WhatsApp reply switching chats**: after you replied in the WhatsApp card, it jumped to the most recent conversation even when the chat you had open was still there. It now stays on your chat and moves only when that chat is gone.
+- **Damaged or hand-edited settings**: a settings file with a missing or `null` value (for example the download folder) no longer breaks the app. Startup and **Import settings** now prepare settings the same way; import still rejects invalid mail accounts and prayer sound modes.
+- **Button actions crashing the app**: an error in an asynchronous button action (media controls, refresh buttons, WhatsApp send, settings actions and more) is now logged instead of closing MochiDock.
+- **Phone drop timeout reply**: when a phone transfer timed out or was stopped, the phone now gets the "stopped or timed out" answer instead of a dropped connection.
 - **WhatsApp read sync clearing the wrong chat**: a read receipt or reply for one chat could clear another chat whose number contained it (for example `628123` and `6281234567`). Chats now match exactly, still treating `628123:12@s.whatsapp.net`, `628123@c.us` and `628123@s.whatsapp.net` as the same person, and never matching a group or linked id by its digits.
 
 ### Security
 
-- **Bundled SQLite patched**: `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 replaces 2.1.6, whose SQLite had CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, High).
+- **Bundled SQLite patched**: the bundled SQLite now comes from Microsoft.Data.Sqlite 10 (`SQLitePCLRaw.bundle_e_sqlite3` 2.1.13) instead of 2.1.6, whose SQLite had CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, High).
 
 ### Changed
 
+- **.NET 10**: MochiDock, its Outlook helper and the GOWA relay now target .NET 10 (`net10.0-windows10.0.19041.0`), with the .NET 10 versions of Microsoft.Data.Sqlite, System.Management and ProtectedData. The portable `Publish\` folder needs the **.NET 10 Desktop Runtime**; the installer stays self-contained.
+- **Code analysis**: package versions live in one `Directory.Packages.props`, the recommended .NET analyzers run on every build, and CI fails on any new analyzer warning (`.editorconfig` lists the rules whose existing hits are still to be fixed).
 - **Reproducible builds**: `global.json` pins the .NET SDK, NuGet versions are locked in `packages.lock.json` (CI and release restore with `--locked-mode`), GitHub Actions are pinned to commit SHAs, Dependabot proposes weekly updates, CI reports code coverage and fails below 85 % for `MochiDock.Core`, and a `MochiDock.sln` builds and tests everything from the root.
 
 ## [0.5.18-beta]

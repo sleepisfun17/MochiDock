@@ -33,28 +33,28 @@ public partial class MediaCardView : UserControl
         IsVisibleChanged+=(_,_)=>{if(IsVisible)Sync();else _mixerTimer.Stop();};
     }
 
-    private async void RetryLyrics_Click(object sender,RoutedEventArgs e){if(ViewModel!=null)await ViewModel.RetryLyricsAsync();}
+    private void RetryLyrics_Click(object sender,RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(ViewModel!=null)await ViewModel.RetryLyricsAsync();}, "MediaCard");
     private void LyricsOffsetEarlier_Click(object sender,RoutedEventArgs e)=>ViewModel?.NudgeLyricsOffset(MochiDock.Core.LyricOffset.StepMs);
     private void LyricsOffsetLater_Click(object sender,RoutedEventArgs e)=>ViewModel?.NudgeLyricsOffset(-MochiDock.Core.LyricOffset.StepMs);
     private void LyricsOffsetReset_Click(object sender,System.Windows.Input.MouseButtonEventArgs e)=>ViewModel?.ResetLyricsOffset();
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
-    private async void PlayPauseButton_Click(object sender, RoutedEventArgs e)
+    private void PlayPauseButton_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel != null) await ViewModel.TogglePlayPauseAsync();
-    }
+    }, "MediaCard");
 
     private void ClearMediaButton_Click(object sender, RoutedEventArgs e) => ViewModel?.ClearMedia();
 
-    private async void PrevButton_Click(object sender, RoutedEventArgs e)
+    private void PrevButton_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel != null) await ViewModel.SkipPreviousAsync();
-    }
+    }, "MediaCard");
 
-    private async void NextButton_Click(object sender, RoutedEventArgs e)
+    private void NextButton_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel != null) await ViewModel.SkipNextAsync();
-    }
+    }, "MediaCard");
 
     private void AudioSwitch_Click(object sender, RoutedEventArgs e)
     {
@@ -267,7 +267,7 @@ public partial class MediaCardView : UserControl
     private void Preview(){SeekPositionLabel.Text=TimeSpan.FromSeconds(TrackSlider.Value).ToString(@"m\:ss");}
     private void Cancel(){_commandGeneration++;_isDraggingSlider=false;if(System.Windows.Input.Mouse.Captured is System.Windows.Controls.Primitives.Thumb thumb && thumb.IsDragging)thumb.CancelDrag();if(TrackSlider.IsMouseCaptured)TrackSlider.ReleaseMouseCapture();}
     private void Seek_DragStarted(object s,System.Windows.Controls.Primitives.DragStartedEventArgs e){_isDraggingSlider=true;SeekErrorText.Text="";}
-    private async void Seek_DragCompleted(object s,System.Windows.Controls.Primitives.DragCompletedEventArgs e){if(e.Canceled){Cancel();Sync();return;}await Commit();}
+    private void Seek_DragCompleted(object s,System.Windows.Controls.Primitives.DragCompletedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(e.Canceled){Cancel();Sync();return;}await Commit();}, "MediaCard");
     private async Task Commit(){if(!_isDraggingSlider||ViewModel==null)return;_isDraggingSlider=false;if(TrackSlider.IsMouseCaptured)TrackSlider.ReleaseMouseCapture();var identity=Identity;var target=TrackSlider.Value;var command=++_commandGeneration;try{var result=await ViewModel.SeekMediaAsync(target);if(identity!=Identity||command!=_commandGeneration)return;SeekErrorText.Text=result is MochiDock.Core.MediaSeekResult.Accepted or MochiDock.Core.MediaSeekResult.Cancelled?"":$"Seek {result.ToString().ToLowerInvariant()}. Try again in Spotify.";Sync();}finally{}}
     private void TrackSlider_PreviewMouseDown(object s,MouseButtonEventArgs e){
         if(e.ChangedButton!=MouseButton.Left||!TrackSlider.IsEnabled)return;
@@ -276,7 +276,7 @@ public partial class MediaCardView : UserControl
     }
     private void Move(double x){TrackSlider.SetCurrentValue(System.Windows.Controls.Slider.ValueProperty,Math.Clamp(x/Math.Max(1,TrackSlider.ActualWidth),0,1)*TrackSlider.Maximum);Preview();}
     private void TrackSlider_Move(object s,System.Windows.Input.MouseEventArgs e){if(_isDraggingSlider&&TrackSlider.IsMouseCaptured)Move(e.GetPosition(TrackSlider).X);else if(_isDraggingSlider)Preview();}
-    private async void TrackSlider_PreviewMouseUp(object s,MouseButtonEventArgs e){if(TrackSlider.IsMouseCaptured){e.Handled=true;await Commit();}}
+    private void TrackSlider_PreviewMouseUp(object s,MouseButtonEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(TrackSlider.IsMouseCaptured){e.Handled=true;await Commit();}}, "MediaCard");
     private void TrackSlider_LostCapture(object s,System.Windows.Input.MouseEventArgs e){if(TrackSlider.IsMouseCaptured||e.OriginalSource is System.Windows.Controls.Primitives.Thumb)return;if(_isDraggingSlider){Cancel();Sync();}}
-    private async void TrackSlider_KeyDown(object s,System.Windows.Input.KeyEventArgs e){if(e.Key==Key.Escape){Cancel();Sync();e.Handled=true;return;}if(!TrackSlider.IsEnabled)return;double? target=e.Key switch{Key.Home=>0,Key.End=>TrackSlider.Maximum,Key.Left=>TrackSlider.Value-5,Key.Right=>TrackSlider.Value+5,_=>null};if(target==null)return;_isDraggingSlider=true;TrackSlider.SetCurrentValue(System.Windows.Controls.Slider.ValueProperty,Math.Clamp(target.Value,0,TrackSlider.Maximum));e.Handled=true;await Commit();}
+    private void TrackSlider_KeyDown(object s,System.Windows.Input.KeyEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(e.Key==Key.Escape){Cancel();Sync();e.Handled=true;return;}if(!TrackSlider.IsEnabled)return;double? target=e.Key switch{Key.Home=>0,Key.End=>TrackSlider.Maximum,Key.Left=>TrackSlider.Value-5,Key.Right=>TrackSlider.Value+5,_=>null};if(target==null)return;_isDraggingSlider=true;TrackSlider.SetCurrentValue(System.Windows.Controls.Slider.ValueProperty,Math.Clamp(target.Value,0,TrackSlider.Maximum));e.Handled=true;await Commit();}, "MediaCard");
 }

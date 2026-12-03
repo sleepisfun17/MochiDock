@@ -36,7 +36,7 @@ public partial class WhatsAppCardView : UserControl
 
     private void OnWhatsAppReplySent() => MessageScrollViewer?.ScrollToTop();
 
-    private async void Reaction_Click(object sender, RoutedEventArgs e)
+    private void Reaction_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (sender is Button btn && ViewModel != null)
         {
@@ -46,12 +46,12 @@ public partial class WhatsAppCardView : UserControl
                 await ViewModel.SendQuickReactionAsync(reaction);
             }
         }
-    }
+    }, "WhatsAppCard");
 
-    private async void SendWhatsApp_Click(object sender, RoutedEventArgs e)
+    private void SendWhatsApp_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel != null) await ViewModel.SendWhatsAppReplyAsync();
-    }
+    }, "WhatsAppCard");
 
     private void DismissWhatsApp_Click(object sender, RoutedEventArgs e)
     {
@@ -101,7 +101,7 @@ public partial class WhatsAppCardView : UserControl
         ViewModel?.OpenWhatsAppDashboard();
     }
 
-    private async void ReplyTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void ReplyTextBox_PreviewKeyDown(object sender, KeyEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel == null) return;
 
@@ -119,7 +119,7 @@ public partial class WhatsAppCardView : UserControl
             e.Handled = true;
             ViewModel.DismissWhatsAppMessage(ViewModel.CurrentWhatsApp);
         }
-    }
+    }, "WhatsAppCard");
 
     private void Card_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
         ViewModel?.SetWhatsAppReplyInteraction(hovered: true);

@@ -6,7 +6,7 @@ param([string]$Configuration='Release')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory=Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0"
+$directory=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 $dllPath=Join-Path $directory 'MochiDock.dll'
 $assembly=[Reflection.Assembly]::LoadFrom($dllPath)
 $core=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.Core.dll'))

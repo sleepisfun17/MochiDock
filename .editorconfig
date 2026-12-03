@@ -1,0 +1,57 @@
+# Editor and analyzer settings for the whole repository.
+root = true
+
+[*.{cs,ps1}]
+indent_style = space
+indent_size = 4
+
+[*.{xaml,csproj,props,targets,json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.cs]
+# Directory.Build.props turns on the recommended .NET analyzers, and CI treats their warnings as errors. Any recommended rule
+# not listed below fails CI the first time it fires.
+#
+# Baseline: the rules below already had hits when the analyzers were turned on, so they are suggestions for now (shown in the
+# editor, not in the build). Fix a rule's hits, then delete its line so it becomes a build warning again.
+
+# Reliability and correctness: review case by case. Most hits are intentional (an ignored Win32 result, TryParse
+# defaulting to 0, a WPF window or view model released at exit).
+dotnet_diagnostic.CA1001.severity = suggestion   # disposable fields in a type that is not IDisposable
+dotnet_diagnostic.CA1806.severity = suggestion   # ignored return value or HRESULT
+dotnet_diagnostic.CA1816.severity = suggestion   # GC.SuppressFinalize in Dispose
+dotnet_diagnostic.CA2101.severity = suggestion   # string marshalling on P/Invoke
+dotnet_diagnostic.CA2201.severity = suggestion   # throwing reserved or general exception types
+
+# Culture: user-facing text uses the current culture on purpose; stored and wire values must use the invariant one.
+dotnet_diagnostic.CA1304.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1311.severity = suggestion
+
+# API shape and naming.
+dotnet_diagnostic.CA1050.severity = suggestion   # types outside a namespace (test helpers)
+dotnet_diagnostic.CA1051.severity = suggestion   # visible instance fields (small mutable parser records)
+dotnet_diagnostic.CA1068.severity = suggestion   # CancellationToken not the last parameter
+dotnet_diagnostic.CA1707.severity = suggestion   # underscores in names (test names, Win32 constants)
+dotnet_diagnostic.CA1711.severity = suggestion
+dotnet_diagnostic.CA1716.severity = suggestion
+dotnet_diagnostic.CA1720.severity = suggestion
+dotnet_diagnostic.CA1725.severity = suggestion
+
+# Performance and style.
+dotnet_diagnostic.CA1512.severity = suggestion
+dotnet_diagnostic.CA1805.severity = suggestion
+dotnet_diagnostic.CA1822.severity = suggestion
+dotnet_diagnostic.CA1825.severity = suggestion
+dotnet_diagnostic.CA1838.severity = suggestion
+dotnet_diagnostic.CA1845.severity = suggestion
+dotnet_diagnostic.CA1846.severity = suggestion
+dotnet_diagnostic.CA1859.severity = suggestion
+dotnet_diagnostic.CA1860.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
+dotnet_diagnostic.CA1865.severity = suggestion
+dotnet_diagnostic.CA1866.severity = suggestion
+dotnet_diagnostic.CA1870.severity = suggestion
+dotnet_diagnostic.CA2263.severity = suggestion

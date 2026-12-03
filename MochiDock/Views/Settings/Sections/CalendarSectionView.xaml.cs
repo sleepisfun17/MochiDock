@@ -263,12 +263,12 @@ public partial class CalendarSectionView : SettingsSectionBase
         }
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    private void Refresh_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (_calendar == null) return;
         await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshBtn, async () => await _calendar.RefreshAsync(force: true));
         RefreshStatus();
-    }
+    }, "CalendarSection");
 
     private void OpenNotifications_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Notifications);
 }

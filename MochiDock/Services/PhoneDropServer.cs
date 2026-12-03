@@ -231,9 +231,9 @@ public sealed class PhoneDropServer
         catch (ArgumentException ex) { await TryErrorAsync(response, 400, ex.Message, token); }
         catch (JsonException) { await TryErrorAsync(response, 400, "Invalid file proposal.", token); }
         catch (InvalidOperationException ex) { await TryErrorAsync(response, 409, ex.Message, token); }
-        catch (OperationCanceledException) { SetStatus("Transfer stopped or timed out; request approval again"); await TryErrorAsync(response, 408, "Transfer stopped or timed out.", token); }
+        catch (OperationCanceledException) { SetStatus("Transfer stopped or timed out; request approval again"); await TryErrorAsync(response, 408, "Transfer stopped or timed out.", CancellationToken.None); }
         catch (Exception ex) when (ex is IOException or HttpListenerException or UnauthorizedAccessException or ObjectDisposedException)
-        { SetStatus("Transfer failed; no incomplete file was added"); await TryErrorAsync(response, 500, "Transfer could not be saved. Check available space and try again."); }
+        { SetStatus("Transfer failed; no incomplete file was added"); await TryErrorAsync(response, 500, "Transfer could not be saved. Check available space and try again.", CancellationToken.None); }
         finally { try { response.Close(); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); } }
     }
     private async Task TryErrorAsync(HttpListenerResponse response, int code, string error, CancellationToken token = default)

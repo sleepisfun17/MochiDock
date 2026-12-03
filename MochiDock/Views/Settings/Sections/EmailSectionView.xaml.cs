@@ -68,7 +68,7 @@ public partial class EmailSectionView : SettingsSectionBase
             catch (Exception ex) { MochiDock.Services.AppLog.Warn("Mail", ex); }
     }
 
-    private async void AddImap_Click(object sender, RoutedEventArgs e)
+    private void AddImap_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is not { } vm) return;
         var preset = SelectedPreset;
@@ -92,7 +92,7 @@ public partial class EmailSectionView : SettingsSectionBase
             ImapMessageText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "IslandWarningBrush");
             ImapMessageText.Text = problem;
         }
-    }
+    }, "EmailSection");
 
     private string? _revokeUrl;
 

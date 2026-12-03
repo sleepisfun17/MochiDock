@@ -78,11 +78,11 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
         });
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    private void Refresh_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         // The button keeps its own "Updated HH:mm" label (set when the snapshots arrive); the shared helper adds the spinner and the busy state.
         await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton, RefreshAsync, null);
-    }
+    }, "AiUsageCard");
 
     private async Task RefreshAsync()
     {

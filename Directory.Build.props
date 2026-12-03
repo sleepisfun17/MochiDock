@@ -1,0 +1,9 @@
+<Project>
+  <!-- Shared by every project in this repository. -->
+  <PropertyGroup>
+    <!-- The .NET analyzers at their recommended rule set. Warnings fail the build on CI (GitHub Actions sets CI=true);
+         locally they stay warnings so work in progress still builds. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

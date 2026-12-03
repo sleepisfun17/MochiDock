@@ -2,7 +2,7 @@
 param([string]$Configuration='Release',[switch]$Dump,[switch]$Raw)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$bin=Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0"
+$bin=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 [void][Reflection.Assembly]::LoadFrom((Join-Path $bin 'MochiDock.Core.dll'))
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path $bin 'MochiDock.dll'))
 if($Dump){

@@ -129,11 +129,11 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
  void Stop(object s,RoutedEventArgs e){timer.Stop();if(vm!=null)vm.PowerSampled-=PowerSampled;SystemEvents.PowerModeChanged-=Changed;if(notifications!=null){notifications.PowerChanged-=Notify;notifications.Dispose();notifications=null;}}
  void Changed(object s,PowerModeChangedEventArgs e){Dispatcher.BeginInvoke(()=>{if(IsVisible)Refresh();});}
  void Notify(){if(IsVisible)Refresh();}
- async void RefreshButton_Click(object s,RoutedEventArgs e)
+ void RefreshButton_Click(object s,RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
  {
   // Re-read this PC's power state and the total power now, and rescan the wireless devices; the shared helper shows the spinner and "Updated HH:mm".
   await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton,async()=>{Refresh();vm?.SamplePowerTick(true);if(vm!=null)await vm.RefreshDeviceBatteries();});
- }
+ }, "BatteryModule");
 
  MochiDock.ViewModels.MainViewModel? vm;
  System.Collections.Specialized.INotifyCollectionChanged? watched;

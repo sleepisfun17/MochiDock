@@ -34,11 +34,11 @@ public partial class DataSectionView : UserControl
         if (ViewModel is { } vm) vm.CheckForUpdates = on;   // through the property, so the quick settings checkbox follows
     }
 
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    private void CheckUpdates_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button)
             await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.CheckForUpdatesAsync(manual: true));
-    }
+    }, "DataSection");
 
     private void ViewRelease_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenUpdatePage();
 
@@ -50,10 +50,10 @@ public partial class DataSectionView : UserControl
         vm.IsExpanded = true;
     }
 
-    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    private void InstallUpdate_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm) await vm.InstallUpdateAsync();
-    }
+    }, "DataSection");
 
     private void CancelUpdate_Click(object sender, RoutedEventArgs e) => ViewModel?.CancelUpdateDownload();
 
@@ -137,10 +137,10 @@ public partial class DataSectionView : UserControl
         RefreshIssueCount();
     }
 
-    private async void Reconnect_Click(object sender, RoutedEventArgs e)
+    private void Reconnect_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RetryIntegrations);
-    }
+    }, "DataSection");
 
     private static void Reveal(string path)
     {

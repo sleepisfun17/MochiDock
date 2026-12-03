@@ -221,14 +221,14 @@ public partial class SettingsCardView : UserControl
         QuickScaleText.ToolTip = vm.IsInterfaceScaleLimited ? $"Limited to {vm.EffectiveInterfaceScalePercent}% on this display." : null;
     }
 
-    private async void UpdateChip_Click(object sender, RoutedEventArgs e)
+    private void UpdateChip_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is not { } vm) return;
         // Checking gets the usual refresh feedback on the button; install and release page act directly.
         if (vm.UpdateChipState == MochiDock.Core.UpdateChipState.Current && sender is System.Windows.Controls.Button button)
             await MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.CheckForUpdatesAsync(manual: true));
         else await vm.UpdateChipClickAsync();
-    }
+    }, "SettingsCard");
 
     private void ScaleDown_Click(object sender, RoutedEventArgs e) => ViewModel?.StepInterfaceScale(-1);
     private void ScaleUp_Click(object sender, RoutedEventArgs e) => ViewModel?.StepInterfaceScale(1);
@@ -288,10 +288,10 @@ public partial class SettingsCardView : UserControl
         UpdateSnoozeUi();
     }
 
-    private async void RetryIntegrations_Click(object sender, RoutedEventArgs e)
+    private void RetryIntegrations_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel is { } vm && sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RetryIntegrations);
-    }
+    }, "SettingsCard");
 
     private void BackFromSettings_Click(object sender, RoutedEventArgs e) => ViewModel?.ShowMedia();
 

@@ -4,7 +4,7 @@ Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$dll = Join-Path $repo "MochiDock/bin/$Configuration/net8.0-windows10.0.19041.0/MochiDock.dll"
+$dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
 $animate = $assembly.GetType('MochiDock.Controls.ElementSizeAnimation').GetMethod('AnimateWidth')
 

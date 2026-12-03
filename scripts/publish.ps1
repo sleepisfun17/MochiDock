@@ -108,8 +108,8 @@ try {
         & dotnet publish (Join-Path $repo 'MochiDock\MochiDock.csproj') @publishArgs 2>&1 | ForEach-Object { Write-PublishMessage $_.ToString() }
         if ($LASTEXITCODE -eq 0 -and $Installer) {
             # Publish the helper self-contained to a temp folder, then colocate only its 4 apphost/metadata files in the app root
-            # so it shares the single root .NET 8 runtime (~71 MB saved) while keeping its non-elevated asInvoker manifest.
-            Write-PublishMessage 'Publishing the Outlook helper (sharing root .NET 8 runtime)...'
+            # so it shares the single root .NET runtime (~71 MB saved) while keeping its non-elevated asInvoker manifest.
+            Write-PublishMessage 'Publishing the Outlook helper (sharing the root .NET runtime)...'
             $helperStage = Join-Path $destination '_helper_stage'
             & dotnet publish (Join-Path $repo 'MochiDock.OutlookHelper\MochiDock.OutlookHelper.csproj') -c Release -r win-x64 --self-contained true -o $helperStage --source https://api.nuget.org/v3/index.json --verbosity minimal --nologo 2>&1 | ForEach-Object { Write-PublishMessage $_.ToString() }
             if ($LASTEXITCODE -eq 0) {
@@ -130,7 +130,7 @@ try {
         Get-ChildItem -LiteralPath $destination -Recurse -File | Where-Object { $name = $_.Name; @($trim | Where-Object { $name -like $_ }).Count -gt 0 } | Remove-Item -Force
 
         # The helper runs on the app folder's runtime and libraries, so a library the app brings in a different version (as when
-        # TraceEvent brought System.Text.Json 10 while the helper was built on .NET 8's copy) can break it silently: it starts,
+        # TraceEvent brought System.Text.Json 10 while the helper was still built on .NET 8's copy) can break it silently: it starts,
         # connects and never says hello. Start it here the way MochiDock does and require its hello. The pipe closes right after,
         # before the helper gets its folder list, so it never contacts Outlook.
         $stage = 'checking the Outlook helper handshake'
