@@ -255,7 +255,15 @@ public class MailspringMailService : IMailService
             string localExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mailspring", "mailspring.exe");
             if (File.Exists(localExe))
             {
-                Process.Start(new ProcessStartInfo(localExe) { UseShellExecute = true });
+                // The per-user install folder is writable without elevation: never run it with MochiDock's Administrator token.
+                if (DeElevatedProcessLauncher.IsElevated())
+                {
+                    using var _ = DeElevatedProcessLauncher.LaunchDeElevated(localExe, "");
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo(localExe) { UseShellExecute = true });
+                }
             }
             else
             {

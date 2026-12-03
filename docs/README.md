@@ -14,7 +14,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `GOWA/` | `readme.md` only; the pinned WhatsApp engine is downloaded on demand to `%LocalAppData%\MochiDock\GOWA\bin\` (never package session storage) |
 | `installer/` | Inno Setup script (`MochiDock.iss`) and notes |
 | `scripts/` | Portable publish and installer build scripts (`build_and_publish.bat`, `build_installer.bat`, `publish.ps1`) and `release-notes.ps1`; run from anywhere |
-| `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request) and `release.yml` (installer and draft release on a `v*` tag) |
+| `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request), `docs.yml` (link and whitespace check for documentation) and `release.yml` (installer and draft release on a `v*` tag) |
 | `tools/` | Render harnesses (`verify/verify-*.ps1`), icon/capture scripts, GOWA server and relay helpers |
 | `docs/` | This file, README images (`images/`) and GIFs (`media/`) |
 | `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
@@ -116,7 +116,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` restores packages from the lock files, builds the app, runs the unit tests with coverage, checks the Core coverage minimum and runs the WPF app tests on Windows for every push to `main` and every pull request (documentation-only changes are skipped). Actions are pinned to commit SHAs and the SDK comes from `global.json`. It never launches the app, and the render harnesses are not run there.
+`.github/workflows/ci.yml` restores packages from the lock files, builds the app, runs the unit tests with coverage, checks the Core coverage minimum and runs the WPF app tests on Windows for every push to `main` and every pull request (documentation-only changes are skipped there). `.github/workflows/docs.yml` runs `scripts/check-docs.ps1` for Markdown changes instead: every relative link in a tracked `.md` file must resolve (the vendored `GOWA/readme.md` is skipped) and the change must pass `git diff --check`; run it locally with `pwsh -NoProfile -File scripts/check-docs.ps1`. Actions are pinned to commit SHAs and the SDK comes from `global.json`. It never launches the app, and the render harnesses are not run there.
 
 ## Releasing a version
 

@@ -85,16 +85,16 @@
             <ComboBox x:Name="FontSizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="FontSize_Changed" AutomationProperties.Name="Taskbar readout font size"/>
         </s:SettingRow>
         <s:SettingRow Label="Bold text" Description="Draw readout labels and values in bold.">
-            <CheckBox x:Name="BoldCheck" IsChecked="{Binding TaskbarFontBold, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Bold taskbar readout text"/>
+            <CheckBox x:Name="BoldCheck" IsChecked="{Binding Taskbar.FontBold, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Bold taskbar readout text"/>
         </s:SettingRow>
         <s:SettingRow Label="Block spacing" Description="Gap between adjacent blocks (Auto scales with the font size).">
             <ComboBox x:Name="BlockSpacingCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="BlockSpacing_Changed" AutomationProperties.Name="Taskbar block spacing"/>
         </s:SettingRow>
         <s:SettingRow Label="Stable width" Description="Reserve consistent column widths and right-align values so blocks do not shift as numbers change.">
-            <CheckBox x:Name="StableWidthCheck" IsChecked="{Binding TaskbarStableWidth, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Keep stable taskbar block widths"/>
+            <CheckBox x:Name="StableWidthCheck" IsChecked="{Binding Taskbar.StableWidth, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Keep stable taskbar block widths"/>
         </s:SettingRow>
         <s:SettingRow Label="Compact labels" Description="Use short C / G / M / D labels instead of CPU / GPU / MEM / DISK.">
-            <CheckBox x:Name="CompactLabelsCheck" IsChecked="{Binding TaskbarCompactLabels, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Use compact taskbar labels"/>
+            <CheckBox x:Name="CompactLabelsCheck" IsChecked="{Binding Taskbar.CompactLabels, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Use compact taskbar labels"/>
         </s:SettingRow>
         <s:SettingRow Label="Refresh interval" Description="How often CPU, GPU, memory, disk and network values update.">
             <ComboBox x:Name="RefreshCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" SelectionChanged="Refresh_Changed" AutomationProperties.Name="Taskbar refresh interval"/>
@@ -153,7 +153,7 @@
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Swap upload and download" Description="Show download on the top line and upload on the bottom line.">
-                    <CheckBox x:Name="SwapNetCheck" IsChecked="{Binding TaskbarSwapNetworkLines, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Swap upload and download lines"/>
+                    <CheckBox x:Name="SwapNetCheck" IsChecked="{Binding Taskbar.SwapNetworkLines, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Swap upload and download lines"/>
                 </s:SettingRow>
 
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,12,0,2"/>

@@ -383,17 +383,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(FxPairs));
         OnPropertyChanged(nameof(EnableDeviceBatteries));OnPropertyChanged(nameof(ShowDeviceBatteriesOnTaskbar));OnPropertyChanged(nameof(ShowDeviceBatteryBackground));
         ApplyDeviceBatteryConfiguration();DeviceBatterySettingsChanged?.Invoke();
-        OnPropertyChanged(nameof(TaskbarShowCpuLoad));OnPropertyChanged(nameof(TaskbarShowCpuTemp));OnPropertyChanged(nameof(TaskbarShowGpuLoad));OnPropertyChanged(nameof(TaskbarShowGpuTemp));
-        OnPropertyChanged(nameof(TaskbarShowMemory));OnPropertyChanged(nameof(TaskbarShowDisk));OnPropertyChanged(nameof(TaskbarShowUpload));OnPropertyChanged(nameof(TaskbarShowDownload));
-        OnPropertyChanged(nameof(TaskbarShowPrayer));OnPropertyChanged(nameof(TaskbarShowWeatherTemp));OnPropertyChanged(nameof(TaskbarShowWeatherWind));
-        OnPropertyChanged(nameof(TaskbarBlockOrder));OnPropertyChanged(nameof(TaskbarMonitor));OnPropertyChanged(nameof(TaskbarPlacement));
-        OnPropertyChanged(nameof(TaskbarOffsetPx));OnPropertyChanged(nameof(TaskbarLeftOffsetPx));OnPropertyChanged(nameof(TaskbarVerticalOffsetPx));
-        OnPropertyChanged(nameof(TaskbarFontFamily));OnPropertyChanged(nameof(TaskbarFontSize));OnPropertyChanged(nameof(TaskbarFontBold));
-        OnPropertyChanged(nameof(TaskbarBlockSpacing));OnPropertyChanged(nameof(TaskbarStableWidth));
-        OnPropertyChanged(nameof(TaskbarLabelColor));OnPropertyChanged(nameof(TaskbarValueColor));
-        OnPropertyChanged(nameof(TaskbarNetworkArrows));OnPropertyChanged(nameof(TaskbarNetworkUnit));
-        OnPropertyChanged(nameof(TaskbarSwapNetworkLines));OnPropertyChanged(nameof(TaskbarCompactLabels));OnPropertyChanged(nameof(TaskbarRefreshSeconds));OnPropertyChanged(nameof(TaskbarBatteryLayout));
-        ApplyTaskbarRefreshInterval();ApplyTaskbarSampler();RefreshTaskbarBlocks();TaskbarStyleChanged?.Invoke();
+        Taskbar.OnSettingsReplaced();
         OnPropertyChanged(nameof(EnablePowerLogging));_powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();ApplyPowerLogConfiguration();
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
@@ -517,6 +507,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public MainViewModel(MediaService mediaService, IMailService mailService, GowaService gowaService, DiscordNotificationService discordService, WeatherService weatherService, PomodoroService pomodoroService, PrayerTimesService prayerTimesService, LrclibService lrclibService, TasksService tasksService, FileShelfService fileShelfService, ClipboardService clipboardService, Action<AppSettings>? saveNavigationSettings = null, AppSettings? initialSettings = null)
     {
         _saveNavigationSettings = saveNavigationSettings ?? SettingsService.Save;
+        Taskbar = new TaskbarReadoutViewModel(this);
         _lastClockMinute = CurrentTimeText;
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (s, e) =>
@@ -662,7 +653,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         CapsuleTheme = _settings.CapsuleTheme;
         CapsuleScrollSpeed = _settings.CapsuleScrollSpeed;
         ApplyCapsuleTheme(_settings.CapsuleTheme);
-        InitializeTaskbar();
+        Taskbar.Start();
 
         _ = Task.Run(async () =>
         {
@@ -1024,7 +1015,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     private long _appliedHardwareSampleSeq;
 
     public void StopHardwareCapture(){EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
-    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);_deviceBatteries?.Configure(EnableDeviceBatteries,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyTaskbarSampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
+    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);_deviceBatteries?.Configure(EnableDeviceBatteries,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
     public void ConfigureFx(FxRatesService service){Fx=service;OnPropertyChanged(nameof(Fx));}
@@ -1573,7 +1564,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     private readonly MochiDock.Core.HardwareAlertPolicy _hardwareAlerts=new();
     private readonly DispatcherTimer _hardwareNoticeTimer=new(){Interval=TimeSpan.FromSeconds(8)};
-    public void StopPresentationTimers(){StopAutoQuiet();StopTaskbarSampler();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     private DateTimeOffset _hardwareNoticeUntil;
     private string _hardwareNoticeText="";
     private bool _noticeIsWelcome;
@@ -2145,7 +2136,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();
         Fx?.Configure(ShowFxRatesTab,true);_deviceBatteries?.Configure(EnableDeviceBatteries,true);
         _isWorkstationLocked = true;
-        ApplyTaskbarSampler();   // the readout sampler pauses while the PC is locked
+        Taskbar.ApplySampler();   // the readout sampler pauses while the PC is locked
         NotifyPrayerPresentation();
         var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
         if (ended != null) OnGameSessionEnded(ended);
@@ -2166,7 +2157,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _prayerReminders.Reset(DateTimeOffset.UtcNow);
         _mediaService.SetSuspended(false);
         _isWorkstationLocked = false;
-        ApplyTaskbarSampler();
+        Taskbar.ApplySampler();
         NotifyPrayerPresentation();
         Fx?.Configure(ShowFxRatesTab,!_displayAwake);_deviceBatteries?.Configure(EnableDeviceBatteries,!_displayAwake);
 

@@ -15,6 +15,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Mailspring opening with Administrator rights**: opening an email from a per-user Mailspring install now starts Mailspring with your normal rights instead of MochiDock's elevated ones.
 - **Games readout weather**: the FPS readout showed a blank gap instead of the temperature when weather was available; it shows the temperature again and stays empty only when there is no forecast.
 - **Shiro on light themes**: Shiro's outline is a little thicker so the white mascot keeps its edge on the Matcha background.
 - **WhatsApp reply switching chats**: after you replied in the WhatsApp card, it jumped to the most recent conversation even when the chat you had open was still there. It now stays on your chat and moves only when that chat is gone.
@@ -29,6 +30,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
+- **Taskbar readout code**: the taskbar readout's settings, sampler and blocks moved out of the main view model into their own `TaskbarReadoutViewModel` with app tests; nothing changes on screen. Tray and hotkey handlers no longer wait on the UI thread, and the prayer card redraws once per change.
+- **Documentation check**: Markdown changes now run a link and whitespace check in CI.
 - **UI tests**: a new `MochiDock.AppTests` project builds every card and settings section in the Default and Matcha themes and checks that all themes define the same resources; CI runs it. The render checks in `tools/verify` were brought up to date with the current controls.
 - **.NET 10**: MochiDock, its Outlook helper and the GOWA relay now target .NET 10 (`net10.0-windows10.0.19041.0`), with the .NET 10 versions of Microsoft.Data.Sqlite, System.Management and ProtectedData. The portable `Publish\` folder needs the **.NET 10 Desktop Runtime**; the installer stays self-contained.
 - **Code analysis**: package versions live in one `Directory.Packages.props`, the recommended .NET analyzers run on every build, and CI fails on any new analyzer warning (`.editorconfig` lists the rules whose existing hits are still to be fixed).

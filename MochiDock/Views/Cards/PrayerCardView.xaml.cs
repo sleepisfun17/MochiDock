@@ -90,8 +90,22 @@ public partial class PrayerCardView : UserControl
             e.PropertyName == nameof(PrayerSchedule.IsAnyPeriodActive) ||
             e.PropertyName == nameof(PrayerSchedule.ActivePeriodName))
         {
-            Dispatcher.Invoke(RedrawArc);
+            QueueRedrawArc();
         }
+    }
+
+    private bool _redrawQueued;
+
+    // Several schedule properties change together each tick; draw once, on the UI thread, without blocking whichever thread raised them.
+    private void QueueRedrawArc()
+    {
+        if (_redrawQueued) return;
+        _redrawQueued = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _redrawQueued = false;
+            RedrawArc();
+        });
     }
 
     private void ArcCanvas_SizeChanged(object sender, SizeChangedEventArgs e)

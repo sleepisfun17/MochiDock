@@ -73,17 +73,17 @@ public partial class MainWindow
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
                     menu.Items.Add(Item("Refresh Device Batteries", null, () => _viewModel.RefreshDeviceBatteries()));
 
-                var targetZone = _viewModel.GetTaskbarBlockZone(k) == MochiDock.Core.TaskbarZone.Left
+                var targetZone = _viewModel.Taskbar.GetBlockZone(k) == MochiDock.Core.TaskbarZone.Left
                     ? MochiDock.Core.TaskbarZone.Right
                     : MochiDock.Core.TaskbarZone.Left;
                 menu.Items.Add(Item(targetZone == MochiDock.Core.TaskbarZone.Left ? "Move to Left side" : "Move to Right side", "NavFx",
-                    () => _viewModel.SetTaskbarBlockZone(k, targetZone)));
+                    () => _viewModel.Taskbar.SetBlockZone(k, targetZone)));
 
                 menu.Items.Add(new Separator { Style = sepStyle });
                 menu.Items.Add(Item("Taskbar settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
                 menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
                 menu.Items.Add(new Separator { Style = sepStyle });
-                menu.Items.Add(Item(hideLabel, null, () => _viewModel.HideTaskbarBlock(k)));
+                menu.Items.Add(Item(hideLabel, null, () => _viewModel.Taskbar.HideBlock(k)));
             }
             else
             {

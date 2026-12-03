@@ -1,0 +1,214 @@
+using System.ComponentModel;
+using MochiDock.Core;
+using MochiDock.Models;
+using MochiDock.Services;
+using MochiDock.ViewModels;
+
+namespace MochiDock.AppTests;
+
+/// <summary>
+/// The taskbar readout view model against a fake host: settings changes go through the host, the sampler runs only while a
+/// sampled item is on and the PC is in use, and the blocks follow the host's data. Runs on the WPF thread (DispatcherTimer).
+/// </summary>
+[Collection(WpfCollection.Name)]
+public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
+{
+    private sealed class FakeHost : ITaskbarReadoutHost
+    {
+        public AppSettings Settings { get; } = new();
+        public int Saves { get; private set; }
+        public int Samples { get; private set; }
+        public bool BatteriesHidden { get; private set; }
+        public bool Locked { get; set; }
+        public WeatherInfo? Weather { get; set; }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public event Action<SettingsApply>? SettingsChanged;
+        public event Action? DeviceBatteriesChanged;
+        public event Action? DeviceBatterySettingsChanged;
+
+        public void UpdateSettings(Action<AppSettings> change, SettingsApply effects = SettingsApply.None)
+        {
+            change(Settings);
+            Saves++;
+            SettingsChanged?.Invoke(effects);
+        }
+
+        public void RaiseWeatherChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(WeatherInfo)));
+        public void RaiseDeviceEvents() { DeviceBatteriesChanged?.Invoke(); DeviceBatterySettingsChanged?.Invoke(); }
+
+        public PrayerSchedule? CurrentPrayerSchedule => null;
+        public WeatherInfo? WeatherInfo => Weather;
+        public HardwareStats HardwareStats { get; } = new();
+        public bool IsWorkstationLocked => Locked;
+        public bool IsDisplayAwake => true;
+        public IReadOnlyList<DeviceBatteryReading> TaskbarDeviceBatteries => Array.Empty<DeviceBatteryReading>();
+        public string GetDeviceBatteryHistory(string key) => "";
+        public void HideDeviceBatteriesOnTaskbar() => BatteriesHidden = true;
+        public void ResetTaskbarSampling() { }
+        public TaskbarSample SampleTaskbar(TaskbarNeeds needs)
+        {
+            Samples++;
+            return new TaskbarSample { CpuPercent = 42 };
+        }
+        public string DetectedCpuName => "Test CPU";
+        public string DetectedGpuName => "Test GPU";
+    }
+
+    [Fact]
+    public void NothingRunsBeforeStart() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        host.Settings.TaskbarShowCpuLoad = true;
+        var vm = new TaskbarReadoutViewModel(host);
+
+        vm.ApplySampler();
+
+        Assert.False(vm.IsSampling);
+        Assert.Equal(0, host.Samples);
+        Assert.Empty(vm.Blocks);
+    });
+
+    [Fact]
+    public void TurningOnASampledItemSavesAndStartsTheSampler() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+        Assert.False(vm.IsSampling);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        int blocksChanged = 0;
+        vm.BlocksChanged += () => blocksChanged++;
+
+        vm.ShowCpuLoad = true;
+
+        Assert.True(host.Settings.TaskbarShowCpuLoad);
+        Assert.Equal(1, host.Saves);
+        Assert.Contains(nameof(TaskbarReadoutViewModel.ShowCpuLoad), changed);
+        Assert.True(vm.IsSampling);
+        Assert.True(host.Samples >= 1);
+        Assert.Contains(vm.Blocks, b => b.Kind == TaskbarBlockKind.System);
+        Assert.True(blocksChanged >= 1);
+        vm.Stop();
+    });
+
+    [Fact]
+    public void SettingTheSameValueAgainDoesNotSave() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+
+        vm.ShowMemory = false;
+        vm.FontBold = host.Settings.TaskbarFontBold;
+
+        Assert.Equal(0, host.Saves);
+    });
+
+    [Fact]
+    public void TheSamplerPausesWhileLocked() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        host.Settings.TaskbarShowCpuLoad = true;
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+        Assert.True(vm.IsSampling);
+
+        host.Locked = true;
+        vm.ApplySampler();
+        Assert.False(vm.IsSampling);
+
+        host.Locked = false;
+        vm.ApplySampler();
+        Assert.True(vm.IsSampling);
+        vm.Stop();
+        Assert.False(vm.IsSampling);
+    });
+
+    [Fact]
+    public void WeatherBlocksFollowTheHostWithoutSampling() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        host.Settings.TaskbarShowWeatherTemp = true;
+        host.Settings.ShowWeatherTab = true;
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+        Assert.DoesNotContain(vm.Blocks, b => b.Kind == TaskbarBlockKind.Weather);
+
+        int blocksChanged = 0;
+        vm.BlocksChanged += () => blocksChanged++;
+        host.Weather = new WeatherInfo { Temperature = 21, Condition = "Clear" };
+        host.RaiseWeatherChanged();
+
+        Assert.Contains(vm.Blocks, b => b.Kind == TaskbarBlockKind.Weather);
+        Assert.Equal(1, blocksChanged);
+        Assert.False(vm.IsSampling);
+        Assert.Equal(0, host.Samples);
+
+        host.RaiseDeviceEvents();   // nothing new to draw: no second change
+        Assert.Equal(1, blocksChanged);
+    });
+
+    [Fact]
+    public void HidingABlockTurnsOffAllItsItems() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        host.Settings.TaskbarShowCpuLoad = host.Settings.TaskbarShowCpuTemp = host.Settings.TaskbarShowGpuLoad = host.Settings.TaskbarShowGpuTemp = true;
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+        int styleChanged = 0;
+        vm.StyleChanged += () => styleChanged++;
+
+        vm.HideBlock(TaskbarBlockKind.System);
+
+        Assert.False(vm.ShowCpuLoad || vm.ShowCpuTemp || vm.ShowGpuLoad || vm.ShowGpuTemp);
+        Assert.Equal(1, styleChanged);
+        Assert.False(vm.IsSampling);
+        Assert.DoesNotContain(vm.Blocks, b => b.Kind == TaskbarBlockKind.System);
+    });
+
+    [Fact]
+    public void HidingTheBatteryBlockGoesThroughTheHost() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+
+        vm.HideBlock(TaskbarBlockKind.Batteries);
+
+        Assert.True(host.BatteriesHidden);
+    });
+
+    [Fact]
+    public void ReplacedSettingsRefreshEveryBinding() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        int styleChanged = 0;
+        vm.StyleChanged += () => styleChanged++;
+
+        vm.OnSettingsReplaced();
+
+        Assert.Contains(string.Empty, changed);   // WPF re-reads every binding
+        Assert.Equal(1, styleChanged);
+    });
+
+    [Fact]
+    public void StyleValuesAreClampedAndNormalized() => wpf.Run(() =>
+    {
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+
+        vm.RefreshSeconds = 999;
+        vm.Monitor = "  Primary  ";
+
+        Assert.Equal(TaskbarStyle.ClampRefreshSeconds(999), vm.RefreshSeconds);
+        Assert.Equal("Primary", host.Settings.TaskbarMonitor);
+    });
+}

@@ -74,8 +74,8 @@ public partial class TaskbarSectionView : SettingsSectionBase
         _previewVm = vm;
         if (_previewVm != null)
         {
-            _previewVm.TaskbarBlocksChanged += OnLiveTaskbarChanged;
-            _previewVm.TaskbarStyleChanged += OnLiveTaskbarChanged;
+            _previewVm.Taskbar.BlocksChanged += OnLiveTaskbarChanged;
+            _previewVm.Taskbar.StyleChanged += OnLiveTaskbarChanged;
         }
     }
 
@@ -83,8 +83,8 @@ public partial class TaskbarSectionView : SettingsSectionBase
     {
         if (_previewVm != null)
         {
-            _previewVm.TaskbarBlocksChanged -= OnLiveTaskbarChanged;
-            _previewVm.TaskbarStyleChanged -= OnLiveTaskbarChanged;
+            _previewVm.Taskbar.BlocksChanged -= OnLiveTaskbarChanged;
+            _previewVm.Taskbar.StyleChanged -= OnLiveTaskbarChanged;
             _previewVm = null;
         }
     }
@@ -98,68 +98,68 @@ public partial class TaskbarSectionView : SettingsSectionBase
 
         HookPreviewEvents();
         EnsureComboLists();
-        PopulateMonitorCombo(vm.TaskbarMonitor);
+        PopulateMonitorCombo(vm.Taskbar.Monitor);
         BuildBlockOrderList(vm);
 
-        PlaceTrayRadio.IsChecked = vm.CurrentTaskbarPlacement == TaskbarPlacementMode.LeftOfTray;
-        PlaceTaskButtonsRadio.IsChecked = vm.CurrentTaskbarPlacement == TaskbarPlacementMode.AfterTaskButtons;
+        PlaceTrayRadio.IsChecked = vm.Taskbar.CurrentPlacement == TaskbarPlacementMode.LeftOfTray;
+        PlaceTaskButtonsRadio.IsChecked = vm.Taskbar.CurrentPlacement == TaskbarPlacementMode.AfterTaskButtons;
 
         if (!LeftOffsetBox.IsKeyboardFocusWithin)
         {
-            LeftOffsetBox.Text = vm.TaskbarLeftOffsetPx.ToString(CultureInfo.InvariantCulture);
+            LeftOffsetBox.Text = vm.Taskbar.LeftOffsetPx.ToString(CultureInfo.InvariantCulture);
             LeftOffsetRow.Validation = "";
         }
         if (!OffsetBox.IsKeyboardFocusWithin)
         {
-            OffsetBox.Text = vm.TaskbarOffsetPx.ToString(CultureInfo.InvariantCulture);
+            OffsetBox.Text = vm.Taskbar.OffsetPx.ToString(CultureInfo.InvariantCulture);
             OffsetRow.Validation = "";
         }
         if (!VerticalOffsetBox.IsKeyboardFocusWithin)
         {
-            VerticalOffsetBox.Text = vm.TaskbarVerticalOffsetPx.ToString(CultureInfo.InvariantCulture);
+            VerticalOffsetBox.Text = vm.Taskbar.VerticalOffsetPx.ToString(CultureInfo.InvariantCulture);
             VerticalOffsetRow.Validation = "";
         }
 
-        SelectFontFamily(vm.TaskbarFontFamily);
-        SelectFontSize(vm.TaskbarFontSize);
-        SelectBlockSpacing(vm.TaskbarBlockSpacing);
-        SelectBatteryLayout(vm.TaskbarBatteryLayout);
-        SelectPrayerDisplay(vm.TaskbarPrayerDisplay);
-        SelectMinutesCombo(PrayerApproachCombo, vm.TaskbarPrayerApproachMinutes);
-        SelectMinutesCombo(PrayerElapsedCombo, vm.TaskbarPrayerElapsedMinutes);
-        SelectRefreshSeconds(vm.TaskbarRefreshSeconds);
+        SelectFontFamily(vm.Taskbar.FontFamily);
+        SelectFontSize(vm.Taskbar.FontSize);
+        SelectBlockSpacing(vm.Taskbar.BlockSpacing);
+        SelectBatteryLayout(vm.Taskbar.BatteryLayout);
+        SelectPrayerDisplay(vm.Taskbar.PrayerDisplay);
+        SelectMinutesCombo(PrayerApproachCombo, vm.Taskbar.PrayerApproachMinutes);
+        SelectMinutesCombo(PrayerElapsedCombo, vm.Taskbar.PrayerElapsedMinutes);
+        SelectRefreshSeconds(vm.Taskbar.RefreshSeconds);
 
-        BoldCheck.IsChecked = vm.TaskbarFontBold;
-        StableWidthCheck.IsChecked = vm.TaskbarStableWidth;
-        CompactLabelsCheck.IsChecked = vm.TaskbarCompactLabels;
-        SwapNetCheck.IsChecked = vm.TaskbarSwapNetworkLines;
+        BoldCheck.IsChecked = vm.Taskbar.FontBold;
+        StableWidthCheck.IsChecked = vm.Taskbar.StableWidth;
+        CompactLabelsCheck.IsChecked = vm.Taskbar.CompactLabels;
+        SwapNetCheck.IsChecked = vm.Taskbar.SwapNetworkLines;
 
-        var arrows = TaskbarStyle.ParseArrowStyle(vm.TaskbarNetworkArrows);
+        var arrows = TaskbarStyle.ParseArrowStyle(vm.Taskbar.NetworkArrows);
         ArrowClassicRadio.IsChecked = arrows == TaskbarArrowStyle.Arrow;
         ArrowTriangleRadio.IsChecked = arrows == TaskbarArrowStyle.Triangle;
         ArrowEmojiRadio.IsChecked = arrows == TaskbarArrowStyle.Emoji;
 
-        var unit = TaskbarStyle.ParseNetworkUnit(vm.TaskbarNetworkUnit);
+        var unit = TaskbarStyle.ParseNetworkUnit(vm.Taskbar.NetworkUnit);
         UnitBytesRadio.IsChecked = unit == TaskbarNetworkUnit.Bytes;
         UnitBitsRadio.IsChecked = unit == TaskbarNetworkUnit.Bits;
 
-        var weatherIcon = TaskbarStyle.ParseWeatherIconStyle(vm.TaskbarWeatherIcon);
+        var weatherIcon = TaskbarStyle.ParseWeatherIconStyle(vm.Taskbar.WeatherIcon);
         WeatherIconEmojiRadio.IsChecked = weatherIcon == TaskbarWeatherIconStyle.Emoji;
         WeatherIconMonoRadio.IsChecked = weatherIcon == TaskbarWeatherIconStyle.Monochrome;
 
         if (!LabelColorBox.IsKeyboardFocusWithin)
         {
-            LabelColorBox.Text = vm.TaskbarLabelColor;
+            LabelColorBox.Text = vm.Taskbar.LabelColor;
             LabelColorRow.Validation = "";
         }
-        UpdateColorSwatch(LabelColorSwatch, vm.TaskbarLabelColor);
+        UpdateColorSwatch(LabelColorSwatch, vm.Taskbar.LabelColor);
 
         if (!ValueColorBox.IsKeyboardFocusWithin)
         {
-            ValueColorBox.Text = vm.TaskbarValueColor;
+            ValueColorBox.Text = vm.Taskbar.ValueColor;
             ValueColorRow.Validation = "";
         }
-        UpdateColorSwatch(ValueColorSwatch, vm.TaskbarValueColor);
+        UpdateColorSwatch(ValueColorSwatch, vm.Taskbar.ValueColor);
 
         UpdatePreview();
     }
@@ -353,12 +353,12 @@ public partial class TaskbarSectionView : SettingsSectionBase
         PreviewBar.Background = new SolidColorBrush(_previewDark ? Color.FromRgb(0x20, 0x20, 0x20) : Color.FromRgb(0xF3, 0xF3, 0xF3));
         PreviewEmptyHint.Foreground = new SolidColorBrush(_previewDark ? Color.FromRgb(0xB8, 0xB8, 0xB8) : Color.FromRgb(0x55, 0x55, 0x55));
 
-        var (left, right) = vm.BuildTaskbarPreview(PreviewFallback);
+        var (left, right) = vm.Taskbar.BuildPreview(PreviewFallback);
         var dpiInfo = VisualTreeHelper.GetDpi(this);
         double dpi = dpiInfo.PixelsPerInchX > 0 ? dpiInfo.PixelsPerInchX : 96.0;
         double scale = dpiInfo.DpiScaleY > 0 ? dpiInfo.DpiScaleY : 1.0;
         int heightPx = Math.Max(24, (int)Math.Round(48 * scale));
-        var style = vm.CurrentTaskbarAppearance;
+        var style = vm.Taskbar.CurrentAppearance;
         bool bg = vm.ShowDeviceBatteryBackground;
 
         PreviewLeftImage.Source = RenderPreviewBitmap(left, dpi, _previewDark, heightPx, bg, style);
@@ -386,7 +386,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private void BuildBlockOrderList(MainViewModel vm)
     {
         BlockOrderList.Children.Clear();
-        var order = vm.TaskbarBlockOrder;
+        var order = vm.Taskbar.BlockOrder;
         for (int i = 0; i < order.Count; i++)
         {
             var kind = order[i];
@@ -420,26 +420,26 @@ public partial class TaskbarSectionView : SettingsSectionBase
         switch (kind)
         {
             case TaskbarBlockKind.System:
-                items.Children.Add(ItemCheck("CPU load", nameof(vm.TaskbarShowCpuLoad), "Show CPU load on the taskbar"));
-                items.Children.Add(ItemCheck("CPU temp", nameof(vm.TaskbarShowCpuTemp), "Show CPU temperature on the taskbar (~ indicates estimate)"));
-                items.Children.Add(ItemCheck("GPU load", nameof(vm.TaskbarShowGpuLoad), "Show GPU load on the taskbar"));
-                items.Children.Add(ItemCheck("GPU temp", nameof(vm.TaskbarShowGpuTemp), "Show GPU temperature on the taskbar"));
+                items.Children.Add(ItemCheck("CPU load", nameof(vm.Taskbar.ShowCpuLoad), "Show CPU load on the taskbar"));
+                items.Children.Add(ItemCheck("CPU temp", nameof(vm.Taskbar.ShowCpuTemp), "Show CPU temperature on the taskbar (~ indicates estimate)"));
+                items.Children.Add(ItemCheck("GPU load", nameof(vm.Taskbar.ShowGpuLoad), "Show GPU load on the taskbar"));
+                items.Children.Add(ItemCheck("GPU temp", nameof(vm.Taskbar.ShowGpuTemp), "Show GPU temperature on the taskbar"));
                 break;
             case TaskbarBlockKind.MemoryDisk:
-                items.Children.Add(ItemCheck("Memory", nameof(vm.TaskbarShowMemory), "Show memory usage on the taskbar"));
-                items.Children.Add(ItemCheck("Disk", nameof(vm.TaskbarShowDisk), "Show disk activity on the taskbar"));
+                items.Children.Add(ItemCheck("Memory", nameof(vm.Taskbar.ShowMemory), "Show memory usage on the taskbar"));
+                items.Children.Add(ItemCheck("Disk", nameof(vm.Taskbar.ShowDisk), "Show disk activity on the taskbar"));
                 break;
             case TaskbarBlockKind.Network:
-                items.Children.Add(ItemCheck("Upload", nameof(vm.TaskbarShowUpload), "Show network upload rate on the taskbar"));
-                items.Children.Add(ItemCheck("Download", nameof(vm.TaskbarShowDownload), "Show network download rate on the taskbar"));
+                items.Children.Add(ItemCheck("Upload", nameof(vm.Taskbar.ShowUpload), "Show network upload rate on the taskbar"));
+                items.Children.Add(ItemCheck("Download", nameof(vm.Taskbar.ShowDownload), "Show network download rate on the taskbar"));
                 break;
             case TaskbarBlockKind.Prayer:
-                items.Children.Add(ItemCheck("Next prayer", nameof(vm.TaskbarShowPrayer), "Show the next prayer on the taskbar", s.EnablePrayerTimes));
+                items.Children.Add(ItemCheck("Next prayer", nameof(vm.Taskbar.ShowPrayer), "Show the next prayer on the taskbar", s.EnablePrayerTimes));
                 if (!s.EnablePrayerTimes) left.Children.Add(NoteText("Turn on prayer times in Location & Prayer first."));
                 break;
             case TaskbarBlockKind.Weather:
-                items.Children.Add(ItemCheck("Temperature", nameof(vm.TaskbarShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
-                items.Children.Add(ItemCheck("Wind", nameof(vm.TaskbarShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
+                items.Children.Add(ItemCheck("Temperature", nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
+                items.Children.Add(ItemCheck("Wind", nameof(vm.Taskbar.ShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
                 if (!s.ShowWeatherTab) left.Children.Add(NoteText("Turn on the Weather tab in Tabs first."));
                 break;
             case TaskbarBlockKind.Batteries:
@@ -451,7 +451,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         Grid.SetColumn(left, 0);
         grid.Children.Add(left);
 
-        var zone = vm.GetTaskbarBlockZone(kind);
+        var zone = vm.Taskbar.GetBlockZone(kind);
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
 
         var leftBtn = new Button
@@ -464,7 +464,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ToolTip = "Place this block on the left edge of the taskbar",
         };
         System.Windows.Automation.AutomationProperties.SetName(leftBtn, $"Place {BlockTitle(kind)} on left side");
-        leftBtn.Click += (_, _) => { ViewModel?.SetTaskbarBlockZone(kind, TaskbarZone.Left); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
+        leftBtn.Click += (_, _) => { ViewModel?.Taskbar.SetBlockZone(kind, TaskbarZone.Left); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
 
         var rightBtn = new Button
         {
@@ -477,7 +477,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ToolTip = "Place this block on the right side of the taskbar",
         };
         System.Windows.Automation.AutomationProperties.SetName(rightBtn, $"Place {BlockTitle(kind)} on right side");
-        rightBtn.Click += (_, _) => { ViewModel?.SetTaskbarBlockZone(kind, TaskbarZone.Right); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
+        rightBtn.Click += (_, _) => { ViewModel?.Taskbar.SetBlockZone(kind, TaskbarZone.Right); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
 
         var up = new Button
         {
@@ -490,7 +490,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ToolTip = "Move block up",
         };
         System.Windows.Automation.AutomationProperties.SetName(up, $"Move {BlockTitle(kind)} up");
-        up.Click += (_, _) => { ViewModel?.MoveTaskbarBlock(kind, -1); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
+        up.Click += (_, _) => { ViewModel?.Taskbar.MoveBlock(kind, -1); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
 
         var down = new Button
         {
@@ -503,7 +503,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ToolTip = "Move block down",
         };
         System.Windows.Automation.AutomationProperties.SetName(down, $"Move {BlockTitle(kind)} down");
-        down.Click += (_, _) => { ViewModel?.MoveTaskbarBlock(kind, +1); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
+        down.Click += (_, _) => { ViewModel?.Taskbar.MoveBlock(kind, +1); if (ViewModel != null) BuildBlockOrderList(ViewModel); };
 
         controls.Children.Add(leftBtn);
         controls.Children.Add(rightBtn);
@@ -554,31 +554,31 @@ public partial class TaskbarSectionView : SettingsSectionBase
     {
         if (Loading || ViewModel == null) return;
         if (MonitorCombo.SelectedItem is ComboBoxItem item)
-            ViewModel.TaskbarMonitor = item.Tag as string ?? "";
+            ViewModel.Taskbar.Monitor = item.Tag as string ?? "";
     }
 
     private void Placement_Checked(object sender, RoutedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
-        ViewModel.TaskbarPlacement = PlaceTaskButtonsRadio.IsChecked == true ? "AfterTaskButtons" : "LeftOfTray";
+        ViewModel.Taskbar.Placement = PlaceTaskButtonsRadio.IsChecked == true ? "AfterTaskButtons" : "LeftOfTray";
     }
 
-    private void LeftOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarLeftOffsetPx -= 4, () => ViewModel!.TaskbarLeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarLeftOffsetPx += 4, () => ViewModel!.TaskbarLeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarLeftOffsetPx = 0, () => ViewModel!.TaskbarLeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(LeftOffsetBox, LeftOffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.TaskbarLeftOffsetPx, v => ViewModel!.TaskbarLeftOffsetPx = v);
+    private void LeftOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx -= 4, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
+    private void LeftOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx += 4, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
+    private void LeftOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx = 0, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
+    private void LeftOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(LeftOffsetBox, LeftOffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.Taskbar.LeftOffsetPx, v => ViewModel!.Taskbar.LeftOffsetPx = v);
     private void LeftOffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { LeftOffsetBox_LostFocus(sender, e); e.Handled = true; } }
 
-    private void OffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarOffsetPx -= 4, () => ViewModel!.TaskbarOffsetPx, OffsetBox, OffsetRow);
-    private void OffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarOffsetPx += 4, () => ViewModel!.TaskbarOffsetPx, OffsetBox, OffsetRow);
-    private void OffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarOffsetPx = 0, () => ViewModel!.TaskbarOffsetPx, OffsetBox, OffsetRow);
-    private void OffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(OffsetBox, OffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.TaskbarOffsetPx, v => ViewModel!.TaskbarOffsetPx = v);
+    private void OffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx -= 4, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
+    private void OffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx += 4, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
+    private void OffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx = 0, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
+    private void OffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(OffsetBox, OffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.Taskbar.OffsetPx, v => ViewModel!.Taskbar.OffsetPx = v);
     private void OffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { OffsetBox_LostFocus(sender, e); e.Handled = true; } }
 
-    private void VerticalOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarVerticalOffsetPx -= 2, () => ViewModel!.TaskbarVerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarVerticalOffsetPx += 2, () => ViewModel!.TaskbarVerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.TaskbarVerticalOffsetPx = 0, () => ViewModel!.TaskbarVerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(VerticalOffsetBox, VerticalOffsetRow, TaskbarStyle.MinVerticalOffsetPx, TaskbarStyle.MaxVerticalOffsetPx, () => ViewModel!.TaskbarVerticalOffsetPx, v => ViewModel!.TaskbarVerticalOffsetPx = v);
+    private void VerticalOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx -= 2, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
+    private void VerticalOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx += 2, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
+    private void VerticalOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx = 0, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
+    private void VerticalOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(VerticalOffsetBox, VerticalOffsetRow, TaskbarStyle.MinVerticalOffsetPx, TaskbarStyle.MaxVerticalOffsetPx, () => ViewModel!.Taskbar.VerticalOffsetPx, v => ViewModel!.Taskbar.VerticalOffsetPx = v);
     private void VerticalOffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { VerticalOffsetBox_LostFocus(sender, e); e.Handled = true; } }
 
     private void NudgeInt(Action apply, Func<int> read, TextBox box, SettingRow row)
@@ -611,80 +611,80 @@ public partial class TaskbarSectionView : SettingsSectionBase
     {
         if (Loading || ViewModel == null) return;
         if (FontFamilyCombo.SelectedItem is ComboBoxItem item)
-            ViewModel.TaskbarFontFamily = item.Tag as string ?? "";
+            ViewModel.Taskbar.FontFamily = item.Tag as string ?? "";
     }
 
     private void FontSize_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (FontSizeCombo.SelectedItem is ComboBoxItem item && item.Tag is double d)
-            ViewModel.TaskbarFontSize = d;
+            ViewModel.Taskbar.FontSize = d;
     }
 
     private void BlockSpacing_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (BlockSpacingCombo.SelectedItem is ComboBoxItem item && item.Tag is int s)
-            ViewModel.TaskbarBlockSpacing = s;
+            ViewModel.Taskbar.BlockSpacing = s;
     }
 
     private void Refresh_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (RefreshCombo.SelectedItem is ComboBoxItem item && item.Tag is int sec)
-            ViewModel.TaskbarRefreshSeconds = sec;
+            ViewModel.Taskbar.RefreshSeconds = sec;
     }
 
     private void BatteryLayout_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (BatteryLayoutCombo.SelectedItem is ComboBoxItem item && item.Tag is string layout)
-            ViewModel.TaskbarBatteryLayout = layout;
+            ViewModel.Taskbar.BatteryLayout = layout;
     }
 
     private void PrayerDisplay_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (PrayerDisplayCombo.SelectedItem is ComboBoxItem item && item.Tag is string display)
-            ViewModel.TaskbarPrayerDisplay = display;
+            ViewModel.Taskbar.PrayerDisplay = display;
     }
 
     private void PrayerApproach_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (PrayerApproachCombo.SelectedItem is ComboBoxItem item && item.Tag is int min)
-            ViewModel.TaskbarPrayerApproachMinutes = min;
+            ViewModel.Taskbar.PrayerApproachMinutes = min;
     }
 
     private void PrayerElapsed_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (PrayerElapsedCombo.SelectedItem is ComboBoxItem item && item.Tag is int min)
-            ViewModel.TaskbarPrayerElapsedMinutes = min;
+            ViewModel.Taskbar.PrayerElapsedMinutes = min;
     }
 
     private void Arrows_Checked(object sender, RoutedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
-        if (ArrowEmojiRadio.IsChecked == true) ViewModel.TaskbarNetworkArrows = "Emoji";
-        else if (ArrowTriangleRadio.IsChecked == true) ViewModel.TaskbarNetworkArrows = "Triangle";
-        else ViewModel.TaskbarNetworkArrows = "Arrow";
+        if (ArrowEmojiRadio.IsChecked == true) ViewModel.Taskbar.NetworkArrows = "Emoji";
+        else if (ArrowTriangleRadio.IsChecked == true) ViewModel.Taskbar.NetworkArrows = "Triangle";
+        else ViewModel.Taskbar.NetworkArrows = "Arrow";
     }
 
     private void NetUnit_Checked(object sender, RoutedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
-        ViewModel.TaskbarNetworkUnit = UnitBitsRadio.IsChecked == true ? "Bits" : "Bytes";
+        ViewModel.Taskbar.NetworkUnit = UnitBitsRadio.IsChecked == true ? "Bits" : "Bytes";
     }
 
     private void WeatherIcon_Checked(object sender, RoutedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
-        ViewModel.TaskbarWeatherIcon = WeatherIconMonoRadio.IsChecked == true ? "Monochrome" : "Emoji";
+        ViewModel.Taskbar.WeatherIcon = WeatherIconMonoRadio.IsChecked == true ? "Monochrome" : "Emoji";
     }
 
     private void LabelColor_LostFocus(object sender, RoutedEventArgs e) =>
-        CommitColor(LabelColorBox, LabelColorRow, LabelColorSwatch, ViewModel?.TaskbarLabelColor ?? "", c => { if (ViewModel != null) ViewModel.TaskbarLabelColor = c; });
+        CommitColor(LabelColorBox, LabelColorRow, LabelColorSwatch, ViewModel?.Taskbar.LabelColor ?? "", c => { if (ViewModel != null) ViewModel.Taskbar.LabelColor = c; });
 
     private void LabelColor_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -694,14 +694,14 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private void LabelColorReset_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;
-        ViewModel.TaskbarLabelColor = "";
+        ViewModel.Taskbar.LabelColor = "";
         LabelColorBox.Text = "";
         LabelColorRow.Validation = "";
         UpdateColorSwatch(LabelColorSwatch, "");
     }
 
     private void ValueColor_LostFocus(object sender, RoutedEventArgs e) =>
-        CommitColor(ValueColorBox, ValueColorRow, ValueColorSwatch, ViewModel?.TaskbarValueColor ?? "", c => { if (ViewModel != null) ViewModel.TaskbarValueColor = c; });
+        CommitColor(ValueColorBox, ValueColorRow, ValueColorSwatch, ViewModel?.Taskbar.ValueColor ?? "", c => { if (ViewModel != null) ViewModel.Taskbar.ValueColor = c; });
 
     private void ValueColor_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -711,7 +711,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private void ValueColorReset_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;
-        ViewModel.TaskbarValueColor = "";
+        ViewModel.Taskbar.ValueColor = "";
         ValueColorBox.Text = "";
         ValueColorRow.Validation = "";
         UpdateColorSwatch(ValueColorSwatch, "");

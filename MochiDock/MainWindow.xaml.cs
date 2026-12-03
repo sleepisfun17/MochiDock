@@ -229,12 +229,13 @@ public partial class MainWindow : Window
         // Load authentic Mochi Icon for System Tray
         string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
         _trayIcon = new Win32TrayIcon(iconPath, "Mochi Dock") { Visible = true };
-        _trayIcon.DoubleClick += () => Dispatcher.Invoke(() => _viewModel.IsExpanded = !_viewModel.IsExpanded);
-        _trayIcon.RightClick += () => Dispatcher.Invoke(() =>
+        // Tray and hotkey messages arrive through this window's WndProc, already on the UI thread: handle them directly.
+        _trayIcon.DoubleClick += () => _viewModel.IsExpanded = !_viewModel.IsExpanded;
+        _trayIcon.RightClick += () =>
         {
             try { ShowModernTrayMenu(); }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
-        });
+        };
         // A reminder the hidden dock cannot show (a fullscreen app is in front): a Windows notification from the tray icon.
         _viewModel.ReminderFallbackRequested += (title, text) =>
         {
@@ -822,45 +823,39 @@ public partial class MainWindow : Window
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_RESOLUTION)
         {
             handled = true;
-            Dispatcher.Invoke(ToggleResolutionFromHotkey);
+            ToggleResolutionFromHotkey();
         }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_PRIVACY_SCREEN)
         {
             handled = true;
-            Dispatcher.Invoke(() => _privacyScreen.Toggle(_viewModel));
+            _privacyScreen.Toggle(_viewModel);
         }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_AUDIO_SWITCH)
         {
             handled = true;
-            Dispatcher.Invoke(() =>
-            {
-                _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(1000);
-                _viewModel.SwitchNextAudioDevice();
-                float vol = _viewModel.AudioService.GetMasterVolume();
-                bool muted = _viewModel.AudioService.IsMuted();
-                ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
-            });
+            _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(1000);
+            _viewModel.SwitchNextAudioDevice();
+            float vol = _viewModel.AudioService.GetMasterVolume();
+            bool muted = _viewModel.AudioService.IsMuted();
+            ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
         }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_QUICK_ADD_TASK)
         {
             handled = true;
-            Dispatcher.Invoke(OpenQuickAddTask);
+            OpenQuickAddTask();
         }
         else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
         {
             handled = true;
-            Dispatcher.Invoke(() =>
+            if (_viewModel.IsExpanded && _viewModel.ActiveCardType == IslandCardType.Script)
             {
-                if (_viewModel.IsExpanded && _viewModel.ActiveCardType == IslandCardType.Script)
-                {
-                    _viewModel.IsExpanded = false;
-                }
-                else
-                {
-                    _viewModel.ClearTransientCompanionView();
-                    _viewModel.ShowScript();
-                }
-            });
+                _viewModel.IsExpanded = false;
+            }
+            else
+            {
+                _viewModel.ClearTransientCompanionView();
+                _viewModel.ShowScript();
+            }
         }
         return IntPtr.Zero;
     }

@@ -115,14 +115,14 @@ public sealed class TaskbarReadoutWidget : IDisposable
         timer.Tick += (_, _) => Tick();
         hoverTimer.Tick += (_, _) => OnHoverTimerTick();
         hoverRefreshTimer.Tick += (_, _) => OnHoverRefreshTick();
-        viewModel.TaskbarBlocksChanged += Refresh;
-        viewModel.TaskbarStyleChanged += Refresh;
+        viewModel.Taskbar.BlocksChanged += Refresh;
+        viewModel.Taskbar.StyleChanged += Refresh;
         viewModel.DeviceBatterySettingsChanged += Refresh;   // the plate behind the text
         Refresh();
     }
 
     // At least one strip is needed while Left or Right blocks have content.
-    bool ShouldShow => !disposed && (viewModel.TaskbarLeftBlocks.Count > 0 || viewModel.TaskbarRightBlocks.Count > 0);
+    bool ShouldShow => !disposed && (viewModel.Taskbar.LeftBlocks.Count > 0 || viewModel.Taskbar.RightBlocks.Count > 0);
 
     void Refresh()
     {
@@ -145,16 +145,16 @@ public sealed class TaskbarReadoutWidget : IDisposable
                 uiaCache.Remove(stale);
 
             var selectionInputs = allTaskbars.Select(t => (t.DeviceName, t.IsPrimary)).ToList();
-            var selectedIndices = TaskbarMonitorSelection.SelectIndices(viewModel.TaskbarMonitor, viewModel.Settings.TargetMonitor, selectionInputs);
+            var selectedIndices = TaskbarMonitorSelection.SelectIndices(viewModel.Taskbar.Monitor, viewModel.Settings.TargetMonitor, selectionInputs);
 
-            var leftBlocks = viewModel.TaskbarLeftBlocks;
-            var rightBlocks = viewModel.TaskbarRightBlocks;
+            var leftBlocks = viewModel.Taskbar.LeftBlocks;
+            var rightBlocks = viewModel.Taskbar.RightBlocks;
             var background = viewModel.ShowDeviceBatteryBackground;
-            var style = viewModel.CurrentTaskbarAppearance;
-            var placement = viewModel.CurrentTaskbarPlacement;
-            int rightOffset = viewModel.EffectiveTaskbarOffsetPx;
-            int leftOffset = viewModel.EffectiveTaskbarLeftOffsetPx;
-            int verticalOffset = viewModel.EffectiveTaskbarVerticalOffsetPx;
+            var style = viewModel.Taskbar.CurrentAppearance;
+            var placement = viewModel.Taskbar.CurrentPlacement;
+            int rightOffset = viewModel.Taskbar.EffectiveOffsetPx;
+            int leftOffset = viewModel.Taskbar.EffectiveLeftOffsetPx;
+            int verticalOffset = viewModel.Taskbar.EffectiveVerticalOffsetPx;
             bool light = TaskbarUsesLightTheme();
             bool leftAligned = TaskbarIsLeftAligned();
             var styleKey = $"{style.FontFamily}|{style.FontSize}|{style.Bold}|{style.BlockSpacing}|{style.StableWidth}|{style.BatteryLayout}|{style.LabelColorHex}|{style.ValueColorHex}";
@@ -600,7 +600,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
 
     void ShowHoverCard(StripWindow strip, TaskbarBlockKind kind)
     {
-        var info = viewModel.BuildTaskbarHoverInfo(kind, strip.ShownBlocks)
+        var info = viewModel.Taskbar.BuildHoverInfo(kind, strip.ShownBlocks)
             ?? TaskbarReadouts.BuildHoverInfo(kind, strip.ShownBlocks);
         if (info is null) { DismissHoverCard(); return; }
         if (strip.Parent == IntPtr.Zero || strip.Widget == IntPtr.Zero
@@ -785,8 +785,8 @@ public sealed class TaskbarReadoutWidget : IDisposable
         timer.Stop();
         hoverTimer.Stop();
         hoverRefreshTimer.Stop();
-        viewModel.TaskbarBlocksChanged -= Refresh;
-        viewModel.TaskbarStyleChanged -= Refresh;
+        viewModel.Taskbar.BlocksChanged -= Refresh;
+        viewModel.Taskbar.StyleChanged -= Refresh;
         viewModel.DeviceBatterySettingsChanged -= Refresh;
         HideAll();
         hoverCard?.CloseSafely();
