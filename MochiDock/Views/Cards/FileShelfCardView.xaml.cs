@@ -65,16 +65,7 @@ public partial class FileShelfCardView : UserControl
     {
         if (sender is FrameworkElement fe && fe.DataContext is ShelfFileItem item)
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{item.FilePath}\"",
-                    UseShellExecute = true
-                });
-            }
-            catch { }
+            MochiDock.Services.ShellLauncher.RevealFile(item.FilePath);
         }
     }
 

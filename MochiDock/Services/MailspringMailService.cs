@@ -267,7 +267,7 @@ public class MailspringMailService : IMailService
             }
             else
             {
-                Process.Start(new ProcessStartInfo("mailspring://") { UseShellExecute = true });
+                ShellLauncher.OpenUri("mailspring://");
             }
         }
         catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }

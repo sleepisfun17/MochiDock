@@ -80,7 +80,9 @@ public class Batch4SecurityDownloadsTests
         Assert.NotNull(dir);
 
         string downloadsCs = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "Views", "Cards", "DownloadsCardView.xaml.cs"));
-        Assert.Contains("/select,\\\"", downloadsCs);
+        // The reveal goes through the shared opener, which builds the switch with no space before the quoted path.
+        Assert.Contains("ShellLauncher.RevealFile(", downloadsCs);
+        Assert.StartsWith("/select,\"", ShellLaunchPolicy.SelectFileArguments(@"D:\Videos\clip.mp4"));
         Assert.DoesNotContain("ArgumentList.Add(\"/select,\"", downloadsCs);
     }
 

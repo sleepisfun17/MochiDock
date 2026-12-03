@@ -1216,17 +1216,8 @@ public partial class MainViewModel
 
     public void LaunchWhatsAppApp()
     {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("whatsapp:") { UseShellExecute = true });
-        }
-        catch
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://web.whatsapp.com") { UseShellExecute = true });
-            }
-            catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
-        }
+        // The desktop app when it registered its protocol, otherwise WhatsApp Web.
+        if (ShellLauncher.HasProtocolHandler("whatsapp") && ShellLauncher.OpenUri("whatsapp:")) return;
+        ShellLauncher.OpenUri("https://web.whatsapp.com");
     }
 }

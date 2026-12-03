@@ -113,8 +113,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         // The link comes from an untrusted feed: re-check it against the conferencing allow-list right before opening it.
         if (sender is System.Windows.Controls.Button { Tag: string url } && AgendaLogic.IsJoinUrlAllowed(url))
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+            MochiDock.Services.ShellLauncher.OpenUri(url);
         }
     }
 

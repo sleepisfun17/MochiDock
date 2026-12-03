@@ -126,7 +126,7 @@ public partial class DataSectionView : UserControl
         try
         {
             Directory.CreateDirectory(AppLog.Directory);
-            Start("explorer.exe", "\"" + AppLog.Directory + "\"");
+            MochiDock.Services.ShellLauncher.OpenFolder(AppLog.Directory);
         }
         catch (Exception ex) { AppLog.Warn("Settings", ex); }
     }
@@ -148,12 +148,9 @@ public partial class DataSectionView : UserControl
     {
         try
         {
-            if (File.Exists(path)) Start("explorer.exe", $"/select,\"{path}\"");
-            else if (Directory.Exists(path)) Start("explorer.exe", "\"" + path + "\"");
+            MochiDock.Services.ShellLauncher.Reveal(path);
         }
         catch (Exception ex) { AppLog.Warn("Settings", ex); }
     }
 
-    private static void Start(string file, string args) =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = true });
 }

@@ -71,8 +71,7 @@ public class OutlookMailService : IMailService
         else if (_reader is not null) _reader.Open(email.EntryId);
         else
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("outlook.exe") { UseShellExecute = true }); }
-            catch (Exception ex) { AppLog.Warn("Outlook", ex); }
+            ShellLauncher.StartRegisteredApp("outlook.exe");
         }
     }
 

@@ -229,8 +229,7 @@ public sealed class ImapMailService : IMailService
         var account = Find(email.AccountEmail);
         string? url = account == null ? null : ImapAccountPolicy.WebmailUrl(account);
         if (url == null) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { AppLog.Warn("Mail", ex); }
+        ShellLauncher.OpenUri(url);
     }
 
     // Only accounts with "Mark as read on the server" turned on; the others are read only.

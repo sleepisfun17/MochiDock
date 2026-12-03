@@ -67,18 +67,12 @@ public partial class DownloadsCardView : UserControl
             var folder = GetDownloadDirectory();
             if (!string.IsNullOrEmpty(_lastFilePath) && File.Exists(_lastFilePath))
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{Path.GetFullPath(_lastFilePath)}\"")
-                {
-                    UseShellExecute = true
-                });
+                MochiDock.Services.ShellLauncher.RevealFile(Path.GetFullPath(_lastFilePath));
             }
             else
             {
                 Directory.CreateDirectory(folder);
-                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Path.GetFullPath(folder)}\"")
-                {
-                    UseShellExecute = true
-                });
+                MochiDock.Services.ShellLauncher.OpenFolder(Path.GetFullPath(folder));
             }
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Downloads", ex); }

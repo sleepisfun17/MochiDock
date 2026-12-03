@@ -252,9 +252,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
 
     public void OpenCurrentReleasePage()
     {
-        string url = $"{UpdateFeed.ReleasePrefix}releases/tag/v{CurrentVersionText}";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { AppLog.Warn("Update", ex); }
+        ShellLauncher.OpenUri($"{UpdateFeed.ReleasePrefix}releases/tag/v{CurrentVersionText}");
     }
 
     private static IReadOnlyList<ReleaseHighlight> LoadEmbeddedChangelogHighlights(string version)
@@ -473,7 +471,6 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
     {
         string? url = _availableUpdate?.Url;
         if (url == null || !url.StartsWith(UpdateFeed.ReleasePrefix, StringComparison.Ordinal)) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { AppLog.Warn("Update", ex); }
+        ShellLauncher.OpenUri(url);
     }
 }

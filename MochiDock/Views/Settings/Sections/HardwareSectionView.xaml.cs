@@ -60,8 +60,7 @@ public partial class HardwareSectionView : SettingsSectionBase
 
     private void PawnIoSite_Click(object sender, RoutedEventArgs e)
     {
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(MochiDock.Services.SensorService.PawnIoUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { MochiDock.Services.AppLog.Warn("Sensors", ex); }
+        MochiDock.Services.ShellLauncher.OpenUri(MochiDock.Services.SensorService.PawnIoUrl);
     }
 
     private void PawnIoCopy_Click(object sender, RoutedEventArgs e)

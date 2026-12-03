@@ -401,17 +401,6 @@ public partial class MainWindow
 
     private static void RevealInExplorer(string path)
     {
-        try
-        {
-            if (System.IO.File.Exists(path))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-            else
-            {
-                var folder = System.IO.Directory.Exists(path) ? path : System.IO.Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(folder) && System.IO.Directory.Exists(folder))
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
-            }
-        }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Open in Explorer: " + ex.Message); }
+        MochiDock.Services.ShellLauncher.Reveal(path);
     }
 }

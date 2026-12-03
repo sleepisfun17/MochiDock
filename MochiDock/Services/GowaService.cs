@@ -1486,14 +1486,6 @@ public class GowaService
 
     public void OpenDashboard()
     {
-        try
-        {
-            using var _ = Process.Start(new ProcessStartInfo
-            {
-                FileName = DashboardUrl,
-                UseShellExecute = true
-            });
-        }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Gowa", logEx); }
+        ShellLauncher.OpenUri(DashboardUrl);
     }
 }

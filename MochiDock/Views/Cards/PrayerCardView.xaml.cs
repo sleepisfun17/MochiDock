@@ -277,15 +277,7 @@ public partial class PrayerCardView : UserControl
 
     private void ReadQuran_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "https://quran.com",
-                UseShellExecute = true
-            });
-        }
-        catch { }
+        MochiDock.Services.ShellLauncher.OpenUri("https://quran.com");
     }
 
     private void SoundTone_Click(object sender, RoutedEventArgs e)

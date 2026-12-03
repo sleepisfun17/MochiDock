@@ -227,37 +227,19 @@ public class DiscordNotificationService
     public static void OpenApp(string aumid)
     {
         if (string.IsNullOrWhiteSpace(aumid)) return;
-        try { Process.Start(new ProcessStartInfo("explorer.exe", @"shell:AppsFolder\" + aumid) { UseShellExecute = true }); }
-        catch (Exception ex) { AppLog.Warn("Notifications", ex); }
+        ShellLauncher.OpenStartMenuApp(aumid);
     }
 
     public void OpenDiscord()
     {
+        // Through the protocol when Discord registered one; otherwise bring an open Discord window forward.
+        if (ShellLauncher.HasProtocolHandler("discord") && ShellLauncher.OpenUri("discord://")) return;
         try
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "discord://",
-                UseShellExecute = true
-            });
+            var procs = Process.GetProcessesByName("Discord");
+            if (procs.Length > 0 && procs[0].MainWindowHandle is var hwnd && hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
         }
-        catch
-        {
-            try
-            {
-                // Fallback to activating existing Discord window
-                var procs = Process.GetProcessesByName("Discord");
-                if (procs.Length > 0)
-                {
-                    IntPtr hwnd = procs[0].MainWindowHandle;
-                    if (hwnd != IntPtr.Zero)
-                    {
-                        SetForegroundWindow(hwnd);
-                    }
-                }
-            }
-            catch { }
-        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

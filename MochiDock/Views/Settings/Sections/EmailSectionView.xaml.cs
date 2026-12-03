@@ -64,8 +64,7 @@ public partial class EmailSectionView : SettingsSectionBase
     private void Help_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedPreset is { } preset)
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(preset.HelpUrl) { UseShellExecute = true }); }
-            catch (Exception ex) { MochiDock.Services.AppLog.Warn("Mail", ex); }
+            MochiDock.Services.ShellLauncher.OpenUri(preset.HelpUrl);
     }
 
     private void AddImap_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
@@ -120,8 +119,7 @@ public partial class EmailSectionView : SettingsSectionBase
     private void Revoke_Click(object sender, RoutedEventArgs e)
     {
         if (_revokeUrl == null) return;
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_revokeUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { MochiDock.Services.AppLog.Warn("Mail", ex); }
+        MochiDock.Services.ShellLauncher.OpenUri(_revokeUrl);
     }
 
     private void RevokeDone_Click(object sender, RoutedEventArgs e)
