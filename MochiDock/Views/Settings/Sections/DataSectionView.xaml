@@ -11,6 +11,8 @@
                            Visibility="{Binding HasUpdateInstallHint, Converter={StaticResource BoolToVisibility}}"/>
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" Margin="0"/>
+                    <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
+                            Visibility="{Binding HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
                     <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"
                             Visibility="{Binding CanInstallUpdate, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
                     <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="8,0,0,0"

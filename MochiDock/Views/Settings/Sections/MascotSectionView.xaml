@@ -110,7 +110,7 @@
         <TextBlock Text="Choose your mascot. Auto follows the active theme's default character; any other choice applies across every theme."
                    Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"
                    TextWrapping="Wrap" Margin="0,2,0,10"/>
-        <UniformGrid Columns="3" Margin="0,0,-8,6">
+        <UniformGrid Columns="4" Margin="0,0,-8,6">
             <RadioButton x:Name="TileAuto" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
                          Tag="Auto" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Auto mascot">
                 <StackPanel HorizontalAlignment="Center">
@@ -167,6 +167,30 @@
                     <TextBlock Text="Charcoal &amp; amber" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                 </StackPanel>
             </RadioButton>
+            <RadioButton x:Name="TileUsagi" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Usagi" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Usagi">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileUsagiMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Usagi" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Bunny mochi" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileShiba" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Shiba" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Shiba">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileShibaMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Shiba" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Golden shiba" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TileKuma" Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                         Tag="Kuma" Checked="MascotTile_Checked" Margin="0,0,8,8" AutomationProperties.Name="Kuma">
+                <StackPanel HorizontalAlignment="Center">
+                    <controls:MascotControl x:Name="TileKumaMascot" Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                    <TextBlock Text="Kuma" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Cocoa bear" FontSize="10.5" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </RadioButton>
         </UniformGrid>
         <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
             <WrapPanel Orientation="Horizontal">
@@ -176,8 +200,15 @@
                 <RadioButton x:Name="BadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked"/>
             </WrapPanel>
         </s:SettingRow>
-        <s:SettingRow Label="Cat mouth" Description="Show the tiny nose and :3 mouth on Kuro and Shiro. Turn off for the classic mouthless face while keeping the ears, tail and whiskers.">
-            <CheckBox x:Name="CatMouthCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CatMouth_Changed" Unchecked="CatMouth_Changed" AutomationProperties.Name="Show cat mouth"/>
+        <s:SettingRow Label="Mascot mouth" Description="Choose which animal mascots show a mouth, nose, or beak. Turn off for the classic mouthless Mochi face while keeping ears, tail, and markings.">
+            <WrapPanel Orientation="Horizontal">
+                <CheckBox x:Name="MouthKuroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuro" Tag="Kuro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Kuro mouth"/>
+                <CheckBox x:Name="MouthShiroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiro" Tag="Shiro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiro mouth"/>
+                <CheckBox x:Name="MouthPenguCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Pengu" Tag="PenguinMochi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Pengu beak"/>
+                <CheckBox x:Name="MouthUsagiCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Usagi" Tag="Usagi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Usagi mouth"/>
+                <CheckBox x:Name="MouthShibaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiba" Tag="Shiba" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiba mouth"/>
+                <CheckBox x:Name="MouthKumaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuma" Tag="Kuma" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,0,4" AutomationProperties.Name="Show Kuma mouth"/>
+            </WrapPanel>
         </s:SettingRow>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>

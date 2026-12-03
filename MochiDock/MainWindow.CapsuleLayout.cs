@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media.Animation;
+using MochiDock.Services;
 using MochiDock.ViewModels;
 
 namespace MochiDock;
@@ -48,12 +49,31 @@ public partial class MainWindow
             double measured = update.ActualHeight > 0 ? update.ActualHeight + update.Margin.Top + update.Margin.Bottom : 0;
             extra += Math.Max(44, Math.Ceiling(measured));
         }
+        if (WhatsNewBanner is { Visibility: Visibility.Visible } whatsNew)
+        {
+            double measured = whatsNew.ActualHeight > 0 ? whatsNew.ActualHeight + whatsNew.Margin.Top + whatsNew.Margin.Bottom : 0;
+            extra += Math.Max(78, Math.Ceiling(measured));
+        }
         return extra;
+    }
+
+    private void SyncWindowHeightForBanners()
+    {
+        double scale = _interfaceScale.Scale > 0 ? _interfaceScale.Scale : 1.0;
+        double targetHeight = (BaseWindowHeight + BannerAllowance()) * scale;
+        var targetScreen = MultiMonitorHelper.GetTargetScreen(_settings?.TargetMonitor);
+        if (targetScreen != null && targetScreen.WorkingArea.Height > 0)
+        {
+            var (_, dpiY) = MultiMonitorHelper.GetDpiScale(targetScreen, this);
+            targetHeight = ComputeWindowHeightForBanners(targetScreen, dpiY, scale);
+        }
+        if (Math.Abs(Height - targetHeight) > 0.5) Height = targetHeight;
     }
 
     private void ResizeForBanners()
     {
         if (_windowClosed || !_viewModel.IsExpanded || ExpandedBorder.Visibility != Visibility.Visible) return;
+        SyncWindowHeightForBanners();
         var (w, h) = GetCardDimensions(_viewModel.ActiveCardType);
         if (Math.Abs(ExpandedBorder.ActualHeight - h) > 0.5) AnimateExpandedDimensions(w, h);
     }
@@ -336,6 +356,7 @@ public partial class MainWindow
 
         if (expand)
         {
+            SyncWindowHeightForBanners();
             _volumeOverlayTimer.Stop();
             _isAdjustingVolume = false;
             CapsuleVolumeOverlay.Visibility = Visibility.Collapsed;

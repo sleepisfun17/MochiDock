@@ -42,6 +42,14 @@ public partial class DataSectionView : UserControl
 
     private void ViewRelease_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenUpdatePage();
 
+    private void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        vm.ShowWhatsNew();
+        vm.PrepareHoverExpand();
+        vm.IsExpanded = true;
+    }
+
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is { } vm) await vm.InstallUpdateAsync();

@@ -224,6 +224,9 @@ public class MascotBadgeTests
                 MascotKind.MatchaMochi => "Matcha Mochi",
                 MascotKind.HojichaMochi => "Hojicha Mochi",
                 MascotKind.PenguinMochi => "Pengu",
+                MascotKind.Usagi => "Usagi",
+                MascotKind.Shiba => "Shiba",
+                MascotKind.Kuma => "Kuma",
                 _ => "Mochi",
             };
             foreach (var mood in Enum.GetValues<MascotMood>())

@@ -32,6 +32,7 @@
                     <ScaleTransform x:Name="FlipScaleTransform" ScaleX="1.0" />
                     <ScaleTransform x:Name="BodyScaleTransform" ScaleX="1.0" ScaleY="1.0" />
                     <ScaleTransform x:Name="OpticalScaleTransform" ScaleX="1.0" ScaleY="1.0" />
+                    <RotateTransform x:Name="BodyTiltTransform" Angle="0" />
                     <TranslateTransform x:Name="BodyBounceTransform" Y="0" />
                 </TransformGroup>
             </Grid.RenderTransform>
@@ -70,6 +71,37 @@
                     </Path.Effect>
                 </Path>
                 <Path x:Name="TailSpark" Data="M -3,5.4 L -2.4,6.8 L -1,7.4 L -2.4,8 L -3,9.4 L -3.6,8 L -5,7.4 L -3.6,6.8 Z" Fill="#FFF3B0" Opacity="0.85" />
+            </Canvas>
+            <!-- Usagi (Bunny Mochi): rounded bunny ears behind the body, with pink inner ears; they wiggle when petted -->
+            <Canvas x:Name="UsagiEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="UsagiEarLeftRotate" CenterX="9.2" CenterY="3.0" Angle="0" /></Canvas.RenderTransform>
+                    <Path x:Name="UsagiEarLeft" Data="M 6.0,5.2 C 4.2,-1.6 4.8,-7.4 7.8,-7.8 C 10.6,-8.2 12.2,-2.2 11.8,4.6 Z"
+                          Fill="#FAF7F4" Stroke="#C5BFC2" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                    <Path Data="M 6.9,3.2 C 5.8,-1.4 6.2,-5.4 8.0,-5.6 C 9.6,-5.8 10.6,-1.6 10.2,3.0 Z" Fill="#F7A8C0" />
+                </Canvas>
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="UsagiEarRightRotate" CenterX="20.8" CenterY="3.0" Angle="0" /></Canvas.RenderTransform>
+                    <Path x:Name="UsagiEarRight" Data="M 24.0,5.2 C 25.8,-1.6 25.2,-7.4 22.2,-7.8 C 19.4,-8.2 17.8,-2.2 18.2,4.6 Z"
+                          Fill="#FAF7F4" Stroke="#C5BFC2" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                    <Path Data="M 23.1,3.2 C 24.2,-1.4 23.8,-5.4 22.0,-5.6 C 20.4,-5.8 19.4,-1.6 19.8,3.0 Z" Fill="#F7A8C0" />
+                </Canvas>
+            </Canvas>
+            <!-- Shiba (Mame): perky triangular Shiba ears with cream insides -->
+            <Canvas x:Name="ShibaEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Path x:Name="ShibaEarLeft" Data="M 2.6,6.8 L 3.4,-1.8 Q 4.2,-4.4 6.8,-2.8 L 11.4,1.2 L 10.6,7.2 Z"
+                      Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                <Path Data="M 4.6,4.8 L 5.0,-0.8 L 9.4,2.4 Z" Fill="#F9EBD4" />
+                <Path x:Name="ShibaEarRight" Data="M 27.4,6.8 L 26.6,-1.8 Q 25.8,-4.4 23.2,-2.8 L 18.6,1.2 L 19.4,7.2 Z"
+                      Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                <Path Data="M 25.4,4.8 L 25.0,-0.8 L 20.6,2.4 Z" Fill="#F9EBD4" />
+            </Canvas>
+            <!-- Kuma (Bear Mochi): round teddy ears with tan inner circles -->
+            <Canvas x:Name="KumaEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Ellipse x:Name="KumaEarLeft" Canvas.Left="1.6" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
+                <Ellipse Canvas.Left="3.4" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
+                <Ellipse x:Name="KumaEarRight" Canvas.Left="20.2" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
+                <Ellipse Canvas.Left="22.0" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
             </Canvas>
             <!-- Kuro's glow: a charcoal squircle under the body that carries the glow, because the body itself clips its own effect to its box -->
             <Border x:Name="BodyGlow" Visibility="Collapsed" CornerRadius="9" Background="#23253A" IsHitTestVisible="False">
@@ -115,10 +147,30 @@
                             <TranslateTransform x:Name="FaceTurnShift" X="0" />
                         </TransformGroup>
                     </Grid.RenderTransform>
-                    <!-- Pengu (Penguin Mochi) cream face mask -->
+                    <!-- Pengu (Penguin Mochi) shaded cream face mask -->
                     <Canvas x:Name="PenguinFaceLayer" Width="30" Height="26" Margin="-1.0" Visibility="Collapsed" IsHitTestVisible="False">
-                        <Path x:Name="PenguinFaceMask" Fill="#F5F1E6"
-                              Data="M2.0 13.6 C2.0 8.2 5.2 4.2 10.2 4.2 C12.2 4.2 13.9 5.5 15 6.9 C16.1 5.5 17.8 4.2 19.8 4.2 C24.8 4.2 28.0 8.2 28.0 13.6 V17.6 C28.0 21.8 24.8 24.2 20.6 24.2 H9.4 C5.2 24.2 2.0 21.8 2.0 17.6 Z" />
+                        <Path x:Name="PenguinFaceMask"
+                              Data="M 2.0,14.0 C 2.0,8.6 5.0,4.8 9.8,4.8 C 12.2,4.8 13.4,6.2 15.0,6.2 C 16.6,6.2 17.8,4.8 20.2,4.8 C 25.0,4.8 28.0,8.6 28.0,14.0 V 17.6 C 28.0,21.8 24.8,24.2 20.4,24.2 H 9.6 C 5.2,24.2 2.0,21.8 2.0,17.6 Z">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0.35,0" EndPoint="0.65,1">
+                                    <GradientStop Color="#FFFDF8" Offset="0.0" />
+                                    <GradientStop Color="#F5EFE2" Offset="0.62" />
+                                    <GradientStop Color="#E3D9C6" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                        </Path>
+                    </Canvas>
+                    <!-- Shiba (Mame) cream cheeks and muzzle mask -->
+                    <Canvas x:Name="ShibaFaceLayer" Width="30" Height="26" Margin="-1.0" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Path x:Name="ShibaFaceMask"
+                              Data="M 1.4,15.6 C 1.4,12.8 4.4,11.8 7.8,12.8 C 10.6,13.6 12.6,12.2 15.0,12.2 C 17.4,12.2 19.4,13.6 22.2,12.8 C 25.6,11.8 28.6,12.8 28.6,15.6 V 20.4 C 28.6,23.6 25.0,25.2 20.4,25.2 H 9.6 C 5.0,25.2 1.4,23.6 1.4,20.4 Z">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Color="#FFF9EE" Offset="0.0" />
+                                    <GradientStop Color="#F2E5CF" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                        </Path>
                     </Canvas>
                     <!-- Soft Pink Blush Cheeks (Coucou exact: rgba(255, 120, 150, 0.45)) -->
                     <Ellipse x:Name="LeftCheek" Width="6" Height="3.2" 
@@ -254,7 +306,7 @@
                     </Grid>
 
                     <!-- Faces: the tears, drawn in the same 30 x 26 space as the face and moving with the gaze. Mochi has no mouth and no eyebrows. -->
-                    <Canvas x:Name="FaceExtras" Width="30" Height="26" IsHitTestVisible="False" RenderTransform="{Binding RenderTransform, ElementName=FaceGrid}">
+                    <Canvas x:Name="FaceExtras" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False" RenderTransform="{Binding RenderTransform, ElementName=FaceGrid}">
                         <Path x:Name="TearDrop" Visibility="Collapsed" Data="M 6.4,14.6 C 5.5,16 5.2,16.8 5.2,17.4 A 1.2,1.2 0 0 0 7.6,17.4 C 7.6,16.8 7.3,16 6.4,14.6 Z" Fill="#7FC4F5" Stroke="#2F86C8" StrokeThickness="0.5">
                             <Path.RenderTransform><TranslateTransform x:Name="TearT" Y="0" /></Path.RenderTransform>
                         </Path>
@@ -290,9 +342,52 @@
                                   Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="0.85"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.62" />
                         </Canvas>
-                        <!-- Pengu (Penguin Mochi) amber beak: follows gaze and spin -->
-                        <Path x:Name="PenguinBeak" Visibility="Collapsed" IsHitTestVisible="False" Fill="#EAA34A"
-                              Data="M12.4 16.4 Q15 14.9 17.6 16.4 Q16.6 18.2 15 19.2 Q13.4 18.2 12.4 16.4 Z" />
+                        <!-- Pengu (Penguin Mochi) plump two-tone amber beak: follows gaze and spin -->
+                        <Canvas x:Name="PenguinBeak" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Path Data="M 12.2,16.5 C 12.2,15.3 13.6,14.8 15.0,14.8 C 16.4,14.8 17.8,15.3 17.8,16.5 C 17.8,17.5 16.3,18.9 15.0,19.2 C 13.7,18.9 12.2,17.5 12.2,16.5 Z"
+                                  Stroke="#C4711E" StrokeThickness="0.4" StrokeLineJoin="Round" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                                <Path.Fill>
+                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                        <GradientStop Color="#F8BE62" Offset="0.0" />
+                                        <GradientStop Color="#EAA03E" Offset="0.55" />
+                                        <GradientStop Color="#DF862C" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Path.Fill>
+                            </Path>
+                            <Ellipse Canvas.Left="13.5" Canvas.Top="15.3" Width="2.1" Height="0.85" Fill="#B0FFF7E0" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Path x:Name="PenguinBeakOpen" Visibility="Collapsed" Fill="#D95A4E"
+                                  Data="M 13.4,16.8 Q 15.0,18.4 16.6,16.8 Q 15.0,17.4 13.4,16.8 Z"
+                                  UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        </Canvas>
+                        <!-- Usagi (Bunny Mochi): tiny pink nose and bunny Y mouth -->
+                        <Canvas x:Name="UsagiFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse Canvas.Left="14.1" Canvas.Top="14.9" Width="1.8" Height="1.2" Fill="#F28AA8" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Path Data="M 15.0,16.0 L 15.0,17.0 M 15.0,17.0 Q 14.0,17.9 13.2,17.3 M 15.0,17.0 Q 16.0,17.9 16.8,17.3"
+                                  Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="0.95"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
+                                  UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        </Canvas>
+                        <!-- Shiba (Mame): cream eyebrow dots, espresso nose and :3 smile -->
+                        <Canvas x:Name="ShibaFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse Canvas.Left="8.4" Canvas.Top="6.6" Width="2.4" Height="1.5" Fill="#FFF7EA" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Ellipse Canvas.Left="19.2" Canvas.Top="6.6" Width="2.4" Height="1.5" Fill="#FFF7EA" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Canvas x:Name="ShibaMouthGroup" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                                <Ellipse Canvas.Left="13.8" Canvas.Top="14.4" Width="2.4" Height="1.6" Fill="#2A1E18" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                                <Path Data="M 12.6,16.6 Q 13.8,18.0 15.0,16.6 Q 16.2,18.0 17.4,16.6"
+                                      Stroke="#2A1E18" StrokeThickness="1.0"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
+                                      UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            </Canvas>
+                        </Canvas>
+                        <!-- Kuma (Bear Mochi): soft cream snout, cocoa nose and bear smile -->
+                        <Canvas x:Name="KumaFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse Canvas.Left="10.2" Canvas.Top="13.4" Width="9.6" Height="6.2" Fill="#F7EAD7" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Ellipse Canvas.Left="13.7" Canvas.Top="14.4" Width="2.6" Height="1.7" Fill="#2B1C14" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            <Path Data="M 15.0,16.0 L 15.0,17.2 M 13.3,17.1 Q 15.0,18.3 16.7,17.1"
+                                  Stroke="#2B1C14" StrokeThickness="0.95"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
+                                  UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        </Canvas>
                     </Canvas>
                     <!-- Vector Sweat Droplet (Shown when GPU/CPU runs hot) -->
                     <Path x:Name="SweatDrop" Visibility="Collapsed" IsHitTestVisible="False"

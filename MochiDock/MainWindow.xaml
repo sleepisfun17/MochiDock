@@ -1530,9 +1530,15 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding UpdateBannerText}"
-                                       Foreground="{DynamicResource IslandInkBrush}"
-                                       FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding UpdateBannerText}"
+                                           Foreground="{DynamicResource IslandInkBrush}"
+                                           FontSize="11.5" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding UpdateBannerSummary}"
+                                           Visibility="{Binding HasUpdateBannerSummary, Converter={StaticResource BoolToVisibility}}"
+                                           Foreground="{DynamicResource IslandMutedInkBrush}"
+                                           FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
@@ -1551,6 +1557,45 @@
                             <Button Grid.Column="1" Content="Cancel" Click="UpdateBannerCancel_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" VerticalAlignment="Center"
                                     Visibility="{Binding IsUpdateDownloading, Converter={StaticResource BoolToVisibility}}" ToolTip="Cancel the download" />
                         </Grid>
+                    </Border>
+
+                    <!-- Post-update What's New banner: shows 3-4 highlights from the embedded changelog after upgrading -->
+                    <Border x:Name="WhatsNewBanner"
+                            Visibility="{Binding IsWhatsNewBannerVisible, Converter={StaticResource BoolToVisibility}}"
+                            Background="{DynamicResource IslandSubCardBackgroundBrush}"
+                            BorderBrush="{DynamicResource IslandSelectionBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="10,8"
+                            Margin="0,0,0,8">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding WhatsNewTitle}"
+                                           Foreground="{DynamicResource IslandInkBrush}"
+                                           FontSize="12" FontWeight="{DynamicResource IslandSmallStrongWeight}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Full notes" Click="WhatsNewNotes_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" Margin="0,0,4,0" ToolTip="Open the release notes on GitHub" />
+                                    <Button Content="Got it" Click="WhatsNewDismiss_Click" Style="{StaticResource ActionButton}" FontSize="11" Padding="8,3" ToolTip="Dismiss What's New" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding WhatsNewHighlights}" Margin="0,5,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock FontSize="11" Margin="0,1.5,0,0" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Summary}">
+                                            <Run Text="• " Foreground="{DynamicResource IslandAccentBrush}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding Title, Mode=OneWay}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                            <Run Text="{Binding Summary, Mode=OneWay, StringFormat=' — {0}'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 

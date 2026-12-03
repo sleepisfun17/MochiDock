@@ -163,6 +163,8 @@ public class AppSettings
     public string LastAnnouncedUpdate { get; set; } = "";
     /// <summary>The update version whose dot, banner and notice the user dismissed; a newer release shows them again.</summary>
     public string DismissedUpdateVersion { get; set; } = "";
+    /// <summary>The last app version whose post-update What's New banner was dismissed (local-only).</summary>
+    public string LastSeenVersion { get; set; } = "";
     public bool EnableWhatsApp { get; set; }
     /// <summary>Set once the opt-in switch was introduced; fresh installs start with it set (and WhatsApp off).</summary>
     public bool WhatsAppOptInMigrated { get; set; }
@@ -220,8 +222,10 @@ public class AppSettings
     private string mascotBadgeStyle = nameof(MochiDock.Core.MascotBadgeStyle.Charm);
     /// <summary>How the mascot status badge is drawn: "Charm" (3D squircle), "Bubble" (3D speech bubble), "Sticker" (3D die-cut silhouette) or "Off".</summary>
     public string MascotBadgeStyle { get => mascotBadgeStyle; set => mascotBadgeStyle = MochiDock.Core.MascotBadge.NormalizeStyle(value); }
-    /// <summary>Draw the tiny nose and :3 mouth on the cat mascots (Kuro and Shiro). Off keeps the classic mouthless face with ears, tail and whiskers.</summary>
+    /// <summary>Draw the tiny nose and :3 mouth on the cat mascots (Kuro and Shiro). Legacy fallback when <see cref="MascotMouths"/> has no per-mascot entry.</summary>
     public bool ShowCatMouth { get; set; } = true;
+    /// <summary>Independent per-mascot mouth/beak toggles keyed by canonical mascot name (Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma).</summary>
+    public Dictionary<string, bool> MascotMouths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public double CapsuleScrollSpeed { get; set; } = 35;
     public double CpuAlertThreshold { get; set; } = 90;
     public double GpuAlertThreshold { get; set; } = 90;
@@ -473,6 +477,8 @@ public class AppSettings
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
         LastAnnouncedUpdate ??= "";
         DismissedUpdateVersion ??= "";
+        LastSeenVersion ??= "";
+        MascotMouths = MochiDock.Core.MascotMouthPolicy.Normalize(MascotMouths);
         GowaMode = string.IsNullOrWhiteSpace(GowaMode) ? "Local" : GowaMode;
         RemoteGowaUrl ??= "";
         RemoteWebhookToken ??= "";

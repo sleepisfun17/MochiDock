@@ -24,6 +24,9 @@ public static class MascotHeadset
             MascotKind.HojichaMochi => new("#5A4030", "#E0A96D", "#5A4030", "#E0A96D"),
             MascotKind.MatchaMochi => new("#365D2A", "#F5F0DF", "#365D2A", "#F5F0DF"),
             MascotKind.PenguinMochi => new("#303747", "#EAA34A", "#303747", "#EAA34A"),
+            MascotKind.Usagi => new("#F4DDE4", t == ThemePolicy.Matcha ? MascotRim.DarkNeutral : "#E592AD", "#F4DDE4", "#E592AD"),
+            MascotKind.Shiba => new("#9B6A2F", "#FFF4E0", "#9B6A2F", "#FFF4E0"),
+            MascotKind.Kuma => new("#4E3524", "#E5B572", "#4E3524", "#E5B572"),
             _ => t == ThemePolicy.KuroNight
                 ? new("#2A2C3D", "#FFD43B", "#2A2C3D", "#FFD43B")
                 : new("#3A3D4A", "#EBEBF0", "#3A3D4A", "#EBEBF0"),

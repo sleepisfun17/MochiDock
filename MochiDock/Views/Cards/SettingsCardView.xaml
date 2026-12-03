@@ -225,6 +225,9 @@
                                 <RadioButton x:Name="MascotKuroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro" ToolTip="Kuro, the black cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotShiroRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Shiro" ToolTip="Shiro, the white cat" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                                 <RadioButton x:Name="MascotPenguinMochiRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Pengu" ToolTip="Pengu (Penguin Mochi)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
+                                <RadioButton x:Name="MascotUsagiRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Usagi" ToolTip="Usagi (Bunny Mochi)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
+                                <RadioButton x:Name="MascotShibaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Shiba" ToolTip="Shiba (Golden Shiba)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
+                                <RadioButton x:Name="MascotKumaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuma" ToolTip="Kuma (Cocoa Bear)" GroupName="QuickMascotGroup" Margin="0,0,12,4" Checked="MascotRadio_Checked" />
                             </WrapPanel>
                             <TextBlock Grid.Row="2" Text="Badge" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6" ToolTip="How mascot status badges are styled on the dock."/>
                             <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">

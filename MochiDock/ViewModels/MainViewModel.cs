@@ -569,6 +569,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         MochiDock.Core.DateDisplay.Set(MochiDock.Core.DateDisplay.Parse(_settings.DateFormat));
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
+        Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
         _aiUsageService = new AiUsageService { HiddenProviders = _settings.HiddenAiProviders ?? new() };
         _aiUsageService.AlertsEnabled = _settings.EnableAiUsageAlerts;
         _aiUsageService.LowUsageDetected += OnAiLowUsage;
@@ -1717,13 +1718,26 @@ public partial class MainViewModel : INotifyPropertyChanged
         UpdateSettings(x => x.ShowCatMouth = show, SettingsApply.None);
     }
 
+    /// <summary>Shows or hides the mouth/nose/beak for one specific animal mascot, saving immediately.</summary>
+    public void ApplyMascotMouth(MochiDock.Core.MascotKind kind, bool show)
+    {
+        string key = MochiDock.Core.MascotMouthPolicy.KeyFor(kind);
+        if (string.IsNullOrEmpty(key)) return;
+        UpdateSettings(x =>
+        {
+            x.MascotMouths ??= new(StringComparer.OrdinalIgnoreCase);
+            x.MascotMouths[key] = show;
+        }, SettingsApply.None);
+        Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
+    }
+
     public void ApplyCapsuleTheme(string theme)
     {
         theme = MochiDock.Core.ThemePolicy.Normalize(theme);
         Controls.MascotControl.CurrentChoice = _settings.Mascot;   // the mascot picker; ThemeService resolves Auto against the theme
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
-        Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
+        Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
         bool changed = !string.Equals(_settings.CapsuleTheme, theme, StringComparison.Ordinal);
         CapsuleTheme = theme;
         if (changed)

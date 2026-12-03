@@ -116,6 +116,9 @@ public partial class SettingsCardView : UserControl
             MascotKuroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Kuro;
             MascotShiroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Shiro;
             MascotPenguinMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.PenguinMochi;
+            MascotUsagiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Usagi;
+            MascotShibaRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Shiba;
+            MascotKumaRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Kuma;
 
             var badgeStyle = MochiDock.Core.MascotBadge.ParseStyle(settings.MascotBadgeStyle);
             QuickBadgeCharmRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Charm;
@@ -179,6 +182,9 @@ public partial class SettingsCardView : UserControl
                       : MascotKuroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Kuro
                       : MascotShiroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Shiro
                       : MascotPenguinMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.PenguinMochi
+                      : MascotUsagiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Usagi
+                      : MascotShibaRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Shiba
+                      : MascotKumaRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Kuma
                       : MochiDock.Core.MascotChoice.Auto;
         ViewModel?.ApplyMascotChoice(chosen);
     }

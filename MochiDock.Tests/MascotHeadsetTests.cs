@@ -54,6 +54,18 @@ public class MascotHeadsetTests
         Assert.Equal("#5AA9E6", h.CupRing);
     }
 
+    [Theory]
+    [InlineData("Default", "#E592AD")]
+    [InlineData("Matcha", "#70727E")]
+    public void UsagiShibaAndKumaHaveMatchingHeadsets(string theme, string usagiRim)
+    {
+        var usagi = MascotHeadset.For(MascotKind.Usagi, theme);
+        Assert.Equal("#F4DDE4", usagi.Band);
+        Assert.Equal(usagiRim, usagi.BandRim);
+        Assert.Equal(new HeadsetLook("#9B6A2F", "#FFF4E0", "#9B6A2F", "#FFF4E0"), MascotHeadset.For(MascotKind.Shiba, theme));
+        Assert.Equal(new HeadsetLook("#4E3524", "#E5B572", "#4E3524", "#E5B572"), MascotHeadset.For(MascotKind.Kuma, theme));
+    }
+
     [Fact]
     public void NoHeadsetIsBrightBlueOrRedAnymore()
     {

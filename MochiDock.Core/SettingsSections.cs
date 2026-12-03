@@ -41,7 +41,7 @@ public static class SettingsSections
         new(Appearance, "Appearance & Dock", "Theme, dock style, interface size, monitor and capsule layout.", GroupDock,
             "theme dark matcha hojicha kuro night penguin pengu dock style floating notch scale size monitor display top margin reset position visibility autohide auto-hide maximized mascot only minimal dot camera left center right marquee speed weather clock spacing"),
         new(Mascot, "Mascot", "Character gallery, status badge style, Desktop Companion, expressions and birthday.", GroupDock,
-            "mochi neko kuro shiro pengu penguin character badge charm speech bubble sticker off preview expressive birthday party hat mouth whiskers companion desktop companion floating draggable lock position gallery"),
+            "mochi neko kuro shiro pengu penguin usagi bunny shiba mame kuma bear character badge charm speech bubble sticker off preview expressive birthday party hat mouth whiskers companion desktop companion floating draggable lock position gallery"),
         new(Tabs, "Tabs & Modules", "Which tabs the dock shows and FX currency pairs.", GroupDock,
             "tabs modules media hardware weather pomodoro prayer file shelf clipboard today ai script downloads fx rates currency"),
         new(Taskbar, "Taskbar", "CPU, GPU, memory, disk, network, prayer, weather and device batteries beside the tray.", GroupDock,

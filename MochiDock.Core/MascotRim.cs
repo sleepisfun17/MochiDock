@@ -24,11 +24,11 @@ public static class MascotRim
     /// <summary>True for the light Matcha ground, where a glow has nothing dark to shine against (Kuro drops his there; see <see cref="MascotTint.OnLightGround"/>).</summary>
     public static bool IsLightGround(string? theme) => ThemePolicy.Normalize(theme) == ThemePolicy.Matcha;
 
-    /// <summary>The Mochi kinds: 1.5 on Matcha, 0.8 elsewhere. The cats and Pengu: 1.0 on dark grounds.</summary>
+    /// <summary>The Mochi kinds: 1.5 on Matcha, 0.8 elsewhere. The cats, Pengu, Usagi, Shiba and Kuma: 1.0 on dark grounds.</summary>
     public static double Thickness(MascotKind kind, string? theme) =>
         kind is MascotKind.Kuro or MascotKind.Shiro ? CatThickness(kind, theme)
         : NeedsDarkRim(kind, theme) ? LightGroundThickness
-        : kind is MascotKind.PenguinMochi ? CatNormalThickness : NormalThickness;
+        : kind is MascotKind.PenguinMochi or MascotKind.Usagi or MascotKind.Shiba or MascotKind.Kuma ? CatNormalThickness : NormalThickness;
 
     /// <summary>
     /// The one outline thickness a cat (Kuro or Shiro) uses on his body, both ears and the tail, so he reads as one silhouette and not a ring

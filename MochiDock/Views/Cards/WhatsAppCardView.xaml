@@ -288,6 +288,7 @@
                 </Grid>
                 <Button Grid.Column="1"
                         Style="{StaticResource IslandPrimaryButtonStyle}"
+                        Height="30"
                         Click="SendWhatsApp_Click"
                         Background="{DynamicResource IslandWhatsAppBrush}"
                         Foreground="{DynamicResource IslandWhatsAppInkBrush}"

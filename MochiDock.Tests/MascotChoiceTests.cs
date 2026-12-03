@@ -16,6 +16,12 @@ public class MascotChoiceTests
     [InlineData("pengu", "PenguinMochi")]
     [InlineData("Penguin Mochi", "PenguinMochi")]
     [InlineData("penguin", "PenguinMochi")]
+    [InlineData("usagi", "Usagi")]
+    [InlineData("bunny", "Usagi")]
+    [InlineData("shiba", "Shiba")]
+    [InlineData("mame", "Shiba")]
+    [InlineData("kuma", "Kuma")]
+    [InlineData("bear", "Kuma")]
     [InlineData("", "Auto")]
     [InlineData(null, "Auto")]
     [InlineData("Pikachu", "Auto")]
@@ -48,6 +54,9 @@ public class MascotChoiceTests
         Assert.Equal(MascotKind.Kuro, MascotChoice.Resolve("Kuro", theme));
         Assert.Equal(MascotKind.Shiro, MascotChoice.Resolve("Shiro", theme));
         Assert.Equal(MascotKind.PenguinMochi, MascotChoice.Resolve("PenguinMochi", theme));
+        Assert.Equal(MascotKind.Usagi, MascotChoice.Resolve("Usagi", theme));
+        Assert.Equal(MascotKind.Shiba, MascotChoice.Resolve("Shiba", theme));
+        Assert.Equal(MascotKind.Kuma, MascotChoice.Resolve("Kuma", theme));
         Assert.Equal(MascotChoice.Resolve("Auto", theme), MascotChoice.Resolve("nonsense", theme));
     }
 
@@ -86,6 +95,9 @@ public class MascotChoiceTests
     [InlineData("HojichaMochi", "HojichaMochi")]
     [InlineData("pengu", "PenguinMochi")]
     [InlineData("PenguinMochi", "PenguinMochi")]
+    [InlineData("bunny", "Usagi")]
+    [InlineData("shiba", "Shiba")]
+    [InlineData("bear", "Kuma")]
     [InlineData("whatever", "Auto")]
     public void SettingRoundTrips(string input, string expected)
     {

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
 using MochiDock.Core;
 using MochiDock.Services;
 
@@ -26,6 +28,8 @@ public partial class MainViewModel
     private System.Windows.Threading.DispatcherTimer? _updateNoticeRetry;
     private int? _downloadPercent;
     private bool _confirmingUpdate;
+    private bool _whatsNewOpen;
+    private IReadOnlyList<ReleaseHighlight> _whatsNewHighlights = Array.Empty<ReleaseHighlight>();
 
     /// <summary>True while the update confirmation prompt is open so auto-collapse pauses.</summary>
     public bool IsConfirmingUpdate => _confirmingUpdate;
@@ -77,7 +81,14 @@ public partial class MainViewModel
     public bool IsUpdateBannerBusy => _availableUpdate != null && (_installing || IsUpdateDownloading);
     public bool IsUpdateBannerShown => IsUpdateNudgeVisible || IsUpdateBannerBusy;
     public string UpdateBannerText => _availableUpdate == null ? "" : IsUpdateBannerBusy ? UpdateChipText : $"MochiDock {_availableUpdate.Version} is available";
+    public string UpdateBannerSummary => _availableUpdate == null || IsUpdateBannerBusy ? "" : ReleaseHighlights.FormatInlineSummary(_availableUpdate.Highlights, maxTitles: 3);
+    public bool HasUpdateBannerSummary => UpdateBannerSummary.Length > 0;
     public string UpdateBannerActionText => CanInstallUpdate ? "Update" : "Download";
+
+    public bool HasCurrentReleaseHighlights => _whatsNewHighlights.Count > 0;
+    public bool IsWhatsNewBannerVisible => _whatsNewOpen && _whatsNewHighlights.Count > 0 && !IsFirstRunWelcomeVisible && !IsUpdateBannerShown;
+    public string WhatsNewTitle => $"Updated to v{CurrentVersionText}";
+    public IReadOnlyList<ReleaseHighlight> WhatsNewHighlights => _whatsNewHighlights;
 
     private void NotifyUpdateChip()
     {
@@ -87,6 +98,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsUpdateChipInteractive));
         OnPropertyChanged(nameof(UpdateChipToolTip));
         OnPropertyChanged(nameof(UpdateBannerText));
+        OnPropertyChanged(nameof(UpdateBannerSummary));
+        OnPropertyChanged(nameof(HasUpdateBannerSummary));
     }
 
     /// <summary>A click on the header's update button: check, install (after its confirmation), or open the release page.</summary>
@@ -120,6 +133,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsUpdateNudgeVisible));
         OnPropertyChanged(nameof(IsUpdateBannerBusy));
         OnPropertyChanged(nameof(IsUpdateBannerShown));
+        OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
         OnPropertyChanged(nameof(UpdateBannerActionText));
         OnPropertyChanged(nameof(AvailableUpdate));
         OnPropertyChanged(nameof(HasUpdate));
@@ -131,9 +145,81 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasUpdateInstallHint));
     }
 
+    /// <summary>Loads highlights for the current build from the embedded CHANGELOG.md and opens the What's New banner on upgrades.</summary>
+    public void InitializeWhatsNew()
+    {
+        if (_whatsNewHighlights.Count == 0)
+        {
+            _whatsNewHighlights = LoadEmbeddedChangelogHighlights(CurrentVersionText);
+            OnPropertyChanged(nameof(HasCurrentReleaseHighlights));
+            OnPropertyChanged(nameof(WhatsNewHighlights));
+        }
+
+        if (_settings == null) return;
+        if (!_settings.OnboardingDismissed)
+        {
+            if (string.IsNullOrWhiteSpace(_settings.LastSeenVersion))
+                UpdateSettings(x => x.LastSeenVersion = CurrentVersionText, SettingsApply.None);
+            return;
+        }
+
+        if (_whatsNewHighlights.Count > 0 && WhatsNewPolicy.ShouldShow(CurrentVersionText, _settings.LastSeenVersion, onboardingDismissed: true))
+        {
+            _whatsNewOpen = true;
+            OnPropertyChanged(nameof(WhatsNewTitle));
+            OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
+        }
+    }
+
+    public void DismissWhatsNew()
+    {
+        _whatsNewOpen = false;
+        if (_settings != null && !string.Equals(_settings.LastSeenVersion, CurrentVersionText, StringComparison.OrdinalIgnoreCase))
+            UpdateSettings(x => x.LastSeenVersion = CurrentVersionText, SettingsApply.None);
+        OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
+    }
+
+    public void ShowWhatsNew()
+    {
+        if (_whatsNewHighlights.Count == 0)
+        {
+            _whatsNewHighlights = LoadEmbeddedChangelogHighlights(CurrentVersionText);
+            OnPropertyChanged(nameof(HasCurrentReleaseHighlights));
+            OnPropertyChanged(nameof(WhatsNewHighlights));
+        }
+        if (_whatsNewHighlights.Count == 0) return;
+        _whatsNewOpen = true;
+        OnPropertyChanged(nameof(WhatsNewTitle));
+        OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
+    }
+
+    public void OpenCurrentReleasePage()
+    {
+        string url = $"{UpdateFeed.ReleasePrefix}releases/tag/v{CurrentVersionText}";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { AppLog.Warn("Update", ex); }
+    }
+
+    private static IReadOnlyList<ReleaseHighlight> LoadEmbeddedChangelogHighlights(string version)
+    {
+        try
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("MochiDock.CHANGELOG.md");
+            if (stream == null) return Array.Empty<ReleaseHighlight>();
+            using var reader = new StreamReader(stream);
+            return ReleaseHighlights.ParseFromChangelog(reader.ReadToEnd(), version, maxItems: 4);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Update", ex);
+            return Array.Empty<ReleaseHighlight>();
+        }
+    }
+
     /// <summary>First check 30 seconds after start (never delays startup), then every 4 hours while "Check for updates" is on.</summary>
     public void StartUpdateChecks()
     {
+        InitializeWhatsNew();
         if (_updateTimer != null) return;
         UpdateInstaller.CleanUp();   // a setup left from an earlier update is no longer needed
         _updateCts = new CancellationTokenSource();
@@ -270,7 +356,10 @@ public partial class MainViewModel
         _confirmingUpdate = true;
         try
         {
-            string prompt = $"Install MochiDock {offer.Version} now?\n\nMochiDock closes for about 20 seconds while the update installs, then starts again. Your settings are kept.";
+            string whatsNew = offer.Highlights is { Count: > 0 } items
+                ? "\n\nWhat's new:\n" + string.Join("\n", items.Select(h => $"• {h.Title}"))
+                : "";
+            string prompt = $"Install MochiDock {offer.Version} now?{whatsNew}\n\nMochiDock closes for about 20 seconds while the update installs, then starts again. Your settings are kept.";
             var owner = System.Windows.Application.Current?.MainWindow;
             answer = owner is { IsVisible: true }
                 ? System.Windows.MessageBox.Show(owner, prompt, "Update MochiDock", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question)

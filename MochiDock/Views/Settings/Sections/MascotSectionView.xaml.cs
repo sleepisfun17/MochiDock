@@ -19,6 +19,9 @@ public partial class MascotSectionView : SettingsSectionBase
         TileKuroMascot.KindOverride = MascotKind.Kuro;
         TileShiroMascot.KindOverride = MascotKind.Shiro;
         TilePenguinMascot.KindOverride = MascotKind.PenguinMochi;
+        TileUsagiMascot.KindOverride = MascotKind.Usagi;
+        TileShibaMascot.KindOverride = MascotKind.Shiba;
+        TileKumaMascot.KindOverride = MascotKind.Kuma;
         InitPreviewMoods();
     }
 
@@ -61,6 +64,9 @@ public partial class MascotSectionView : SettingsSectionBase
         TileKuro.IsChecked = mascot == MascotChoice.Kuro;
         TileShiro.IsChecked = mascot == MascotChoice.Shiro;
         TilePenguin.IsChecked = mascot == MascotChoice.PenguinMochi;
+        TileUsagi.IsChecked = mascot == MascotChoice.Usagi;
+        TileShiba.IsChecked = mascot == MascotChoice.Shiba;
+        TileKuma.IsChecked = mascot == MascotChoice.Kuma;
 
         var badgeStyle = MascotBadge.ParseStyle(settings.MascotBadgeStyle);
         BadgeCharmRadio.IsChecked = badgeStyle == MascotBadgeStyle.Charm;
@@ -68,7 +74,12 @@ public partial class MascotSectionView : SettingsSectionBase
         BadgeStickerRadio.IsChecked = badgeStyle == MascotBadgeStyle.Sticker;
         BadgeOffRadio.IsChecked = badgeStyle == MascotBadgeStyle.Off;
 
-        CatMouthCheck.IsChecked = settings.ShowCatMouth;
+        MouthKuroCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Kuro, settings.ShowCatMouth, settings.MascotMouths);
+        MouthShiroCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Shiro, settings.ShowCatMouth, settings.MascotMouths);
+        MouthPenguCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.PenguinMochi, settings.ShowCatMouth, settings.MascotMouths);
+        MouthUsagiCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Usagi, settings.ShowCatMouth, settings.MascotMouths);
+        MouthShibaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Shiba, settings.ShowCatMouth, settings.MascotMouths);
+        MouthKumaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Kuma, settings.ShowCatMouth, settings.MascotMouths);
         ExpressiveCheck.IsChecked = settings.ExpressiveMochi;
         LoadBirthday(settings.BirthdayMonthDay);
 
@@ -107,6 +118,7 @@ public partial class MascotSectionView : SettingsSectionBase
         {
             TileAutoMascot, TileMochiMascot, TileMatchaMascot,
             TileHojichaMascot, TileKuroMascot, TileShiroMascot, TilePenguinMascot,
+            TileUsagiMascot, TileShibaMascot, TileKumaMascot,
         })
         {
             tileMascot.ApplyTheme(theme, tileMascot.KindOverride ?? autoKind);
@@ -162,11 +174,11 @@ public partial class MascotSectionView : SettingsSectionBase
         }
     }
 
-    private void CatMouth_Changed(object sender, RoutedEventArgs e)
+    private void MascotMouth_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || Loading) return;
-        bool on = CatMouthCheck.IsChecked == true;
-        ViewModel?.ApplyShowCatMouth(on);
+        if (!IsLoaded || Loading || sender is not CheckBox cb || cb.Tag is not string rawKind) return;
+        if (!Enum.TryParse<MascotKind>(rawKind, out var kind)) return;
+        ViewModel?.ApplyMascotMouth(kind, cb.IsChecked == true);
         RefreshMascotTiles();
         RefreshPreview();
     }

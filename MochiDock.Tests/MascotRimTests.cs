@@ -26,7 +26,7 @@ public class MascotRimTests
         foreach (var kind in Enum.GetValues<MascotKind>())
         {
             Assert.False(MascotRim.NeedsDarkRim(kind, theme));
-            Assert.Equal(kind is MascotKind.Kuro or MascotKind.Shiro or MascotKind.PenguinMochi ? 1.0 : 0.8, MascotRim.Thickness(kind, theme));
+            Assert.Equal(kind is MascotKind.Kuro or MascotKind.Shiro or MascotKind.PenguinMochi or MascotKind.Usagi or MascotKind.Shiba or MascotKind.Kuma ? 1.0 : 0.8, MascotRim.Thickness(kind, theme));
         }
     }
 

@@ -470,6 +470,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
                 // Dancing: a side sway at half the bounce rate (a canned rhythm; the app has no audio level to follow).
                 if (AnimationsEnabled) BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, Loop(-1.3, 1.3, 760, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                if (_isPenguin) { ShowPenguinChirp(true); StartPenguinWaddle(); }
                 break;
             case MascotMood.Sleeping:
                 ShowEyes(Eyes.Sleepy);
@@ -495,6 +496,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty,
                     new DoubleAnimation(0, -1.5, TimeSpan.FromMilliseconds(300))
                     { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) });
+                if (_isPenguin) ShowPenguinChirp(true);
+                if (_isUsagi) WiggleUsagiEars();
                 break;
         }
     }
@@ -890,8 +893,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         var rim = Ink(h.BandRim);
         HeadbandArc.Stroke = HeadbandBack.Stroke = band;
         HeadbandRim.Stroke = HeadbandBackRim.Stroke = rim;
-        HeadbandArc.Visibility = HeadbandRim.Visibility = _isCat ? Visibility.Collapsed : Visibility.Visible;
-        HeadbandBackLayer.Opacity = _isCat ? 1 : 0;
+        HeadbandArc.Visibility = HeadbandRim.Visibility = _hasEars ? Visibility.Collapsed : Visibility.Visible;
+        HeadbandBackLayer.Opacity = _hasEars ? 1 : 0;
         EarCupLeft.Background = EarCupRight.Background = Ink(h.Cup);
         var ring = Ink(h.CupRing);
         EarCupLeft.BorderBrush = EarCupRight.BorderBrush = ring;
@@ -922,6 +925,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             PartyHat, MicBoom, StatusBadge, MusicNote,
         }) element.Visibility = Visibility.Collapsed;
         StopMusicNote();
+        StopPenguinExtras();
+        StopUsagiEarWiggle();
         LeftPillShift.X = RightPillShift.X = LeftPillShift.Y = RightPillShift.Y = 0;
         BadgeScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         BadgeScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -984,12 +989,49 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         }
         else if (_isPenguin)
         {
-            // Pengu keeps his charcoal body and cream face mask; neutral faces use the slate rim while expressive faces tint the rim.
+            // Pengu keeps his charcoal hood and cream face mask; strong moods tint the hood so they read clearly on Pengu too.
             bool neutral = string.Equals(top, "#EDEDEF", StringComparison.OrdinalIgnoreCase);
-            top = "#434D63";
-            bottom = "#30384A";
-            if (neutral) edge = "#A8B3C8";
+            if (string.Equals(top, "#9CCBEA", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#3E5C7A"; bottom = "#253A52"; edge = "#7CC4F5";
+            }
+            else if (string.Equals(top, "#F8C9C2", StringComparison.OrdinalIgnoreCase) || string.Equals(top, "#F9D2B2", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#5E3840"; bottom = "#3C232B"; edge = "#E56B6F";
+            }
+            else if (string.Equals(top, "#FCEFC4", StringComparison.OrdinalIgnoreCase) || string.Equals(top, "#FFF6E0", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#4B4C62"; bottom = "#2E2F42"; edge = "#F2C14E";
+            }
+            else
+            {
+                top = "#4A556D";
+                bottom = "#2C3446";
+                if (neutral) edge = "#A8B3C8";
+            }
             cheek = "#00000000";
+        }
+        else if (_isUsagi)
+        {
+            if (string.Equals(top, "#EDEDEF", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#FAF7F4"; bottom = "#E4DFDC"; edge = "#C5BFC2"; cheek = "#80FF98B8";
+            }
+        }
+        else if (_isShiba)
+        {
+            if (string.Equals(top, "#EDEDEF", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#E6A254"; bottom = "#C67B30"; edge = "#9E5E1E";
+            }
+            cheek = "#00000000";
+        }
+        else if (_isKuma)
+        {
+            if (string.Equals(top, "#EDEDEF", StringComparison.OrdinalIgnoreCase))
+            {
+                top = "#9E6B47"; bottom = "#764B2E"; edge = "#5A3720"; cheek = "#78FFA080";
+            }
         }
         // Grey Mochi, Hojicha Mochi and Shiro on the Matcha ground: a darker rim (and a thicker one, see ApplyCatParts) so they stay visible there.
         if (!_isKuro && MochiDock.Core.MascotRim.NeedsDarkRim(_kind, ThemeName)) edge = MochiDock.Core.MascotRim.OnLightGround(edge);
@@ -1016,6 +1058,21 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             // The ears and the tail take the body's top colour and its edge colour, so a red Angry Shiro has red ears too.
             EarLeft.Fill = EarRight.Fill = TailShape.Fill = Ink(top);
             CatOutline.Stroke = TailShape.Stroke = Ink(edge);
+        }
+        else if (_isUsagi && UsagiEarLeft != null && UsagiEarRight != null)
+        {
+            UsagiEarLeft.Fill = UsagiEarRight.Fill = Ink(top);
+            UsagiEarLeft.Stroke = UsagiEarRight.Stroke = Ink(edge);
+        }
+        else if (_isShiba && ShibaEarLeft != null && ShibaEarRight != null)
+        {
+            ShibaEarLeft.Fill = ShibaEarRight.Fill = Ink(top);
+            ShibaEarLeft.Stroke = ShibaEarRight.Stroke = Ink(edge);
+        }
+        else if (_isKuma && KumaEarLeft != null && KumaEarRight != null)
+        {
+            KumaEarLeft.Fill = KumaEarRight.Fill = Ink(top);
+            KumaEarLeft.Stroke = KumaEarRight.Stroke = Ink(edge);
         }
     }
 
@@ -1248,6 +1305,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 SetTint(new[] { "#FCEFC4", "#F4D98A", "#D9A21C", "#99FF7896" }, new[] { "#F2D56A", "#E6BC3A", "#B58A10", "#99FF7896" });
                 ShowEyes(Eyes.Happy);
                 if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.5, 300, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                if (_isPenguin) ShowPenguinChirp(true);
                 break;
             case MascotMood.Defeat:
                 // Lost the match: a cool grey-blue tint, sad drooping eyes and a tear from each eye; the body sinks a little.
@@ -1286,7 +1344,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                     ConfettiT.BeginAnimation(TranslateTransform.YProperty, Loop(0, 4, 900, reverse: false));
                     ConfettiGroup.BeginAnimation(OpacityProperty, Loop(1, 0.2, 900, reverse: false));
                     BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.6, 320, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                    if (_isPenguin) StartPenguinWaddle();
                 }
+                if (_isPenguin) ShowPenguinChirp(true);
                 break;
             case MascotMood.Praying:
                 // The prayer time: calm closed eyes, a warm tint and the teal reminder bell.
@@ -1485,6 +1545,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
         SoundService.PlayPetSound();
         if (_isCat) CatPet();
+        if (_isPenguin) ShowPenguinChirp(true);
+        if (_isUsagi) WiggleUsagiEars();
+        PulsePetBlush();
 
         LeftPillEye.Visibility = Visibility.Collapsed;
 
@@ -1600,6 +1663,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void OnBadgeStyleChanged() => ApplyBadge(Mood);
 
     private static bool _currentShowCatMouth = true;
+    private static Dictionary<string, bool> _currentMascotMouths = new(StringComparer.OrdinalIgnoreCase);
     internal static event Action? CatMouthChanged;
 
     /// <summary>Whether the cat mascots (Kuro and Shiro) draw the tiny nose and :3 mouth; changing it updates every mascot immediately.</summary>
@@ -1610,6 +1674,17 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         {
             if (_currentShowCatMouth == value) return;
             _currentShowCatMouth = value;
+            CatMouthChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Independent per-mascot mouth/beak overrides; setting it updates every mascot immediately.</summary>
+    public static IReadOnlyDictionary<string, bool> CurrentMascotMouths
+    {
+        get => _currentMascotMouths;
+        set
+        {
+            _currentMascotMouths = MochiDock.Core.MascotMouthPolicy.Normalize(value);
             CatMouthChanged?.Invoke();
         }
     }
@@ -1647,6 +1722,10 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private bool _isKuro => _kind == MochiDock.Core.MascotKind.Kuro;
     private bool _isShiro => _kind == MochiDock.Core.MascotKind.Shiro;
     private bool _isCat => _kind is MochiDock.Core.MascotKind.Kuro or MochiDock.Core.MascotKind.Shiro;
+    private bool _isUsagi => _kind == MochiDock.Core.MascotKind.Usagi;
+    private bool _isShiba => _kind == MochiDock.Core.MascotKind.Shiba;
+    private bool _isKuma => _kind == MochiDock.Core.MascotKind.Kuma;
+    private bool _hasEars => _isCat || _isUsagi || _isShiba || _isKuma;
 
     // Hojicha's roasted kinako-tan body, worn instead of the neutral (grey-white) faces; the cheek colour is kept.
     private static readonly string[] HojichaBody = { "#E9D3B4", "#CFAF86", "#B08A60" };
@@ -1683,13 +1762,22 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void ApplyCatParts()
     {
         if (KuroEars == null || KuroTail == null) return;
-        bool kuro = _isKuro, cat = _isCat, penguin = _isPenguin;
+        bool kuro = _isKuro, cat = _isCat, penguin = _isPenguin, usagi = _isUsagi, shiba = _isShiba, kuma = _isKuma;
+        bool showMouth = MochiDock.Core.MascotMouthPolicy.ShouldShow(_kind, _currentShowCatMouth, _currentMascotMouths);
         KuroEars.Visibility = KuroTail.Visibility = CatOutlineLayer.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
         if (PenguinFaceLayer != null) PenguinFaceLayer.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
-        if (PenguinBeak != null) PenguinBeak.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
+        if (PenguinBeak != null) PenguinBeak.Visibility = penguin && showMouth ? Visibility.Visible : Visibility.Collapsed;
+        if (UsagiEars != null) UsagiEars.Visibility = usagi ? Visibility.Visible : Visibility.Collapsed;
+        if (UsagiFaceFeatures != null) UsagiFaceFeatures.Visibility = usagi && showMouth ? Visibility.Visible : Visibility.Collapsed;
+        if (ShibaEars != null) ShibaEars.Visibility = shiba ? Visibility.Visible : Visibility.Collapsed;
+        if (ShibaFaceLayer != null) ShibaFaceLayer.Visibility = shiba ? Visibility.Visible : Visibility.Collapsed;
+        if (ShibaFaceFeatures != null) ShibaFaceFeatures.Visibility = shiba ? Visibility.Visible : Visibility.Collapsed;
+        if (ShibaMouthGroup != null) ShibaMouthGroup.Visibility = shiba && showMouth ? Visibility.Visible : Visibility.Collapsed;
+        if (KumaEars != null) KumaEars.Visibility = kuma ? Visibility.Visible : Visibility.Collapsed;
+        if (KumaFaceFeatures != null) KumaFaceFeatures.Visibility = kuma && showMouth ? Visibility.Visible : Visibility.Collapsed;
         if (FaceGrid != null) FaceGrid.Margin = new Thickness(0, -1, 0, 0);
         if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = penguin ? 1.08 : 1.0;
-        var mouthVis = cat && _currentShowCatMouth ? Visibility.Visible : Visibility.Collapsed;
+        var mouthVis = cat && showMouth ? Visibility.Visible : Visibility.Collapsed;
         CatMouth.Visibility = CatNose.Visibility = mouthVis;
         BodyGlow.Visibility = _kuroGlows ? Visibility.Visible : Visibility.Collapsed;
         InnerEarLeft.Fill = InnerEarRight.Fill = Ink(kuro ? "#FFD43B" : "#F58FA8");
@@ -1703,6 +1791,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         // One outline: CatOutline (head + ears) and tail (round joins). WPF layout rounding stays off for cats so CatOutline aligns smoothly.
         MochiBodyBorder.UseLayoutRounding = MochiBodyBorder.SnapsToDevicePixels = !_isCat;
         CatOutline.StrokeThickness = TailShape.StrokeThickness = rim;
+        if (UsagiEarLeft != null && UsagiEarRight != null) UsagiEarLeft.StrokeThickness = UsagiEarRight.StrokeThickness = rim;
+        if (ShibaEarLeft != null && ShibaEarRight != null) ShibaEarLeft.StrokeThickness = ShibaEarRight.StrokeThickness = rim;
+        if (KumaEarLeft != null && KumaEarRight != null) KumaEarLeft.StrokeThickness = KumaEarRight.StrokeThickness = rim;
         TailSpark.Fill = Ink(kuro ? "#FFF3B0" : "#8FD3FF");
         if (!_kuroGlows)
         {
@@ -1723,7 +1814,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         Resources["MascotEyeBrush"] = Ink(kuro ? "#FFD43B" : penguin ? "#20232B" : "#1A1412");
         Resources["MascotInkBrush"] = Ink(kuro ? "#F3EEDC" : penguin ? "#20232B" : "#1A1412");
         Resources["MascotSleepyBrush"] = Ink(kuro ? "#D9B433" : penguin ? "#383E4C" : "#2C2422");
-        BodySheen.Opacity = kuro ? 0.3 : penguin ? 0.22 : 1;
+        BodySheen.Opacity = kuro ? 0.3 : penguin ? 0.55 : kuma ? 0.45 : 1;
         // Kuro's glow replaces the black drop shadow on the dark grounds (its colour comes with the face, ApplyKuroLook); on the light ground he
         // keeps the soft black shadow like the others. Pengu gets a subtle cool-slate halo on dark docks so his dark hood reads as full-size.
         if (_kuroGlows)
@@ -1733,6 +1824,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         else
             UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
         if (!cat) TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        if (!penguin) StopPenguinExtras();
+        if (!usagi) StopUsagiEarWiggle();
         ApplyHeadset(HeadsetMood.Music);   // the band moves in front of or behind the ears with the mascot; the face adds its marks later
     }
 
@@ -1800,6 +1893,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void StartMusicNote()
     {
         StopMusicNote();
+        StopPenguinExtras();
+        StopUsagiEarWiggle();
         MusicNoteGlyph.Fill = Ink(MochiDock.Core.MascotNote.InkFor(ThemeName));
         MusicNote.Visibility = Visibility.Visible;
         if (!AnimationsEnabled || !IsLoaded || !IsVisible)
@@ -1825,6 +1920,72 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         NoteDrift.BeginAnimation(TranslateTransform.YProperty, null);
         MusicNote.BeginAnimation(OpacityProperty, null);
         NoteDrift.X = NoteStartX; NoteDrift.Y = NoteStartY; MusicNote.Opacity = 1;
+    }
+
+    // Pengu's personality pack: happy chirp beak + gentle waddle tilt; Usagi ear wiggle + shared petting blush pulse.
+    private void ShowPenguinChirp(bool open)
+    {
+        if (PenguinBeakOpen != null) PenguinBeakOpen.Visibility = open && _isPenguin ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void StartPenguinWaddle()
+    {
+        if (!_isPenguin || !AnimationsEnabled || !IsVisible || BodyTiltTransform == null) return;
+        BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty,
+            Loop(-4.0, 4.0, 380, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+    }
+
+    private void StopPenguinExtras()
+    {
+        ShowPenguinChirp(false);
+        if (BodyTiltTransform != null)
+        {
+            BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty, null);
+            BodyTiltTransform.Angle = 0;
+        }
+    }
+
+    private void WiggleUsagiEars()
+    {
+        if (!_isUsagi || !AnimationsEnabled || !IsVisible || UsagiEarLeftRotate == null || UsagiEarRightRotate == null) return;
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        var left = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        var right = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        foreach (var (ms, angle) in new[] { (0, 0.0), (100, -14.0), (220, 8.0), (340, -6.0), (460, 0.0) })
+        {
+            var t = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms));
+            left.KeyFrames.Add(new EasingDoubleKeyFrame(angle, t, ease));
+            right.KeyFrames.Add(new EasingDoubleKeyFrame(-angle, t, ease));
+        }
+        UsagiEarLeftRotate.BeginAnimation(RotateTransform.AngleProperty, left);
+        UsagiEarRightRotate.BeginAnimation(RotateTransform.AngleProperty, right);
+    }
+
+    private void StopUsagiEarWiggle()
+    {
+        if (UsagiEarLeftRotate == null || UsagiEarRightRotate == null) return;
+        UsagiEarLeftRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        UsagiEarRightRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        UsagiEarLeftRotate.Angle = 0;
+        UsagiEarRightRotate.Angle = 0;
+    }
+
+    private void PulsePetBlush()
+    {
+        if (!AnimationsEnabled || !IsVisible || LeftCheek == null || RightCheek == null) return;
+        if (_isKuro) return;
+        if (_isPenguin || _isShiba)
+        {
+            var peach = Ink("#78FF9E8A");
+            LeftCheek.Fill = RightCheek.Fill = peach;
+        }
+        var pulse = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(360))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(_isPenguin || _isShiba ? 0.0 : 1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(520))));
+        pulse.Completed += (_, _) => { if (_isPenguin || _isShiba) LeftCheek.Fill = RightCheek.Fill = System.Windows.Media.Brushes.Transparent; };
+        LeftCheek.BeginAnimation(OpacityProperty, pulse);
+        RightCheek.BeginAnimation(OpacityProperty, pulse);
     }
 
     // A quick flick when he is petted, about 0.45 seconds.

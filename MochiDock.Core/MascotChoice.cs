@@ -1,12 +1,13 @@
 namespace MochiDock.Core;
 
 /// <summary>
-/// Who is drawn: Mochi (the grey round mascot), Matcha Mochi (green), Hojicha Mochi (tan), Kuro (the black electric cat), Shiro (the white cat) or Pengu (Penguin Mochi).
+/// Who is drawn: Mochi (the grey round mascot), Matcha Mochi (green), Hojicha Mochi (tan), Kuro (the black electric cat), Shiro (the white cat),
+/// Pengu (Penguin Mochi), Usagi (bunny), Shiba (golden Shiba Inu) or Kuma (cocoa bear).
 /// The mascot decides the body colours; the theme only sets the ground and the UI colours.
 /// </summary>
-public enum MascotKind { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi }
+public enum MascotKind { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma }
 
-/// <summary>The Mascot setting: Auto, Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro or PenguinMochi. Unknown names fall back to Auto.</summary>
+/// <summary>The Mascot setting: Auto, Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba or Kuma. Unknown names fall back to Auto.</summary>
 public static class MascotChoice
 {
     public const string Auto = "Auto";
@@ -16,13 +17,22 @@ public static class MascotChoice
     public const string Kuro = "Kuro";
     public const string Shiro = "Shiro";
     public const string PenguinMochi = "PenguinMochi";
+    public const string Usagi = "Usagi";
+    public const string Shiba = "Shiba";
+    public const string Kuma = "Kuma";
 
     public static string Normalize(string? choice)
     {
         string c = (choice ?? "").Replace(" ", "");
         if (string.Equals(c, "Penguin", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "Pengu", StringComparison.OrdinalIgnoreCase))
             return PenguinMochi;
-        foreach (var name in new[] { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi })
+        if (string.Equals(c, "Bunny", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "UsagiMochi", StringComparison.OrdinalIgnoreCase))
+            return Usagi;
+        if (string.Equals(c, "Mame", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "ShibaInu", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "ShibaMochi", StringComparison.OrdinalIgnoreCase))
+            return Shiba;
+        if (string.Equals(c, "Bear", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "KumaMochi", StringComparison.OrdinalIgnoreCase))
+            return Kuma;
+        foreach (var name in new[] { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma })
             if (string.Equals(c, name, StringComparison.OrdinalIgnoreCase)) return name;
         return Auto;
     }
@@ -39,6 +49,9 @@ public static class MascotChoice
         Kuro => MascotKind.Kuro,
         Shiro => MascotKind.Shiro,
         PenguinMochi => MascotKind.PenguinMochi,
+        Usagi => MascotKind.Usagi,
+        Shiba => MascotKind.Shiba,
+        Kuma => MascotKind.Kuma,
         _ => ThemePolicy.Normalize(theme) switch
         {
             ThemePolicy.KuroNight => MascotKind.Kuro,

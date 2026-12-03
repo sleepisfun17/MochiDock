@@ -2,6 +2,23 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.18-beta]
+
+### Added
+
+- **Three New Mascots — Usagi, Shiba & Kuma**: added **Usagi** (bunny mochi with wiggling ears), **Shiba** (golden Shiba Inu with cream cheeks and eyebrow dots), and **Kuma** (honey-cocoa bear with round ears and cream snout) across the dock, 4-column Mascot gallery, Quick Settings, and Desktop Companion.
+- **In-App What's New & Pre-Update Highlights**: added a post-update **What's New** banner parsed from the embedded changelog (with **What's new** replay in **Settings → Updates & Data**), plus pre-update highlights in the update banner and confirmation prompt.
+- **Per-Mascot Mouth Toggles**: split **Mascot mouth** into independent toggles for **Kuro**, **Shiro**, **Pengu**, **Usagi**, **Shiba**, and **Kuma** while keeping legacy `ShowCatMouth` compatibility.
+
+### Changed
+
+- **Pengu 3D Polish & Personality Pack**: smoothed Pengu's brow curve, added 3-stop cream face shading, a plump two-tone amber beak with specular highlight, happy chirp beak, music/cheering waddle tilt, mood-reactive hood tints, and petting blush pulse across mascots.
+
+### Fixed
+
+- **Dynamic Banner Window Height**: `MainWindow` now dynamically expands for visible top banners (`FirstRunWelcomeBanner`, `UpdateBanner`, `WhatsNewBanner`) so tall cards like **FX Rates** and **File Shelf** are never clipped at the bottom.
+- **WhatsApp Send Button & Smooth Beak Tracking**: matched the WhatsApp **Send** button height (`30` DIPs) to the reply box, and disabled layout rounding on `FaceExtras` and `PenguinBeak` for smooth sub-pixel gaze tracking.
+
 ## [0.5.17-beta]
 
 ### Added

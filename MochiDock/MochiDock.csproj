@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MochiDock</AssemblyName>
     <!-- Single source of the app version: the installer (installer/MochiDock.iss MyAppVersion) must match; a test checks it. -->
-    <Version>0.5.17-beta</Version>
+    <Version>0.5.18-beta</Version>
     <Product>Mochi Dock</Product>
     <Title>Mochi Dock</Title>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -39,6 +39,9 @@
     <Content Include="Scripts\uninstall-startup.ps1" Link="uninstall-startup.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="..\MochiDock.Core\MochiDock.Core.csproj" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="MochiDock.CHANGELOG.md" />
+  </ItemGroup>
 <ItemGroup><Content Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" /><Content Include="Assets\Fonts\OFL.Quicksand.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup><ItemGroup><RuntimeHostConfigurationOption Include="Switch.System.Windows.DoNotScaleForDpiChanges" Value="false" /></ItemGroup>  <ItemGroup>
     <!-- Non-elevated helper that reads classic Outlook for the elevated app; built first, then copied beside the app. -->
     <ProjectReference Include="../MochiDock.OutlookHelper/MochiDock.OutlookHelper.csproj" ReferenceOutputAssembly="false" />

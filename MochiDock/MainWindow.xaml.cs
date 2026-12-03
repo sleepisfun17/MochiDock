@@ -247,6 +247,8 @@ public partial class MainWindow : Window
         FirstRunWelcomeBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         UpdateBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
+        WhatsNewBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
+        WhatsNewBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();_ = Task.Delay(3000).ContinueWith(_ => { if (_windowClosed || Dispatcher.HasShutdownStarted) return; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => { if (!_windowClosed && _settings.ShowStatsTab) CardTransitions.Preload("Hardware"); }); });};
         Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.DefaultPlaybackDeviceChanged-=OnDefaultPlaybackDeviceChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
@@ -476,7 +478,7 @@ public partial class MainWindow : Window
         var work = targetScreen.WorkingArea;
         var result = MochiDock.Core.InterfaceScale.Effective(_settings.InterfaceScalePercent, work.Width / dpiX, work.Height / dpiY, BaseWindowWidth, BaseWindowHeight, _settings.TopMargin);
         _viewModel.PublishEffectiveInterfaceScale(result);
-        double width = BaseWindowWidth * result.Scale, height = BaseWindowHeight * result.Scale;
+        double width = BaseWindowWidth * result.Scale, height = ComputeWindowHeightForBanners(targetScreen, dpiY, result.Scale);
         if (result.Percent == _interfaceScale.Percent && Math.Abs(Width - width) < 0.01 && Math.Abs(Height - height) < 0.01) return;
         _interfaceScale = result;
         InterfaceScaleTransform.ScaleX = InterfaceScaleTransform.ScaleY = result.Scale;
@@ -484,6 +486,14 @@ public partial class MainWindow : Window
         Height = height;
         // A new instance (not an edit of the old one) so every DynamicResource user, in every window, picks it up.
         System.Windows.Application.Current.Resources["IslandInterfaceScaleTransform"] = new System.Windows.Media.ScaleTransform(result.Scale, result.Scale);
+    }
+
+    private double ComputeWindowHeightForBanners(MonitorScreen targetScreen, double dpiY, double scale)
+    {
+        double baseHeight = BaseWindowHeight * scale;
+        double desired = (BaseWindowHeight + BannerAllowance()) * scale;
+        double maxWorkHeight = Math.Max(baseHeight, (targetScreen.WorkingArea.Height / dpiY) - Math.Max(0, _settings?.TopMargin ?? 0));
+        return Math.Min(desired, maxWorkHeight);
     }
 
     private void PositionWindow()
@@ -655,7 +665,7 @@ public partial class MainWindow : Window
                 QueueHeaderSelectionReveal();
             }
         }
-        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible) || e.PropertyName == nameof(MainViewModel.IsUpdateBannerShown)
+        else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible) || e.PropertyName == nameof(MainViewModel.IsUpdateBannerShown) || e.PropertyName == nameof(MainViewModel.IsWhatsNewBannerVisible)
                  || ((e.PropertyName == nameof(MainViewModel.IsMediaMixerOpen) || e.PropertyName == nameof(MainViewModel.MediaMixerSessionCount)) && _viewModel.ActiveCardType == IslandCardType.Media))
         {
             QueueHeaderSelectionReveal();
@@ -1637,6 +1647,18 @@ public partial class MainWindow : Window
     private void UpdateBannerCancel_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.CancelUpdateDownload();
+        e.Handled = true;
+    }
+
+    private void WhatsNewNotes_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.OpenCurrentReleasePage();
+        e.Handled = true;
+    }
+
+    private void WhatsNewDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.DismissWhatsNew();
         e.Handled = true;
     }
 

@@ -59,8 +59,8 @@ public sealed record ReleaseVersion(int Major, int Minor, int Patch, string Pre)
     public override string ToString() => $"{Major}.{Minor}.{Patch}" + (Pre.Length > 0 ? "-" + Pre : "");
 }
 
-/// <summary>A newer release, the page to download it from and, when the release carries a verifiable setup, that setup.</summary>
-public sealed record UpdateOffer(string Version, string Url, UpdateInstallerAsset? Installer = null);
+/// <summary>A newer release, the page to download it from, optional setup asset, and parsed highlights from its notes.</summary>
+public sealed record UpdateOffer(string Version, string Url, UpdateInstallerAsset? Installer = null, IReadOnlyList<ReleaseHighlight>? Highlights = null);
 
 /// <summary>The release's setup file: where to download it, its SHA-256 (GitHub's asset digest) and its size in bytes.</summary>
 public sealed record UpdateInstallerAsset(string Name, string DownloadUrl, string Sha256, long Size);
@@ -93,6 +93,7 @@ public static class UpdateFeed
 
         ReleaseVersion? best = null;
         string bestUrl = "";
+        string bestBody = "";
         UpdateInstallerAsset? bestInstaller = null;
         foreach (var item in doc.RootElement.EnumerateArray())
         {
@@ -102,9 +103,11 @@ public static class UpdateFeed
             if ((Flag(item, "prerelease") || v.IsPrerelease) && !current.IsPrerelease) continue;
             string url = item.TryGetProperty("html_url", out var u) ? u.GetString() ?? "" : "";
             if (!url.StartsWith(ReleasePrefix, StringComparison.Ordinal)) continue;
-            if (best is null || v > best) { best = v; bestUrl = url; bestInstaller = Installer(item, v.ToString()); }
+            if (best is null || v > best) { best = v; bestUrl = url; bestBody = Text(item, "body"); bestInstaller = Installer(item, v.ToString()); }
         }
-        return best is not null && best > current ? new UpdateOffer(best.ToString(), bestUrl, bestInstaller) : null;
+        return best is not null && best > current
+            ? new UpdateOffer(best.ToString(), bestUrl, bestInstaller, ReleaseHighlights.ParseFromReleaseBody(bestBody, maxItems: 3))
+            : null;
     }
 
     /// <summary>
