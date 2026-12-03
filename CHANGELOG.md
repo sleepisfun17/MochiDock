@@ -2,7 +2,7 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.5.19-beta]
 
 ### Added
 
@@ -31,7 +31,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Security
 
-- **Bundled SQLite patched**: the bundled SQLite now comes from Microsoft.Data.Sqlite 10 (`SQLitePCLRaw.bundle_e_sqlite3` 2.1.13) instead of 2.1.6, whose SQLite had CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, High).
+- **Bundled SQLite patched**: the bundled SQLite now comes from Microsoft.Data.Sqlite 11 (SQLite 3.53.4 through `SQLitePCLRaw` 3.0.5) instead of `SQLitePCLRaw` 2.1.6, whose SQLite had CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, High).
 
 ### Changed
 
