@@ -22,6 +22,8 @@ public class DiscordNotificationService
 {
     private UserNotificationListener? _listener;
     private readonly HashSet<uint> _seenIds = new();
+    // The Discord toasts shown in the dock, so their dock items can go when the toast leaves Action Center.
+    private readonly ToastPresence _discordToasts = new();
     private CancellationTokenSource? _cts;
     private readonly object _gate = new();
     private IReadOnlyList<WatchedApp> _watched = Array.Empty<WatchedApp>();
@@ -29,6 +31,8 @@ public class DiscordNotificationService
     private List<WatchedApp> _recentApps = new();
 
     public event Action<DiscordNotification>? MessageReceived;
+    /// <summary>A Discord toast left Action Center (read in Discord, dismissed or cleared); the argument is its toast id.</summary>
+    public event Action<uint>? MessageRemoved;
     public event Action<AppNotification>? AppMessageReceived;
     /// <summary>Raised (on the polling thread) when an app not seen before sends a notification.</summary>
     public event Action? RecentAppsChanged;
@@ -113,7 +117,10 @@ public class DiscordNotificationService
                 {
                     var notifs = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
                     // Forget ids no longer in the action centre, so the set does not grow for the whole session.
-                    _seenIds.IntersectWith(notifs.Select(x => x.Id));
+                    var currentIds = notifs.Select(x => x.Id).ToHashSet();
+                    _seenIds.IntersectWith(currentIds);
+                    foreach (var removedId in _discordToasts.TakeRemoved(currentIds))
+                        MessageRemoved?.Invoke(removedId);
                     foreach (var n in notifs)
                     {
                         if (_seenIds.Contains(n.Id)) continue;
@@ -145,8 +152,10 @@ public class DiscordNotificationService
                                     channelOrServer = rawSender;
                                 }
 
+                                _discordToasts.Track(n.Id);
                                 MessageReceived?.Invoke(new DiscordNotification
                                 {
+                                    ToastId = n.Id,
                                     Sender = rawSender,
                                     Message = message,
                                     ChannelOrServer = channelOrServer,

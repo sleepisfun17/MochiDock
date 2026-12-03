@@ -691,6 +691,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IntegrationStatus));
         });
         _discordService.MessageReceived += OnDiscordMessageReceived;
+        _discordService.MessageRemoved += OnDiscordMessageRemoved;
         _discordService.AppMessageReceived += OnAppMessageReceived;
         _discordService.RecentAppsChanged += () => App.Current.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(UnwatchedRecentApps)));
         _discordService.AccessChanged += () => App.Current.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(NotificationAccessAllowed)));

@@ -15,6 +15,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Discord messages staying in the dock after being read**: a Discord item now leaves the dock when its Windows notification leaves Action Center, for example after opening the message in Discord or clearing the notification.
 - **First-run welcome hidden with hardware alerts off**: the capsule's welcome notice only appeared while hardware alerts were on; it now shows for every new install.
 - **Capsule notice opening the wrong page**: after a sustained-heat notice, clicking a later low-battery, rain, AI usage, PUBG, reminder or hardware notice could open the Stats 24 h page instead of its own page. Each notice now replaces the previous one completely.
 - **Links and folders opening with Administrator rights**: web pages, meeting links, the WhatsApp, Discord and Mailspring apps, Outlook and Explorer folders opened from MochiDock now start with your normal rights instead of MochiDock's Administrator rights. Only web, mail and those app links are opened; a calendar or provider link to a file or another kind of program is refused.

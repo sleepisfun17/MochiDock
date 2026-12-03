@@ -871,6 +871,17 @@ public partial class MainViewModel
         DismissDiscord();
     }
 
+    // Discord's toast left Action Center (the message was read in Discord, or the toast was dismissed or cleared), so the
+    // dock drops the item too. An item already dismissed in the dock is simply not found.
+    private void OnDiscordMessageRemoved(uint toastId)
+    {
+        App.BeginOnUI(() =>
+        {
+            var item = RecentDiscordMessages.FirstOrDefault(m => m.ToastId == toastId);
+            if (item != null) DismissDiscordMessage(item);
+        });
+    }
+
     public void DismissDiscord()
     {
         CurrentDiscord = null;
