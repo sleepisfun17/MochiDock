@@ -138,7 +138,7 @@ Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night
   <sub><b>Mascot switching &amp; spin</b></sub>
 </p>
 
-![The original five mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, and Shiro) rendered across the original four themes with 3D Sticker status badges; Pengu, Usagi, Shiba, Kuma and the Penguin theme are not pictured yet](docs/images/mascots-on-themes.png)
+![All nine mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba and Kuma) on the five theme grounds (Default, Hojicha, Kuro Night, Penguin and Matcha), each with its Idle, Music and Angry faces](docs/images/mascots-on-themes.png)
 
 [What triggers each mascot expression](docs/USER_GUIDE.md#mochis-faces)
 

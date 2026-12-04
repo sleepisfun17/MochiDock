@@ -97,6 +97,52 @@ public sealed class DesktopCompanionTests
     }
 
     [Fact]
+    public void BubbleLayout_CentresTheBubbleAndTailOnTheMascot()
+    {
+        var (left, tailX) = DesktopCompanion.BubbleLayout(1000, 200, 0, 1920, 8, 12, 7);
+        Assert.Equal(900, left);
+        Assert.Equal(100, tailX);
+    }
+
+    [Fact]
+    public void BubbleLayout_NearTheLeftEdgeKeepsTheBubbleOnScreenAndPointsTheTailAtTheMascot()
+    {
+        var (left, tailX) = DesktopCompanion.BubbleLayout(60, 200, 0, 1920, 8, 12, 7);
+        Assert.Equal(8, left);
+        Assert.Equal(52, tailX);
+
+        // Mascot almost at the edge: the tail stops at the straight part of the edge, past the corner.
+        (left, tailX) = DesktopCompanion.BubbleLayout(5, 200, 0, 1920, 8, 12, 7);
+        Assert.Equal(8, left);
+        Assert.Equal(19, tailX);
+    }
+
+    [Fact]
+    public void BubbleLayout_NearTheRightEdgeKeepsTheBubbleOnScreenAndPointsTheTailAtTheMascot()
+    {
+        var (left, tailX) = DesktopCompanion.BubbleLayout(1880, 200, 0, 1920, 8, 12, 7);
+        Assert.Equal(1712, left);
+        Assert.Equal(168, tailX);
+
+        (left, tailX) = DesktopCompanion.BubbleLayout(1918, 200, 0, 1920, 8, 12, 7);
+        Assert.Equal(1712, left);
+        Assert.Equal(181, tailX);
+    }
+
+    [Fact]
+    public void BubbleLayout_ABubbleNarrowerThanTheMascotStaysCentred()
+    {
+        var (left, tailX) = DesktopCompanion.BubbleLayout(500, 40, 0, 1920, 8, 12, 7);
+        Assert.Equal(480, left);
+        Assert.Equal(20, tailX);
+
+        // Too narrow for a straight edge past both corners: the tail sits in the middle.
+        (left, tailX) = DesktopCompanion.BubbleLayout(500, 30, 0, 1920, 8, 12, 7);
+        Assert.Equal(485, left);
+        Assert.Equal(15, tailX);
+    }
+
+    [Fact]
     public void CompanionSpeech_PettingLinesAndTruncateWork()
     {
         Assert.Equal("Hehe~", CompanionSpeech.PettingLine(MascotKind.Mochi, dizzy: false, index: 0));

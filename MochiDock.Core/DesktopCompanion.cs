@@ -125,6 +125,26 @@ public static class DesktopCompanion
     /// <summary>True when placing the speech bubble above the mascot would clip past the top of the monitor work area.</summary>
     public static bool ShouldPlaceBubbleBelow(int mascotTopPx, int bubbleHeightPx, int monitorWorkTopPx, int marginPx = 12) =>
         mascotTopPx - bubbleHeightPx - marginPx < monitorWorkTopPx;
+
+    /// <summary>
+    /// Horizontal layout of the speech bubble: its left edge centred on the mascot but kept <paramref name="edgeMargin"/> inside
+    /// the monitor work area, and the tail's x inside the bubble pointing at the mascot, clamped to the straight part of the edge
+    /// (past the corner radius plus half the tail width). All values share one unit (pixels or DIPs).
+    /// </summary>
+    public static (double Left, double TailX) BubbleLayout(
+        double mascotCenterX, double bubbleWidth, double workLeft, double workRight,
+        double edgeMargin, double cornerRadius, double tailHalfWidth)
+    {
+        double minLeft = workLeft + edgeMargin;
+        double maxLeft = workRight - edgeMargin - bubbleWidth;
+        double left = mascotCenterX - bubbleWidth / 2;
+        left = maxLeft < minLeft ? minLeft : Math.Clamp(left, minLeft, maxLeft);
+
+        double minTail = cornerRadius + tailHalfWidth;
+        double maxTail = bubbleWidth - cornerRadius - tailHalfWidth;
+        double tailX = maxTail < minTail ? bubbleWidth / 2 : Math.Clamp(mascotCenterX - left, minTail, maxTail);
+        return (left, tailX);
+    }
 }
 
 /// <summary>Short reactive speech lines for the Desktop Companion bubble.</summary>

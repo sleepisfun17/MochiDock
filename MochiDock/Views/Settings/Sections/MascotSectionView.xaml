@@ -200,7 +200,7 @@
                 <RadioButton x:Name="BadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked"/>
             </WrapPanel>
         </s:SettingRow>
-        <s:SettingRow Label="Mascot mouth" Description="Choose which animal mascots show a mouth, nose, or beak. Turn off for the classic mouthless Mochi face while keeping ears, tail, and markings.">
+        <s:SettingRow Label="Mascot mouth" Description="Choose which animal mascots show a mouth, nose, or beak. Turn off for the classic mouthless Mochi face while keeping ears, tail, and markings. Pengu keeps a small closed beak.">
             <WrapPanel Orientation="Horizontal">
                 <CheckBox x:Name="MouthKuroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuro" Tag="Kuro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Kuro mouth"/>
                 <CheckBox x:Name="MouthShiroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiro" Tag="Shiro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiro mouth"/>

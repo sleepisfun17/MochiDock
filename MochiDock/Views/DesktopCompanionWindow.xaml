@@ -35,48 +35,48 @@
         <Popup x:Name="SpeechPopup"
                AllowsTransparency="True"
                StaysOpen="True"
-               Placement="Top"
-               PlacementTarget="{Binding ElementName=MascotHost}"
-               VerticalOffset="-14">
-            <Grid Margin="10,8,10,10" ClipToBounds="False">
-                <StackPanel HorizontalAlignment="Center">
-                    <Polygon x:Name="TopTail"
-                             Points="0,6 6,0 12,6"
-                             Fill="{DynamicResource IslandSurfaceBrush}"
-                             Stroke="{DynamicResource IslandSubCardBorderBrush}"
-                             StrokeThickness="1"
-                             HorizontalAlignment="Center"
-                             Margin="0,0,0,-1"
-                             Visibility="Collapsed" />
+               Placement="Custom"
+               PlacementTarget="{Binding ElementName=MascotHost}">
+            <!-- Margin leaves room for the drop shadow; keep in step with ShadowMargin in code. -->
+            <Grid x:Name="BubbleRoot"
+                  Margin="14,10,14,18"
+                  ClipToBounds="False"
+                  Cursor="Hand"
+                  RenderTransformOrigin="0.5,1"
+                  MouseLeftButtonDown="SpeechBubble_MouseLeftButtonDown">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="BubbleScale" ScaleX="1" ScaleY="1" />
+                </Grid.RenderTransform>
 
-                    <Border Background="{DynamicResource IslandSurfaceBrush}"
-                            BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
-                            BorderThickness="1.2"
-                            CornerRadius="12"
-                            Padding="11,7"
-                            MaxWidth="240"
-                            Cursor="Hand"
-                            MouseLeftButtonDown="SpeechBubble_MouseLeftButtonDown">
-                        <Border.Effect>
+                <!-- One outline (body and tail) built in code from the content size, so the tail has no seam and is shadowed. -->
+                <Canvas>
+                    <Path x:Name="BubbleShape"
+                          Fill="{DynamicResource IslandSurfaceBrush}"
+                          Stroke="{DynamicResource IslandSubCardBorderBrush}"
+                          StrokeThickness="1.2"
+                          StrokeLineJoin="Round">
+                        <Path.Effect>
                             <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Color="Black" Opacity="0.45" />
-                        </Border.Effect>
-                        <TextBlock x:Name="SpeechText"
-                                   FontSize="12"
-                                   FontWeight="{DynamicResource IslandBodyWeight}"
-                                   Foreground="{DynamicResource IslandInkBrush}"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center" />
-                    </Border>
+                        </Path.Effect>
+                    </Path>
+                </Canvas>
 
-                    <Polygon x:Name="BottomTail"
-                             Points="0,0 12,0 6,6"
-                             Fill="{DynamicResource IslandSurfaceBrush}"
-                             Stroke="{DynamicResource IslandSubCardBorderBrush}"
-                             StrokeThickness="1"
-                             HorizontalAlignment="Center"
-                             Margin="0,-1,0,0"
-                             Visibility="Visible" />
-                </StackPanel>
+                <Border x:Name="SpeechContent"
+                        Padding="11,7"
+                        MaxWidth="240"
+                        Margin="0,0,0,8"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        SizeChanged="SpeechContent_SizeChanged">
+                    <TextBlock x:Name="SpeechText"
+                               FontSize="12"
+                               FontWeight="{DynamicResource IslandBodyWeight}"
+                               Foreground="{DynamicResource IslandInkBrush}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               UseLayoutRounding="True"
+                               SnapsToDevicePixels="True" />
+                </Border>
             </Grid>
         </Popup>
     </Grid>

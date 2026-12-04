@@ -99,6 +99,9 @@ $checks++
 # The click heart must be a vector shape: WPF text cannot draw colour emoji, so an emoji would be black and white.
 $probe=[Activator]::CreateInstance($assembly.GetType('MochiDock.Controls.MascotControl'))
 foreach($gone in $banned){if($null -ne $probe.FindName($gone)){throw "$gone exists again: Mochi has no mouth and no eyebrows"}}
+# The little stars are gone for good: Kuro's and Shiro's tail spark and Pengu's frost sparkle meant nothing and read as random. Kuro's
+# electric look is his crackling glow and his static-fluffed tail tip instead.
+foreach($gone in 'TailSpark','PenguSpark'){if($null -ne $probe.FindName($gone)){throw "$gone exists again: the mascots have no decorative star"}}
 # The ear cups must stay inside the 30 unit body width: the capsule cuts everything wider, which showed as a cropped left cup.
 foreach($cup in 'EarCupLeft','EarCupRight'){$e=$probe.FindName($cup);$left=[Windows.Controls.Canvas]::GetLeft($e);if($left -lt 0 -or ($left+$e.Width) -gt 30){throw "$cup sticks out of the 30 unit body ($left + $($e.Width))"};$checks++}
 foreach($name in 'FloatingHeart'){
@@ -452,7 +455,7 @@ if(!(Visible $lateKuro 'KuroEars')){throw 'ApplyTheme("kuro night") should make 
 $checks+=3
 $mascotClass.GetProperty('CurrentIsMatcha').SetValue($null,$false)
 
-# ---- No mascot may vanish on any capsule: Mochi, Matcha Mochi, Hojicha Mochi, Kuro and Shiro (Auto is the theme's own one of these) rendered at the capsule size (22 x 19) on the ground of every theme at 100, 125,
+# ---- No mascot may vanish on any capsule: Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro and Pengu (Auto is the theme's own one of these) rendered at the capsule size (22 x 19) on the ground of every theme at 100, 125,
 # 150 and 200%. The eyes stay at least 4.5:1 against the body and the body, rim and glow ring at least 3:1 against the ground (WCAG non-text contrast).
 $kindType=$core.GetType('MochiDock.Core.MascotKind')
 $headsetType=$core.GetType('MochiDock.Core.MascotHeadset')
@@ -503,12 +506,12 @@ function Render-Pixels($m,$scale,$ground){
   return @{Pixels=$pixels;Stride=$stride;Width=$w;Height=$h;Bitmap=$bitmap}
  } finally { $native.Dispose() }
 }
-$grounds=[ordered]@{Default='#000000';Hojicha='#14100D';KuroNight='#0C0D18';Matcha='#EFE6CF'}
+$grounds=[ordered]@{Default='#000000';Hojicha='#14100D';KuroNight='#0C0D18';Penguin='#0E1118';Matcha='#EFE6CF'}
 $catMetrics=@();$catFailures=@()
 foreach($groundName in $grounds.Keys){
  $groundColor=[Windows.Media.ColorConverter]::ConvertFromString($grounds[$groundName])
  $groundLum=Lum $groundColor.R $groundColor.G $groundColor.B
- foreach($kindName in 'Mochi','MatchaMochi','HojichaMochi','Kuro','Shiro'){
+ foreach($kindName in 'Mochi','MatchaMochi','HojichaMochi','Kuro','Shiro','PenguinMochi'){
   foreach($face in 'Idle','Angry','Freezing','Sleeping','Electric'){
    foreach($scale in 1,1.25,1.5,2){
     $m=New-Mascot $groundName $kindName;$m.Width=22;$m.Height=19;$m.Mood=[Enum]::Parse($moodType,$face)
@@ -518,7 +521,9 @@ foreach($groundName in $grounds.Keys){
     $px=$img.Pixels;$stride=$img.Stride
     $unit=22.0/30*$scale   # pixels per drawing unit
     $origin=10*$scale      # the host's padding, in pixels
-    $bodyX=[int][math]::Floor($origin+15*$unit);$bodyY=[int][math]::Floor($origin+22*$unit);$bi=$bodyY*$stride+$bodyX*4
+    # Pengu's eyes sit on his cream face mask, and his scarf covers (15, 22): measure them against the mask, low on the left cheek
+    $bx,$by=if($kindName -eq 'PenguinMochi'){8,19.6}else{15,22}
+    $bodyX=[int][math]::Floor($origin+$bx*$unit);$bodyY=[int][math]::Floor($origin+$by*$unit);$bi=$bodyY*$stride+$bodyX*4
     $bodyLum=Lum $px[$bi+2] $px[$bi+1] $px[$bi]
     # the eyes: the pixel in the eye band that differs most from the body next to it
     $eyeContrast=1.0
@@ -588,11 +593,10 @@ foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
   foreach($ear in 'EarLeft','EarRight'){
    if((Hex-Of $s.FindName($ear).Fill.Color) -ne $top){throw "Shiro on ${themeName}: the $ear of $name is not the body colour ($top)"}
   }
-  if((Hex-Of $s.FindName('CatOutline').Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: CatOutline rim of $name is not the body edge ($edge)"}
+  foreach($rim in 'CatOutline','CatEarOutlineLeft','CatEarOutlineRight'){if((Hex-Of $s.FindName($rim).Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: the $rim rim of $name is not the body edge ($edge)"}}
   if((Hex-Of $s.FindName('TailShape').Fill.Color) -ne $top -or (Hex-Of $s.FindName('TailShape').Stroke.Color) -ne $edge){throw "Shiro on ${themeName}: the tail of $name does not match the body"}
   if((Brush-Hex $s.FindResource('MascotEyeBrush')) -ne '#1A1412'){throw "Shiro on ${themeName}: the eye ink is not dark in $name"}
   if($s.FindName('LeftCheek').Fill.Color.A -eq 0){throw "Shiro on ${themeName}: $name lost the pink cheeks"}
-  if((Hex-Of $s.FindName('TailSpark').Fill.Color) -ne '#8FD3FF'){throw "Shiro on ${themeName}: the tail spark is not ice blue"}
   if((Hex-Of $s.FindName('InnerEarLeft').Fill.Color) -ne '#F58FA8'){throw "Shiro on ${themeName}: the inner ears are not pink"}
   $sh=$s.FindName('BodyShadow');if($sh.Color.ToString() -ne '#FF000000' -or $sh.ShadowDepth -ne 1 -or [math]::Abs($sh.Opacity-0.25) -gt 1e-9){throw "Shiro on ${themeName}: the black shadow is gone in $name"}
   $checks++
@@ -607,7 +611,7 @@ foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
  if(!(Visible $s 'StarEyes') -or !(Visible $s 'BoltOrbit') -or (Body-Top $s) -ne '#F4F4F8'){throw "Shiro on ${themeName}: the Electric face should keep the white body with star eyes and bolts"}
  $checks+=2
 }
-# One outline for a cat: CatOutline (head + both ears) and the tail share one colour and one thickness (Core: MascotRim.CatThickness), on every ground.
+# One outline for a cat: CatOutline (head), the two ear outlines (split off so the ears can flick) and the tail share one colour and one thickness (Core: MascotRim.CatThickness), on every ground.
 foreach($kindName in 'Kuro','Shiro'){
  foreach($themeName in 'Default','Hojicha','KuroNight','Matcha'){
   $o=New-Mascot $themeName $kindName
@@ -615,7 +619,7 @@ foreach($kindName in 'Kuro','Shiro'){
   foreach($moodName in 'Idle','Angry','Electric','Sunny'){
    $o.Mood=[Enum]::Parse($moodType,$moodName)
    $body=$o.FindName('MochiBodyBorder')
-   foreach($part in 'CatOutline','TailShape'){
+   foreach($part in 'CatOutline','CatEarOutlineLeft','CatEarOutlineRight','TailShape'){
     $e=$o.FindName($part)
     if([math]::Abs($e.StrokeThickness-$want) -gt 1e-9){throw "$kindName on ${themeName}, ${moodName}: $part is $($e.StrokeThickness) thick, expected $want"}
     if((Hex-Of $e.Stroke.Color) -ne (Hex-Of $body.BorderBrush.Color)){throw "$kindName on ${themeName}, ${moodName}: $part has another outline colour than the body"}
@@ -632,7 +636,25 @@ $kl=New-Mascot 'Matcha' 'Kuro'
 if(Visible $kl 'BodyGlow'){throw 'Kuro on Matcha still shows the glow'}
 if([math]::Abs($kl.FindName('BodyShadow').Opacity-0.25) -gt 1e-9){throw 'Kuro on Matcha lost the soft black shadow'}
 if((Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush) -ne '#8F6B0E'){throw "Kuro on Matcha: the Idle rim is $(Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush), not the deep gold #8F6B0E"}
-foreach($t in 'CatOutline','TailShape'){if([math]::Abs($kl.FindName($t).StrokeThickness-1.0) -gt 1e-9){throw "Kuro on Matcha: $t is not the 1.0 outline"}}
+foreach($t in 'CatOutline','CatEarOutlineLeft','CatEarOutlineRight','TailShape'){if([math]::Abs($kl.FindName($t).StrokeThickness-1.0) -gt 1e-9){throw "Kuro on Matcha: $t is not the 1.0 outline"}}
+# The split outline joins at the ear joints: each ear outline starts and ends exactly where the head outline stops, with round caps, and the
+# ears rest unrotated (a flick is a one-shot habit, MascotHabits).
+foreach($side in 'Left','Right'){
+ $ear=$kl.FindName("CatEarOutline$side")
+ if($ear.StrokeStartLineCap -ne [Windows.Media.PenLineCap]::Round -or $ear.StrokeEndLineCap -ne [Windows.Media.PenLineCap]::Round){throw "Cat ear outline ${side}: the joints need round caps"}
+ if($kl.FindName("CatEar${side}Skew").AngleX -ne 0){throw "Cat ear ${side} is not at rest"}
+}
+# At the full flick (16 degrees of shear) both joints of each ear stay exactly where the head's outline ends, and the tip does move.
+foreach($pair in @(@('Left',@(1.96,4.07),@(10.4,0.4),@(4.0,-4.0)),@('Right',@(28.04,4.07),@(19.6,0.4),@(26.0,-4.0)))){
+ $skew=$kl.FindName("CatEar$($pair[0])Skew");$skew.AngleX=16
+ $group=$kl.FindName("CatEar$($pair[0])Group").RenderTransform
+ foreach($j in $pair[1],$pair[2]){$q=$group.Transform([Windows.Point]::new($j[0],$j[1]));if([math]::Abs($q.X-$j[0]) -gt 1e-6 -or [math]::Abs($q.Y-$j[1]) -gt 1e-6){throw "Cat ear $($pair[0]): the joint ($($j[0]), $($j[1])) moved to $q in a flick"}}
+ $t=$group.Transform([Windows.Point]::new($pair[3][0],$pair[3][1]));if([math]::Abs($t.X-$pair[3][0]) -lt 0.5){throw "Cat ear $($pair[0]): the flick does not move the tip"}
+ $skew.AngleX=0
+}
+$checks+=2
+$head=$kl.FindName('CatOutline');if($head.StrokeStartLineCap -ne [Windows.Media.PenLineCap]::Round -or $head.StrokeEndLineCap -ne [Windows.Media.PenLineCap]::Round){throw 'CatOutline: the joints need round caps'}
+$checks+=3
 $kl.Mood=[Enum]::Parse($moodType,'Angry')
 $angryRim=Brush-Hex $kl.FindName('MochiBodyBorder').BorderBrush
 if($angryRim -eq '#8F6B0E' -or $angryRim -eq '#FFD43B' -or (Visible $kl 'BodyGlow')){throw "Kuro on Matcha: Angry should have a darkened red rim and no glow, not $angryRim"}
@@ -811,9 +833,10 @@ foreach($row in $rows){
 Save-Sheet $stack 'headsets.png' 2
 # mascots-on-themes.png: every mascot (rows) on every theme's ground (columns), with the Idle, Music and Angry faces.
 $matrix=[Windows.Controls.StackPanel]::new();$matrix.Background=[Windows.Media.Brushes]::Black
-foreach($kindName in 'Mochi','MatchaMochi','HojichaMochi','Kuro','Shiro'){
+$displayNames=@{Mochi='Mochi';MatchaMochi='Matcha Mochi';HojichaMochi='Hojicha Mochi';Kuro='Kuro';Shiro='Shiro';PenguinMochi='Pengu';Usagi='Usagi';Shiba='Shiba';Kuma='Kuma'}
+foreach($kindName in 'Mochi','MatchaMochi','HojichaMochi','Kuro','Shiro','PenguinMochi','Usagi','Shiba','Kuma'){
  $line=[Windows.Controls.StackPanel]::new();$line.Orientation='Horizontal'
- $title=[Windows.Controls.TextBlock]::new();$title.Text=$kindName;$title.Width=110;$title.VerticalAlignment='Center';$title.Margin=[Windows.Thickness]::new(8,0,0,0);$title.FontFamily=[Windows.Media.FontFamily]::new('Segoe UI Semibold');$title.FontSize=12.5;$title.Foreground=[Windows.Media.Brushes]::White
+ $title=[Windows.Controls.TextBlock]::new();$title.Text=$displayNames[$kindName];$title.Width=110;$title.VerticalAlignment='Center';$title.Margin=[Windows.Thickness]::new(8,0,0,0);$title.FontFamily=[Windows.Media.FontFamily]::new('Segoe UI Semibold');$title.FontSize=12.5;$title.Foreground=[Windows.Media.Brushes]::White
  [void]$line.Children.Add($title)
  foreach($groundName in $grounds.Keys){
   $cellBox=[Windows.Controls.StackPanel]::new();$cellBox.Orientation='Horizontal';$cellBox.Background=[Windows.Media.BrushConverter]::new().ConvertFromString($grounds[$groundName])
@@ -984,4 +1007,125 @@ if($wink.FindName('LeftEyeBlinkTransform').HasAnimatedProperties){throw 'A wink 
 $dance=[Activator]::CreateInstance($mascotType);$dance.Mood=[Enum]::Parse($moodType,'Music')
 if(!$dance.FindName('BodyBounceTransform').HasAnimatedProperties){throw 'The Music face does not move'}
 $checks++
-Write-Output "Verified $checks mascot checks: layers per mood at four scales, plain moods restore the colours, extras stay near the body, the eyes of every face are centred and mirrored (measured from pixels), face strokes stay visible at 22 x 19, Kuro keeps the charcoal body with light ink, Shiro the white body, every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro) stays visible on every theme ground, and the headset matches each mascot. Strips: $output"
+# ---- Pengu's own parts: the flippers and the tuft (behind the body, the hood's colours and rim) and the scarf, on every theme; no other mascot
+# wears them, the Snowy face gives him no second scarf, and the flippers and the scarf end keep to the room around the body.
+foreach($themeName in 'Default','Hojicha','KuroNight','Penguin','Matcha'){
+ foreach($moodName in 'Idle','Angry','Snowy','Freezing'){
+  $p=New-Mascot $themeName 'PenguinMochi';$p.Mood=[Enum]::Parse($moodType,$moodName)
+  foreach($part in 'PenguinWings','PenguinScarf','PenguinFaceLayer'){if(!(Visible $p $part)){throw "Pengu on ${themeName}, ${moodName}: $part should be visible"}}
+  if($moodName -eq 'Snowy' -and (Visible $p 'ScarfGroup')){throw "Pengu on ${themeName}: Snowy put a second scarf on him"}
+  $body=$p.FindName('MochiBodyBorder');$want=$rimType.GetMethod('Thickness').Invoke($null,@((Kind 'PenguinMochi'),$themeName))
+  foreach($part in 'PenguFlipperLeft','PenguFlipperRight','PenguTuft'){
+   $e=$p.FindName($part)
+   if((Hex-Of $e.Stroke.Color) -ne (Hex-Of $body.BorderBrush.Color)){throw "Pengu on ${themeName}, ${moodName}: $part has another rim colour than the hood"}
+   if([math]::Abs($e.StrokeThickness-$want) -gt 1e-9){throw "Pengu on ${themeName}, ${moodName}: $part is $($e.StrokeThickness) thick, expected $want"}
+  }
+  $checks++
+ }
+}
+# His beak and face mask share the eyes' centre line on every theme (Matcha's thicker rim used to push them right and down), and with his
+# mouth turned off he keeps a small closed beak: never beakless.
+foreach($themeName in 'Default','Penguin','Matcha'){
+ $p=New-Mascot $themeName 'PenguinMochi';$p.Width=30;$p.Height=26
+ $native,$surface=New-Host $p 1 ([Windows.Media.Brushes]::Black)
+ try{
+  $surface.Measure([Windows.Size]::new(200,200));$surface.Arrange([Windows.Rect]::new(0,0,60,60));$surface.UpdateLayout()
+  $root=$p.FindName('RootGrid')
+  $box={param($n)$e=$p.FindName($n);$g=if($e -is [Windows.Shapes.Shape]){$e.RenderedGeometry.Bounds}else{[Windows.Media.VisualTreeHelper]::GetDescendantBounds($e)};$e.TransformToAncestor($root).TransformBounds($g)}
+  $l=& $box 'LeftPillEye';$r=& $box 'RightPillEye';$eyes=($l.Left+$r.Right)/2
+  foreach($part in 'PenguinBeak','PenguinFaceMask'){$b=& $box $part;$mid=($b.Left+$b.Right)/2
+   if([math]::Abs($mid-$eyes) -gt 0.05 -or [math]::Abs($mid-15) -gt 0.05){throw "Pengu on ${themeName}: $part is centred at $mid, the eyes at $eyes (both should be 15)"}}
+  $beak=& $box 'PenguinBeak'
+  if($beak.Top -lt $l.Top+3 -or $beak.Top -gt $l.Bottom){throw "Pengu on ${themeName}: the beak should start beside the lower half of the eyes (beak top $($beak.Top), eyes $($l.Top) to $($l.Bottom))"}
+  $checks+=3
+ } finally { $native.Dispose() }
+}
+$mouthProperty=$mascotClass.GetProperty('CurrentMascotMouths');$savedMouths=$mouthProperty.GetValue($null)
+try{
+ foreach($on in $true,$false){
+  $map=[Collections.Generic.Dictionary[string,bool]]::new();$map['PenguinMochi']=$on;$mouthProperty.SetValue($null,[Collections.Generic.IReadOnlyDictionary[string,bool]]$map)
+  $p=New-Mascot 'Penguin' 'PenguinMochi'
+  if((Visible $p 'PenguinBeak') -ne $on -or (Visible $p 'PenguinBeakSmall') -eq $on){throw "Pengu with his mouth $(if($on){'on'}else{'off'}): expected the $(if($on){'full'}else{'small'}) beak only"}
+  $checks++
+ }
+} finally { $mouthProperty.SetValue($null,$savedMouths) }
+# Pengu's own eyes and moods: round glossy eyes (a catchlight on the pill eye only, never on another mascot), happy in the cold (Freezing and
+# Snowy beam instead of shivering), flippers drooped against his sides in the heat, and the habit transforms at rest after any face.
+$animations.SetValue($null,[Nullable[bool]]$false)
+try{
+ $p=New-Mascot 'Penguin' 'PenguinMochi';$p.Mood=[Enum]::Parse($moodType,'Idle')
+ if(!(Visible $p 'LeftPillShine') -or !(Visible $p 'RightPillShine')){throw 'Pengu: his round eyes lost their catchlights'}
+ $pill=$p.FindName('LeftPillEye');if($pill.Width -ne 4.8 -or $pill.Height -ne 6.2 -or $pill.RadiusX -ne 2.4){throw "Pengu: the eye should be a 4.8 x 6.2 oval, is $($pill.Width) x $($pill.Height) r $($pill.RadiusX)"}
+ foreach($mood in 'Freezing','Snowy'){$p.Mood=[Enum]::Parse($moodType,$mood);if(!(Visible $p 'LeftHappyEye') -or (Visible $p 'LeftPillShine')){throw "Pengu should beam in the cold ($mood): happy eyes, no pill eyes"}}
+ $p.Mood=[Enum]::Parse($moodType,'Freezing');if(!(Visible $p 'IcicleGroup')){throw 'Pengu Freezing: the icicles should still say freezing'}
+ $p.Mood=[Enum]::Parse($moodType,'Hot')
+ if($p.FindName('PenguFlipperLeftRotate').Angle -ne -16 -or $p.FindName('PenguFlipperRightRotate').Angle -ne 16){throw 'Pengu Hot: the flippers should hang in against his sides (-16 / 16)'}
+ $p.Mood=[Enum]::Parse($moodType,'Idle')
+ if($p.FindName('PenguFlipperLeftRotate').Angle -ne 0){throw 'Pengu: the drooped flippers stayed after the Hot face'}
+ foreach($kindName in 'Mochi','Kuro','Shiro','Usagi','Shiba','Kuma'){$o=New-Mascot 'Default' $kindName
+  if((Visible $o 'LeftPillShine')){throw "$kindName wears Pengu's eye catchlight"}
+  if($o.FindName('LeftPillEye').Height -ne 7.2){throw "$kindName lost the 4.8 x 7.2 pill eye"}}
+ foreach($n in 'HabitTiltTransform','HabitHopTransform','ShibaEarLeftRotate','KumaEarLeftRotate','UsagiNoseScale'){if($null -eq $p.FindName($n)){throw "The habit transform $n is missing"}}
+ if($p.FindName('HabitTiltTransform').Angle -ne 0 -or $p.FindName('HabitHopTransform').Y -ne 0){throw 'The habit transforms are not at rest'}
+ $checks+=6
+} finally { $animations.SetValue($null,$null) }
+# Kuro's static-fluffed tail tip: hidden at rest, out (scale 1) on the Electric face and hidden again after it, in the tail's own fill, rim
+# and thickness, and within the tail's room. Shiro, who is not electric, never shows it.
+$animations.SetValue($null,[Nullable[bool]]$false)
+try{
+ foreach($themeName in 'KuroNight','Matcha'){
+  $k=New-Mascot $themeName 'Kuro';$k.Mood=[Enum]::Parse($moodType,'Idle')
+  if((Visible $k 'TailFluff')){throw "Kuro on ${themeName}: the tail fluff shows at rest"}
+  $k.Mood=[Enum]::Parse($moodType,'Electric')
+  $fluff=$k.FindName('TailFluff');$tail=$k.FindName('TailShape')
+  if(!(Visible $k 'TailFluff') -or $k.FindName('TailFluffScale').ScaleX -ne 1){throw "Kuro on ${themeName}: the Electric face should fluff his tail tip"}
+  if((Hex-Of $fluff.Fill.Color) -ne (Hex-Of $tail.Fill.Color) -or (Hex-Of $fluff.Stroke.Color) -ne (Hex-Of $tail.Stroke.Color) -or $fluff.StrokeThickness -ne $tail.StrokeThickness){throw "Kuro on ${themeName}: the tail fluff does not match the tail"}
+  $b=$fluff.Data.Bounds;if($b.X -lt -5.5 -or $b.Y -lt 3){throw "Kuro: the tail fluff leaves the tail's room: $b"}
+  $k.Mood=[Enum]::Parse($moodType,'Idle')
+  if((Visible $k 'TailFluff')){throw "Kuro on ${themeName}: the tail fluff stayed after the Electric face"}
+  if($k.FindName('CatOutlineLayer').Opacity -ne 1){throw "Kuro on ${themeName}: the outline stayed dimmed after the crackle"}
+ }
+ $sh=New-Mascot 'Default' 'Shiro';$sh.Mood=[Enum]::Parse($moodType,'Electric');if((Visible $sh 'TailFluff')){throw 'Shiro is not electric: no static tail fluff'}
+ $checks+=3
+} finally { $animations.SetValue($null,$null) }
+$p=New-Mascot 'Penguin' 'PenguinMochi'
+if($p.FindName('OpticalScaleTransform').ScaleX -ne 1){throw 'Pengu is drawn scaled again: his flippers already reach past the body'}
+foreach($part in 'PenguFlipperLeft','PenguFlipperRight','PenguTuft','PenguScarfEnd'){
+ $b=$p.FindName($part).Data.Bounds
+ if($b.X -lt -4.5 -or $b.Right -gt 33 -or $b.Y -lt -4.5 -or $b.Bottom -gt 28.5){throw "Pengu: $part leaves the room around the body: $b"}
+}
+foreach($kindName in 'Mochi','Kuro','Shiro','Usagi','Shiba','Kuma'){
+ $o=New-Mascot 'Default' $kindName
+ foreach($part in 'PenguinWings','PenguinScarf'){if(Visible $o $part){throw "$kindName shows Pengu's $part"}}
+}
+$checks+=2
+# ---- Every face feature sits on the eyes' centre line (x = 15), at the same height on every theme. FaceExtras used to be pinned to the border
+# slot's corner, so its features slid right and down by the rim: the cats' star eyes, coins and sunglasses 1 unit up-left, Usagi's, Shiba's
+# and Kuma's noses and mouths 1 unit right (2 on Matcha), and Mochi's faces 1 to 2 units off on Matcha.
+$featureMoods=[ordered]@{Mochi=@(@('StarEyes','Electric'),@('CoinEyes','Money'),@('Sunglasses','Sunny'),@('TearDrop','Defeat'))
+ Kuro=@(@('CatNose','Idle'),@('CatMouth','Idle'),@('StarEyes','Electric'),@('CoinEyes','Money'),@('Sunglasses','Sunny'),@('TearDrop','Defeat'))
+ Shiro=@(@('CatNose','Idle'),@('StarEyes','Electric'),@('TearDrop','Defeat'))
+ Usagi=@(@('UsagiFaceFeatures','Idle'),@('StarEyes','Electric'))
+ Shiba=@(@('ShibaMouthGroup','Idle'),@('ShibaFaceFeatures','Idle'),@('ShibaFaceMask','Idle'),@('StarEyes','Electric'))
+ Kuma=@(@('KumaFaceFeatures','Idle'),@('Sunglasses','Sunny'))
+ PenguinMochi=@(@('PenguinBeak','Idle'),@('PenguinFaceMask','Idle'),@('StarEyes','Electric'),@('TearDrop','Defeat'))}
+foreach($kindName in $featureMoods.Keys){
+ foreach($pair in $featureMoods[$kindName]){
+  $heights=@{}
+  foreach($themeName in 'Default','KuroNight','Matcha'){
+   $f=New-Mascot $themeName $kindName;$f.Width=30;$f.Height=26;$f.Mood=[Enum]::Parse($moodType,$pair[1])
+   $native,$surface=New-Host $f 1 ([Windows.Media.Brushes]::Black)
+   try{
+    $surface.Measure([Windows.Size]::new(200,200));$surface.Arrange([Windows.Rect]::new(0,0,60,60));$surface.UpdateLayout()
+    $gaze=$f.FindName('FaceTransform');$gaze.X=0;$gaze.Y=0;$surface.UpdateLayout()
+    $root=$f.FindName('RootGrid')
+    $box={param($n)$e=$f.FindName($n);$g=if($e -is [Windows.Shapes.Shape]){$e.RenderedGeometry.Bounds}else{[Windows.Media.VisualTreeHelper]::GetDescendantBounds($e)};$e.TransformToAncestor($root).TransformBounds($g)}
+    if($pair[0] -eq 'TearDrop'){$l=& $box 'TearDrop';$r=& $box 'TearDropRight';$mid=($l.Left+$r.Right)/2;$top=$l.Top}else{$b=& $box $pair[0];$mid=($b.Left+$b.Right)/2;$top=$b.Top}
+    if([math]::Abs($mid-15) -gt 0.05){throw "$kindName on ${themeName}, $($pair[1]): $($pair[0]) is centred at x $([math]::Round($mid,2)), not 15"}
+    $heights[$themeName]=$top;$checks++
+   } finally { $native.Dispose() }
+  }
+  if((($heights.Values|Measure-Object -Maximum).Maximum-($heights.Values|Measure-Object -Minimum).Minimum) -gt 0.05){throw "${kindName}: $($pair[0]) changes height between themes ($(($heights.GetEnumerator()|ForEach-Object{"$($_.Key) $([math]::Round($_.Value,2))"}) -join ', '))"}
+ }
+}
+Write-Output "Verified $checks mascot checks: layers per mood at four scales, plain moods restore the colours, extras stay near the body, the eyes of every face are centred and mirrored (measured from pixels), face strokes stay visible at 22 x 19, Kuro keeps the charcoal body with light ink, Shiro the white body, every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu) stays visible on every theme ground, Kuro's tail fluffs with static on the Electric face (and no mascot wears a decorative star), Pengu wears his flippers, tuft, scarf and round glossy eyes, beams in the cold and droops in the heat, with his beak on the eyes' centre line (a small beak with the mouth off), every face feature of every mascot stays on the eyes' centre line at one height on every theme, and the headset matches each mascot. Strips: $output"

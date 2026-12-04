@@ -33,6 +33,9 @@
                     <ScaleTransform x:Name="BodyScaleTransform" ScaleX="1.0" ScaleY="1.0" />
                     <ScaleTransform x:Name="OpticalScaleTransform" ScaleX="1.0" ScaleY="1.0" />
                     <RotateTransform x:Name="BodyTiltTransform" Angle="0" />
+                    <!-- The animal mascots' idle habits (MascotHabits): a head tilt and Pengu's hop, one-shot and apart from the faces' own motion -->
+                    <RotateTransform x:Name="HabitTiltTransform" Angle="0" />
+                    <TranslateTransform x:Name="HabitHopTransform" Y="0" />
                     <TranslateTransform x:Name="BodyBounceTransform" Y="0" />
                 </TransformGroup>
             </Grid.RenderTransform>
@@ -50,12 +53,34 @@
                 <Canvas.Effect>
                     <DropShadowEffect x:Name="EarGlow" BlurRadius="5" ShadowDepth="0" Color="#FFD43B" Opacity="0.55" />
                 </Canvas.Effect>
-                <Path x:Name="EarLeft" Data="M 1.96,4.07 L 2.7,-1.6 Q 3.0,-4.4 5.4,-3.2 L 10.4,0.4 L 10.4,8.0 L 1.96,8.0 Z"
-                      Fill="#3B3D52" />
-                <Path x:Name="EarRight" Data="M 28.04,4.07 L 27.3,-1.6 Q 27.0,-4.4 24.6,-3.2 L 19.6,0.4 L 19.6,8.0 L 28.04,8.0 Z"
-                      Fill="#3B3D52" />
-                <Path x:Name="InnerEarLeft" Data="M 4.6,5.2 L 4.9,-1.0 L 9.4,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
-                <Path x:Name="InnerEarRight" Data="M 25.4,5.2 L 25.1,-1.0 L 20.6,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
+                <!-- The ear flick (MascotHabit.EarFlick, and on a pet) shears each ear along its own base line, the chord between its two joints with
+                     the head's outline (23.501048 degrees off level, atan(3.67 / 8.44)): turn the chord level about a joint, skew sideways, turn back. Points on the chord do
+                     not move, so the joints stay exactly closed while the tip swings; a rotation would open them. The ear's stretch of the outline
+                     lives in CatOutlineLayer, in front of the body like the head's, and shares this transform. -->
+                <Canvas x:Name="CatEarLeftGroup">
+                    <Canvas.RenderTransform>
+                        <TransformGroup>
+                            <RotateTransform CenterX="1.96" CenterY="4.07" Angle="23.501048" />
+                            <SkewTransform x:Name="CatEarLeftSkew" CenterX="1.96" CenterY="4.07" AngleX="0" />
+                            <RotateTransform CenterX="1.96" CenterY="4.07" Angle="-23.501048" />
+                        </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <Path x:Name="EarLeft" Data="M 1.96,4.07 L 2.7,-1.6 Q 3.0,-4.4 5.4,-3.2 L 10.4,0.4 L 10.4,8.0 L 1.96,8.0 Z"
+                          Fill="#3B3D52" />
+                    <Path x:Name="InnerEarLeft" Data="M 4.6,5.2 L 4.9,-1.0 L 9.4,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
+                </Canvas>
+                <Canvas x:Name="CatEarRightGroup">
+                    <Canvas.RenderTransform>
+                        <TransformGroup>
+                            <RotateTransform CenterX="28.04" CenterY="4.07" Angle="-23.501048" />
+                            <SkewTransform x:Name="CatEarRightSkew" CenterX="28.04" CenterY="4.07" AngleX="0" />
+                            <RotateTransform CenterX="28.04" CenterY="4.07" Angle="23.501048" />
+                        </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <Path x:Name="EarRight" Data="M 28.04,4.07 L 27.3,-1.6 Q 27.0,-4.4 24.6,-3.2 L 19.6,0.4 L 19.6,8.0 L 28.04,8.0 Z"
+                          Fill="#3B3D52" />
+                    <Path x:Name="InnerEarRight" Data="M 25.4,5.2 L 25.1,-1.0 L 20.6,2.6 Z" Fill="#FFD43B" Opacity="0.55" />
+                </Canvas>
             </Canvas>
 
             <!-- Kuro's tail (KuroNight theme only): a filled tail tapering to a curled tip, behind the body so the body hides its base. It pokes out
@@ -70,7 +95,12 @@
                         <DropShadowEffect x:Name="TailGlow" BlurRadius="5" ShadowDepth="0" Color="#FFD43B" Opacity="0.55" />
                     </Path.Effect>
                 </Path>
-                <Path x:Name="TailSpark" Data="M -3,5.4 L -2.4,6.8 L -1,7.4 L -2.4,8 L -3,9.4 L -3.6,8 L -5,7.4 L -3.6,6.8 Z" Fill="#FFF3B0" Opacity="0.85" />
+                <!-- Kuro's static-fluffed tail tip: a jagged puff round the tip, in the tail's colours, that bristles out when he is petted and stays
+                     out on the Electric face (static hair). Collapsed and scaled to nothing at rest. A brief puff, never a bolt-shaped tail. -->
+                <Path x:Name="TailFluff" Visibility="Collapsed" StrokeLineJoin="Round" Fill="#3B3D52" Stroke="#FFD43B" StrokeThickness="0.6"
+                      Data="M -4.3,11.0 L -5.4,9.6 L -4.4,9.4 L -5.3,7.6 L -4.0,8.0 L -4.1,6.0 L -3.1,7.3 L -2.3,5.8 L -2.1,7.6 L -0.9,7.0 L -1.4,8.8 L -0.4,9.2 L -1.6,10.4 Z">
+                    <Path.RenderTransform><ScaleTransform x:Name="TailFluffScale" CenterX="-3.0" CenterY="9.0" ScaleX="0" ScaleY="0" /></Path.RenderTransform>
+                </Path>
             </Canvas>
             <!-- Usagi (Bunny Mochi): rounded bunny ears behind the body, with pink inner ears; they wiggle when petted -->
             <Canvas x:Name="UsagiEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
@@ -89,19 +119,51 @@
             </Canvas>
             <!-- Shiba (Mame): perky triangular Shiba ears with cream insides -->
             <Canvas x:Name="ShibaEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                <Path x:Name="ShibaEarLeft" Data="M 2.6,6.8 L 3.4,-1.8 Q 4.2,-4.4 6.8,-2.8 L 11.4,1.2 L 10.6,7.2 Z"
-                      Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
-                <Path Data="M 4.6,4.8 L 5.0,-0.8 L 9.4,2.4 Z" Fill="#F9EBD4" />
-                <Path x:Name="ShibaEarRight" Data="M 27.4,6.8 L 26.6,-1.8 Q 25.8,-4.4 23.2,-2.8 L 18.6,1.2 L 19.4,7.2 Z"
-                      Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
-                <Path Data="M 25.4,4.8 L 25.0,-0.8 L 20.6,2.4 Z" Fill="#F9EBD4" />
+                <!-- Each ear pivots at its base for the idle ear flick (MascotHabit.EarFlick) -->
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="ShibaEarLeftRotate" CenterX="7.6" CenterY="6.4" Angle="0" /></Canvas.RenderTransform>
+                    <Path x:Name="ShibaEarLeft" Data="M 2.6,6.8 L 3.4,-1.8 Q 4.2,-4.4 6.8,-2.8 L 11.4,1.2 L 10.6,7.2 Z"
+                          Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                    <Path Data="M 4.6,4.8 L 5.0,-0.8 L 9.4,2.4 Z" Fill="#F9EBD4" />
+                </Canvas>
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="ShibaEarRightRotate" CenterX="22.4" CenterY="6.4" Angle="0" /></Canvas.RenderTransform>
+                    <Path x:Name="ShibaEarRight" Data="M 27.4,6.8 L 26.6,-1.8 Q 25.8,-4.4 23.2,-2.8 L 18.6,1.2 L 19.4,7.2 Z"
+                          Fill="#E6A254" Stroke="#9E5E1E" StrokeThickness="1.0" StrokeLineJoin="Round" />
+                    <Path Data="M 25.4,4.8 L 25.0,-0.8 L 20.6,2.4 Z" Fill="#F9EBD4" />
+                </Canvas>
             </Canvas>
             <!-- Kuma (Bear Mochi): round teddy ears with tan inner circles -->
             <Canvas x:Name="KumaEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                <Ellipse x:Name="KumaEarLeft" Canvas.Left="1.6" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
-                <Ellipse Canvas.Left="3.4" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
-                <Ellipse x:Name="KumaEarRight" Canvas.Left="20.2" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
-                <Ellipse Canvas.Left="22.0" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
+                <!-- Each ear pivots where it meets the head for the idle ear twitch (MascotHabit.EarTwitch) -->
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="KumaEarLeftRotate" CenterX="7.4" CenterY="4.8" Angle="0" /></Canvas.RenderTransform>
+                    <Ellipse x:Name="KumaEarLeft" Canvas.Left="1.6" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
+                    <Ellipse Canvas.Left="3.4" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
+                </Canvas>
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="KumaEarRightRotate" CenterX="22.6" CenterY="4.8" Angle="0" /></Canvas.RenderTransform>
+                    <Ellipse x:Name="KumaEarRight" Canvas.Left="20.2" Canvas.Top="-2.6" Width="8.2" Height="8.2" Fill="#9E6B47" Stroke="#5A3720" StrokeThickness="1.0" />
+                    <Ellipse Canvas.Left="22.0" Canvas.Top="-0.8" Width="4.6" Height="4.6" Fill="#D9B08C" />
+                </Canvas>
+            </Canvas>
+            <!-- Pengu (Penguin Mochi): two flippers held a little out at the lower sides and a feather tuft on top, behind the body so it hides
+                 their roots. They break the squircle so Pengu reads as a
+                 penguin by his outline alone. Fill and rim follow the hood (SetTint); the ice glow is PenguGlow (ApplyCatParts). -->
+            <Canvas x:Name="PenguinWings" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Canvas.Effect>
+                    <DropShadowEffect x:Name="PenguGlow" BlurRadius="4.5" ShadowDepth="0" Color="#8ED6F7" Opacity="0.5" />
+                </Canvas.Effect>
+                <Path x:Name="PenguFlipperLeft" Data="M 1.6,11.0 C -0.8,11.8 -2.5,15.0 -2.7,18.6 C -2.8,20.2 -2.1,21.0 -1.1,20.4 C 0.3,19.6 1.8,17.6 3.0,15.6 Z"
+                      Fill="#2C3446" Stroke="#A9DDF5" StrokeThickness="1.0" StrokeLineJoin="Round">
+                    <Path.RenderTransform><RotateTransform x:Name="PenguFlipperLeftRotate" CenterX="2.0" CenterY="12.0" Angle="0" /></Path.RenderTransform>
+                </Path>
+                <Path x:Name="PenguFlipperRight" Data="M 28.4,11.0 C 30.8,11.8 32.5,15.0 32.7,18.6 C 32.8,20.2 32.1,21.0 31.1,20.4 C 29.7,19.6 28.2,17.6 27.0,15.6 Z"
+                      Fill="#2C3446" Stroke="#A9DDF5" StrokeThickness="1.0" StrokeLineJoin="Round">
+                    <Path.RenderTransform><RotateTransform x:Name="PenguFlipperRightRotate" CenterX="28.0" CenterY="12.0" Angle="0" /></Path.RenderTransform>
+                </Path>
+                <Path x:Name="PenguTuft" Data="M 12.8,1.6 C 12.4,-0.8 13.3,-2.9 15.5,-3.9 C 14.9,-2.3 14.9,-0.9 15.5,0.4 C 15.9,-1.4 17.1,-2.6 18.9,-2.7 C 17.7,-1.5 17.3,0.0 17.5,1.6 Z"
+                      Fill="#4A556D" Stroke="#A9DDF5" StrokeThickness="1.0" StrokeLineJoin="Round" />
             </Canvas>
             <!-- Kuro's glow: a charcoal squircle under the body that carries the glow, because the body itself clips its own effect to its box -->
             <Border x:Name="BodyGlow" Visibility="Collapsed" CornerRadius="9" Background="#23253A" IsHitTestVisible="False">
@@ -147,10 +209,16 @@
                             <TranslateTransform x:Name="FaceTurnShift" X="0" />
                         </TransformGroup>
                     </Grid.RenderTransform>
-                    <!-- Pengu (Penguin Mochi) shaded cream face mask -->
-                    <Canvas x:Name="PenguinFaceLayer" Width="30" Height="26" Margin="-1.0" Visibility="Collapsed" IsHitTestVisible="False">
-                        <Path x:Name="PenguinFaceMask"
-                              Data="M 2.0,14.0 C 2.0,8.6 5.0,4.8 9.8,4.8 C 12.2,4.8 13.4,6.2 15.0,6.2 C 16.6,6.2 17.8,4.8 20.2,4.8 C 25.0,4.8 28.0,8.6 28.0,14.0 V 17.6 C 28.0,21.8 24.8,24.2 20.4,24.2 H 9.6 C 5.2,24.2 2.0,21.8 2.0,17.6 Z">
+                    <!-- Pengu (Penguin Mochi) shaded cream face mask: a heart with a deep widow's peak between the eyes, so the dark hood shows on
+                         top, at the sides and between the eyes (about 40% of the body is face; the old mask filled nearly all of it). The chin runs
+                         under the scarf. Clear of every eye shape, the wide eye and the sunglasses included.
+                         Drawn in the body's 30 x 26 units from a zero-size anchor centred exactly like FaceGrid (same alignment, same -1 top margin), so
+                         the eye centre is (15, 12.5) in these units on every theme: a 30-unit canvas inside the narrower border slot was pinned to its
+                         top-left corner instead and slid right and down by the rim, worst on Matcha's thicker rim. -->
+                    <Canvas x:Name="PenguinFaceLayer" Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"
+                            Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Path x:Name="PenguinFaceMask" Canvas.Left="-15" Canvas.Top="-12.5"
+                              Data="M 15.0,10.4 C 14.2,8.0 12.6,6.4 10.0,6.4 C 6.4,6.4 3.8,9.2 3.8,13.2 C 3.8,17.8 6.0,21.4 9.6,22.6 C 11.4,23.2 13.2,23.3 15.0,23.3 C 16.8,23.3 18.6,23.2 20.4,22.6 C 24.0,21.4 26.2,17.8 26.2,13.2 C 26.2,9.2 23.6,6.4 20.0,6.4 C 17.4,6.4 15.8,8.0 15.0,10.4 Z">
                             <Path.Fill>
                                 <LinearGradientBrush StartPoint="0.35,0" EndPoint="0.65,1">
                                     <GradientStop Color="#FFFDF8" Offset="0.0" />
@@ -161,8 +229,9 @@
                         </Path>
                     </Canvas>
                     <!-- Shiba (Mame) cream cheeks and muzzle mask -->
-                    <Canvas x:Name="ShibaFaceLayer" Width="30" Height="26" Margin="-1.0" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                        <Path x:Name="ShibaFaceMask"
+                    <!-- Anchored like PenguinFaceLayer, so the muzzle stays centred on Matcha's thicker rim too -->
+                    <Canvas x:Name="ShibaFaceLayer" Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Path x:Name="ShibaFaceMask" Canvas.Left="-15" Canvas.Top="-13"
                               Data="M 1.4,15.6 C 1.4,12.8 4.4,11.8 7.8,12.8 C 10.6,13.6 12.6,12.2 15.0,12.2 C 17.4,12.2 19.4,13.6 22.2,12.8 C 25.6,11.8 28.6,12.8 28.6,15.6 V 20.4 C 28.6,23.6 25.0,25.2 20.4,25.2 H 9.6 C 5.0,25.2 1.4,23.6 1.4,20.4 Z">
                             <Path.Fill>
                                 <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
@@ -213,6 +282,11 @@
                                        UseLayoutRounding="False" SnapsToDevicePixels="False">
                                 <Rectangle.RenderTransform><TranslateTransform x:Name="LeftPillShift" X="0" Y="0" /></Rectangle.RenderTransform>
                             </Rectangle>
+                            <!-- Pengu's glossy eye: a catchlight at the upper left of the round eye (light from the same side on both eyes); it glances
+                                 with the pill (same shift) and closes with it in a blink. Shown only on Pengu's pill eye (ShowEyes). -->
+                            <Ellipse x:Name="LeftPillShine" Visibility="Collapsed" Width="1.7" Height="1.7" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                     Margin="1.0,1.4,0,0" Fill="#FFFFFF" Opacity="0.95" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                     RenderTransform="{Binding RenderTransform, ElementName=LeftPillEye}" />
 
                             <!-- Happy Eye Arc (Shown when playing music / happy mood) -->
                             <Path x:Name="LeftHappyEye" 
@@ -266,6 +340,11 @@
                                        UseLayoutRounding="False" SnapsToDevicePixels="False">
                                 <Rectangle.RenderTransform><TranslateTransform x:Name="RightPillShift" X="0" Y="0" /></Rectangle.RenderTransform>
                             </Rectangle>
+                            <!-- Pengu's glossy eye: a catchlight at the upper left of the round eye (light from the same side on both eyes); it glances
+                                 with the pill (same shift) and closes with it in a blink. Shown only on Pengu's pill eye (ShowEyes). -->
+                            <Ellipse x:Name="RightPillShine" Visibility="Collapsed" Width="1.7" Height="1.7" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                     Margin="1.0,1.4,0,0" Fill="#FFFFFF" Opacity="0.95" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                     RenderTransform="{Binding RenderTransform, ElementName=RightPillEye}" />
 
                             <!-- Happy Eye Arc (Shown when playing music / happy mood) -->
                             <Path x:Name="RightHappyEye" 
@@ -305,35 +384,41 @@
                         </Grid>
                     </Grid>
 
-                    <!-- Faces: the tears, drawn in the same 30 x 26 space as the face and moving with the gaze. Mochi has no mouth and no eyebrows. -->
-                    <Canvas x:Name="FaceExtras" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False" RenderTransform="{Binding RenderTransform, ElementName=FaceGrid}">
-                        <Path x:Name="TearDrop" Visibility="Collapsed" Data="M 6.4,14.6 C 5.5,16 5.2,16.8 5.2,17.4 A 1.2,1.2 0 0 0 7.6,17.4 C 7.6,16.8 7.3,16 6.4,14.6 Z" Fill="#7FC4F5" Stroke="#2F86C8" StrokeThickness="0.5">
+                    <!-- Faces: the tears and the face features, drawn in the body's own 30 x 26 units (the eye centre is (15, 12.5)) and moving with
+                         the gaze. Mochi has no mouth and no eyebrows. FaceExtrasAnchor is a zero-size point at the centre of the face, carrying the gaze;
+                         FaceExtras hangs from it at (-15, -13), so its origin is the body's corner on every mascot and theme. A 30 x 26 canvas placed
+                         directly in the face (inside the border, a narrower slot) was pinned to the slot's top-left instead, so everything in it slid
+                         right and down by the rim as drawn: 0 for the cats, 1 for the others on the dark grounds and 2 on Matcha. -->
+                    <Canvas x:Name="FaceExtrasAnchor" Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                            UseLayoutRounding="False" SnapsToDevicePixels="False" RenderTransform="{Binding RenderTransform, ElementName=FaceGrid}">
+                    <Canvas x:Name="FaceExtras" Canvas.Left="-15" Canvas.Top="-13" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Path x:Name="TearDrop" Visibility="Collapsed" Canvas.Top="1" Data="M 6.4,14.6 C 5.5,16 5.2,16.8 5.2,17.4 A 1.2,1.2 0 0 0 7.6,17.4 C 7.6,16.8 7.3,16 6.4,14.6 Z" Fill="#7FC4F5" Stroke="#2F86C8" StrokeThickness="0.5">
                             <Path.RenderTransform><TranslateTransform x:Name="TearT" Y="0" /></Path.RenderTransform>
                         </Path>
-                        <Path x:Name="TearDropRight" Visibility="Collapsed" Data="M 23.6,14.6 C 22.7,16 22.4,16.8 22.4,17.4 A 1.2,1.2 0 0 0 24.8,17.4 C 24.8,16.8 24.5,16 23.6,14.6 Z" Fill="#7FC4F5" Stroke="#2F86C8" StrokeThickness="0.5">
+                        <Path x:Name="TearDropRight" Visibility="Collapsed" Canvas.Top="1" Data="M 23.6,14.6 C 22.7,16 22.4,16.8 22.4,17.4 A 1.2,1.2 0 0 0 24.8,17.4 C 24.8,16.8 24.5,16 23.6,14.6 Z" Fill="#7FC4F5" Stroke="#2F86C8" StrokeThickness="0.5">
                             <Path.RenderTransform><TranslateTransform x:Name="TearRightT" Y="0" /></Path.RenderTransform>
                         </Path>
                         <!-- Activity faces drawn over the eyes (they follow the gaze): star eyes (Electric), coin eyes (Money), sunglasses (Sunny) -->
-                        <Canvas x:Name="StarEyes" Visibility="Collapsed" Canvas.Left="-1" Canvas.Top="-1" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Canvas x:Name="StarEyes" Visibility="Collapsed" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Path Data="M 9.6,8.9 L 10.6,11.5 L 13.2,12.5 L 10.6,13.5 L 9.6,16.1 L 8.6,13.5 L 6,12.5 L 8.6,11.5 Z" Fill="{DynamicResource MascotEyeBrush}" />
                             <Path Data="M 20.4,8.9 L 21.4,11.5 L 24,12.5 L 21.4,13.5 L 20.4,16.1 L 19.4,13.5 L 16.8,12.5 L 19.4,11.5 Z" Fill="{DynamicResource MascotEyeBrush}" />
                             <Ellipse Canvas.Left="9.9" Canvas.Top="11.2" Width="1" Height="1" Fill="#FFF3B0" />
                             <Ellipse Canvas.Left="20.7" Canvas.Top="11.2" Width="1" Height="1" Fill="#FFF3B0" />
                         </Canvas>
-                        <Canvas x:Name="CoinEyes" Visibility="Collapsed" Canvas.Left="-1" Canvas.Top="-1" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Canvas x:Name="CoinEyes" Visibility="Collapsed" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Ellipse Canvas.Left="6.8" Canvas.Top="9.7" Width="5.6" Height="5.6" Fill="#F5C542" Stroke="#A87A12" StrokeThickness="0.6" />
                             <Ellipse Canvas.Left="17.6" Canvas.Top="9.7" Width="5.6" Height="5.6" Fill="#F5C542" Stroke="#A87A12" StrokeThickness="0.6" />
                             <Path Data="M 8.61,11.15 L 9.6,12.41 L 10.59,11.15 M 9.6,12.41 L 9.6,13.94 M 8.79,12.68 L 10.41,12.68 M 8.79,13.31 L 10.41,13.31" Stroke="#7A5200" StrokeThickness="0.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             <Path Data="M 19.41,11.15 L 20.4,12.41 L 21.39,11.15 M 20.4,12.41 L 20.4,13.94 M 19.59,12.68 L 21.21,12.68 M 19.59,13.31 L 21.21,13.31" Stroke="#7A5200" StrokeThickness="0.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                         </Canvas>
-                        <Canvas x:Name="Sunglasses" Visibility="Collapsed" Canvas.Left="-1" Canvas.Top="-1" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Canvas x:Name="Sunglasses" Visibility="Collapsed" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Rectangle Canvas.Left="6.4" Canvas.Top="10.4" Width="6.4" Height="4.4" RadiusX="1.8" RadiusY="1.8" Fill="{DynamicResource MascotInkBrush}" />
                             <Rectangle Canvas.Left="17.2" Canvas.Top="10.4" Width="6.4" Height="4.4" RadiusX="1.8" RadiusY="1.8" Fill="{DynamicResource MascotInkBrush}" />
                             <Path Data="M 12.8,11.4 Q 15,10.4 17.2,11.4" Stroke="{DynamicResource MascotInkBrush}" StrokeThickness="0.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             <Path Data="M 7.6,11.4 L 9.2,11.4 M 18.4,11.4 L 20,11.4" Stroke="#9CC9FF" StrokeThickness="0.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
                         </Canvas>
-                        <!-- Cat facial details (Kuro & Shiro only): tiny nose, :3 mouth and subtle whiskers; follows gaze and spin -->
-                        <Canvas x:Name="CatFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <!-- Cat facial details (Kuro & Shiro only): tiny nose, :3 mouth and subtle whiskers; follows gaze and spin. The group sits 0.8 units lower so the mouth clears the bottom of the eyes at the capsule size. -->
+                        <Canvas x:Name="CatFaceFeatures" Canvas.Top="0.8" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Ellipse x:Name="CatNose" Canvas.Left="14.1" Canvas.Top="14.5" Width="1.8" Height="1.2" Fill="#F08CA4" />
                             <Path x:Name="CatMouth" Data="M 12.6,16.4 Q 13.8,17.8 15.0,16.4 Q 16.2,17.8 17.4,16.4"
                                   Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="1.05"
@@ -342,33 +427,19 @@
                                   Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="0.85"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.62" />
                         </Canvas>
-                        <!-- Pengu (Penguin Mochi) plump two-tone amber beak: follows gaze and spin -->
-                        <Canvas x:Name="PenguinBeak" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                            <Path Data="M 12.2,16.5 C 12.2,15.3 13.6,14.8 15.0,14.8 C 16.4,14.8 17.8,15.3 17.8,16.5 C 17.8,17.5 16.3,18.9 15.0,19.2 C 13.7,18.9 12.2,17.5 12.2,16.5 Z"
-                                  Stroke="#C4711E" StrokeThickness="0.4" StrokeLineJoin="Round" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                                <Path.Fill>
-                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                        <GradientStop Color="#F8BE62" Offset="0.0" />
-                                        <GradientStop Color="#EAA03E" Offset="0.55" />
-                                        <GradientStop Color="#DF862C" Offset="1.0" />
-                                    </LinearGradientBrush>
-                                </Path.Fill>
-                            </Path>
-                            <Ellipse Canvas.Left="13.5" Canvas.Top="15.3" Width="2.1" Height="0.85" Fill="#B0FFF7E0" UseLayoutRounding="False" SnapsToDevicePixels="False" />
-                            <Path x:Name="PenguinBeakOpen" Visibility="Collapsed" Fill="#D95A4E"
-                                  Data="M 13.4,16.8 Q 15.0,18.4 16.6,16.8 Q 15.0,17.4 13.4,16.8 Z"
-                                  UseLayoutRounding="False" SnapsToDevicePixels="False" />
-                        </Canvas>
                         <!-- Usagi (Bunny Mochi): tiny pink nose and bunny Y mouth -->
-                        <Canvas x:Name="UsagiFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
-                            <Ellipse Canvas.Left="14.1" Canvas.Top="14.9" Width="1.8" Height="1.2" Fill="#F28AA8" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        <Canvas x:Name="UsagiFaceFeatures" Canvas.Top="1" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse x:Name="UsagiNose" Canvas.Left="14.1" Canvas.Top="14.9" Width="1.8" Height="1.2" Fill="#F28AA8" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><ScaleTransform x:Name="UsagiNoseScale" ScaleX="1" ScaleY="1" /></Ellipse.RenderTransform>
+                            </Ellipse>
                             <Path Data="M 15.0,16.0 L 15.0,17.0 M 15.0,17.0 Q 14.0,17.9 13.2,17.3 M 15.0,17.0 Q 16.0,17.9 16.8,17.3"
                                   Stroke="{DynamicResource MascotEyeBrush}" StrokeThickness="0.95"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
                                   UseLayoutRounding="False" SnapsToDevicePixels="False" />
                         </Canvas>
                         <!-- Shiba (Mame): cream eyebrow dots, espresso nose and :3 smile -->
-                        <Canvas x:Name="ShibaFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Canvas x:Name="ShibaFaceFeatures" Canvas.Top="1" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Ellipse Canvas.Left="8.4" Canvas.Top="6.6" Width="2.4" Height="1.5" Fill="#FFF7EA" UseLayoutRounding="False" SnapsToDevicePixels="False" />
                             <Ellipse Canvas.Left="19.2" Canvas.Top="6.6" Width="2.4" Height="1.5" Fill="#FFF7EA" UseLayoutRounding="False" SnapsToDevicePixels="False" />
                             <Canvas x:Name="ShibaMouthGroup" UseLayoutRounding="False" SnapsToDevicePixels="False">
@@ -380,7 +451,7 @@
                             </Canvas>
                         </Canvas>
                         <!-- Kuma (Bear Mochi): soft cream snout, cocoa nose and bear smile -->
-                        <Canvas x:Name="KumaFaceFeatures" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                        <Canvas x:Name="KumaFaceFeatures" Canvas.Top="1" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Ellipse Canvas.Left="10.2" Canvas.Top="13.4" Width="9.6" Height="6.2" Fill="#F7EAD7" UseLayoutRounding="False" SnapsToDevicePixels="False" />
                             <Ellipse Canvas.Left="13.7" Canvas.Top="14.4" Width="2.6" Height="1.7" Fill="#2B1C14" UseLayoutRounding="False" SnapsToDevicePixels="False" />
                             <Path Data="M 15.0,16.0 L 15.0,17.2 M 13.3,17.1 Q 15.0,18.3 16.7,17.1"
@@ -388,6 +459,36 @@
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
                                   UseLayoutRounding="False" SnapsToDevicePixels="False" />
                         </Canvas>
+                    </Canvas>
+                    </Canvas>
+                    <!-- Pengu's beaks, anchored like PenguinFaceLayer (zero-size, centred like FaceGrid, the eye centre at (15, 12.5)) so they sit on the
+                         eyes' centre line on every theme; they follow the gaze with FaceGrid's transform. -->
+                    <Canvas x:Name="PenguinBeakAnchor" Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"
+                            IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                            RenderTransform="{Binding RenderTransform, ElementName=FaceGrid}">
+                            <!-- Pengu (Penguin Mochi) plump two-tone amber beak, nestled between the lower halves of the eyes (clear of every eye shape,
+                                 the wide and round eyes included) so the face reads as one group above the scarf: follows gaze and spin -->
+                            <Canvas x:Name="PenguinBeak" Canvas.Left="-15" Canvas.Top="-12.5" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                                <Path Data="M 12.6,14.9 C 12.6,13.8 13.8,13.3 15.0,13.3 C 16.2,13.3 17.4,13.8 17.4,14.9 C 17.4,15.8 16.1,17.1 15.0,17.4 C 13.9,17.1 12.6,15.8 12.6,14.9 Z"
+                                      Stroke="#C4711E" StrokeThickness="0.4" StrokeLineJoin="Round" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                                    <Path.Fill>
+                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                            <GradientStop Color="#F8BE62" Offset="0.0" />
+                                            <GradientStop Color="#EAA03E" Offset="0.55" />
+                                            <GradientStop Color="#DF862C" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Path.Fill>
+                                </Path>
+                                <Ellipse Canvas.Left="13.9" Canvas.Top="13.75" Width="1.9" Height="0.8" Fill="#B0FFF7E0" UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                                <Path x:Name="PenguinBeakOpen" Visibility="Collapsed" Fill="#D95A4E"
+                                      Data="M 13.6,15.2 Q 15.0,16.7 16.4,15.2 Q 15.0,15.8 13.6,15.2 Z"
+                                      UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                            </Canvas>
+                            <!-- Pengu with his mouth turned off (Settings, Mascot mouth): a small closed beak instead of none. A penguin's beak is his
+                                 face the way the cats' ears are theirs, so it stays; only the plump, chirping beak goes. -->
+                            <Path x:Name="PenguinBeakSmall" Canvas.Left="-15" Canvas.Top="-12.5" Visibility="Collapsed" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                  Data="M 13.6,14.3 Q 15.0,13.6 16.4,14.3 Q 16.1,15.6 15.0,16.3 Q 13.9,15.6 13.6,14.3 Z"
+                                  Fill="#EAA03E" Stroke="#C4711E" StrokeThickness="0.4" StrokeLineJoin="Round" />
                     </Canvas>
                     <!-- Vector Sweat Droplet (Shown when GPU/CPU runs hot) -->
                     <Path x:Name="SweatDrop" Visibility="Collapsed" IsHitTestVisible="False"
@@ -399,14 +500,48 @@
                 </Grid>
             </Border>
 
-            <!-- Unified continuous outer contour around the cat head and both ears (replaces separate body border + ear strokes) -->
+            <!-- Pengu's scarf, his signature: a red band wrapped round the bottom of the head (its ends follow the body's rounded corners, so it
+                 wraps rather than sits on top), a knot on the left and a loose end hanging past the bottom edge on the left, away from the clock.
+                 The end sways now and then and flicks when he is petted (ScarfSwayRotate). In front of the body and not part of the face, so it
+                 stays on through a turn. -->
+            <Canvas x:Name="PenguinScarf" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Path x:Name="PenguScarfBand" Data="M 0.73,20.0 Q 15,21.8 29.27,20.0 A 8.8,8.8 0 0 1 26.82,23.6 Q 15,25.3 3.18,23.6 A 8.8,8.8 0 0 1 0.73,20.0 Z">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Color="#F06A5F" Offset="0.0" />
+                            <GradientStop Color="#C9403D" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Data="M 21.4,21.2 L 21.1,24.3 M 24.1,20.9 L 23.7,23.9" Stroke="#FFE3D8" StrokeThickness="0.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
+                <Canvas>
+                    <Canvas.RenderTransform><RotateTransform x:Name="ScarfSwayRotate" CenterX="6.8" CenterY="22.6" Angle="0" /></Canvas.RenderTransform>
+                    <Path x:Name="PenguScarfEnd" Data="M 5.6,22.6 C 5.2,24.4 4.2,26.0 3.0,27.4 L 5.5,28.1 C 6.5,26.6 7.4,24.8 8.0,23.0 Z"
+                          Fill="#D94B46" Stroke="#9E2F2C" StrokeThickness="0.4" StrokeLineJoin="Round" />
+                    <Path Data="M 3.9,26.0 L 6.4,26.7" Stroke="#FFE3D8" StrokeThickness="0.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
+                </Canvas>
+                <Ellipse Canvas.Left="5.2" Canvas.Top="21.3" Width="3.2" Height="2.6" Fill="#E2554F" Stroke="#9E2F2C" StrokeThickness="0.4" />
+            </Canvas>
+
+            <!-- The cat's outer contour (replaces the body border): CatOutline round the head, open at the two ear joints, and each ear's own
+                 stretch (CatEarOutlineLeft / Right) below it, turning with its ear; round caps join them into one line. -->
             <Canvas x:Name="CatOutlineLayer" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False">
                 <Path x:Name="CatOutline"
-                      Data="M 0.4,9.0 L 0.4,17.0 A 8.6,8.6 0 0 0 9.0,25.6 L 21.0,25.6 A 8.6,8.6 0 0 0 29.6,17.0 L 29.6,9.0 A 8.6,8.6 0 0 0 28.04,4.07 L 27.3,-1.6 Q 27.0,-4.4 24.6,-3.2 L 19.6,0.4 L 10.4,0.4 L 5.4,-3.2 Q 3.0,-4.4 2.7,-1.6 L 1.96,4.07 A 8.6,8.6 0 0 0 0.4,9.0 Z"
-                      Fill="Transparent"
+                      Data="M 10.4,0.4 L 19.6,0.4 M 28.04,4.07 A 8.6,8.6 0 0 1 29.6,9.0 L 29.6,17.0 A 8.6,8.6 0 0 1 21.0,25.6 L 9.0,25.6 A 8.6,8.6 0 0 1 0.4,17.0 L 0.4,9.0 A 8.6,8.6 0 0 1 1.96,4.07"
+                      Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                       Stroke="#FFD43B"
                       StrokeThickness="0.8"
                       StrokeLineJoin="Round" />
+                <!-- The ears' stretches of the outline, split from CatOutline at the two ear joints so an ear can flick: each moves with its ear
+                     (the same transform, a shear that keeps the joints fixed). Round caps make the joins seamless. -->
+                <Canvas RenderTransform="{Binding RenderTransform, ElementName=CatEarLeftGroup}">
+                    <Path x:Name="CatEarOutlineLeft" Data="M 10.4,0.4 L 5.4,-3.2 Q 3.0,-4.4 2.7,-1.6 L 1.96,4.07" Fill="Transparent"
+                          Stroke="#FFD43B" StrokeThickness="0.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Canvas>
+                <Canvas RenderTransform="{Binding RenderTransform, ElementName=CatEarRightGroup}">
+                    <Path x:Name="CatEarOutlineRight" Data="M 19.6,0.4 L 24.6,-3.2 Q 27.0,-4.4 27.3,-1.6 L 28.04,4.07" Fill="Transparent"
+                          Stroke="#FFD43B" StrokeThickness="0.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Canvas>
             </Canvas>
 
 

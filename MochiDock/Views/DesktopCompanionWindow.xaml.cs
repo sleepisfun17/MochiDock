@@ -1,8 +1,11 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using MochiDock.Controls;
 using MochiDock.Core;
@@ -21,6 +24,7 @@ public partial class DesktopCompanionWindow : Window
     private const long WS_EX_TOOLWINDOW = 0x00000080;
     private const long WS_EX_NOACTIVATE = 0x08000000;
     private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint WDA_NONE = 0x00000000;
     private const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
@@ -66,17 +70,28 @@ public partial class DesktopCompanionWindow : Window
     private bool _speechOpensDock;
     private bool _closed;
 
+    // Speech bubble layout. BubbleRoot's margin in the XAML leaves room for the shadow; keep ShadowMargin in step with it.
+    private static readonly Thickness ShadowMargin = new(14, 10, 14, 18);
+    private const double BubbleEdgeMarginDip = 8;
+    private const double BubbleGapDip = 4;      // tail tip to mascot
+    private const double PopInMs = 160;
+    private bool _bubbleBelow;
+    private double _bubbleLeftPx;               // bubble body's left edge, screen pixels
+    private MonitorRect? _bubbleWorkArea;
+
     public DesktopCompanionWindow(MainViewModel viewModel, Action openDockAction)
     {
         _viewModel = viewModel;
         _openDockAction = openDockAction;
         InitializeComponent();
+        SpeechPopup.Opened += (_, _) => RaiseSpeechBubble();
 
         DataContext = _viewModel;
         CompanionMascot.SetBinding(MascotControl.MoodProperty,
             new System.Windows.Data.Binding(nameof(MainViewModel.MascotMood)) { Source = _viewModel });
 
         _speechTimer.Tick += (_, _) => HideSpeech();
+        SpeechPopup.CustomPopupPlacementCallback = PlaceSpeechBubble;
         _viewModel.CompanionSpeechRequested += OnSpeechRequested;
         Closed += (_, _) =>
         {
@@ -162,7 +177,7 @@ public partial class DesktopCompanionWindow : Window
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
-            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x0002 | SWP_NOSIZE | SWP_NOACTIVATE);
+            PlaceCompanion(hwnd, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public string? GetCurrentMonitorDeviceName()
@@ -181,7 +196,7 @@ public partial class DesktopCompanionWindow : Window
         int winH = Math.Max(1, rect.Bottom - rect.Top);
         var (workAreas, primary) = GetMonitorWorkAreas();
         var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary, marginPx: 0);
-        SetWindowPos(hwnd, HWND_TOPMOST, cx, cy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        PlaceCompanion(hwnd, cx, cy, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public void ResetPosition()
@@ -194,7 +209,7 @@ public partial class DesktopCompanionWindow : Window
         int winH = Math.Max(1, rect.Bottom - rect.Top);
         var (_, primary) = GetMonitorWorkAreas();
         var (dx, dy) = DesktopCompanion.DefaultPosition(primary, winW, winH, marginPx: 0);
-        SetWindowPos(hwnd, HWND_TOPMOST, dx, dy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        PlaceCompanion(hwnd, dx, dy, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public void ShowSpeech(string text, int durationMs = 6000, bool opensDock = false)
@@ -209,33 +224,131 @@ public partial class DesktopCompanionWindow : Window
         SpeechText.Text = clean;
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        bool placeBelow = false;
-        if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out var rect))
+        _bubbleWorkArea = hwnd != IntPtr.Zero ? MultiMonitorHelper.FromHandle(hwnd)?.WorkingArea : null;
+
+        // Measure the text first so the flip test and the outline use the real bubble size.
+        SpeechContent.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Thickness reserved = SpeechContent.Margin;
+        Size body = new(
+            Math.Max(0, SpeechContent.DesiredSize.Width - reserved.Left - reserved.Right),
+            Math.Max(0, SpeechContent.DesiredSize.Height - reserved.Top - reserved.Bottom));
+        double dpiY = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        _bubbleBelow = false;
+        if (_bubbleWorkArea is { } work && MascotHost.IsVisible)
         {
-            var screen = MultiMonitorHelper.FromHandle(hwnd);
-            int workTop = screen?.WorkingArea.Top ?? 0;
-            placeBelow = DesktopCompanion.ShouldPlaceBubbleBelow(rect.Top, 64, workTop);
+            int mascotTopPx = (int)Math.Round(MascotHost.PointToScreen(new Point(0, 0)).Y);
+            int bubbleHeightPx = (int)Math.Ceiling((body.Height + SpeechBubbleGeometry.TailHeight + BubbleGapDip) * dpiY);
+            _bubbleBelow = DesktopCompanion.ShouldPlaceBubbleBelow(mascotTopPx, bubbleHeightPx, work.Top);
         }
 
-        if (placeBelow)
+        SpeechContent.Margin = _bubbleBelow
+            ? new Thickness(0, SpeechBubbleGeometry.TailHeight, 0, 0)
+            : new Thickness(0, 0, 0, SpeechBubbleGeometry.TailHeight);
+        UpdateBubbleShape(body.Width, body.Height);
+
+        bool wasOpen = SpeechPopup.IsOpen;
+        if (wasOpen)
         {
-            SpeechPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            SpeechPopup.VerticalOffset = 6;
-            TopTail.Visibility = Visibility.Visible;
-            BottomTail.Visibility = Visibility.Collapsed;
+            // New text in an open bubble: re-run placement for the new size and side.
+            SpeechPopup.HorizontalOffset += 0.01;
+            SpeechPopup.HorizontalOffset = 0;
         }
-        else
-        {
-            SpeechPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-            SpeechPopup.VerticalOffset = -14;
-            TopTail.Visibility = Visibility.Collapsed;
-            BottomTail.Visibility = Visibility.Visible;
-        }
+        PlayBubblePopIn();
 
         SpeechPopup.IsOpen = true;
+        RaiseSpeechBubble();
         _speechTimer.Stop();
         _speechTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(durationMs, 1500, 15000));
         _speechTimer.Start();
+    }
+
+    /// <summary>Lays the bubble out over the mascot (clamped to the monitor work area) and rebuilds its outline.</summary>
+    private void UpdateBubbleShape(double width, double height)
+    {
+        if (width <= 0 || height <= 0) return;
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
+        double tailX = width / 2;
+        if (MascotHost.IsVisible && PresentationSource.FromVisual(MascotHost) != null)
+        {
+            double centerPx = MascotHost.PointToScreen(new Point(MascotHost.ActualWidth / 2, 0)).X;
+            double workLeft = _bubbleWorkArea?.Left ?? double.NegativeInfinity;
+            double workRight = _bubbleWorkArea?.Right ?? double.PositiveInfinity;
+            var (leftPx, tailPx) = DesktopCompanion.BubbleLayout(
+                centerPx, width * dpi.DpiScaleX, workLeft, workRight,
+                BubbleEdgeMarginDip * dpi.DpiScaleX,
+                SpeechBubbleGeometry.DefaultRadius * dpi.DpiScaleX,
+                SpeechBubbleGeometry.TailWidth / 2 * dpi.DpiScaleX);
+            _bubbleLeftPx = leftPx;
+            tailX = tailPx / dpi.DpiScaleX;
+        }
+
+        BubbleShape.Data = SpeechBubbleGeometry.Build(width, height, SpeechBubbleGeometry.DefaultRadius, tailX, _bubbleBelow);
+        // Pop in from the tail tip.
+        BubbleRoot.RenderTransformOrigin = new Point(tailX / width, _bubbleBelow ? 0 : 1);
+    }
+
+    private void SpeechContent_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (SpeechPopup.IsOpen)
+            UpdateBubbleShape(e.NewSize.Width, e.NewSize.Height);
+    }
+
+    /// <summary>
+    /// Places the popup so the bubble body starts at <see cref="_bubbleLeftPx"/> and the tail tip sits a few DIPs from the
+    /// mascot. WPF passes sizes and expects the offset in device pixels, relative to the target's top-left.
+    /// </summary>
+    private CustomPopupPlacement[] PlaceSpeechBubble(Size popupSize, Size targetSize, Point offset)
+    {
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
+        double x, y;
+        if (PresentationSource.FromVisual(MascotHost) != null)
+        {
+            double targetLeftPx = MascotHost.PointToScreen(new Point(0, 0)).X;
+            x = _bubbleLeftPx - targetLeftPx - ShadowMargin.Left * dpi.DpiScaleX;
+        }
+        else
+        {
+            x = (targetSize.Width - popupSize.Width) / 2;
+        }
+
+        y = _bubbleBelow
+            ? targetSize.Height + (BubbleGapDip - ShadowMargin.Top) * dpi.DpiScaleY
+            : -popupSize.Height + (ShadowMargin.Bottom - BubbleGapDip) * dpi.DpiScaleY;
+        return new[] { new CustomPopupPlacement(new Point(Math.Round(x), Math.Round(y)), PopupPrimaryAxis.None) };
+    }
+
+    /// <summary>A short fade and scale from the tail tip; skipped when Windows animations are off.</summary>
+    private void PlayBubblePopIn()
+    {
+        BubbleRoot.BeginAnimation(OpacityProperty, null);
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        BubbleRoot.Opacity = 1;
+        BubbleScale.ScaleX = BubbleScale.ScaleY = 1;
+        if (!SystemParameters.ClientAreaAnimation) return;
+
+        var duration = TimeSpan.FromMilliseconds(PopInMs);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BubbleRoot.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        var scale = new DoubleAnimation(0.92, 1, duration) { EasingFunction = ease };
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
+    }
+
+    // The companion and its speech bubble are two top-most windows (the bubble is a Popup), and Windows draws whichever was raised last on
+    // top. The companion re-raises itself (HWND_TOPMOST) when it is shown, dragged, re-clamped or put back, which used to bury the bubble
+    // behind the mascot. Every such move goes through PlaceCompanion, which puts the open bubble back on top.
+    private void PlaceCompanion(IntPtr hwnd, int x, int y, uint flags)
+    {
+        SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, flags);
+        RaiseSpeechBubble();
+    }
+
+    private void RaiseSpeechBubble()
+    {
+        if (!SpeechPopup.IsOpen || SpeechPopup.Child == null) return;
+        if (PresentationSource.FromVisual(SpeechPopup.Child) is HwndSource { Handle: var bubble } && bubble != IntPtr.Zero)
+            SetWindowPos(bubble, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     private void HideSpeech()
@@ -271,7 +384,7 @@ public partial class DesktopCompanionWindow : Window
             (targetX, targetY) = DesktopCompanion.DefaultPosition(primary, winW, winH, marginPx: 0);
         }
 
-        SetWindowPos(hwnd, HWND_TOPMOST, targetX, targetY, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        PlaceCompanion(hwnd, targetX, targetY, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     private static (List<CompanionRect> WorkAreas, CompanionRect Primary) GetMonitorWorkAreas()
@@ -321,7 +434,7 @@ public partial class DesktopCompanionWindow : Window
             if (hwnd == IntPtr.Zero) return;
             int newX = _dragStartRect.Left + (cur.X - _dragStartCursor.X);
             int newY = _dragStartRect.Top + (cur.Y - _dragStartCursor.Y);
-            SetWindowPos(hwnd, HWND_TOPMOST, newX, newY, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+            PlaceCompanion(hwnd, newX, newY, SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
 
@@ -342,7 +455,7 @@ public partial class DesktopCompanionWindow : Window
                 int winH = Math.Max(1, rect.Bottom - rect.Top);
                 var (workAreas, primary) = GetMonitorWorkAreas();
                 var (cx, cy) = DesktopCompanion.ClampToMonitors(rect.Left, rect.Top, winW, winH, workAreas, primary, marginPx: 0);
-                SetWindowPos(hwnd, HWND_TOPMOST, cx, cy, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+                PlaceCompanion(hwnd, cx, cy, SWP_NOSIZE | SWP_NOACTIVATE);
                 _viewModel.UpdateSettings(x =>
                 {
                     x.CompanionLeft = cx;

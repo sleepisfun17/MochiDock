@@ -96,6 +96,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private readonly DispatcherTimer _idleSleepTimer;
     private readonly DispatcherTimer _winkTimer;
     private readonly DispatcherTimer _tailSwayTimer;   // Kuro's slow tail sway, now and then (KuroTailSway)
+    private readonly DispatcherTimer _habitTimer;      // the animals' rare idle habits (MascotHabits): Pengu, Usagi, Shiba, Kuma
     private readonly DispatcherTimer _cursorWatchTimer;
 
     private readonly Random _random = new();
@@ -180,7 +181,17 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         _tailSwayTimer.Tick += (s, e) =>
         {
             _tailSwayTimer.Interval = KuroTailSway.NextDelay(_random.NextDouble());
-            if (_isCat && AnimationsEnabled && IsVisible && !_spinning && KuroTailSway.CanSway(Mood)) SwayTail();
+            if (!AnimationsEnabled || !IsVisible || _spinning || !KuroTailSway.CanSway(Mood)) return;
+            if (_isCat) SwayTail();
+            else if (_isPenguin) SwayScarf();   // Pengu's scarf end sways on the same calm rhythm, and his frost sparkle twinkles
+        };
+
+        // Pengu, Usagi, Shiba and Kuma play a small habit 20 to 60 seconds apart while relaxed: one-shot animations, nothing renders between them.
+        _habitTimer = new DispatcherTimer { Interval = MascotHabits.NextDelay(_random.NextDouble()) };
+        _habitTimer.Tick += (s, e) =>
+        {
+            _habitTimer.Interval = MascotHabits.NextDelay(_random.NextDouble());
+            if (AnimationsEnabled && IsVisible && !_spinning && MascotHabits.CanAct(Mood)) PerformHabit(MascotHabits.Pick(_kind, _random.NextDouble()));
         };
 
         // Lightweight cursor-movement check when gaze has converged so CompositionTarget.Rendering stays unhooked at idle
@@ -212,6 +223,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             _blinkTimer.Stop();
             _winkTimer.Stop();
             _tailSwayTimer.Stop();
+            _habitTimer.Stop();
 
             _idleSleepTimer.Stop();
 
@@ -230,8 +242,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             _blinkTimer.Stop();
             _winkTimer.Stop();
             _tailSwayTimer.Stop();
+            _habitTimer.Stop();
             _idleSleepTimer.Stop();
-            UpdateKuroSpark();
+            UpdateElectricCrackle();
             if (MusicNote.Visibility == Visibility.Visible) StartMusicNote();   // hidden: the note rests (still, halfway up)
             return;
         }
@@ -239,8 +252,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         _blinkTimer.Start();
         _winkTimer.Start();
         _tailSwayTimer.Start();
+        _habitTimer.Start();
         _idleSleepTimer.Start();
-        UpdateKuroSpark();
+        UpdateElectricCrackle();
         if (MusicNote.Visibility == Visibility.Visible && !_spinning) StartMusicNote();   // shown again (or just loaded): the note floats
         if (IsStill(Mood))
         {
@@ -963,9 +977,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         SweatDrop.Opacity = 1;
         StarA.Opacity = StarB.Opacity = StarC.Opacity = 1;
         _electricFace = false;
-        _kuroSparkWanted = false;
-        TailSpark.BeginAnimation(OpacityProperty, null);
-        TailSpark.Opacity = KuroSparkRest;
+        StopCrackle();
+        HideTailFluff();
         SetThemeBaseTint();
     }
 
@@ -1007,7 +1020,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             {
                 top = "#4A556D";
                 bottom = "#2C3446";
-                if (neutral) edge = "#A8B3C8";
+                if (neutral) edge = PenguIceRim;   // his frost rim, the penguin's signature colour (Kuro's is gold)
             }
             cheek = "#00000000";
         }
@@ -1053,11 +1066,18 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         MochiBodyBorder.BorderBrush = Ink(edge);
         LeftCheek.Fill = Ink(cheek);
         RightCheek.Fill = Ink(cheek);
+        if (_isPenguin && PenguFlipperLeft != null)
+        {
+            // The flippers and the tuft are part of the hood: its colours and its rim, so an angry red hood has red-rimmed flippers too.
+            PenguFlipperLeft.Fill = PenguFlipperRight.Fill = Ink(bottom);
+            PenguTuft.Fill = Ink(top);
+            PenguFlipperLeft.Stroke = PenguFlipperRight.Stroke = PenguTuft.Stroke = Ink(edge);
+        }
         if (_isShiro)
         {
             // The ears and the tail take the body's top colour and its edge colour, so a red Angry Shiro has red ears too.
             EarLeft.Fill = EarRight.Fill = TailShape.Fill = Ink(top);
-            CatOutline.Stroke = TailShape.Stroke = Ink(edge);
+            CatOutline.Stroke = CatEarOutlineLeft.Stroke = CatEarOutlineRight.Stroke = TailShape.Stroke = Ink(edge);
         }
         else if (_isUsagi && UsagiEarLeft != null && UsagiEarRight != null)
         {
@@ -1093,6 +1113,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     {
         static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
         LeftPillEye.Visibility = RightPillEye.Visibility = V(kind == Eyes.Pill);
+        LeftPillShine.Visibility = RightPillShine.Visibility = V(kind == Eyes.Pill && _isPenguin);
         LeftHappyEye.Visibility = RightHappyEye.Visibility = V(kind == Eyes.Happy);
         LeftSleepyEye.Visibility = RightSleepyEye.Visibility = V(kind == Eyes.Sleepy);
         LeftDetermEye.Visibility = RightDetermEye.Visibility = V(kind == Eyes.Determ);
@@ -1275,6 +1296,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 SetTint("#F9D2B2", "#F2B089", "#D9622B", "#99E24B4A");
                 ShowEyes(Eyes.Flat);
                 SweatDrop.Visibility = Visibility.Visible;
+                if (_isPenguin) DroopFlippers();   // the heat hits a penguin hardest: his flippers hang limp against his sides
                 if (animate)
                 {
                     SweatTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, 4, 1000, reverse: false));
@@ -1285,6 +1307,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 // Freezing: a blue body, icicles hanging from the top edge and a shiver.
                 SetTint(new[] { "#9CCBEA", "#72AEDB", "#3F7FB5", "#997FB5E8" }, new[] { "#9CCBEA", "#72AEDB", "#3F7FB5", "#997FB5E8" });
                 IcicleGroup.Visibility = Visibility.Visible;
+                if (_isPenguin)
+                {
+                    // A penguin loves the cold: the icy hood and icicles still say "freezing", but he beams and flaps instead of shivering.
+                    ShowEyes(Eyes.Happy);
+                    ShowPenguinChirp(true);
+                    FlapFlippers();
+                    break;
+                }
                 if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, Loop(-0.7, 0.7, 60));
                 break;
             case MascotMood.Dizzy:
@@ -1392,11 +1422,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 break;
             case MascotMood.Electric:
                 // The Stats Battery page: a charged yellow Mochi with star eyes and lightning bolts circling and flickering.
-                // Kuro stays charcoal (never yellow): his glow is brighter instead, and his tail spark flickers with the bolts.
+                // Kuro stays charcoal (never yellow): his glow is brighter instead and crackles with the bolts, and his tail tip stays fluffed
+                // out with static.
                 _electricFace = true;
-                _kuroSparkWanted = true;
                 SetTint(new[] { "#FFF4C2", "#F5D96B", "#C9A227", "#66FFB347" }, new[] { "#F3E7A8", "#DCC45E", "#A88A1E", "#66FFB347" });
-                UpdateKuroSpark();
+                UpdateElectricCrackle();
+                if (_isKuro) ShowTailFluff();
                 ShowEyes(Eyes.None);
                 StarEyes.Visibility = BoltOrbit.Visibility = Visibility.Visible;
                 if (animate)
@@ -1437,8 +1468,15 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 }
                 break;
             case MascotMood.Snowy:
-                // Weather, snow: a red scarf and the snowflake badge.
-                ScarfGroup.Visibility = Visibility.Visible;
+                // Weather, snow: a red scarf and the snowflake badge. Pengu always wears his own scarf, so he does not get a second one.
+                ScarfGroup.Visibility = _isPenguin ? Visibility.Collapsed : Visibility.Visible;
+                if (_isPenguin)
+                {
+                    // Snow is his weather: happy eyes, a chirp and a flap.
+                    ShowEyes(Eyes.Happy);
+                    ShowPenguinChirp(true);
+                    FlapFlippers();
+                }
                 break;
             case MascotMood.Cloudy:
                 // Weather, cloud or fog (or a clear night): the cloud badge.
@@ -1545,7 +1583,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
         SoundService.PlayPetSound();
         if (_isCat) CatPet();
-        if (_isPenguin) ShowPenguinChirp(true);
+        if (_isPenguin) { ShowPenguinChirp(true); FlickScarf(); FlapFlippers(); }
+        if (_isShiba) FlickEar(ShibaEarLeftRotate, -1, both: true);
+        if (_isKuma) FlickEar(KumaEarLeftRotate, -1, both: true);
         if (_isUsagi) WiggleUsagiEars();
         PulsePetBlush();
 
@@ -1751,9 +1791,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
     // ---- Kuro: the KuroNight form of Mochi (the same squircle body with ears, a tail, light face ink and a glow in place of the shadow) ----
 
-    private const double KuroSparkRest = 0.85;
-    private bool _electricFace;           // the Electric face: a brighter glow
-    private bool _kuroSparkWanted;     // the Electric face: the tail spark flickers
+    private bool _electricFace;           // the Electric face: a brighter, crackling glow
 
     /// <summary>
     /// Shows or hides the ears and the tail (Kuro and Shiro), sets the light face ink and the glow for Kuro and puts the black shadow
@@ -1767,6 +1805,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         KuroEars.Visibility = KuroTail.Visibility = CatOutlineLayer.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
         if (PenguinFaceLayer != null) PenguinFaceLayer.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
         if (PenguinBeak != null) PenguinBeak.Visibility = penguin && showMouth ? Visibility.Visible : Visibility.Collapsed;
+        if (PenguinBeakSmall != null) PenguinBeakSmall.Visibility = penguin && !showMouth ? Visibility.Visible : Visibility.Collapsed;   // never beakless
+        if (PenguinWings != null) PenguinWings.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
+        if (PenguinScarf != null) PenguinScarf.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
         if (UsagiEars != null) UsagiEars.Visibility = usagi ? Visibility.Visible : Visibility.Collapsed;
         if (UsagiFaceFeatures != null) UsagiFaceFeatures.Visibility = usagi && showMouth ? Visibility.Visible : Visibility.Collapsed;
         if (ShibaEars != null) ShibaEars.Visibility = shiba ? Visibility.Visible : Visibility.Collapsed;
@@ -1776,7 +1817,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (KumaEars != null) KumaEars.Visibility = kuma ? Visibility.Visible : Visibility.Collapsed;
         if (KumaFaceFeatures != null) KumaFaceFeatures.Visibility = kuma && showMouth ? Visibility.Visible : Visibility.Collapsed;
         if (FaceGrid != null) FaceGrid.Margin = new Thickness(0, -1, 0, 0);
-        if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = penguin ? 1.08 : 1.0;
+        // Pengu used to be drawn 8% larger so his dark hood did not look small; his flippers, tuft and ice glow now carry his size, and the
+        // flippers already reach about as far out as the scaled body did.
+        if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = 1.0;
         var mouthVis = cat && showMouth ? Visibility.Visible : Visibility.Collapsed;
         CatMouth.Visibility = CatNose.Visibility = mouthVis;
         BodyGlow.Visibility = _kuroGlows ? Visibility.Visible : Visibility.Collapsed;
@@ -1788,13 +1831,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         // The light-bodied mascots need a firmer rim on Matcha's light ground (a thin line is only a fraction of a pixel at the capsule size).
         double rim = MochiDock.Core.MascotRim.Thickness(_kind, ThemeName);
         MochiBodyBorder.BorderThickness = new Thickness(cat ? 0 : rim);
-        // One outline: CatOutline (head + ears) and tail (round joins). WPF layout rounding stays off for cats so CatOutline aligns smoothly.
+        // One outline: CatOutline (head), the two ear outlines and the tail (round joins and caps). WPF layout rounding stays off for cats so CatOutline aligns smoothly.
         MochiBodyBorder.UseLayoutRounding = MochiBodyBorder.SnapsToDevicePixels = !_isCat;
-        CatOutline.StrokeThickness = TailShape.StrokeThickness = rim;
+        CatOutline.StrokeThickness = CatEarOutlineLeft.StrokeThickness = CatEarOutlineRight.StrokeThickness = TailShape.StrokeThickness = rim;
         if (UsagiEarLeft != null && UsagiEarRight != null) UsagiEarLeft.StrokeThickness = UsagiEarRight.StrokeThickness = rim;
         if (ShibaEarLeft != null && ShibaEarRight != null) ShibaEarLeft.StrokeThickness = ShibaEarRight.StrokeThickness = rim;
         if (KumaEarLeft != null && KumaEarRight != null) KumaEarLeft.StrokeThickness = KumaEarRight.StrokeThickness = rim;
-        TailSpark.Fill = Ink(kuro ? "#FFF3B0" : "#8FD3FF");
+        if (PenguFlipperLeft != null) PenguFlipperLeft.StrokeThickness = PenguFlipperRight.StrokeThickness = PenguTuft.StrokeThickness = rim;
+        TailFluff.StrokeThickness = rim;
         if (!_kuroGlows)
         {
             if (_isShiro && !_onLightGround)
@@ -1811,20 +1855,35 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 UseShadow(TailGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
             }
         }
+        // Pengu's own eyes: rounder ovals (4.8 x 6.2 instead of the 4.8 x 7.2 pill) with a catchlight, glossy and baby-like; the others keep the pill.
+        // Never wider than the 4.8 eye slot: a wider eye is pinned to the slot's left edge instead of centred, and the face goes off-centre.
+        foreach (var pill in new[] { LeftPillEye, RightPillEye })
+        {
+            pill.Height = penguin ? 6.2 : 7.2;
+            pill.RadiusX = pill.RadiusY = 2.4;
+        }
+        LeftPillShine.Visibility = RightPillShine.Visibility = penguin && LeftPillEye.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         Resources["MascotEyeBrush"] = Ink(kuro ? "#FFD43B" : penguin ? "#20232B" : "#1A1412");
         Resources["MascotInkBrush"] = Ink(kuro ? "#F3EEDC" : penguin ? "#20232B" : "#1A1412");
         Resources["MascotSleepyBrush"] = Ink(kuro ? "#D9B433" : penguin ? "#383E4C" : "#2C2422");
         BodySheen.Opacity = kuro ? 0.3 : penguin ? 0.55 : kuma ? 0.45 : 1;
         // Kuro's glow replaces the black drop shadow on the dark grounds (its colour comes with the face, ApplyKuroLook); on the light ground he
-        // keeps the soft black shadow like the others. Pengu gets a subtle cool-slate halo on dark docks so his dark hood reads as full-size.
+        // keeps the soft black shadow like the others. Pengu is the frost penguin: an ice-blue halo round the body, the flippers and the tuft on
+        // the dark docks (PenguIce), the black shadow on the light ground.
         if (_kuroGlows)
             UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0);
         else if (penguin && !_onLightGround)
-            UseShadow(BodyShadow, System.Windows.Media.Color.FromRgb(0x9E, 0xB2, 0xD2), 3.5, 0, 0.35);
+            UseShadow(BodyShadow, PenguIce, 4.5, 0, 0.5);
         else
             UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
+        if (PenguGlow != null)
+        {
+            if (_onLightGround) UseShadow(PenguGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
+            else UseShadow(PenguGlow, PenguIce, 4.5, 0, 0.5);
+        }
         if (!cat) TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
-        if (!penguin) StopPenguinExtras();
+        if (!penguin) { StopPenguinExtras(); StopScarfSway(); }
+        StopHabits();
         if (!usagi) StopUsagiEarWiggle();
         ApplyHeadset(HeadsetMood.Music);   // the band moves in front of or behind the ears with the mascot; the face adds its marks later
     }
@@ -1862,18 +1921,82 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             UseShadow(TailGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
         }
         EarLeft.Fill = EarRight.Fill = body;
-        TailShape.Fill = body;
-        CatOutline.Stroke = TailShape.Stroke = rim;
+        TailShape.Fill = TailFluff.Fill = body;
+        CatOutline.Stroke = CatEarOutlineLeft.Stroke = CatEarOutlineRight.Stroke = TailShape.Stroke = TailFluff.Stroke = rim;
     }
 
-    // The tail spark flickers while the Electric face is worn, with animations on and the control shown.
-    private void UpdateKuroSpark()
+    // ---- Kuro, the electric cat: his glow and rim crackle like static, and his tail tip fluffs up ----
+
+    // One burst of static (about 0.35 s): the glow round body, ears and tail jumps bright, drops and jumps again before settling, and the
+    // outline flickers with it, so it reads on the light Matcha ground too, where he has no glow. With loop, it repeats every 1.2 s
+    // (the Electric face). A habit (MascotHabit.StaticCrackle), on every pet, and continuous while the Electric face is worn.
+    private void CrackleGlow(bool loop = false)
     {
-        if (!_isCat) return;
-        TailSpark.BeginAnimation(OpacityProperty, null);
-        TailSpark.Opacity = KuroSparkRest;
-        if (_kuroSparkWanted && AnimationsEnabled && IsLoaded && IsVisible)
-            TailSpark.BeginAnimation(OpacityProperty, Loop(1, 0.25, 260));
+        if (!_isKuro || !AnimationsEnabled || !IsVisible) return;
+        var repeat = loop ? RepeatBehavior.Forever : new RepeatBehavior(1);
+        int end = loop ? 1200 : 350;
+        if (_kuroGlows)
+        {
+            foreach (var fx in new[] { BodyGlowFx, EarGlow, TailGlow })
+            {
+                double o = fx.Opacity, b = fx.BlurRadius;
+                var opacity = OneShot((0, o), (50, 1.0), (110, 0.25), (170, 0.95), (240, 0.4), (350, o), (end, o));
+                var blur = OneShot((0, b), (50, b + 4), (110, b), (170, b + 4), (350, b), (end, b));
+                opacity.RepeatBehavior = blur.RepeatBehavior = repeat;
+                fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, opacity);
+                fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, blur);
+            }
+        }
+        var rim = OneShot((0, 1.0), (50, 1.0), (110, 0.55), (170, 1.0), (240, 0.7), (350, 1.0), (end, 1.0));
+        rim.RepeatBehavior = repeat;
+        CatOutlineLayer.BeginAnimation(OpacityProperty, rim);
+    }
+
+    // Stops the crackle; the glow's resting values come back with the face's own look (ApplyKuroLook).
+    private void StopCrackle()
+    {
+        foreach (var fx in new[] { BodyGlowFx, EarGlow, TailGlow })
+        {
+            fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
+            fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, null);
+        }
+        CatOutlineLayer.BeginAnimation(OpacityProperty, null);
+        CatOutlineLayer.Opacity = 1;
+    }
+
+    // The Electric face crackles on and on while it is worn and the control is shown; hidden, it rests (nothing renders).
+    private void UpdateElectricCrackle()
+    {
+        if (!_isKuro) return;
+        if (_electricFace && AnimationsEnabled && IsLoaded && IsVisible) CrackleGlow(loop: true);
+        else if (_electricFace) StopCrackle();
+    }
+
+    // The tail tip fluffs out with static: popped out for a pet (about 0.5 s), or held out for the Electric face (ShowTailFluff).
+    private void PuffTail()
+    {
+        if (!_isKuro || !AnimationsEnabled || !IsVisible || _electricFace) return;
+        TailFluff.Visibility = Visibility.Visible;
+        var puff = OneShot((0, 0.0), (150, 1.15), (220, 1.0), (300, 1.0), (500, 0.0));
+        puff.Completed += (_, _) => { if (!_electricFace) TailFluff.Visibility = Visibility.Collapsed; };
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, puff);
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, puff.Clone());
+    }
+
+    private void ShowTailFluff()
+    {
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        TailFluffScale.ScaleX = TailFluffScale.ScaleY = 1;
+        TailFluff.Visibility = Visibility.Visible;
+    }
+
+    private void HideTailFluff()
+    {
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        TailFluffScale.ScaleX = TailFluffScale.ScaleY = 0;
+        TailFluff.Visibility = Visibility.Collapsed;
     }
 
     // One slow sway of the tail from the hip, about 1.4 seconds; the animation stops by itself (FillBehavior.Stop).
@@ -1928,11 +2051,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (PenguinBeakOpen != null) PenguinBeakOpen.Visibility = open && _isPenguin ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Pengu's waddle (Music, Cheering): a weight shift from foot to foot, about one step every half second, pivoting near the bottom of the body
+    // with a short rest on each foot. It used to be a fast symmetric +-4 degree rock every 380 ms, which read as shaking rather than walking.
     private void StartPenguinWaddle()
     {
         if (!_isPenguin || !AnimationsEnabled || !IsVisible || BodyTiltTransform == null) return;
-        BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty,
-            Loop(-4.0, 4.0, 380, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+        BodyTiltTransform.CenterY = 9;   // relative to the body's centre: near the bottom edge, where a penguin's feet would be
+        var waddle = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        foreach (var (ms, angle) in new[] { (0, -3.5), (110, -3.5), (520, 3.5), (630, 3.5), (1040, -3.5) })
+            waddle.KeyFrames.Add(new EasingDoubleKeyFrame(angle, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty, waddle);
     }
 
     private void StopPenguinExtras()
@@ -1942,7 +2070,163 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         {
             BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty, null);
             BodyTiltTransform.Angle = 0;
+            BodyTiltTransform.CenterY = 0;
         }
+        if (PenguFlipperLeftRotate != null)
+        {
+            foreach (var flipper in new[] { PenguFlipperLeftRotate, PenguFlipperRightRotate })
+            {
+                flipper.BeginAnimation(RotateTransform.AngleProperty, null);
+                flipper.Angle = 0;
+            }
+        }
+    }
+
+    // Pengu the frost penguin: the ice glow, his rim, and the scarf end that moves like Kuro's tail (one-shot animations, never a loop).
+    private static readonly System.Windows.Media.Color PenguIce = System.Windows.Media.Color.FromRgb(0x8E, 0xD6, 0xF7);
+    private const string PenguIceRim = "#A9DDF5";
+
+    // One slow sway of the scarf end from the knot (about 1.5 s).
+    private void SwayScarf()
+    {
+        if (ScarfSwayRotate == null) return;
+        var sway = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        foreach (var (ms, angle) in new[] { (0, 0.0), (380, 9.0), (850, -6.0), (1200, 3.0), (1500, 0.0) })
+            sway.KeyFrames.Add(new EasingDoubleKeyFrame(angle, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        ScarfSwayRotate.BeginAnimation(RotateTransform.AngleProperty, sway);
+    }
+
+    // Petting Pengu: a quick flick of the scarf end (about 0.45 s).
+    private void FlickScarf()
+    {
+        if (!AnimationsEnabled || !IsVisible || ScarfSwayRotate == null) return;
+        var flick = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        foreach (var (ms, angle) in new[] { (0, 0.0), (120, 16.0), (300, -7.0), (450, 0.0) })
+            flick.KeyFrames.Add(new EasingDoubleKeyFrame(angle, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        ScarfSwayRotate.BeginAnimation(RotateTransform.AngleProperty, flick);
+    }
+
+    private void StopScarfSway()
+    {
+        if (ScarfSwayRotate == null) return;
+        ScarfSwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        ScarfSwayRotate.Angle = 0;
+    }
+
+    // ---- Idle habits (MascotHabits): one short, one-shot movement each, never a loop ----
+
+    private static DoubleAnimationUsingKeyFrames OneShot(params (int Ms, double Value)[] frames)
+    {
+        var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        foreach (var (ms, value) in frames)
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(value, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        return animation;
+    }
+
+    private void PerformHabit(MochiDock.Core.MascotHabit habit)
+    {
+        switch (habit)
+        {
+            case MochiDock.Core.MascotHabit.FlipperFlap: if (_isPenguin) FlapFlippers(); break;
+            case MochiDock.Core.MascotHabit.HeadTilt: TiltHead(); break;
+            case MochiDock.Core.MascotHabit.Hop: if (_isPenguin) Hop(); break;
+            case MochiDock.Core.MascotHabit.EarFlop: if (_isUsagi) FlopUsagiEar(); break;
+            case MochiDock.Core.MascotHabit.NoseTwitch: if (_isUsagi) TwitchUsagiNose(); break;
+            case MochiDock.Core.MascotHabit.EarFlick:
+                if (_isShiba) FlickEar(_random.Next(2) == 0 ? ShibaEarLeftRotate : ShibaEarRightRotate, _random.Next(2) == 0 ? -1 : 1);
+                else if (_isCat) FlickCatEar();
+                break;
+            case MochiDock.Core.MascotHabit.StaticCrackle: if (_isKuro && !_electricFace) CrackleGlow(); break;
+            case MochiDock.Core.MascotHabit.EarTwitch: if (_isKuma) FlickEar(_random.Next(2) == 0 ? KumaEarLeftRotate : KumaEarRightRotate, _random.Next(2) == 0 ? -1 : 1, small: true); break;
+        }
+    }
+
+    // Hot Pengu: the flippers swing in against the body and stay there (eased over 0.6 s) until the face changes (StopPenguinExtras).
+    private void DroopFlippers()
+    {
+        if (!_isPenguin || PenguFlipperLeftRotate == null) return;
+        if (!AnimationsEnabled) { PenguFlipperLeftRotate.Angle = -16; PenguFlipperRightRotate.Angle = 16; return; }
+        var ease = new SineEase { EasingMode = EasingMode.EaseOut };
+        PenguFlipperLeftRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, -16, TimeSpan.FromMilliseconds(600)) { EasingFunction = ease, FillBehavior = FillBehavior.HoldEnd });
+        PenguFlipperRightRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 16, TimeSpan.FromMilliseconds(600)) { EasingFunction = ease, FillBehavior = FillBehavior.HoldEnd });
+    }
+
+    // Pengu flaps both flippers twice, out and up from the shoulder (about 0.7 s). Also on a pet and in the cold he loves.
+    private void FlapFlippers()
+    {
+        if (!_isPenguin || !AnimationsEnabled || !IsVisible || PenguFlipperLeftRotate == null) return;
+        var frames = new[] { (0, 0.0), (140, 28.0), (280, 4.0), (420, 24.0), (700, 0.0) };
+        PenguFlipperLeftRotate.BeginAnimation(RotateTransform.AngleProperty, OneShot(frames));
+        PenguFlipperRightRotate.BeginAnimation(RotateTransform.AngleProperty, OneShot(Array.ConvertAll(frames, f => (f.Item1, -f.Item2))));
+    }
+
+    // The head tilts to a random side, rests there a moment and comes back (about 1.3 s): curious, not dizzy.
+    private void TiltHead()
+    {
+        if (!AnimationsEnabled || !IsVisible || HabitTiltTransform == null) return;
+        double side = _random.Next(2) == 0 ? -1 : 1;
+        HabitTiltTransform.BeginAnimation(RotateTransform.AngleProperty, OneShot((0, 0.0), (280, 7 * side), (950, 7 * side), (1300, 0.0)));
+    }
+
+    // Pengu hops once in place (about 0.45 s).
+    private void Hop()
+    {
+        if (!AnimationsEnabled || !IsVisible || HabitHopTransform == null) return;
+        HabitHopTransform.BeginAnimation(TranslateTransform.YProperty, OneShot((0, 0.0), (90, 0.4), (230, -2.2), (380, 0.0), (450, 0.0)));
+    }
+
+    // Usagi lets one ear flop down and springs it back up (about 0.9 s).
+    private void FlopUsagiEar()
+    {
+        if (!AnimationsEnabled || !IsVisible || UsagiEarLeftRotate == null) return;
+        bool left = _random.Next(2) == 0;
+        double outward = left ? -1 : 1;
+        (left ? UsagiEarLeftRotate : UsagiEarRightRotate).BeginAnimation(RotateTransform.AngleProperty,
+            OneShot((0, 0.0), (220, 32 * outward), (620, 32 * outward), (760, -6 * outward), (900, 0.0)));
+    }
+
+    // Usagi's nose twitches twice (about 0.4 s).
+    private void TwitchUsagiNose()
+    {
+        if (!AnimationsEnabled || !IsVisible || UsagiNoseScale == null) return;
+        UsagiNoseScale.BeginAnimation(ScaleTransform.ScaleYProperty, OneShot((0, 1.0), (70, 0.6), (140, 1.15), (210, 0.6), (280, 1.15), (400, 1.0)));
+        UsagiNoseScale.BeginAnimation(ScaleTransform.ScaleXProperty, OneShot((0, 1.0), (70, 1.2), (140, 0.95), (210, 1.2), (280, 0.95), (400, 1.0)));
+    }
+
+    // One ear flicks from its base (Shiba's quick flick, about 0.35 s; Kuma's smaller twitch). On a pet both ears flick together.
+    private void FlickEar(RotateTransform? ear, double direction, bool small = false, bool both = false)
+    {
+        if (!AnimationsEnabled || !IsVisible || ear == null) return;
+        double a = small ? 10 : 16;
+        var frames = new[] { (0, 0.0), (90, a * direction), (200, -0.35 * a * direction), (350, 0.0) };
+        if (!both) { ear.BeginAnimation(RotateTransform.AngleProperty, OneShot(frames)); return; }
+        var (left, right) = _isShiba ? (ShibaEarLeftRotate, ShibaEarRightRotate) : (KumaEarLeftRotate, KumaEarRightRotate);
+        left.BeginAnimation(RotateTransform.AngleProperty, OneShot(frames));
+        right.BeginAnimation(RotateTransform.AngleProperty, OneShot(Array.ConvertAll(frames, f => (f.Item1, -f.Item2))));
+    }
+
+    // A cat flicks one ear: its tip swings outward and back (about 0.35 s). A shear along the ear's base (CatEarLeftSkew / Right), so the
+    // ear's stretch of the outline stays joined to the head's.
+    private void FlickCatEar()
+    {
+        if (!AnimationsEnabled || !IsVisible || CatEarLeftSkew == null) return;
+        bool left = _random.Next(2) == 0;
+        double outward = left ? 1 : -1;   // a positive skew moves the left ear's tip left, outward; the right ear's outward is negative
+        (left ? CatEarLeftSkew : CatEarRightSkew).BeginAnimation(SkewTransform.AngleXProperty,
+            OneShot((0, 0.0), (90, 16 * outward), (200, -6 * outward), (350, 0.0)));
+    }
+
+    // Stops every habit at once (a change of mascot): each one is a one-shot that ends by itself, but a new mascot must not inherit a half-done one.
+    private void StopHabits()
+    {
+        HabitTiltTransform?.BeginAnimation(RotateTransform.AngleProperty, null);
+        HabitHopTransform?.BeginAnimation(TranslateTransform.YProperty, null);
+        CatEarLeftSkew?.BeginAnimation(SkewTransform.AngleXProperty, null);
+        CatEarRightSkew?.BeginAnimation(SkewTransform.AngleXProperty, null);
+        foreach (var ear in new[] { ShibaEarLeftRotate, ShibaEarRightRotate, KumaEarLeftRotate, KumaEarRightRotate })
+            ear?.BeginAnimation(RotateTransform.AngleProperty, null);
+        UsagiNoseScale?.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        UsagiNoseScale?.BeginAnimation(ScaleTransform.ScaleYProperty, null);
     }
 
     private void WiggleUsagiEars()
@@ -1997,21 +2281,15 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, flick);
     }
 
-    // Petting a cat: the tail flicks and the spark flashes; Kuro's glow also pulses once, like a short static crackle (Shiro has no glow).
+    // Petting a cat: the tail flicks and an ear flicks. Kuro, the electric cat, also crackles with static and his tail tip fluffs up.
     private void CatPet()
     {
         if (!AnimationsEnabled || !IsVisible) return;
-        var flash = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
-        foreach (var (ms, value) in new[] { (0, 0.85), (60, 1.0), (120, 0.1), (190, 1.0), (260, 0.2), (400, 0.85) })
-            flash.KeyFrames.Add(new LinearDoubleKeyFrame(value, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms))));
-        TailSpark.BeginAnimation(OpacityProperty, flash);
         FlickTail();
-        if (!_kuroGlows) return;   // Shiro has no glow, and neither has Kuro on the light ground
-        foreach (var fx in new[] { BodyGlowFx, EarGlow, TailGlow })
-        {
-            fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, new DoubleAnimation(fx.Opacity, 1, TimeSpan.FromMilliseconds(140)) { AutoReverse = true, FillBehavior = FillBehavior.Stop });
-            fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(fx.BlurRadius, fx.BlurRadius + 5, TimeSpan.FromMilliseconds(140)) { AutoReverse = true, FillBehavior = FillBehavior.Stop });
-        }
+        FlickCatEar();
+        if (!_isKuro) return;
+        if (!_electricFace) CrackleGlow();   // the Electric face already crackles on and on
+        PuffTail();
     }
 
     /// <summary>Default or Matcha (kept for the render harnesses).</summary>
