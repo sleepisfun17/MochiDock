@@ -302,14 +302,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         if (selectedHolidays.Count > 0)
         {
             HolidayBanner.Opacity = 1.0;
-            HolidayBannerText.Text = string.Join(" · ", selectedHolidays.Select(h =>
-                (h.Country == "jp" ? "🇯🇵 " : "🇮🇩 ") + h.NameLocal + (string.IsNullOrEmpty(h.NameEn) ? "" : $" ({h.NameEn})")));
+            HolidayLabel.Fill(HolidayBannerText, selectedHolidays, onePerLine: false);
         }
         else
         {
             // Keep banner space reserved with invisible/subtle opacity to guarantee no layout displacement
             HolidayBanner.Opacity = 0.0;
-            HolidayBannerText.Text = string.Empty;
+            HolidayBannerText.Inlines.Clear();
         }
 
         bool restoreDayFocus = DaysPanel.IsKeyboardFocusWithin;
@@ -476,8 +475,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             // Holiday tooltip
             if (isHoliday)
             {
-                btn.ToolTip = string.Join("\n", holidays.Select(h =>
-                    (h.Country == "jp" ? "🇯🇵 " : "🇮🇩 ") + h.NameLocal + (string.IsNullOrEmpty(h.NameEn) ? "" : $" ({h.NameEn})")));
+                btn.ToolTip = HolidayLabel.ToolTip(holidays);
             }
 
             var capturedDay = day;

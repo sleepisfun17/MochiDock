@@ -19,6 +19,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Holiday flags on the Today card**: Japanese and Indonesian holidays showed the letters "JP" or "ID" instead of a flag, because Windows' emoji font has no country flags. The holiday banner and the day tooltip now draw small flags.
 - **Meeting reminder links after a calendar refresh**. Join uses the current link for the displayed meeting. If the meeting is removed or its link is no longer supported, the Join button disappears.
 - **Updates & Data out of date**: the "Check for updates automatically" box now follows an import or reload.
 - **Tray menu's Start with Windows check**: it now updates as soon as Windows reports the logon task.

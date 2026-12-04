@@ -24,16 +24,14 @@ public partial class MainViewModel : INotificationCardHost
     {
         OnPropertyChanged(kind == IslandCardType.Email ? nameof(CurrentEmail) : nameof(CurrentDiscord));
         if (!hasCurrent) RemoveFromNotificationQueue(kind);
-        else if (shown && !_recordSilently) EnqueueNotification(kind);
+        else if (NotificationCardNavigation.ShouldQueue(hasCurrent, shown, _recordSilently)) EnqueueNotification(kind);
     }
 
     void INotificationCardHost.NotificationCardCleared(IslandCardType kind)
     {
         if (ActiveCardType != kind) return;
-        if (HasActiveWhatsApp) ActiveCardType = IslandCardType.WhatsApp;
-        else if (kind == IslandCardType.Email && HasActiveDiscord) ActiveCardType = IslandCardType.Discord;
-        else if (kind == IslandCardType.Discord && HasActiveEmail) ActiveCardType = IslandCardType.Email;
-        else if (HasActiveApps) ActiveCardType = IslandCardType.Apps;
+        if (NotificationCardNavigation.NextAfterClear(kind, HasActiveWhatsApp, HasActiveEmail, HasActiveDiscord, HasActiveApps) is { } next)
+            ActiveCardType = next;
         else
         {
             ActiveCardType = ResolveNotificationDismissFallback();
