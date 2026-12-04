@@ -55,7 +55,7 @@ pwsh -NoProfile -STA -File tools/verify/verify-typography.ps1
 | `verify-card-design.ps1` | Every card layout, tray rows, glyph faces, DPI manifest (also runs `verify-header-animation.ps1`) |
 | `verify-navigation.ps1` | Tab order and deliberate card/Stats selection retention |
 | `verify-island-chrome.ps1` | Capsule and expanded body chrome in both themes and docking modes |
-| `verify-compact-typography.ps1` | Compact capsule modes, digit centering and role transitions |
+| `verify-compact-typography.ps1` | Compact capsule modes, digit centering, role transitions and meeting reminder Join layout and visibility |
 | `verify-clock-weather-balance.ps1` | Resting clock + weather capsule: clock centred, equal gaps to Mochi and weather, no clipping |
 | `verify-prayer-capsule.ps1` | Prayer reminder capsule widths, gaps and state handling |
 | `verify-power-chart.ps1` | Battery page power panel: desktop stacked chart, laptop single area and empty state in both themes at four scales (right-anchored fill, no clipping or overlap) |
@@ -101,7 +101,8 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Prayer (Aladhan, timeline, reminders, Tone/Silent) | Implemented | Audio and lock/resume checks are manual |
 | Weather | Implemented | Open-Meteo |
 | Automatic quiet and "while you were away" summary | Not runtime-verified | `AutoQuietPolicy` and the missed tally unit-tested; meeting, focus and full-screen holds and the summary card need a human check |
-| Meeting countdown in the capsule | Not runtime-verified | `MeetingCountdownPolicy` unit-tested; a click opens Today (the meeting link is there), no Join button in the capsule |
+| Meeting countdown in the capsule | Not runtime-verified | `MeetingCountdownPolicy` unit-tested. Clicking the countdown opens Today. |
+| Join from a meeting reminder | Not runtime-verified | The timed reminder offers Join for the displayed event's allowed conferencing link. The reminder's text opens Today. |
 | Settings Health page and Copy diagnostics | Not runtime-verified | Row rules and report redaction unit-tested; the view is built by the app tests |
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
 | FX rates | Implemented | Yahoo with keyless fallbacks; indicative prices only |
@@ -137,6 +138,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Quiet hours and snooze | No presentation while suppressed; overnight intervals handled |
 | Automatic quiet | With each option on: no pop-up during a calendar meeting, a Pomodoro work session or a full-screen video or presentation; allow-listed apps still come through; one summary card afterwards lists what arrived |
 | Meeting countdown | From 10 minutes before a calendar meeting the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |
+| Join from a meeting reminder | With event reminders enabled, click Join on the timed notice in Default and Matcha. The exact meeting link opens with normal rights and the dock stays collapsed. Clicking the notice text opens Today. Tasks and events without an allowed link have only the text action. See [roadmap check 8](ROADMAP.md#waiting-for-a-person-runtime-checks) for the grouped, expiry and gaming cases. |
 | Health page | Settings > Health shows each integration's real state; Fix/Open buttons go to the right section; Copy diagnostics pastes a report with no keys or tokens |
 | Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, end-of-session summary |
 | Lock and display wake | Summary correct; no replayed stale actions or sounds |

@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Join from a meeting reminder**. Click **Join** on the timed capsule reminder to open the displayed meeting's conferencing link. Clicking the reminder text still opens **Today**.
+
 ### Changed
 
 - **Old WhatsApp engine removed from the repository**: the GOWA program committed with the first release was out of date and never used; MochiDock downloads and verifies its pinned version on demand, as before. `GOWA/*.exe` is now ignored, and the notice in THIRD-PARTY-NOTICES.txt says the program is not bundled.

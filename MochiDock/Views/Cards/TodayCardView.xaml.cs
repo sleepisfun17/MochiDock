@@ -110,10 +110,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void JoinMeeting_Click(object sender, RoutedEventArgs e)
     {
-        // The link comes from an untrusted feed: re-check it against the conferencing allow-list right before opening it.
-        if (sender is System.Windows.Controls.Button { Tag: string url } && AgendaLogic.IsJoinUrlAllowed(url))
+        if (sender is System.Windows.Controls.Button { Tag: string url })
         {
-            MochiDock.Services.ShellLauncher.OpenUri(url);
+            MochiDock.Services.ShellLauncher.OpenMeetingLink(url);
         }
     }
 

@@ -8,7 +8,10 @@ namespace MochiDock.Core;
 public sealed record ReminderTask(string Id, string Title, DateTime? Due, bool Done);
 
 /// <summary>A reminder that should be shown now. <see cref="Key"/> identifies the item and its time so it is shown only once.</summary>
-public sealed record AgendaReminder(string Key, string Text, DateTime Start, string ItemKey = "", ReminderStage Stage = ReminderStage.Before);
+public sealed record AgendaReminder(string Key, string Text, DateTime Start, string ItemKey = "", ReminderStage Stage = ReminderStage.Before)
+{
+    public string? JoinUrl { get; init; }
+}
 
 /// <summary>The moments at which one item is reminded: before its start, at its start, and (tasks only) again when it stays undone.</summary>
 public enum ReminderStage { Before, Now, Overdue10, Overdue30 }
@@ -43,7 +46,7 @@ public static class AgendaReminderPolicy
             string rawTitle = includeCalendarName && !string.IsNullOrWhiteSpace(e.CalendarName)
                 ? $"{e.CalendarName.Trim()} · {e.Title}"
                 : e.Title;
-            Consider($"ev:{e.Uid}|{e.Start:O}", Shorten(rawTitle), e.Start, isTask: false);
+            Consider($"ev:{e.Uid}|{e.Start:O}", Shorten(rawTitle), e.Start, isTask: false, joinUrl: e.JoinUrl);
         }
         foreach (var t in tasks)
         {
@@ -52,14 +55,17 @@ public static class AgendaReminderPolicy
         }
         return due.OrderBy(r => r.Start).ToList();
 
-        void Consider(string itemKey, string title, DateTime start, bool isTask)
+        void Consider(string itemKey, string title, DateTime start, bool isTask, string? joinUrl = null)
         {
             if (acknowledged != null && acknowledged.Contains(itemKey)) return;
             var stage = CurrentStage(now, start, lead, isTask, remindOverdue);
             if (stage is not { } s) return;
             string key = s == ReminderStage.Before ? itemKey : itemKey + "#" + s.ToString().ToLowerInvariant();
             if (shown.Contains(key)) return;
-            due.Add(new AgendaReminder(key, Text(title, start, now, lead, isTask, s), start, itemKey, s));
+            due.Add(new AgendaReminder(key, Text(title, start, now, lead, isTask, s), start, itemKey, s)
+            {
+                JoinUrl = AgendaLogic.IsJoinUrlAllowed(joinUrl) ? joinUrl : null,
+            });
         }
     }
 

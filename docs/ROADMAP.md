@@ -5,7 +5,7 @@ Status as of 2026-12-04. Read this with [AGENTS.md](../AGENTS.md), which has the
 ## Where things stand
 
 - **Released:** v0.5.19-beta, tag `v0.5.19-beta`.
-- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md). That covers the Settings reorganisation into 19 sections, the regrouped tray menu and quick settings card, settings saved only from `MainViewModel`, the WhatsApp view-model extraction (drafts stay with their chat), the Discord dock items clearing with their toast, and links opening with normal rights.
+- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md), including the Settings reorganisation into 19 sections, the regrouped tray menu and quick settings card, and Join on timed meeting reminders.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses, `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
@@ -32,16 +32,20 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
 6. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
 7. **Release lifecycle (audit item MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
+8. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
 
 ## Next work, in order
 
 1. **Release v0.5.20-beta**, once items 1-6 above are checked. Follow "Releasing a version" in [docs/README.md](README.md): bump `<Version>` and `MyAppVersion`, turn `[Unreleased]` into the version section, tag and push. The Release workflow makes a draft; the user publishes it.
-2. **Join from the meeting reminder** (small): a Join button on the reminder capsule notice, reusing the Today card's join link and `AgendaLogic.IsJoinUrlAllowed`.
-3. **Email and Discord view models** (medium, code health): move both out of `MainViewModel.Notifications.cs` the way WhatsApp was moved (`WhatsAppViewModel` with an `IWhatsAppHost` and an app test with a fake host). The notification queue, rotation and announcement routing stay in `MainViewModel`.
-4. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
-5. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
-6. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
-7. **Translations** (large): Japanese and Indonesian.
+2. **Email and Discord view models** (medium, code health): move both out of `MainViewModel.Notifications.cs` the way WhatsApp was moved (`WhatsAppViewModel` with an `IWhatsAppHost` and an app test with a fake host). The notification queue, rotation and announcement routing stay in `MainViewModel`.
+3. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
+4. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
+5. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
+6. **Translations** (large): Japanese and Indonesian.
+
+## Done, awaiting runtime verification
+
+- **Join from the meeting reminder** adds a capsule button for the displayed event's allowed conferencing URL. See check 8 above.
 
 ## Known limits (not bugs)
 

@@ -10,7 +10,7 @@ namespace MochiDock.ViewModels;
 public partial class MainViewModel
 {
     // Reminder for a calendar event or a task with a due time. It reuses the capsule notice slot of the hardware and AI alerts
-    // (8 seconds, a click opens the Today tab) and never expands the dock by itself.
+    // (8 seconds, a click opens Today or joins the meeting) and never expands the dock by itself.
     private readonly HashSet<string> _shownReminders = new();
     private DispatcherTimer? _reminderTimer;
 
@@ -67,14 +67,27 @@ public partial class MainViewModel
     private readonly HashSet<string> _fallbackFired = new();
     private readonly HashSet<string> _acknowledgedReminders = new();
     private IReadOnlyList<string> _noticeAgendaItems = Array.Empty<string>();
+    private AgendaReminder? _noticeMeeting;
+
+    public bool HasMeetingReminderJoinLink => _noticeMeeting is not null;
+
+    public void JoinMeetingReminder()
+    {
+        if (!IsHardwareNoticeVisible || _noticeMeeting is not { } meeting || !ShellLauncher.OpenMeetingLink(meeting.JoinUrl)) return;
+
+        ClearCapsuleNotice();
+        NotifyHardwareNotice();
+        AcknowledgeShownReminders(meeting.ItemKey);
+    }
 
     /// <summary>Asks the dock window to show a Windows notification (title, text) for a reminder the hidden dock cannot show.</summary>
     public event Action<string, string>? ReminderFallbackRequested;
 
     /// <summary>Clicking a due-now or overdue reminder acknowledges it (early heads-ups only open Today).</summary>
-    private void AcknowledgeShownReminders()
+    private void AcknowledgeShownReminders(string? itemKey = null)
     {
-        foreach (var item in _noticeAgendaItems) if (item.Length > 0) _acknowledgedReminders.Add(item);
+        foreach (var item in _noticeAgendaItems)
+            if (item.Length > 0 && (itemKey is null || item == itemKey)) _acknowledgedReminders.Add(item);
         _noticeAgendaItems = Array.Empty<string>();
         if (_acknowledgedReminders.Count > 1000) _acknowledgedReminders.Clear();
         UpdateOverdueMood();
@@ -125,7 +138,8 @@ public partial class MainViewModel
 
         AppLog.Warn("Reminder", $"Shown: \"{text}\".");
         _noticeAgendaItems = due.Where(r => AgendaReminderPolicy.ShouldAcknowledgeOnClick(r.Stage)).Select(r => r.ItemKey).ToList();
-        ShowCapsuleNotice(CapsuleNoticeKind.Agenda, text);
+        // A grouped reminder names its first item. Join must always open that same item's link.
+        ShowCapsuleNotice(CapsuleNoticeKind.Agenda, text, meeting: due[0]);
         NotifyHardwareNotice();
         if (!_fallbackFired.Contains(due[0].Key)) SoundService.PlayNotificationSound();   // the fallback already made a sound; does nothing while sounds are off
     }

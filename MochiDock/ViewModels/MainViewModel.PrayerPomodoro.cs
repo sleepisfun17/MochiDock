@@ -164,6 +164,7 @@ public partial class MainViewModel
     private void NotifyPrayerPresentation()
     {
         OnPropertyChanged(nameof(IsPrayerReminderVisible));
+        OnPropertyChanged(nameof(IsHardwareNoticeVisible));
         OnPropertyChanged(nameof(PrayerReminderText));
         OnPropertyChanged(nameof(IsWeatherInPrayerReminder));
         OnPropertyChanged(nameof(IsWeatherInMainPill));

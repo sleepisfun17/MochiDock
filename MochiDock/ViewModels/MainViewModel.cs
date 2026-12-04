@@ -1569,10 +1569,11 @@ public partial class MainViewModel : INotifyPropertyChanged
     private string? _noticeModule;
 
     /// <summary>Puts a notice in the capsule's notice slot for <paramref name="seconds"/>, replacing whatever it showed. The caller raises the change.</summary>
-    private void ShowCapsuleNotice(CapsuleNoticeKind kind, string text, int seconds = 8, string? module = null)
+    private void ShowCapsuleNotice(CapsuleNoticeKind kind, string text, int seconds = 8, string? module = null, MochiDock.Core.AgendaReminder? meeting = null)
     {
         _noticeKind = kind;
         _noticeModule = module;
+        _noticeMeeting = meeting?.JoinUrl is null ? null : meeting;
         _hardwareNoticeText = text;
         _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
         StartHardwareNoticeTimer(seconds);
@@ -1583,6 +1584,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _hardwareNoticeUntil = default;
         _noticeKind = CapsuleNoticeKind.None;
         _noticeModule = null;
+        _noticeMeeting = null;
     }
     private bool _hardwarePresentationSuppressed;
     public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}
@@ -1635,6 +1637,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsCompactTextVisible));
         OnPropertyChanged(nameof(HardwareNoticeText));
         OnPropertyChanged(nameof(HardwareNoticeToolTip));
+        OnPropertyChanged(nameof(HasMeetingReminderJoinLink));
         OnPropertyChanged(nameof(CompactCapsuleText));
         OnPropertyChanged(nameof(HasCompactLyricRomaji));
         OnPropertyChanged(nameof(IsAudioWaveformVisible));

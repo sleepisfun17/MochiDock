@@ -89,6 +89,7 @@ The Today tab shows your events from one or more calendar *links* (for example *
 - Not working? "Calendar link not accepted" or a failed calendar notice means a link was reset or copied wrong. "That link isn't a calendar feed" means it is not an `.ics` link. Some company or school Google accounts do not allow the secret address; ask the admin.
 - Other calendars work too if they give an `https://` or `webcal://` `.ics` link (for example a published Outlook.com or iCloud calendar).
 - Reminders for events (and tasks with a time) are set in Settings > Calendar > Reminders. Japan and Indonesia holidays are built in and can be switched on in Settings > Calendar.
+- When a capsule reminder names an event with a supported conferencing link, click **Join** to open the meeting. Click the reminder text to open **Today**.
 
 ## Setting up email (Gmail and other IMAP accounts)
 

@@ -10,14 +10,27 @@ $thresholdType=$assembly.GetType('MochiDock.Controls.GamingReadout').GetMethod('
 $thresholds=[Activator]::CreateInstance($thresholdType,@([double]$defaultSettings.CpuTempWarmThreshold,[double]$defaultSettings.CpuTempHotThreshold,[double]$defaultSettings.GpuTempWarmThreshold,[double]$defaultSettings.GpuTempHotThreshold))
 $output=Join-Path $repo 'MochiDock/obj/compact-typography';$null=New-Item -ItemType Directory -Force $output
 $reports=[Collections.Generic.List[object]]::new()
-foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming')){
+$noticeKindType=$vmType.GetField('_noticeKind',$flags).FieldType
+$showNotice=$vmType.GetMethod('ShowCapsuleNotice',$flags)
+$notifyNotice=$vmType.GetMethod('NotifyHardwareNotice',$flags)
+$reminderType=$showNotice.GetParameters()[-1].ParameterType
+$beforeStage=[Enum]::Parse($reminderType.GetProperty('Stage').PropertyType,'Before')
+foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming','Meeting')){
  $vm=New-Model ($mode -in @('Weather','Gaming')) 'Maghrib'
  $settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$mode -eq 'Prayer';$settings.ShowPrayerInCapsule=$mode -eq 'Prayer'
  if($mode -ne 'Timer'){Set-Field $vm '_pomodoroService' $null}
  if($mode -in @('Media','TwoLine')){$vmType.GetField('_currentMedia',$flags).GetValue($vm).Title='Now playing';$vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$true;if($mode -eq 'TwoLine'){Set-Field $vm '_currentLyricLine' 'A line of music';Set-Field $vm '_currentLyricRomaji' 'Supporting pronunciation'}}
  if($mode -eq 'Notification'){$mail=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.EmailNotification'));$mail.Sender='Alex';$mail.Subject='Your message is ready';Set-Field $vm '_currentEmail' $mail;$vmType.GetField('_notificationQueue',$flags).GetValue($vm).Add([Enum]::Parse($assembly.GetType('MochiDock.ViewModels.IslandCardType'),'Email'))}
+ if($mode -eq 'Meeting'){
+  $noticeTimer=[Windows.Threading.DispatcherTimer]::new()
+  Set-Field $vm '_hardwareNoticeTimer' $noticeTimer
+  $meeting=[Activator]::CreateInstance($reminderType,@('meeting','Weekly engineering planning meeting in 10 min',[DateTime]::Now.AddMinutes(10),'meeting',$beforeStage))
+  $meeting.JoinUrl='https://meet.google.com/abc-defg-hij'
+  $showNotice.Invoke($vm,@([Enum]::Parse($noticeKindType,'Agenda'),($meeting.Text+' (+2)'),8,$null,$meeting))
+  $noticeTimer.Stop()
+ }
  $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
- $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430}}
+ $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} Meeting{440}}
  $height=if($mode -in @('Notification','TwoLine')){48}elseif($mode -eq 'Gaming'){32}else{36}
  if($mode -eq 'Gaming'){
   $markup=$window.SelectSingleNode('//*[@*[local-name()="Name"]="GamingCapsuleContent"]').OuterXml.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
@@ -85,6 +98,22 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   $vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$false;$vm.RaiseCapsuleStateChanged()
   [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
   if($marquee.FontWeight -ne [Windows.Application]::Current.Resources['IslandPrimaryReadingWeight'] -or !$marquee.CenterNumerals){throw 'Media-to-idle role did not update'}
+ }
+ if(!$Baseline -and $mode -eq 'Meeting'){
+  $join=$grid.FindName('MeetingReminderJoinButton');$notice=$grid.FindName('CapsuleNoticeButton')
+  $contentWidth=$notice.ActualWidth
+  $noticeBounds=$notice.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$notice.ActualWidth,$notice.ActualHeight))
+  $joinBounds=$join.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$join.ActualWidth,$join.ActualHeight))
+  if(!$join.IsVisible -or $noticeBounds.IntersectsWith($joinBounds) -or $joinBounds.Right -gt $width-11){throw "Meeting reminder buttons overlap or clip: $theme/$scale"}
+
+  Set-Field $vm '_hardwareNoticeUntil' ([DateTimeOffset]::UtcNow.AddSeconds(-1))
+  $notifyNotice.Invoke($vm,@($false));$surface.UpdateLayout()
+  if($join.IsVisible){throw 'Expired meeting still offers Join'}
+
+  $showNotice.Invoke($vm,@([Enum]::Parse($noticeKindType,'Agenda'),'Task: Send report in 10 min',8,$null,$null))
+  $noticeTimer.Stop()
+  $notifyNotice.Invoke($vm,@($false));$surface.UpdateLayout()
+  if($join.Visibility -ne [Windows.Visibility]::Collapsed -or !$notice.IsVisible -or $notice.ActualWidth -lt $contentWidth+55){throw 'Replacement task reminder did not reclaim the Join slot'}
  }
  }finally{$native.Dispose()}
 }}}

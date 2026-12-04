@@ -21,6 +21,34 @@ public class AgendaReminderPolicyTests
         Assert.Empty(Due(e, now: Now.AddMinutes(30)));              // a missed reminder is not replayed
     }
 
+    [Theory]
+    [InlineData(5, ReminderStage.Before)]
+    [InlineData(0, ReminderStage.Now)]
+    public void ReminderUsesTheSameJoinUrlAsItsCalendarEvent(int minutesUntilStart, ReminderStage stage)
+    {
+        var meeting = Event("meeting", "Standup", Now.AddMinutes(minutesUntilStart)) with
+        {
+            JoinUrl = "https://meet.google.com/abc-defg-hij",
+        };
+
+        var reminder = Assert.Single(Due([meeting]));
+
+        Assert.Equal(stage, reminder.Stage);
+        Assert.Equal(meeting.JoinUrl, reminder.JoinUrl);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("http://meet.google.com/abc-defg-hij")]
+    [InlineData("https://meet.google.com.example.com/abc-defg-hij")]
+    public void TasksAndEventsWithoutAllowedLinksHaveNoJoinUrl(string? url)
+    {
+        var meeting = Event("meeting", "Standup", Now.AddMinutes(5)) with { JoinUrl = url };
+        var task = new ReminderTask("task", "Call team", Now.AddMinutes(3), false);
+
+        Assert.All(Due([meeting], [task]), reminder => Assert.Null(reminder.JoinUrl));
+    }
+
     [Fact]
     public void TextCountsMinutesUp()
     {

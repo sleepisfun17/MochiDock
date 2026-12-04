@@ -192,7 +192,10 @@ public partial class MainWindow
             System.Windows.Media.Brushes.Black,
             dpi);
 
-        return Math.Clamp(Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 96), 240, 440);
+        double joinWidth = _viewModel?.HasMeetingReminderJoinLink == true
+            ? MeetingReminderJoinButton.Width + MeetingReminderJoinButton.Margin.Left
+            : 0;
+        return Math.Clamp(Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 96 + joinWidth), 240, 440);
     }
 
     // The resting capsule with weather: [Mochi] clock [weather]. Either the clock is exactly centred with Mochi and the weather at the edges,

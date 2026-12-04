@@ -27,6 +27,9 @@ public static class ShellLauncher
         return StartExplorer(ShellLaunchPolicy.UriArguments(normalized));
     }
 
+    /// <summary>Opens a calendar meeting link after checking the conferencing allow-list.</summary>
+    public static bool OpenMeetingLink(string? url) => AgendaLogic.IsJoinUrlAllowed(url) && OpenUri(url);
+
     /// <summary>Opens a folder in Explorer.</summary>
     public static bool OpenFolder(string? path) =>
         Directory.Exists(path) && ShellLaunchPolicy.OpenFolderArguments(path) is { } args && StartExplorer(args);

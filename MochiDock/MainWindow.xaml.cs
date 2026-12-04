@@ -1865,6 +1865,12 @@ public partial class MainWindow : Window
         }
     }
     private void HardwareNotice_Click(object sender,RoutedEventArgs e){_viewModel.OpenHardwareNotice();e.Handled=true;}
+    private void MeetingReminderJoin_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _viewModel.JoinMeetingReminder();
+    }
+
     private void PrayerReminderOK_Click(object sender,RoutedEventArgs e){_viewModel.AcknowledgePrayerCountdown();e.Handled=true;}
     private void PrayerArrivalOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
