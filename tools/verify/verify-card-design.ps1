@@ -130,7 +130,8 @@ $message=[pscustomobject]@{Sender="Alex · 日本語";SenderName="Alex";Message=
 $task=[pscustomobject]@{Title="Review the calendar layout";IsCompleted=$false;CountdownText="in 30 min";HasDueTime=$true}
 $media=[Activator]::CreateInstance($assembly.GetType("MochiDock.Models.MediaInfo"));$media.Title="A song title";$media.Artist="Artist 日本語";$media.Duration=[TimeSpan]::FromSeconds(151);$media.CanSeek=$true;$media.Position=[TimeSpan]::FromSeconds(74)
 $data=[pscustomobject]@{
- CurrentDiscord=$message;CurrentEmail=$message;RecentDiscordMessages=@($message,$message);RecentEmailMessages=@($message,$message)
+ Email=[pscustomobject]@{Current=$message;Messages=@($message,$message);CanMarkCurrentRead=$true;MarkReadTooltip='Mark this email as read in Outlook'}
+ Discord=[pscustomobject]@{Current=$message;Messages=@($message,$message)}
  WhatsApp=[pscustomobject]@{Current=$message;Messages=@($message,$message);SelectedConversation=[pscustomobject]@{CounterBadgeText="2 messages"};ReplyText="";ReplyHint="Reply to Alex · 日本語…";HasMultipleAccounts=$false;IsReplyGraceActive=$false;SentStatusText="";CanAllowCurrentGroup=$false}
  HasSummaryWhatsApp=$true;HasSummaryEmail=$true;SummaryWhatsAppCount=2;SummaryEmailCount=1;SummaryTitle="Game Session Complete";SummarySubtitle="VALORANT-Win64-Shipping · 34m 57s";SummaryDetails="Two messages and one email are ready to review."
  HasSummaryLines=$true;ShowSummaryDetails=$false;HasSummaryGraph=$true;SummaryStutterGeometry="M 40,0 L 40,76 M 120,0 L 120,76";SummaryFpsPoints=[Windows.Media.PointCollection]::Parse("0,50 40,20 80,45 120,10 160,40 200,25 260,35");SummaryPingPoints=[Windows.Media.PointCollection]::Parse("0,70 130,66 260,68")

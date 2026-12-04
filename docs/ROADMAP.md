@@ -34,19 +34,20 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 7. **Release lifecycle (audit item MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
 8. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
    - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
+9. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
 
 ## Next work, in order
 
 1. **Release v0.5.20-beta**, once items 1-6 above are checked. Follow "Releasing a version" in [docs/README.md](README.md): bump `<Version>` and `MyAppVersion`, turn `[Unreleased]` into the version section, tag and push. The Release workflow makes a draft; the user publishes it.
-2. **Email and Discord view models** (medium, code health): move both out of `MainViewModel.Notifications.cs` the way WhatsApp was moved (`WhatsAppViewModel` with an `IWhatsAppHost` and an app test with a fake host). The notification queue, rotation and announcement routing stay in `MainViewModel`.
-3. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
-4. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
-5. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
-6. **Translations** (large): Japanese and Indonesian.
+2. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
+3. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
+4. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
+5. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
 
 - **Join from the meeting reminder** adds a capsule button for the displayed occurrence's current allowed conferencing URL. Unit tests cover occurrence matching, STA tests exercise the Join click with a fake launcher, and the layout harness uses the production capsule width. See check 8 above.
+- **Email and Discord view models** own card history, selection and actions. The queue, rotation and announcement routing stay in `MainViewModel`. STA tests use a fake dock, mail service and Discord launcher. See check 9 above.
 
 ## Known limits (not bugs)
 

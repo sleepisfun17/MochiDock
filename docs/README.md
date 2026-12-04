@@ -86,9 +86,9 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Media, GSMTC controls, seeking | Implemented | Real-player seek behavior not runtime-verified |
 | Lyrics (LRCLIB, offset, romanization) | Implemented | Race guards and cache unit-tested; live latency unmeasured |
 | WhatsApp (GOWA local and shared, multi-account) | Not runtime-verified | Read sync and relay tested on loopback only; own mute state not readable |
-| Email (Outlook Classic, Mailspring) | Partial | Outlook scan needs a human check; Mailspring is read only (Mark Read is hidden for its mail) |
+| Email (Outlook Classic, Mailspring) | Partial | Card actions are covered with a fake mail service. Outlook scanning needs a human check. Mailspring is read only (Mark Read is hidden for its mail). |
 | Email (IMAP, app password) | Not runtime-verified | Logic and reconnect covered by fake-session tests; never run against a real server |
-| Discord toasts | Not runtime-verified | Listener unproven for unpackaged installs |
+| Discord toasts | Not runtime-verified | Exact toast removal is covered with a fake dock. Windows listener access and removal still need a live check. |
 | Apps card (other apps' toasts) | Not runtime-verified | Filter unit-tested and card rendered; shares the Discord listener, so the same access caveat applies |
 | Rain soon notice | Not runtime-verified | Policy unit-tested; the Open-Meteo 15-minute fields were checked against the live API |
 | Stats 24-hour history and sustained-heat alert | Not runtime-verified | History, chart series and heat policy unit-tested; the 24 h chart is rendered by `verify-card-design.ps1` with synthetic lines; the light sampler's cost is unmeasured |
@@ -135,6 +135,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Idle and hover | Capsule stays positioned; hover opens, leaving collapses unless pinned |
 | Playback and rapid track changes | Controls stay responsive; old lyric requests never replace the new track's lyrics |
 | Notifications | Correct source, message, selection and dismissal; no false successful sends |
+| Email and Discord cards | Check selection, the Email and Summary open actions, Mark Read and Copy Code, Discord toast removal, and capsule rotation and dismissal. See [roadmap check 9](ROADMAP.md#waiting-for-a-person-runtime-checks). |
 | Quiet hours and snooze | No presentation while suppressed; overnight intervals handled |
 | Automatic quiet | With each option on: no pop-up during a calendar meeting, a Pomodoro work session or a full-screen video or presentation; allow-listed apps still come through; one summary card afterwards lists what arrived |
 | Meeting countdown | From 10 minutes before a calendar meeting the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |

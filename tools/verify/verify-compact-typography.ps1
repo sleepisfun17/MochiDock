@@ -23,7 +23,7 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  $settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$mode -eq 'Prayer';$settings.ShowPrayerInCapsule=$mode -eq 'Prayer'
  if($mode -ne 'Timer'){Set-Field $vm '_pomodoroService' $null}
  if($mode -in @('Media','TwoLine')){$vmType.GetField('_currentMedia',$flags).GetValue($vm).Title='Now playing';$vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$true;if($mode -eq 'TwoLine'){Set-Field $vm '_currentLyricLine' 'A line of music';Set-Field $vm '_currentLyricRomaji' 'Supporting pronunciation'}}
- if($mode -eq 'Notification'){$mail=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.EmailNotification'));$mail.Sender='Alex';$mail.Subject='Your message is ready';Set-Field $vm '_currentEmail' $mail;$vmType.GetField('_notificationQueue',$flags).GetValue($vm).Add([Enum]::Parse($assembly.GetType('MochiDock.ViewModels.IslandCardType'),'Email'))}
+ if($mode -eq 'Notification'){$mail=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.EmailNotification'));$mail.Sender='Alex';$mail.Subject='Your message is ready';$vm.Email.Receive($mail,$false);$vmType.GetField('_notificationQueue',$flags).GetValue($vm).Add([Enum]::Parse($assembly.GetType('MochiDock.ViewModels.IslandCardType'),'Email'))}
  if($mode -eq 'Meeting'){
   $noticeTimer=[Windows.Threading.DispatcherTimer]::new()
   Set-Field $vm '_hardwareNoticeTimer' $noticeTimer

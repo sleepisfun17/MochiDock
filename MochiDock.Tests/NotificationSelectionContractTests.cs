@@ -27,8 +27,8 @@ public class NotificationSelectionContractTests
 
     [Theory]
     [InlineData("WhatsAppCardView.xaml", "DataContext.WhatsApp.Current")]
-    [InlineData("EmailCardView.xaml", "DataContext.CurrentEmail")]
-    [InlineData("DiscordCardView.xaml", "DataContext.CurrentDiscord")]
+    [InlineData("EmailCardView.xaml", "DataContext.Email.Current")]
+    [InlineData("DiscordCardView.xaml", "DataContext.Discord.Current")]
     [InlineData("AppsCardView.xaml", "DataContext.CurrentApp")]
     public void NotificationCardMarksSelectedItemWithVisualsAndAnimation(string fileName, string expectedCurrentPath)
     {

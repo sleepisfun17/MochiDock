@@ -129,7 +129,7 @@ public partial class MainWindow : Window
 
         CardTransitions.CardFactory = CreateCardForKey;
 
-        _viewModel.RecentEmailMessages.CollectionChanged += (s, e) =>
+        _viewModel.Email.Messages.CollectionChanged += (s, e) =>
         {
             if (_viewModel.ActiveCardType == IslandCardType.Email && (_viewModel.IsExpanded || ExpandedBorder.Visibility == Visibility.Visible))
             {
@@ -583,7 +583,7 @@ public partial class MainWindow : Window
     // Grows with the unread list (one email fits in 230; each extra row needs about 65 DIPs) and for the verification-code banner.
     private double EmailCardHeight()
     {
-        int count = _viewModel.RecentEmailMessages.Count;
+        int count = _viewModel.Email.Messages.Count;
         double height = 230 + Math.Min(Math.Max(count - 1, 0), 3) * 65;
         if (_viewModel.CurrentEmail?.HasVerificationCode == true) height += 36;
         return height;

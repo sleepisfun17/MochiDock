@@ -13,7 +13,7 @@ public partial class DiscordCardView : UserControl
         InitializeComponent();
     }
 
-    private MainViewModel? ViewModel => DataContext as MainViewModel;
+    private DiscordViewModel? ViewModel => (DataContext as MainViewModel)?.Discord;
 
     private void MessageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -28,7 +28,7 @@ public partial class DiscordCardView : UserControl
     {
         if (sender is FrameworkElement elem && elem.DataContext is DiscordNotification notif)
         {
-            ViewModel?.SelectDiscordMessage(notif);
+            ViewModel?.SelectMessage(notif);
         }
     }
 
@@ -36,18 +36,18 @@ public partial class DiscordCardView : UserControl
     {
         if (sender is FrameworkElement elem && elem.DataContext is DiscordNotification notif)
         {
-            ViewModel?.DismissDiscordMessage(notif);
+            ViewModel?.DismissMessage(notif);
             e.Handled = true;
         }
     }
 
     private void OpenDiscord_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.OpenDiscord();
+        ViewModel?.Open();
     }
 
     private void Dismiss_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.DismissDiscord();
+        ViewModel?.Dismiss();
     }
 }

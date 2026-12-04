@@ -576,9 +576,11 @@ public partial class MainViewModel : INotifyPropertyChanged
         _clipboardService = clipboardService;
         _mediaService = mediaService;
         _mailService = mailService;
+        Email = new EmailViewModel(this, mailService);
         _gowaService = gowaService;
         WhatsApp = new WhatsAppViewModel(this, gowaService);
         _discordService = discordService;
+        Discord = new DiscordViewModel(this, discordService.OpenDiscord);
         _weatherService = weatherService;
         _pomodoroService = pomodoroService;
 
@@ -1259,8 +1261,8 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     // Multitasking Activity Tracking
     public bool HasActiveWhatsApp => WhatsApp.HasCurrent;
-    public bool HasActiveEmail => _currentEmail != null;
-    public bool HasActiveDiscord => _currentDiscord != null;
+    public bool HasActiveEmail => CurrentEmail != null;
+    public bool HasActiveDiscord => CurrentDiscord != null;
     public bool HasActiveMedia => _currentMedia.IsPlaying;
     public bool IsAudioWaveformVisible => !IsMinimalDotActive && !IsHardwareNoticeVisible && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && _currentMedia.IsPlaying && !_wasGaming;
     public bool IsStatsShownInCapsule => _isStatsPinnedToCapsule || _wasGaming;
@@ -1466,9 +1468,9 @@ public partial class MainViewModel : INotifyPropertyChanged
                 return CurrentRotationItem.Value switch
                 {
                     IslandCardType.WhatsApp => PrefixEachLine(CapsuleWhatsAppSender(), WhatsApp.Current?.Message),
-                    IslandCardType.Discord => PrefixEachLine(_currentDiscord?.Sender, _currentDiscord?.Message),
+                    IslandCardType.Discord => PrefixEachLine(CurrentDiscord?.Sender, CurrentDiscord?.Message),
                     IslandCardType.Apps => PrefixEachLine(_currentApp?.Title, _currentApp?.Message),
-                    IslandCardType.Email => $"{_currentEmail?.Sender}: {(_currentEmail?.Subject ?? "").Replace("\r", " ").Replace("\n", " ")}",
+                    IslandCardType.Email => $"{CurrentEmail?.Sender}: {(CurrentEmail?.Subject ?? "").Replace("\r", " ").Replace("\n", " ")}",
                     _ => ""
                 };
             }
@@ -1517,7 +1519,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         IslandCardType.WhatsApp => "WHATSAPP",
         IslandCardType.Discord => "DISCORD",
         IslandCardType.Apps => string.IsNullOrWhiteSpace(_currentApp?.AppName) ? "APPS" : _currentApp.AppName.ToUpperInvariant(),
-        IslandCardType.Email => string.IsNullOrEmpty(_currentEmail?.ClientSource) ? "EMAIL" : _currentEmail.ClientSource.ToUpperInvariant(),
+        IslandCardType.Email => CurrentEmail?.ClientSource is { Length: > 0 } source ? source.ToUpperInvariant() : "EMAIL",
         IslandCardType.Settings => "SETTINGS",
         IslandCardType.Hardware => "HARDWARE",
         IslandCardType.Weather => "WEATHER",

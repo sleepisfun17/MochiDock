@@ -46,7 +46,7 @@ public partial class MainViewModel
     public string AllowDiscordWhileGaming(string? sender)
     {
         string name = (sender ?? "").Trim();
-        if (name.Length == 0) name = RecentDiscordMessages.FirstOrDefault()?.Sender?.Trim() ?? "";
+        if (name.Length == 0) name = Discord.Messages.FirstOrDefault()?.Sender?.Trim() ?? "";
         if (name.Length == 0) return "Type the sender's name, or add one after a Discord message arrives.";
         AddGamingAllow(new GamingAllowEntry { Kind = GamingAllowList.Discord, Key = name, Label = name });
         return "";

@@ -20,15 +20,15 @@
         <Grid Grid.Row="0" Margin="0,0,0,6">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Background="{DynamicResource IslandEmailBadgeBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CurrentEmail.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <TextBlock Text="{Binding Email.Current.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                 </Border>
-                <TextBlock Text="{Binding CurrentEmail.Sender}" ToolTip="{Binding CurrentEmail.Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CurrentEmail.FormattedTime, StringFormat=' · {0}'}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Text="{Binding Email.Current.Sender}" ToolTip="{Binding Email.Current.Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Email.Current.FormattedTime, StringFormat=' · {0}'}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" />
             </StackPanel>
 
             <!-- Unread Email Counter Badge -->
             <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3">
-                <TextBlock Text="{Binding RecentEmailMessages.Count, StringFormat='{}{0} unread'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                <TextBlock Text="{Binding Email.Messages.Count, StringFormat='{}{0} unread'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
             </Border>
         </Grid>
 
@@ -39,7 +39,7 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           PreviewMouseWheel="EmailScrollViewer_PreviewMouseWheel">
-                <ItemsControl ItemsSource="{Binding RecentEmailMessages}">
+                <ItemsControl ItemsSource="{Binding Email.Messages}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Vertical" />
@@ -110,7 +110,7 @@
                                     <DataTrigger.Binding>
                                         <MultiBinding Converter="{StaticResource ReferenceEqualsConverter}">
                                             <Binding />
-                                            <Binding Path="DataContext.CurrentEmail" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                            <Binding Path="DataContext.Email.Current" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                                         </MultiBinding>
                                     </DataTrigger.Binding>
                                     <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandSelectionFillBrush}" />
@@ -176,7 +176,7 @@
 
         <!-- Row 2: 2FA / OTP Verification Code Quick Copy Pill -->
         <Border Grid.Row="2" x:Name="CopyCodeBanner"
-                Visibility="{Binding CurrentEmail.HasVerificationCode, Converter={StaticResource BoolToVisibility}}"
+                Visibility="{Binding Email.Current.HasVerificationCode, Converter={StaticResource BoolToVisibility}}"
                 Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand"
                 MouseLeftButtonDown="CopyCode_Click"
@@ -185,7 +185,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="{StaticResource IconClipboard}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,5,0"/>
                     <TextBlock Text="Code:" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                    <TextBlock x:Name="CodeDisplayLabel" Text="{Binding CurrentEmail.ExtractedVerificationCode}"
+                    <TextBlock x:Name="CodeDisplayLabel" Text="{Binding Email.Current.ExtractedVerificationCode}"
                                Foreground="{DynamicResource IslandAccentBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock x:Name="CopyStatusText" Text="Copy Code" Foreground="{DynamicResource IslandAccentBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}"
@@ -195,9 +195,9 @@
 
         <!-- Action Buttons -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" VerticalAlignment="Bottom">
-            <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding CurrentEmail.ClientSource, StringFormat='Open in {0}'}" Click="OpenEmail_Click" Margin="0" />
-            <Button Style="{StaticResource ActionButton}" Content="Mark Read" ToolTip="{Binding MarkReadTooltip}" Click="MarkRead_Click" Margin="8,0,0,0"
-                    Visibility="{Binding CanMarkCurrentEmailRead, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding Email.Current.ClientSource, StringFormat='Open in {0}'}" Click="OpenEmail_Click" Margin="0" />
+            <Button Style="{StaticResource ActionButton}" Content="Mark Read" ToolTip="{Binding Email.MarkReadTooltip}" Click="MarkRead_Click" Margin="8,0,0,0"
+                    Visibility="{Binding Email.CanMarkCurrentRead, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="DismissEmail_Click"  Margin="8,0,0,0"/>
         </StackPanel>
     </Grid>

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using MochiDock.Models;
 using MochiDock.Services;
 using MascotMood = MochiDock.Core.MascotMood;
@@ -7,11 +6,6 @@ namespace MochiDock.ViewModels;
 
 public partial class MainViewModel
 {
-    private EmailNotification? _currentEmail;
-    public ObservableCollection<EmailNotification> RecentEmailMessages { get; } = new();
-    private DiscordNotification? _currentDiscord;
-    public ObservableCollection<DiscordNotification> RecentDiscordMessages { get; } = new();
-
     // ───────────── Multi-Notification Rotation & Priority Queue ─────────────
     private readonly List<IslandCardType> _notificationQueue = new();
     private int _rotationIndex = 0;
@@ -171,56 +165,12 @@ public partial class MainViewModel
 
     public bool HasCompanionExtraCount => _notificationQueue.Count > 1;
 
-    public EmailNotification? CurrentEmail
-    {
-        get => _currentEmail;
-        set
-        {
-            _currentEmail = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(MarkReadTooltip));
-            OnPropertyChanged(nameof(CanMarkCurrentEmailRead));
-            if (value != null) { if (!_recordSilently) EnqueueNotification(IslandCardType.Email); }
-            else RemoveFromNotificationQueue(IslandCardType.Email);
-        }
-    }
-
-    /// <summary>
-    /// Mark Read is shown only when it really marks the email read at its source: not for Mailspring (its database is opened read
-    /// only) or a mail account without "Mark as read on the server". Dismiss still removes those from the island.
-    /// </summary>
-    public bool CanMarkCurrentEmailRead => CurrentEmail is { } email && _mailService.CanMarkAsRead(email);
-
-    public string MarkReadTooltip =>
-        string.Equals(CurrentEmail?.ClientSource, "Webmail", StringComparison.OrdinalIgnoreCase)
-            ? "Mark this email as read on the mail server"
-            : $"Mark this email as read in {CurrentEmail?.ClientSource ?? "Outlook"}";
-
-    public DiscordNotification? CurrentDiscord
-    {
-        get => _currentDiscord;
-        set
-        {
-            _currentDiscord = value;
-            OnPropertyChanged();
-            if (value != null) { if (!_recordSilently) EnqueueNotification(IslandCardType.Discord); }
-            else RemoveFromNotificationQueue(IslandCardType.Discord);
-        }
-    }
-
     private void OnEmailReceived(EmailNotification notif)
     {
         App.BeginOnUI(() =>
         {
-            // Maintain multi-email history (most recent first, capped at 10)
-            RecentEmailMessages.Insert(0, notif);
-            while (RecentEmailMessages.Count > 10)
-            {
-                RecentEmailMessages.RemoveAt(RecentEmailMessages.Count - 1);
-            }
-
             bool emailShown = ShouldShowNotification("Email");
-            SetCurrentSilently(!emailShown, () => CurrentEmail = notif);
+            Email.Receive(notif, emailShown);
             if (!emailShown) { MochiDock.Services.AppLog.Warn("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); NoteQuietMiss("Email", $"✉️ {notif.Sender}: {notif.Subject}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
@@ -353,15 +303,8 @@ public partial class MainViewModel
     {
         App.BeginOnUI(() =>
         {
-            // Maintain multi-message history (most recent first, capped at 10)
-            RecentDiscordMessages.Insert(0, notif);
-            while (RecentDiscordMessages.Count > 10)
-            {
-                RecentDiscordMessages.RemoveAt(RecentDiscordMessages.Count - 1);
-            }
-
             bool discordShown = ShouldShowNotification("Discord");
-            SetCurrentSilently(!discordShown, () => CurrentDiscord = notif);
+            Discord.Receive(notif, discordShown);
             if (!discordShown) { NoteQuietMiss("Discord", $"🎮 {notif.Sender}: {notif.Message}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
@@ -394,6 +337,8 @@ public partial class MainViewModel
             PresentIncomingNotification(IslandCardType.Discord, $"🎮 {notif.Sender}: {notif.Message}");
         });
     }
+
+    private void OnDiscordMessageRemoved(uint toastId) => App.BeginOnUI(() => Discord.RemoveToast(toastId));
 
     // True when a notification tab was opened from the side companion bubble (one-time visit).
     private bool _isTransientCompanionView;
@@ -500,170 +445,4 @@ public partial class MainViewModel
         else if (HasActiveMedia) ShowMedia(false);
     }
 
-    public void OpenEmail()
-    {
-        if (CurrentEmail != null)
-        {
-            var email = CurrentEmail;
-            _mailService.OpenEmail(email);
-            // Opening the email in Outlook/Mailspring handles it, so dismiss notification from the dock
-            DismissEmail();
-            IsExpanded = false;
-        }
-    }
-
-    /// <summary>
-    /// The summary card's Open Mail: opens the newest mail where it came from (Mailspring, the account's web inbox or Outlook),
-    /// like the Email card's Open. Never mailto:, which every mail client treats as "write a new message".
-    /// </summary>
-    public void OpenSummaryEmail()
-    {
-        var newest = RecentEmailMessages.Count > 0 ? RecentEmailMessages[0] : null;
-        if (newest != null) _mailService.OpenEmail(newest);
-        else ShowEmail(false);
-    }
-
-    public void CopyEmailVerificationCode()
-    {
-        if (CurrentEmail != null && !string.IsNullOrWhiteSpace(CurrentEmail.ExtractedVerificationCode))
-        {
-            try
-            {
-                System.Windows.Clipboard.SetDataObject(CurrentEmail.ExtractedVerificationCode);
-            }
-            catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
-        }
-    }
-
-    public void ReplyEmail()
-    {
-        if (CurrentEmail != null)
-        {
-            _mailService.OpenEmail(CurrentEmail);
-            IsExpanded = false;
-        }
-    }
-
-    public void MarkEmailAsRead()
-    {
-        if (CurrentEmail != null)
-        {
-            _mailService.MarkAsRead(CurrentEmail);
-            DismissEmailMessage(CurrentEmail);
-        }
-    }
-
-    public void SelectEmailMessage(EmailNotification? notif)
-    {
-        if (notif == null || ReferenceEquals(_currentEmail, notif)) return;
-        CurrentEmail = notif;
-    }
-
-    public void DismissEmailMessage(EmailNotification? notif)
-    {
-        if (notif != null)
-        {
-            RecentEmailMessages.Remove(notif);
-        }
-
-        if (RecentEmailMessages.Count > 0)
-        {
-            CurrentEmail = RecentEmailMessages[0];
-        }
-        else
-        {
-            DismissEmail();
-        }
-    }
-
-    public void ClearAllEmailMessages()
-    {
-        RecentEmailMessages.Clear();
-        DismissEmail();
-    }
-
-    public void DismissEmail()
-    {
-        CurrentEmail = null;
-        RecentEmailMessages.Clear();
-        if (ActiveCardType == IslandCardType.Email)
-        {
-            if (HasActiveWhatsApp) ActiveCardType = IslandCardType.WhatsApp;
-            else if (HasActiveDiscord) ActiveCardType = IslandCardType.Discord;
-            else if (HasActiveApps) ActiveCardType = IslandCardType.Apps;
-            else
-            {
-                ActiveCardType = ResolveNotificationDismissFallback();
-                if (!_isPinned) IsExpanded = false;
-            }
-
-            MascotMood = _wasGaming ? MascotMood.Focused : (CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle);
-        }
-    }
-
-    public void OpenDiscord()
-    {
-        _discordService.OpenDiscord();
-        DismissDiscord();
-        IsExpanded = false;
-    }
-
-    public void SelectDiscordMessage(DiscordNotification? notif)
-    {
-        if (notif == null || ReferenceEquals(_currentDiscord, notif)) return;
-        CurrentDiscord = notif;
-    }
-
-    public void DismissDiscordMessage(DiscordNotification? notif)
-    {
-        if (notif != null)
-        {
-            RecentDiscordMessages.Remove(notif);
-        }
-
-        if (RecentDiscordMessages.Count > 0)
-        {
-            CurrentDiscord = RecentDiscordMessages[0];
-        }
-        else
-        {
-            DismissDiscord();
-        }
-    }
-
-    public void ClearAllDiscordMessages()
-    {
-        RecentDiscordMessages.Clear();
-        DismissDiscord();
-    }
-
-    // Discord's toast left Action Center (the message was read in Discord, or the toast was dismissed or cleared), so the
-    // dock drops the item too. An item already dismissed in the dock is simply not found.
-    private void OnDiscordMessageRemoved(uint toastId)
-    {
-        App.BeginOnUI(() =>
-        {
-            var item = RecentDiscordMessages.FirstOrDefault(m => m.ToastId == toastId);
-            if (item != null) DismissDiscordMessage(item);
-        });
-    }
-
-    public void DismissDiscord()
-    {
-        CurrentDiscord = null;
-        RecentDiscordMessages.Clear();
-        if (ActiveCardType == IslandCardType.Discord)
-        {
-            if (HasActiveWhatsApp) ActiveCardType = IslandCardType.WhatsApp;
-            else if (HasActiveEmail) ActiveCardType = IslandCardType.Email;
-            else if (HasActiveApps) ActiveCardType = IslandCardType.Apps;
-            else
-            {
-                ActiveCardType = ResolveNotificationDismissFallback();
-                if (!_isPinned) IsExpanded = false;
-            }
-
-            MascotMood = _wasGaming ? MascotMood.Focused : (CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle);
-        }
-    }
 }

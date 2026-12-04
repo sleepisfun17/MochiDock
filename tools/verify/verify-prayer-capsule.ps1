@@ -59,6 +59,10 @@ function New-Model($weatherEnabled,$prayerName){
  # WhatsApp over a GOWA connection that is never started: the card stays empty.
  $gowa=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($assembly.GetType('MochiDock.Services.GowaService'))
  Set-Field $vm '<WhatsApp>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.WhatsAppViewModel'),@($vm,$gowa)))
+ $mailSources=[Array]::CreateInstance($assembly.GetType('MochiDock.Services.IMailService'),0)
+ $mail=[Activator]::CreateInstance($assembly.GetType('MochiDock.Services.CompositeMailService'),[object[]](,$mailSources))
+ Set-Field $vm '<Email>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.EmailViewModel'),@($vm,$mail)))
+ Set-Field $vm '<Discord>k__BackingField' ([Activator]::CreateInstance($assembly.GetType('MochiDock.ViewModels.DiscordViewModel'),@($vm,[Action]{throw 'The render fixture must not open Discord'})))
  return $vm
 }
 function Find-Visuals($node,$list){$list.Add($node);for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node);$i++){Find-Visuals ([Windows.Media.VisualTreeHelper]::GetChild($node,$i)) $list}}

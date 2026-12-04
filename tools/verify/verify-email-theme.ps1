@@ -27,7 +27,7 @@ foreach($scale in @(1,1.25,1.5,2)){
   foreach($client in @('Mailspring','Outlook')){foreach($hasCode in @($false,$true)){
    $mail=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.EmailNotification'));$mail.FolderName='family@example.com';$mail.Sender='ChatGPT';$mail.Subject='Welcome to ChatGPT Plus';$mail.BodyPreview='Your subscription is ready to review.';$mail.ClientSource=$client
    if($hasCode){$mail.ExtractedVerificationCode='123456'}
-   $view.DataContext=[pscustomobject]@{CurrentEmail=$mail;RecentEmailMessages=@($mail,$mail)}
+   $view.DataContext=[pscustomobject]@{Email=[pscustomobject]@{Current=$mail;Messages=@($mail,$mail);CanMarkCurrentRead=($client -eq 'Outlook')}}
    foreach($copied in @($false,$true)){
     $feedback.Invoke($view,@($copied));[Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
     foreach($state in @('Normal','Hover','Disabled')){

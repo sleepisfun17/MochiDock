@@ -17,13 +17,13 @@ public partial class EmailCardView : UserControl
         Unloaded += (_, _) => { _copyFeedbackTimer.Stop(); SetCopyFeedback(false); };
     }
 
-    private MainViewModel? ViewModel => DataContext as MainViewModel;
+    private EmailViewModel? ViewModel => (DataContext as MainViewModel)?.Email;
 
     private void HistoryItem_Click(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement elem && elem.DataContext is EmailNotification notif)
         {
-            ViewModel?.SelectEmailMessage(notif);
+            ViewModel?.SelectMessage(notif);
         }
     }
 
@@ -31,26 +31,26 @@ public partial class EmailCardView : UserControl
     {
         if (sender is FrameworkElement elem && elem.DataContext is EmailNotification notif)
         {
-            ViewModel?.DismissEmailMessage(notif);
+            ViewModel?.DismissMessage(notif);
             e.Handled = true;
         }
     }
 
     private void OpenEmail_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.OpenEmail();
+        ViewModel?.Open();
     }
 
     private void MarkRead_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.MarkEmailAsRead();
+        ViewModel?.MarkCurrentRead();
     }
 
     private void CopyCode_Click(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel != null)
+        if (ViewModel is { } viewModel)
         {
-            ViewModel.CopyEmailVerificationCode();
+            viewModel.CopyVerificationCode();
             SetCopyFeedback(true);
             _copyFeedbackTimer.Stop();
             _copyFeedbackTimer.Start();
@@ -66,7 +66,7 @@ public partial class EmailCardView : UserControl
 
     private void DismissEmail_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.DismissEmail();
+        ViewModel?.Dismiss();
     }
 
     private void EmailScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
