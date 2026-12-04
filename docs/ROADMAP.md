@@ -28,7 +28,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - Check that every "›" link opens its section.
 4. **WhatsApp:** type a reply without sending it, then mute that chat. The card must move to the next chat with an empty reply box. Normal replies, reactions and read sync must still work.
 5. **Discord:** opening a message in Discord must remove its dock item within about a second.
-   - This needs Windows notification access. On the user's PC, Health currently reports it as denied.
+   - This needs Windows notification access. Check that Health shows it as allowed first.
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
 6. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
 7. **Release lifecycle (audit item MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
