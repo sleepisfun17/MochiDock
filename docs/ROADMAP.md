@@ -33,6 +33,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 6. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
 7. **Release lifecycle (audit item MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
 8. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
+   - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
 
 ## Next work, in order
 
@@ -45,7 +46,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 ## Done, awaiting runtime verification
 
-- **Join from the meeting reminder** adds a capsule button for the displayed event's allowed conferencing URL. See check 8 above.
+- **Join from the meeting reminder** adds a capsule button for the displayed occurrence's current allowed conferencing URL. Unit tests cover occurrence matching, STA tests exercise the Join click with a fake launcher, and the layout harness uses the production capsule width. See check 8 above.
 
 ## Known limits (not bugs)
 

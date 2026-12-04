@@ -18,6 +18,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Meeting reminder links after a calendar refresh**. Join uses the current link for the displayed meeting. If the meeting is removed or its link is no longer supported, the Join button disappears.
 - **Updates & Data out of date**: the "Check for updates automatically" box now follows an import or reload.
 - **Tray menu's Start with Windows check**: it now updates as soon as Windows reports the logon task.
 - **Settings saved from an old copy**: "Start with Windows" (from the tray or the startup check), the FX chart span and the save on exit now go through the same settings path as everything else. Before, they could save a copy of the settings held from before an import, and the tray's Start with Windows did not update an open Settings page.

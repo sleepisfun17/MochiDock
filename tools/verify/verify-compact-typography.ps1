@@ -15,6 +15,9 @@ $showNotice=$vmType.GetMethod('ShowCapsuleNotice',$flags)
 $notifyNotice=$vmType.GetMethod('NotifyHardwareNotice',$flags)
 $reminderType=$showNotice.GetParameters()[-1].ParameterType
 $beforeStage=[Enum]::Parse($reminderType.GetProperty('Stage').PropertyType,'Before')
+$eventType=$reminderType.Assembly.GetType('MochiDock.Core.AgendaEvent')
+$occurrenceType=$reminderType.Assembly.GetType('MochiDock.Core.AgendaOccurrence')
+$feedType=$assembly.GetType('MochiDock.Services.CalendarFeedService')
 foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming','Meeting')){
  $vm=New-Model ($mode -in @('Weather','Gaming')) 'Maghrib'
  $settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$mode -eq 'Prayer';$settings.ShowPrayerInCapsule=$mode -eq 'Prayer'
@@ -24,13 +27,18 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  if($mode -eq 'Meeting'){
   $noticeTimer=[Windows.Threading.DispatcherTimer]::new()
   Set-Field $vm '_hardwareNoticeTimer' $noticeTimer
-  $meeting=[Activator]::CreateInstance($reminderType,@('meeting','Weekly engineering planning meeting in 10 min',[DateTime]::Now.AddMinutes(10),'meeting',$beforeStage))
-  $meeting.JoinUrl='https://meet.google.com/abc-defg-hij'
+  $start=[DateTime]::Now.AddMinutes(10)
+  $calendarEvent=[Activator]::CreateInstance($eventType,@('meeting','Engineering planning meeting',$start,$start.AddMinutes(30),$false,'','https://meet.google.com/abc-defg-hij','',''))
+  $meeting=[Activator]::CreateInstance($reminderType,@('meeting','Engineering planning meeting in 10 min',$start,'meeting',$beforeStage))
+  $meeting.Occurrence=$occurrenceType.GetMethod('FromEvent').Invoke($null,@($calendarEvent))
+  $feed=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($feedType)
+  $events=[Array]::CreateInstance($eventType,1);$events.SetValue($calendarEvent,0)
+  $feedType.GetProperty('Events').SetValue($feed,$events);$vmType.GetProperty('CalendarFeed').SetValue($vm,$feed)
   $showNotice.Invoke($vm,@([Enum]::Parse($noticeKindType,'Agenda'),($meeting.Text+' (+2)'),8,$null,$meeting))
   $noticeTimer.Stop()
  }
  $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
- $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} Meeting{440}}
+ $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} Meeting{240}}
  $height=if($mode -in @('Notification','TwoLine')){48}elseif($mode -eq 'Gaming'){32}else{36}
  if($mode -eq 'Gaming'){
   $markup=$window.SelectSingleNode('//*[@*[local-name()="Name"]="GamingCapsuleContent"]').OuterXml.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
@@ -62,6 +70,10 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   $readout.Reset();$readout.Update($stats,$vm.WeatherInfo,$thresholds);$surface.UpdateLayout()
  }
  if($mode -eq 'Prayer'){$width=$grid.FindName('PrayerReminderContent').MeasureCapsuleWidth();$surface.Width=$width;$surface.Measure([Windows.Size]::new($width,$height));$surface.Arrange([Windows.Rect]::new(0,0,$width,$height));$surface.UpdateLayout()}
+ if($mode -eq 'Meeting'){
+  $noticeRow=$grid.FindName('CapsuleNoticeContent');$width=$noticeRow.MeasureCapsuleWidth()
+  $surface.Width=$width;$surface.Measure([Windows.Size]::new($width,$height));$surface.Arrange([Windows.Rect]::new(0,0,$width,$height));$surface.UpdateLayout()
+ }
  $visuals=[Collections.Generic.List[object]]::new();Find-Visuals $grid $visuals
  foreach($visual in $visuals){$assembly.GetType('MochiDock.Services.ThemeService').GetMethod('ApplyElementStyle').Invoke($null,@($visual.PSObject.BaseObject,($theme -eq 'Matcha')))} 
  foreach($m in $visuals){if($m.GetType().FullName -eq 'MochiDock.Controls.MascotControl'){$m.ApplyTheme($theme -eq 'Matcha')}}
@@ -100,11 +112,13 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   if($marquee.FontWeight -ne [Windows.Application]::Current.Resources['IslandPrimaryReadingWeight'] -or !$marquee.CenterNumerals){throw 'Media-to-idle role did not update'}
  }
  if(!$Baseline -and $mode -eq 'Meeting'){
-  $join=$grid.FindName('MeetingReminderJoinButton');$notice=$grid.FindName('CapsuleNoticeButton')
+  $join=$noticeRow.FindName('MeetingReminderJoinButton');$notice=$noticeRow.FindName('CapsuleNoticeButton');$label=$noticeRow.FindName('NoticeLabel')
   $contentWidth=$notice.ActualWidth
   $noticeBounds=$notice.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$notice.ActualWidth,$notice.ActualHeight))
   $joinBounds=$join.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$join.ActualWidth,$join.ActualHeight))
   if(!$join.IsVisible -or $noticeBounds.IntersectsWith($joinBounds) -or $joinBounds.Right -gt $width-11){throw "Meeting reminder buttons overlap or clip: $theme/$scale"}
+  $naturalLabel=[Windows.Media.FormattedText]::new($label.Text,[Globalization.CultureInfo]::CurrentUICulture,$label.FlowDirection,[Windows.Media.Typeface]::new($label.FontFamily,$label.FontStyle,$label.FontWeight,$label.FontStretch),$label.FontSize,$label.Foreground,$scale)
+  if($label.ActualWidth+1 -lt $naturalLabel.WidthIncludingTrailingWhitespace){throw "Production reminder width trims the meeting label: $theme/$scale"}
 
   Set-Field $vm '_hardwareNoticeUntil' ([DateTimeOffset]::UtcNow.AddSeconds(-1))
   $notifyNotice.Invoke($vm,@($false));$surface.UpdateLayout()
@@ -114,6 +128,7 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   $noticeTimer.Stop()
   $notifyNotice.Invoke($vm,@($false));$surface.UpdateLayout()
   if($join.Visibility -ne [Windows.Visibility]::Collapsed -or !$notice.IsVisible -or $notice.ActualWidth -lt $contentWidth+55){throw 'Replacement task reminder did not reclaim the Join slot'}
+  if($noticeRow.MeasureCapsuleWidth() -ge $width){throw 'Production reminder width did not shrink after Join disappeared'}
  }
  }finally{$native.Dispose()}
 }}}

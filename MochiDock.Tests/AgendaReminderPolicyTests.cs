@@ -24,17 +24,20 @@ public class AgendaReminderPolicyTests
     [Theory]
     [InlineData(5, ReminderStage.Before)]
     [InlineData(0, ReminderStage.Now)]
-    public void ReminderUsesTheSameJoinUrlAsItsCalendarEvent(int minutesUntilStart, ReminderStage stage)
+    public void ReminderResolvesTheLinkForTheSameCalendarOccurrence(int minutesUntilStart, ReminderStage stage)
     {
-        var meeting = Event("meeting", "Standup", Now.AddMinutes(minutesUntilStart)) with
-        {
-            JoinUrl = "https://meet.google.com/abc-defg-hij",
-        };
-
+        var meeting = Event("meeting", "Standup", Now.AddMinutes(minutesUntilStart)) with { CalendarSourceId = "work" };
+        var updated = meeting with { JoinUrl = "https://meet.google.com/abc-defg-hij" };
         var reminder = Assert.Single(Due([meeting]));
+        var occurrence = Assert.IsType<AgendaOccurrence>(reminder.Occurrence);
+        var wrongCalendar = updated with { CalendarSourceId = "personal" };
+        var moved = updated with { Start = meeting.Start.AddDays(1) };
 
         Assert.Equal(stage, reminder.Stage);
-        Assert.Equal(meeting.JoinUrl, reminder.JoinUrl);
+        Assert.Equal(updated.JoinUrl, AgendaReminderPolicy.CurrentJoinUrl(occurrence, [wrongCalendar, moved, updated]));
+        Assert.Null(AgendaReminderPolicy.CurrentJoinUrl(occurrence, [wrongCalendar, moved]));
+        Assert.Null(AgendaReminderPolicy.CurrentJoinUrl(occurrence, [updated, updated]));
+        Assert.Null(AgendaReminderPolicy.CurrentJoinUrl(occurrence, [updated with { AllDay = true }]));
     }
 
     [Theory]
@@ -43,10 +46,15 @@ public class AgendaReminderPolicyTests
     [InlineData("https://meet.google.com.example.com/abc-defg-hij")]
     public void TasksAndEventsWithoutAllowedLinksHaveNoJoinUrl(string? url)
     {
-        var meeting = Event("meeting", "Standup", Now.AddMinutes(5)) with { JoinUrl = url };
+        var meeting = Event("meeting", "Standup", Now.AddMinutes(5)) with
+        {
+            JoinUrl = url,
+        };
         var task = new ReminderTask("task", "Call team", Now.AddMinutes(3), false);
 
-        Assert.All(Due([meeting], [task]), reminder => Assert.Null(reminder.JoinUrl));
+        Assert.Collection(Due([meeting], [task]),
+            taskReminder => Assert.Null(taskReminder.Occurrence),
+            eventReminder => Assert.Null(AgendaReminderPolicy.CurrentJoinUrl(Assert.IsType<AgendaOccurrence>(eventReminder.Occurrence), [meeting])));
     }
 
     [Fact]

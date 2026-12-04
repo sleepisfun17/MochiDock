@@ -675,20 +675,7 @@
 
                             <!-- Smooth Marquee or 2-line Lyric in Col 1 (Fills remaining horizontal space dynamically) -->
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,0,0,0">
-                                <Grid Visibility="{Binding IsHardwareNoticeVisible, Converter={StaticResource BoolToVisibility}}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Button x:Name="CapsuleNoticeButton" Click="HardwareNotice_Click" Style="{StaticResource ActionButton}"
-                                            Padding="10,4" ToolTip="{Binding HardwareNoticeToolTip}" AutomationProperties.Name="{Binding HardwareNoticeText}">
-                                        <TextBlock Text="{Binding HardwareNoticeText}" TextTrimming="CharacterEllipsis" />
-                                    </Button>
-                                    <Button x:Name="MeetingReminderJoinButton" Grid.Column="1" Content="Join" Click="MeetingReminderJoin_Click"
-                                            Style="{StaticResource ActionButton}" Width="48" Padding="10,4" Margin="8,0,0,0"
-                                            ToolTip="Open the meeting link"
-                                            Visibility="{Binding HasMeetingReminderJoinLink, Converter={StaticResource BoolToVisibility}}" />
-                                </Grid>
+                                <controls:CapsuleNoticeReadout x:Name="CapsuleNoticeContent" />
 <controls:MarqueeTextBlock x:Name="CapsuleMarquee" CenterNumerals="{Binding IsPrimaryCapsuleReading}" Typography.NumeralAlignment="Tabular"
                                                            Text="{Binding CompactCapsuleText}"
                                                            ScrollSpeed="{Binding CapsuleScrollSpeed}"

@@ -7,10 +7,16 @@ namespace MochiDock.Core;
 /// <summary>A task as the reminder policy sees it.</summary>
 public sealed record ReminderTask(string Id, string Title, DateTime? Due, bool Done);
 
+/// <summary>Identifies one timed occurrence within a connected calendar.</summary>
+public readonly record struct AgendaOccurrence(string CalendarSourceId, string Uid, DateTime Start)
+{
+    public static AgendaOccurrence FromEvent(AgendaEvent calendarEvent) => new(calendarEvent.CalendarSourceId, calendarEvent.Uid, calendarEvent.Start);
+}
+
 /// <summary>A reminder that should be shown now. <see cref="Key"/> identifies the item and its time so it is shown only once.</summary>
 public sealed record AgendaReminder(string Key, string Text, DateTime Start, string ItemKey = "", ReminderStage Stage = ReminderStage.Before)
 {
-    public string? JoinUrl { get; init; }
+    public AgendaOccurrence? Occurrence { get; init; }
 }
 
 /// <summary>The moments at which one item is reminded: before its start, at its start, and (tasks only) again when it stays undone.</summary>
@@ -46,7 +52,7 @@ public static class AgendaReminderPolicy
             string rawTitle = includeCalendarName && !string.IsNullOrWhiteSpace(e.CalendarName)
                 ? $"{e.CalendarName.Trim()} · {e.Title}"
                 : e.Title;
-            Consider($"ev:{e.Uid}|{e.Start:O}", Shorten(rawTitle), e.Start, isTask: false, joinUrl: e.JoinUrl);
+            Consider($"ev:{e.Uid}|{e.Start:O}", Shorten(rawTitle), e.Start, isTask: false, occurrence: AgendaOccurrence.FromEvent(e));
         }
         foreach (var t in tasks)
         {
@@ -55,7 +61,7 @@ public static class AgendaReminderPolicy
         }
         return due.OrderBy(r => r.Start).ToList();
 
-        void Consider(string itemKey, string title, DateTime start, bool isTask, string? joinUrl = null)
+        void Consider(string itemKey, string title, DateTime start, bool isTask, AgendaOccurrence? occurrence = null)
         {
             if (acknowledged != null && acknowledged.Contains(itemKey)) return;
             var stage = CurrentStage(now, start, lead, isTask, remindOverdue);
@@ -64,9 +70,16 @@ public static class AgendaReminderPolicy
             if (shown.Contains(key)) return;
             due.Add(new AgendaReminder(key, Text(title, start, now, lead, isTask, s), start, itemKey, s)
             {
-                JoinUrl = AgendaLogic.IsJoinUrlAllowed(joinUrl) ? joinUrl : null,
+                Occurrence = occurrence,
             });
         }
+    }
+
+    /// <summary>Gets the allowed meeting link for the displayed occurrence from the current calendar snapshot.</summary>
+    public static string? CurrentJoinUrl(AgendaOccurrence occurrence, IEnumerable<AgendaEvent> events)
+    {
+        var matches = events.Where(e => !e.AllDay && AgendaOccurrence.FromEvent(e) == occurrence).Take(2).ToArray();
+        return matches is [{ JoinUrl: var url }] && AgendaLogic.IsJoinUrlAllowed(url) ? url : null;
     }
 
     /// <summary>The key of a task as an item (what acknowledging stores), shared by the reminders and Mochi.</summary>

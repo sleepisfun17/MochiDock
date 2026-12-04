@@ -1035,7 +1035,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     /// <summary>Read-only calendar feed behind the Today agenda (null until the app wires it up).</summary>
     public CalendarFeedService? CalendarFeed {get;private set;}
-    public void ConfigureCalendar(CalendarFeedService service){CalendarFeed=service;OnPropertyChanged(nameof(CalendarFeed));ApplyReminderSettings();ApplyAutoQuietSettings();}
+    public void ConfigureCalendar(CalendarFeedService service){SetReminderCalendar(service);OnPropertyChanged(nameof(CalendarFeed));ApplyReminderSettings();ApplyAutoQuietSettings();}
     public bool ShowFxRatesTab {get=>_settings.ShowFxRatesTab;set{UpdateSettings(x => x.ShowFxRatesTab = value);OnPropertyChanged();Fx?.Configure(value,_isWorkstationLocked||!_displayAwake);if(!value&&ActiveCardType==IslandCardType.FxRates)ActiveCardType=IslandCardType.Media;}}
     public bool IsFxRatesActive=>ActiveCardType==IslandCardType.FxRates;
     public bool IsTodayActive => ActiveCardType==IslandCardType.Today;
@@ -1561,7 +1561,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     private readonly MochiDock.Core.HardwareAlertPolicy _hardwareAlerts=new();
     private readonly DispatcherTimer _hardwareNoticeTimer=new(){Interval=TimeSpan.FromSeconds(8)};
-    public void StopPresentationTimers(){StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     private DateTimeOffset _hardwareNoticeUntil;
     private string _hardwareNoticeText="";
     // What the notice slot shows (its click target and tooltip), and the Stats module a sustained-heat notice is about.
@@ -1573,7 +1573,8 @@ public partial class MainViewModel : INotifyPropertyChanged
     {
         _noticeKind = kind;
         _noticeModule = module;
-        _noticeMeeting = meeting?.JoinUrl is null ? null : meeting;
+        _noticeMeeting = meeting?.Occurrence is null ? null : meeting;
+        HasMeetingReminderJoinLink = CurrentMeetingReminderLink() is not null;
         _hardwareNoticeText = text;
         _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
         StartHardwareNoticeTimer(seconds);
@@ -1585,6 +1586,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _noticeKind = CapsuleNoticeKind.None;
         _noticeModule = null;
         _noticeMeeting = null;
+        HasMeetingReminderJoinLink = false;
     }
     private bool _hardwarePresentationSuppressed;
     public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}

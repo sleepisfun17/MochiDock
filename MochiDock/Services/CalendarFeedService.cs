@@ -61,6 +61,7 @@ public sealed class CalendarFeedService : IDisposable
 
     sealed class FeedSlot
     {
+        public string EventSourceId { get; } = Guid.NewGuid().ToString("N");
         public string Id { get; set; } = "";
         public string Name { get; set; } = "Calendar";
         public string Color { get; set; } = CalendarFeedPolicy.DefaultColor;
@@ -250,7 +251,7 @@ public sealed class CalendarFeedService : IDisposable
             if (slot is null) return "Calendar not found.";
             slot.Name = CalendarFeedPolicy.NormalizeName(name, _slots.IndexOf(slot) + 1);
             slot.Color = CalendarFeedPolicy.NormalizeColor(color);
-            slot.Events = TagEvents(slot.Events, slot.Name, slot.Color);
+            slot.Events = TagEvents(slot.Events, slot);
             snapshot = _slots.ToList();
         }
 
@@ -494,7 +495,7 @@ public sealed class CalendarFeedService : IDisposable
 
             if (events is not null)
             {
-                slot.Events = TagEvents(events, slot.Name, slot.Color);
+                slot.Events = TagEvents(events, slot);
                 slot.ETag = etag;
                 slot.ExpandedDate = expandedDate ?? _now().Date;
                 slot.UpdatedAt = _now();
@@ -512,8 +513,8 @@ public sealed class CalendarFeedService : IDisposable
         return true;
     }
 
-    static IReadOnlyList<AgendaEvent> TagEvents(IReadOnlyList<AgendaEvent> events, string name, string color) =>
-        events.Select(e => e with { CalendarName = name, CalendarColor = color }).ToList();
+    static IReadOnlyList<AgendaEvent> TagEvents(IReadOnlyList<AgendaEvent> events, FeedSlot slot) =>
+        events.Select(e => e with { CalendarName = slot.Name, CalendarColor = slot.Color, CalendarSourceId = slot.EventSourceId }).ToList();
 
     // Caller holds _gate.
     void RebuildSnapshotLocked()
@@ -669,7 +670,7 @@ public sealed class CalendarFeedService : IDisposable
                     string hash = Hash(slot.Url);
                     var entry = cache.Feeds.FirstOrDefault(e => e.UrlHash == hash);
                     if (entry is null) continue;
-                    slot.Events = TagEvents(entry.Events, slot.Name, slot.Color);
+                    slot.Events = TagEvents(entry.Events, slot);
                     slot.ETag = entry.ETag;
                     slot.ExpandedDate = entry.ExpandedDate ?? entry.FetchedUtc.ToLocalTime().Date;
                     slot.UpdatedAt = entry.FetchedUtc.ToLocalTime();
@@ -679,7 +680,7 @@ public sealed class CalendarFeedService : IDisposable
             else if (_slots.Count == 1 && cache.UrlHash == Hash(_slots[0].Url))
             {
                 var slot = _slots[0];
-                slot.Events = TagEvents(cache.Events, slot.Name, slot.Color);
+                slot.Events = TagEvents(cache.Events, slot);
                 slot.ETag = cache.ETag;
                 slot.UpdatedAt = cache.FetchedUtc.ToLocalTime();
                 slot.State = CalendarFeedState.Updated;

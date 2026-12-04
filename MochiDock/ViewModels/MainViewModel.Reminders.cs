@@ -68,12 +68,52 @@ public partial class MainViewModel
     private readonly HashSet<string> _acknowledgedReminders = new();
     private IReadOnlyList<string> _noticeAgendaItems = Array.Empty<string>();
     private AgendaReminder? _noticeMeeting;
+    private readonly Func<string, bool> _openMeetingReminderLink = ShellLauncher.OpenMeetingLink;
 
-    public bool HasMeetingReminderJoinLink => _noticeMeeting is not null;
+    public bool HasMeetingReminderJoinLink { get; private set; }
+
+    private string? CurrentMeetingReminderLink() =>
+        _noticeMeeting?.Occurrence is { } occurrence && CalendarFeed is { } calendar
+            ? AgendaReminderPolicy.CurrentJoinUrl(occurrence, calendar.Events)
+            : null;
+
+    private void SetReminderCalendar(CalendarFeedService service)
+    {
+        if (CalendarFeed is { } previous) previous.Changed -= OnReminderCalendarChanged;
+        CalendarFeed = service;
+        service.Changed += OnReminderCalendarChanged;
+        RefreshMeetingReminderJoinLink();
+    }
+
+    private void OnReminderCalendarChanged() => App.BeginOnUI(RefreshMeetingReminderJoinLink);
+
+    private void RefreshMeetingReminderJoinLink()
+        => SetMeetingReminderJoinAvailable(CurrentMeetingReminderLink() is not null);
+
+    private void SetMeetingReminderJoinAvailable(bool hasLink)
+    {
+        if (hasLink == HasMeetingReminderJoinLink) return;
+        HasMeetingReminderJoinLink = hasLink;
+        OnPropertyChanged(nameof(HasMeetingReminderJoinLink));
+    }
+
+    private void StopAgendaReminders()
+    {
+        _reminderTimer?.Stop();
+        if (CalendarFeed is { } calendar) calendar.Changed -= OnReminderCalendarChanged;
+        _noticeMeeting = null;
+        HasMeetingReminderJoinLink = false;
+    }
 
     public void JoinMeetingReminder()
     {
-        if (!IsHardwareNoticeVisible || _noticeMeeting is not { } meeting || !ShellLauncher.OpenMeetingLink(meeting.JoinUrl)) return;
+        if (!IsHardwareNoticeVisible || _noticeMeeting is not { } meeting) return;
+        if (CurrentMeetingReminderLink() is not { } url)
+        {
+            SetMeetingReminderJoinAvailable(false);
+            return;
+        }
+        if (!_openMeetingReminderLink(url)) return;
 
         ClearCapsuleNotice();
         NotifyHardwareNotice();
@@ -100,8 +140,6 @@ public partial class MainViewModel
         var due = DueReminders();
         if (due.Count == 0) return;
 
-        string text = due.Count > 1 ? $"{due[0].Text} (+{due.Count - 1})" : due[0].Text;
-
         // A reminder is marked as shown only when it really appears. One that is blocked right now (snooze, a hidden dock, a lock,
         // another notice) is tried again at the next check for as long as its window lasts, and the reason is written to the log.
         string? blocked = AgendaReminderPolicy.BlockedBy(
@@ -117,6 +155,7 @@ public partial class MainViewModel
             var fallback = ReminderFallbackPolicy.Decide(_settings.HiddenReminderFallback, blocked, _fallbackFired.Contains(due[0].Key));
             if (fallback.Any)
             {
+                string text = AgendaReminderText(due);
                 _fallbackFired.Add(due[0].Key);
                 if (_fallbackFired.Count > 500) _fallbackFired.Clear();
                 AppLog.Warn("Reminder", $"Dock hidden, fallback for \"{text}\": sound={fallback.Sound}, notification={fallback.Notification}.");
@@ -131,16 +170,25 @@ public partial class MainViewModel
         if (_wasGaming)
         {
             // During a game the capsule shows the readout, so the reminder is a short line there (no dock takeover).
+            string text = AgendaReminderText(due);
             AppLog.Warn("Reminder", $"Shown in the gaming capsule: \"{text}\".");
             ShowGamingPassThrough(text);
             return;
         }
 
-        AppLog.Warn("Reminder", $"Shown: \"{text}\".");
-        _noticeAgendaItems = due.Where(r => AgendaReminderPolicy.ShouldAcknowledgeOnClick(r.Stage)).Select(r => r.ItemKey).ToList();
-        // A grouped reminder names its first item. Join must always open that same item's link.
-        ShowCapsuleNotice(CapsuleNoticeKind.Agenda, text, meeting: due[0]);
-        NotifyHardwareNotice();
+        ShowAgendaReminder(due);
+        AppLog.Warn("Reminder", $"Shown: \"{HardwareNoticeText}\".");
         if (!_fallbackFired.Contains(due[0].Key)) SoundService.PlayNotificationSound();   // the fallback already made a sound; does nothing while sounds are off
+    }
+
+    private static string AgendaReminderText(IReadOnlyList<AgendaReminder> due) =>
+        due.Count > 1 ? $"{due[0].Text} (+{due.Count - 1})" : due[0].Text;
+
+    private void ShowAgendaReminder(IReadOnlyList<AgendaReminder> due)
+    {
+        _noticeAgendaItems = due.Where(r => AgendaReminderPolicy.ShouldAcknowledgeOnClick(r.Stage)).Select(r => r.ItemKey).ToList();
+        // The first item supplies both the displayed title and the identity used by Join.
+        ShowCapsuleNotice(CapsuleNoticeKind.Agenda, AgendaReminderText(due), meeting: due[0]);
+        NotifyHardwareNotice();
     }
 }

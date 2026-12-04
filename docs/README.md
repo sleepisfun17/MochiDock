@@ -55,7 +55,7 @@ pwsh -NoProfile -STA -File tools/verify/verify-typography.ps1
 | `verify-card-design.ps1` | Every card layout, tray rows, glyph faces, DPI manifest (also runs `verify-header-animation.ps1`) |
 | `verify-navigation.ps1` | Tab order and deliberate card/Stats selection retention |
 | `verify-island-chrome.ps1` | Capsule and expanded body chrome in both themes and docking modes |
-| `verify-compact-typography.ps1` | Compact capsule modes, digit centering, role transitions and meeting reminder Join layout and visibility |
+| `verify-compact-typography.ps1` | Compact capsule modes, digit centering, role transitions and meeting reminder Join at its production width |
 | `verify-clock-weather-balance.ps1` | Resting clock + weather capsule: clock centred, equal gaps to Mochi and weather, no clipping |
 | `verify-prayer-capsule.ps1` | Prayer reminder capsule widths, gaps and state handling |
 | `verify-power-chart.ps1` | Battery page power panel: desktop stacked chart, laptop single area and empty state in both themes at four scales (right-anchored fill, no clipping or overlap) |
@@ -102,7 +102,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Weather | Implemented | Open-Meteo |
 | Automatic quiet and "while you were away" summary | Not runtime-verified | `AutoQuietPolicy` and the missed tally unit-tested; meeting, focus and full-screen holds and the summary card need a human check |
 | Meeting countdown in the capsule | Not runtime-verified | `MeetingCountdownPolicy` unit-tested. Clicking the countdown opens Today. |
-| Join from a meeting reminder | Not runtime-verified | The timed reminder offers Join for the displayed event's allowed conferencing link. The reminder's text opens Today. |
+| Join from a meeting reminder | Not runtime-verified | Join resolves the displayed occurrence's current conferencing link and disappears if the link becomes unavailable. The reminder's text opens Today. |
 | Settings Health page and Copy diagnostics | Not runtime-verified | Row rules and report redaction unit-tested; the view is built by the app tests |
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
 | FX rates | Implemented | Yahoo with keyless fallbacks; indicative prices only |

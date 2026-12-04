@@ -258,12 +258,19 @@ public class CalendarFeedServiceTests : IDisposable
         Assert.Equal("Work", service.Events[1].CalendarName);
         Assert.Equal("Blue", service.Events[1].CalendarColor);
         Assert.StartsWith("2 calendars updated", service.StatusText);
+        var sourceIds = service.Events.Select(e => e.CalendarSourceId).ToArray();
+        Assert.All(sourceIds, id => Assert.NotEmpty(id));
+        Assert.NotEqual(sourceIds[0], sourceIds[1]);
+
+        await service.RefreshAsync(force: true);
+        Assert.Equal(sourceIds, service.Events.Select(e => e.CalendarSourceId));
 
         foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
         {
             var text = Encoding.UTF8.GetString(File.ReadAllBytes(file));
             Assert.DoesNotContain("work-secret-1", text);
             Assert.DoesNotContain("personal-secret-2", text);
+            Assert.DoesNotContain("CalendarSourceId", text);
         }
     }
 

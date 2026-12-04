@@ -142,7 +142,7 @@ public partial class MainWindow
             return MeasurePrayerArrivalWidth();
         }
         if (_viewModel.IsPrayerReminderVisible) return PrayerReminderContent.MeasureCapsuleWidth();
-        if (_viewModel.IsHardwareNoticeVisible) return MeasureHardwareNoticeWidth();
+        if (_viewModel.IsHardwareNoticeVisible) return CapsuleNoticeContent.MeasureCapsuleWidth();
         if (_viewModel.IsStatsShownInCapsule)
         {
             // Gaming Mode displays FPS + CPU + GPU + optional right-aligned weather
@@ -173,29 +173,6 @@ public partial class MainWindow
         if (_viewModel.IsPomodoroInMainPill) return 260; // Focus timer pill
         if (_viewModel.IsPrayerInMainPill) return 240; // Prayer countdown badge
         return 125; // Resting state: symmetrical pill showing [ Mascot  11:13 ]
-    }
-
-    private double MeasureHardwareNoticeWidth()
-    {
-        string text = _viewModel?.HardwareNoticeText ?? "";
-        var fontFamily = (System.Windows.Media.FontFamily)(TryFindResource("IslandUiFont") ?? CapsuleResolutionText.FontFamily);
-        var weight = (FontWeight)(TryFindResource("IslandBodyWeight") ?? FontWeights.SemiBold);
-        double dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        if (dpi <= 0) dpi = 1.0;
-
-        var formatted = new System.Windows.Media.FormattedText(
-            text,
-            System.Globalization.CultureInfo.CurrentUICulture,
-            System.Windows.FlowDirection.LeftToRight,
-            new System.Windows.Media.Typeface(fontFamily, FontStyles.Normal, weight, FontStretches.Normal),
-            12.0,
-            System.Windows.Media.Brushes.Black,
-            dpi);
-
-        double joinWidth = _viewModel?.HasMeetingReminderJoinLink == true
-            ? MeetingReminderJoinButton.Width + MeetingReminderJoinButton.Margin.Left
-            : 0;
-        return Math.Clamp(Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 96 + joinWidth), 240, 440);
     }
 
     // The resting capsule with weather: [Mochi] clock [weather]. Either the clock is exactly centred with Mochi and the weather at the edges,

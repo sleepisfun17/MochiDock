@@ -738,6 +738,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.IsPomodoroInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsBothPomodoroAndWeatherInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsNotificationInMainPill) ||
+                 e.PropertyName == nameof(MainViewModel.HasMeetingReminderJoinLink) ||
                  e.PropertyName == nameof(MainViewModel.IsHardwareNoticeVisible))
         {
             UpdateCompactPillWidth();
@@ -1864,13 +1865,6 @@ public partial class MainWindow : Window
             DockVisualRoot.BeginAnimation(OpacityProperty, fadeIn);
         }
     }
-    private void HardwareNotice_Click(object sender,RoutedEventArgs e){_viewModel.OpenHardwareNotice();e.Handled=true;}
-    private void MeetingReminderJoin_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        _viewModel.JoinMeetingReminder();
-    }
-
     private void PrayerReminderOK_Click(object sender,RoutedEventArgs e){_viewModel.AcknowledgePrayerCountdown();e.Handled=true;}
     private void PrayerArrivalOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
