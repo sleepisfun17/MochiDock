@@ -279,15 +279,17 @@ SOFTWARE.
 ==============================================================================
 Bundled and optional tools
 
-GOWA / go-whatsapp-web-multidevice (GOWA/windows-amd64.exe and GOWA/readme.md)
+GOWA / go-whatsapp-web-multidevice (GOWA/readme.md; the program itself is not
+in this repository or the installer: MochiDock downloads the pinned release
+on demand and verifies its size and SHA-256)
 Source: https://github.com/aldinokemal/go-whatsapp-web-multidevice
-Run as a separate local process; its session data stays in
-%LocalAppData%\MochiDock\GOWA and is never packaged.
+Run as a separate local process from %LocalAppData%\MochiDock\GOWA\bin; its
+session data stays in %LocalAppData%\MochiDock\GOWA and is never packaged.
 The GOWA executable includes Go modules under their own licences, among them
 whatsmeow (Mozilla Public License 2.0, source: https://github.com/tulir/whatsmeow),
 Fiber (MIT, https://github.com/gofiber/fiber) and go-sqlite3 (MIT,
 https://github.com/mattn/go-sqlite3; SQLite is in the public domain). The full
-module list is printed by: go version -m GOWA\windows-amd64.exe
+module list is printed by: go version -m windows-amd64.exe
 
 MIT License
 

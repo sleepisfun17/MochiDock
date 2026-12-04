@@ -44,3 +44,6 @@ promo/out/
 promo/music.*
 promo/node_modules/
 promo/public/clips/
+
+# The GOWA program is downloaded on demand, never committed
+GOWA/*.exe
