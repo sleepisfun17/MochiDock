@@ -31,10 +31,21 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - This needs Windows notification access. Check that Health shows it as allowed first.
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
 6. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
-7. **Release lifecycle (audit item MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
+7. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
 8. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
    - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
 9. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
+
+10. **Keyboard and Narrator (MD-14):** reach and use the dock, every card and the Settings window with the keyboard alone, and with Narrator on. Tray activation must give the dock keyboard focus, the WhatsApp recipient rows must be selectable with the keyboard, and the Today calendar must keep focus when it redraws.
+
+### Broader checks (not blocking a release)
+
+Left over from the 2026 codebase audit. None of them blocks a release; do them when there is a chance, and record the results in the human runtime checklist in [docs/README.md](README.md).
+
+- **Display and Windows:** high contrast and reduced motion; mixed-DPI and negative-coordinate monitor layouts; unplugging and reconnecting a monitor; restarting Explorer; dock hover and collapse in every theme; Exclude from screen capture against a real capture tool.
+- **Messaging and providers:** GOWA read sync with several linked accounts; Outlook Classic through the installed non-elevated helper; IMAP over TLS and Mark as read against a real test mailbox; Windows notification access on an unpackaged install; AI provider sign-in and how fresh each provider's numbers are; Phone Drop with a real phone through the Windows firewall.
+- **Performance and hardware:** baseline numbers for cold start, idle and gaming CPU use, UI-thread latency and memory over a long session; lock, display-off, resume and exit while a game is being captured; how well the hardware fallbacks match real sensors on other PCs.
+- **Deployment and recovery** (beyond item 7): the portable copy, the scheduled logon task, and credential removal (mail passwords, the WhatsApp server login, calendar links) both from Settings and by the uninstaller.
 
 ## Next work, in order
 
@@ -74,7 +85,7 @@ If docs and source disagree, the source wins; fix the doc in the same change.
 Task: take the first item under "Next work, in order" in docs/ROADMAP.md that is not blocked by a runtime check. If the top item is the release, do not release: say it is waiting for the user's checks and take the next item. Before you write code, state in a few lines which item you took and your plan.
 
 Hard rules:
-- Work directly on main. Before starting, run git pull so you have the latest origin/main, and make sure git status shows no uncommitted changes except docs/CODEBASE_AUDIT.md. Note the commit hash main is on before you start.
+- Work directly on main. Before starting, run git pull so you have the latest origin/main, and make sure git status shows no uncommitted changes. Note the commit hash main is on before you start.
 - Commit to main when the checks pass. Push only when the user tells you to.
 - Never launch MochiDock.exe (it needs Administrator and a global single-instance mutex). Leave runtime checks to the user and never claim a check you did not run.
 - Commit messages: no attribution lines (no Co-Authored-By, no "Generated with", no session links).
@@ -82,7 +93,6 @@ Hard rules:
 - Do not copy or port code from other projects. Anything taken from elsewhere must be credited in THIRD-PARTY-NOTICES.txt.
 - UI: theme DynamicResource brushes only (check Default and Matcha); update bound collections on the UI dispatcher; new async work needs ownership, cancellation and stale-result handling.
 - Settings are saved only through MainViewModel.UpdateSettings / SaveSettings (a test enforces this). A new Settings row needs its words in the section's keywords in MochiDock.Core/SettingsSections.cs (SettingsSearchCoverageTests enforces this).
-- Leave docs/CODEBASE_AUDIT.md out of commits; it is a local, out-of-date snapshot.
 
 Before you say you are done, run these from the repository root and report the real results:
 - set CI=true, then: dotnet build MochiDock/MochiDock.csproj -c Release   (warnings are errors)
@@ -121,7 +131,6 @@ Check, and report each point with file:line evidence:
    - no storage, registry or mutex identity changes;
    - no code copied from other projects without credit in THIRD-PARTY-NOTICES.txt;
    - no attribution lines in commits;
-   - docs/CODEBASE_AUDIT.md not committed.
 4. Tests: is new logic covered (Core tests in MochiDock.Tests, view models in MochiDock.AppTests with a fake host)? Would the tests fail if the bug they target came back?
 5. Docs: are AGENTS.md, CHANGELOG.md [Unreleased] and docs/ROADMAP.md updated and accurate against the source?
 6. Run the checks yourself on main and report the real output. Never launch MochiDock.exe.
@@ -140,4 +149,4 @@ Do not mark anything verified that you did not actually run.
 
 ## The 2026 codebase audit
 
-`docs/CODEBASE_AUDIT.md` is an older local snapshot. It is not committed and may not exist on other machines. Its findings MD-01 to MD-15, MD-17 and MD-18 have since been fixed in the source. MD-14 (keyboard and Narrator) still needs a person's pass, and MD-16 is item 7 above. Do not act on the audit without checking the current source first.
+The local audit (findings MD-01 to MD-18) has been retired. Its fixes are in the source and in [CHANGELOG.md](../CHANGELOG.md), and everything that still needs a person is in the checks above (items 7 and 10, and the broader checks).
