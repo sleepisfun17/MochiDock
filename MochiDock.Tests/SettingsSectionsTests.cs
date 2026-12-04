@@ -24,6 +24,10 @@ public class SettingsSectionsTests
     [InlineData("prayer-place", "location")]
     [InlineData("calendar-connect", "calendar")]
     [InlineData("logs", "data")]
+    [InlineData("hotkeys", "shortcuts")]
+    [InlineData("discord", "apps")]
+    [InlineData("reminders", "calendar")]
+    [InlineData("capsule-content", "capsule")]
     [InlineData("unknown", "general")]
     [InlineData("", "general")]
     [InlineData(null, "general")]
@@ -33,7 +37,7 @@ public class SettingsSectionsTests
     [Fact]
     public void EveryAliasResolvesToAKnownSection()
     {
-        foreach (var alias in new[] { "prayer-place", "weather-city", "calendar-connect", "gowa", "outlook", "logs", "import-export", "taskbar-readouts", "updates", "badge", "mochi", "companion", "fx" })
+        foreach (var alias in new[] { "prayer-place", "weather-city", "calendar-connect", "gowa", "outlook", "logs", "import-export", "taskbar-readouts", "updates", "badge", "mochi", "companion", "fx", "hotkeys", "keys", "discord", "other-apps", "reminders", "capsule-content" })
             Assert.NotNull(SettingsSections.Find(SettingsSections.Resolve(alias)));
     }
 
@@ -52,9 +56,16 @@ public class SettingsSectionsTests
     [InlineData("badge", SettingsSections.Mascot)]
     [InlineData("speech bubble", SettingsSections.Mascot)]
     [InlineData("companion", SettingsSections.Mascot)]
-    [InlineData("controller", SettingsSections.Hardware)]
-    [InlineData("hover", SettingsSections.Taskbar)]
-    [InlineData("all windows", SettingsSections.Notifications)]
+    [InlineData("keyboard", SettingsSections.Hardware)]
+    [InlineData("charger", SettingsSections.Hardware)]
+    [InlineData("bold", SettingsSections.Taskbar)]
+    [InlineData("all windows", SettingsSections.OtherApps)]
+    [InlineData("discord", SettingsSections.OtherApps)]
+    [InlineData("do not disturb", SettingsSections.Gaming)]
+    [InlineData("reminders", SettingsSections.Calendar)]
+    [InlineData("hotkey", SettingsSections.Shortcuts)]
+    [InlineData("meeting countdown", SettingsSections.Capsule)]
+    [InlineData("backup", SettingsSections.Data)]
     [InlineData("privacy screen", SettingsSections.General)]
     [InlineData("date", SettingsSections.General)]
     [InlineData("updates", SettingsSections.Data)]

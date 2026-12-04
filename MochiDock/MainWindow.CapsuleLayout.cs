@@ -196,7 +196,7 @@ public partial class MainWindow
     }
 
     // The resting capsule with weather: [Mochi] clock [weather]. Either the clock is exactly centred with Mochi and the weather at the edges,
-    // or the three items are evenly spaced (Settings > Appearance, CapsuleClockLayout). The widths are measured, so the clock is never
+    // or the three items are evenly spaced (Settings > Capsule, CapsuleClockLayout). The widths are measured, so the clock is never
     // clipped and any temperature fits.
     private bool IsClockWeatherPill() =>
         !_viewModel.IsMinimalDotActive &&

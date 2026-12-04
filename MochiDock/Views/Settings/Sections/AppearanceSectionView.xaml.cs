@@ -44,11 +44,6 @@ public partial class AppearanceSectionView : SettingsSectionBase
         ScaleCombo.SelectedItem = ScaleCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is int p && p == chosen);
         ScaleRow.Validation = vm.IsInterfaceScaleLimited ? $"Limited to {vm.EffectiveInterfaceScalePercent}% on this display." : "";
         if (!TopMarginBox.IsKeyboardFocused) TopMarginBox.Text = settings.TopMargin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        if (!ScrollSpeedSlider.IsMouseCaptureWithin) ScrollSpeedSlider.Value = settings.CapsuleScrollSpeed;
-        WeatherCheck.IsChecked = settings.ShowWeatherInCapsule;
-        bool even = CapsuleClockLayout.Parse(settings.CapsuleClockLayout) == CapsuleClockAlignment.EvenSpacing;
-        ClockEvenRadio.IsChecked = even;
-        ClockEdgesRadio.IsChecked = !even;
     }
 
     private void Scale_Changed(object sender, SelectionChangedEventArgs e)
@@ -116,25 +111,5 @@ public partial class AppearanceSectionView : SettingsSectionBase
         if (sender is not System.Windows.Controls.Button btn) return;
         double? ratio = DockVisibilityPolicy.PresetHorizontalRatio(btn.Tag as string);
         ViewModel?.UpdateSettings(x => x.IslandHorizontalRatio = ratio, SettingsApply.Reposition);
-    }
-
-    private void ScrollSpeed_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!IsLoaded || Loading) return;
-        ViewModel?.SetCapsuleScrollSpeed(ScrollSpeedSlider.Value);
-    }
-
-    private void ClockLayout_Checked(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || Loading) return;
-        string value = ClockEvenRadio.IsChecked == true ? nameof(CapsuleClockAlignment.EvenSpacing) : nameof(CapsuleClockAlignment.EqualEdges);
-        ViewModel?.UpdateSettings(x => x.CapsuleClockLayout = value, SettingsApply.CapsuleRefresh);
-    }
-
-    private void Weather_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || Loading) return;
-        bool show = WeatherCheck.IsChecked == true;
-        ViewModel?.UpdateSettings(x => x.ShowWeatherInCapsule = show, SettingsApply.CapsuleRefresh);
     }
 }

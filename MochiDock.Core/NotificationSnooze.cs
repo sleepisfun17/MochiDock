@@ -12,7 +12,7 @@ public static class NotificationSnooze
     /// </summary>
     public static string TrayLabel(DateTime? until, DateTime now)
     {
-        if (until is not { } end || end <= now) return "Snooze Notifications";
+        if (until is not { } end || end <= now) return "Snooze notifications";
         string format = end.Date == now.Date ? "HH:mm" : "ddd HH:mm";
         return "Notifications snoozed until " + end.ToString(format, CultureInfo.InvariantCulture);
     }

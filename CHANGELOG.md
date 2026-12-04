@@ -4,8 +4,17 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings reorganised**: every setting now has one place, in 19 sections. New **Shortcuts** holds every keyboard shortcut, each recorded by pressing the keys: privacy screen, quick-add task, cycle audio output, toggle resolution and window sizes. New **Capsule** gathers what the collapsed capsule shows (weather, next prayer, meeting countdown, pinned stats, ping while gaming) and its layout. New **Discord & Other Apps** shows whether Windows allows notification access and which other apps go to the Apps card. Reminders moved to Calendar, Do not disturb while gaming and its let-through list to Gaming & Display, charger pop-ups to Hardware & Power, and AI Usage to Daily & Media. WhatsApp now asks where the engine runs first, and Email has headings for adding an account, filtering and Outlook folders. Labels use the same words in the window, the dock's quick settings and the tray menu.
+- **Quick settings regrouped**: the dock's Settings tab now follows the Settings window: Notifications, Dock, Privacy, Look and Tabs, with the same names. It adds Pin dock open, Pin stats to capsule and a Privacy screen button, the mascot is a dropdown instead of ten buttons, and each group's link opens its own Settings section (reminders open Calendar).
+- **Settings search finds rows**: searching for words such as "discord", "charger" or "do not disturb" now finds the section and scrolls to the matching row.
+- **Tray menu regrouped**: Open, Dock, Notifications, Privacy, Display (Monitor and Resolution together), then Settings; Start with Windows sits next to Settings, the lyric and alert toggles stay in Settings, and a shortcut key is shown only while that shortcut is on. **Settings…** keeps an open Settings window on its current section.
+
 ### Fixed
 
+- **Updates & Data out of date**: the "Check for updates automatically" box now follows an import or reload.
+- **Tray menu's Start with Windows check**: it now updates as soon as Windows reports the logon task.
 - **Settings saved from an old copy**: "Start with Windows" (from the tray or the startup check), the FX chart span and the save on exit now go through the same settings path as everything else. Before, they could save a copy of the settings held from before an import, and the tray's Start with Windows did not update an open Settings page.
 
 ## [0.5.19-beta]

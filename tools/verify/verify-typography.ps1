@@ -150,8 +150,8 @@ foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
 # Parse production templates without service-owning card constructors or event handlers.
 [xml]$mediaSource=Get-Content (Join-Path $repo "MochiDock/Views/Cards/MediaCardView.xaml") -Raw
 # The five Settings sliders now live in the Advanced Settings window sections (the dock Settings tab has none).
-$sliderFiles=@{GamingOffsetSlider="Gaming";ScrollSpeedSlider="Appearance";CpuThresholdSlider="Hardware";GpuThresholdSlider="Hardware";TemperatureThresholdSlider="Hardware"}
-$sectionSources=@{};foreach($section in @("Gaming","Appearance","Hardware")){[xml]$sectionSources[$section]=Get-Content (Join-Path $repo "MochiDock/Views/Settings/Sections/${section}SectionView.xaml") -Raw}
+$sliderFiles=@{GamingOffsetSlider="Gaming";ScrollSpeedSlider="Capsule";CpuThresholdSlider="Hardware";GpuThresholdSlider="Hardware";TemperatureThresholdSlider="Hardware"}
+$sectionSources=@{};foreach($section in @("Gaming","Capsule","Hardware")){[xml]$sectionSources[$section]=Get-Content (Join-Path $repo "MochiDock/Views/Settings/Sections/${section}SectionView.xaml") -Raw}
 $playNode=$mediaSource.SelectSingleNode('//*[local-name()="Button" and @Click="PlayPauseButton_Click"]')
 $playMarkup=$playNode.OuterXml -replace '\s+Click="[^"]*"',''
 function Collect-ControlVisuals($visual,$items){

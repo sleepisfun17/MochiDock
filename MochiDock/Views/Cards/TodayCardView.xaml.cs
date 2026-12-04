@@ -292,7 +292,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         bool enableJp = _owner?.ShowJapanHolidays ?? true;
         bool enableId = _owner?.ShowIndonesiaHolidays ?? true;
 
-        // Month header and selected day in the chosen date format (Settings > Appearance & Dock).
+        // Month header and selected day in the chosen date format (Settings > General).
         MonthLabel.Text = MochiDock.Core.DateDisplay.Month(_month);
 
         // Selected Date Header: yyyy/MM/dd ddd (e.g. 2026/11/05 木)

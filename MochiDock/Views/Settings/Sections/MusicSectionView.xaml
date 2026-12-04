@@ -23,12 +23,6 @@
         </s:SettingRow>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Audio output" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Cycle output shortcut" Description="Global hotkey to switch to the next playback device (e.g. speakers ↔ headset) with a brief capsule notice.">
-            <CheckBox x:Name="EnableAudioHotkeyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableAudioHotkey_Changed" Unchecked="EnableAudioHotkey_Changed" AutomationProperties.Name="Enable audio output switch shortcut"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="AudioHotkeyRow" Label="Audio output shortcut" Description="Default is Ctrl+Alt+A.">
-            <TextBox x:Name="AudioHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="AudioHotkey_LostFocus" KeyDown="AudioHotkey_KeyDown" AutomationProperties.Name="Audio output switch shortcut"/>
-        </s:SettingRow>
         <s:SettingRow Label="Cycle devices" Description="Only switch between checked outputs. Cycles all devices when none are checked.">
             <StackPanel>
                 <StackPanel x:Name="CycleDevicesPanel" Margin="0,0,0,6"/>

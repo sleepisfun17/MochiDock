@@ -99,7 +99,6 @@ public class AppSettings
     public bool EnableResolutionHotkey { get; set; } = true;
     /// <summary>Record FPS statistics for each gaming session and show a summary when it ends.</summary>
     public bool EnableGameSessionSummary { get; set; } = true;
-    /// <summary>Last size of the Advanced Settings window in DIPs; 0 means use the default size.</summary>
     /// <summary>Host pinged during games to measure network quality (the route to it, not the game server).</summary>
     public string PingHost { get; set; } = "1.1.1.1";
     /// <summary>Show the ping next to the FPS in the pinned gaming capsule.</summary>
@@ -116,6 +115,7 @@ public class AppSettings
     public string PubgPlatform { get; set; } = "steam";
     /// <summary>Per-game changes (resolution, click-through, notifications) applied while that game is played.</summary>
     public List<MochiDock.Core.GameProfile> GameProfiles { get; set; } = new();
+    /// <summary>Last size of the Advanced Settings window in DIPs; 0 means use the default size.</summary>
     public double SettingsWindowWidth { get; set; }
     public double SettingsWindowHeight { get; set; }
     /// <summary>Global shortcut that toggles the display resolution, for example "Ctrl+Alt+R".</summary>
@@ -158,8 +158,7 @@ public class AppSettings
     public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey;
 
     // Messaging Integrations
-    /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>
-    /// <summary>Ask GitHub for a newer release at startup and every 12 hours. Read-only; the user installs updates themselves.</summary>
+    /// <summary>Ask GitHub for a newer release 30 seconds after startup and then every 4 hours. Read-only; the user installs updates themselves.</summary>
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>When the last update check finished (UTC), for display only.</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
@@ -169,6 +168,7 @@ public class AppSettings
     public string DismissedUpdateVersion { get; set; } = "";
     /// <summary>The last app version whose post-update What's New banner was dismissed (local-only).</summary>
     public string LastSeenVersion { get; set; } = "";
+    /// <summary>WhatsApp (GOWA) is opt-in: off means no GOWA process, event listener or polling. See <see cref="MigrateWhatsAppOptIn"/>.</summary>
     public bool EnableWhatsApp { get; set; }
     /// <summary>Set once the opt-in switch was introduced; fresh installs start with it set (and WhatsApp off).</summary>
     public bool WhatsAppOptInMigrated { get; set; }
@@ -321,8 +321,8 @@ public class AppSettings
     public string DownloadDirectory { get; set; } = "";
 
     /// <summary>
-    /// One-time migration: the Tasks tab is now part of Today. Someone who had the Tasks tab on (it was on by default) keeps a tab
-    /// with their tasks by turning Today on; someone who had hidden it is left alone. The old key is dropped from the unknown-field bag.
+    /// One-time migration: WhatsApp became opt-in. Someone who already linked a device (local session data) or uses a remote server
+    /// keeps it on; everyone else starts with it off.
     /// </summary>
     public void MigrateWhatsAppOptIn(bool hadGowaSession)
     {
@@ -332,8 +332,8 @@ public class AppSettings
     }
 
     /// <summary>
-    /// One-time migration: WhatsApp became opt-in. Someone who already linked a device (local session data) or uses a remote server
-    /// keeps it on; everyone else starts with it off.
+    /// One-time migration: the Tasks tab is now part of Today. Someone who had the Tasks tab on (it was on by default) keeps a tab
+    /// with their tasks by turning Today on; someone who had hidden it is left alone. The old key is dropped from the unknown-field bag.
     /// </summary>
     public void MigrateTasksTab()
     {

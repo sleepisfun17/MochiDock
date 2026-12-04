@@ -17,11 +17,11 @@
         <s:SettingRow Label="Mute Discord" Description="No pop-ups for Discord notifications.">
             <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="Mute other apps" Description="No pop-ups for the apps listed under Other apps.">
+        <s:SettingRow Label="Mute other apps" Description="No pop-ups from the apps chosen in Discord &amp; Other Apps.">
             <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Do not disturb and snooze" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Snooze and quiet hours" Margin="0,18,0,2"/>
         <s:SettingRow Label="Snooze" Description="Pause every notification for a while.">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -41,37 +41,6 @@
         <s:SettingRow x:Name="QuietEndRow" Label="Quiet hours end" Description="24-hour time, for example 07:00.">
             <TextBox x:Name="QuietEndBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
         </s:SettingRow>
-        <s:SettingRow Label="Do not disturb while gaming" Description="Hold notifications while a game is running.">
-            <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="AllowAddRow" Label="Let through while gaming" Description="Chats and people whose messages still show in the gaming capsule (with a sound, never expanding the dock) while Do not disturb while gaming is on. Everything else waits for the summary. Add the sender of the latest notification, or type a Discord name and press Add Discord sender (Enter works too).">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <Button Style="{StaticResource ActionButton}" Content="Add last WhatsApp chat" Click="AllowWhatsApp_Click" Margin="0"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBox x:Name="AllowDiscordBox" Style="{StaticResource ModernDarkTextBox}" Width="200" KeyDown="AllowDiscord_KeyDown" AutomationProperties.Name="Discord sender" controls:TextBoxHint.Text="Discord name"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Add Discord sender" Click="AllowDiscord_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
-        <ItemsControl x:Name="AllowList" Margin="0,2,0,0">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,0,0,4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Kind}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Width="70" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Key}"/>
-                        <Button Grid.Column="2" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveAllow_Click" Margin="8,0,0,0" Padding="8,3"/>
-                    </Grid>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Automatic quiet" Margin="0,18,0,2"/>
         <s:SettingRow Label="During meetings" Description="Hold notifications while a calendar event that looks like a meeting is in progress (a call link, or a title such as standup or 1:1). All-day events never count.">
             <CheckBox x:Name="AutoQuietMeetingsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
@@ -79,10 +48,11 @@
         <s:SettingRow Label="During focus sessions" Description="Hold notifications while a Pomodoro work session runs. Breaks and pauses let them through.">
             <CheckBox x:Name="AutoQuietFocusCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming instead.">
+        <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming (Gaming &amp; Display) instead.">
             <CheckBox x:Name="AutoQuietFullScreenCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="Summary when quiet ends" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people under Let through while gaming also get through automatic quiet.">
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="When quiet ends" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Show a summary" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people let through while gaming (Gaming &amp; Display) also get through automatic quiet.">
             <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
 
@@ -90,68 +60,9 @@
         <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
             <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
-            <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
         <s:SettingRow Label="Overnight greeting" Description="Summarise what arrived while the PC was locked when you come back.">
             <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Reminders" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Event and task reminders" Description="Show a notice with a sound shortly before a calendar event or a task with a due time starts. One switch for both. Snooze, quiet hours, games and a locked PC hold it back.">
-            <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Reminders_Changed" Unchecked="Reminders_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Remind me" Description="How long before the start the reminder appears.">
-            <ComboBox x:Name="LeadCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="Lead_SelectionChanged">
-                <ComboBoxItem Content="At the start" Tag="0"/>
-                <ComboBoxItem Content="5 minutes before" Tag="5"/>
-                <ComboBoxItem Content="10 minutes before" Tag="10"/>
-                <ComboBoxItem Content="15 minutes before" Tag="15"/>
-                <ComboBoxItem Content="30 minutes before" Tag="30"/>
-            </ComboBox>
-        </s:SettingRow>
-        <s:SettingRow x:Name="OverdueRow" Label="Remind about overdue tasks" Description="A task with a due time is reminded again when it is due and 10 and 30 minutes later while it stays open. Click the reminder, or tick or delete the task, to stop them. A calendar event is reminded before it starts and once at its start.">
-            <CheckBox x:Name="OverdueCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Overdue_Changed" Unchecked="Overdue_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="When the dock is hidden" Description="A fullscreen app (a video, a game) hides the dock, so a reminder could not be seen. Play the sound and/or show a Windows notification once. Windows may hide notifications over a fullscreen app (Focus assist), so the sound is the reliable part.">
-            <ComboBox x:Name="HiddenFallbackCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="HiddenFallback_SelectionChanged">
-                <ComboBoxItem Content="Sound and notification" Tag="SoundAndNotification"/>
-                <ComboBoxItem Content="Sound only" Tag="Sound"/>
-                <ComboBoxItem Content="Nothing" Tag="Off"/>
-            </ComboBox>
-        </s:SettingRow>
-
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Other apps" Margin="0,18,0,2"/>
-        <s:SettingRow Label="All Windows apps" Description="Show notifications from every Windows app (except Discord, which has its own card, and MochiDock). Turn off to pick specific apps below.">
-            <CheckBox x:Name="WatchAllAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WatchAllApps_Changed" Unchecked="WatchAllApps_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="AppsAddRow" Label="Show notifications from" Description="Apps such as LINE, Telegram, Slack or Teams whose Windows notifications appear on the Apps card. Apps that notified you since MochiDock started are listed; you can also type the name Windows shows for the app. Discord has its own card.">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6">
-                    <ComboBox x:Name="RecentAppsCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" DisplayMemberPath="Name" AutomationProperties.Name="Recent apps"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddRecentApp_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBox x:Name="AppNameBox" Style="{StaticResource ModernDarkTextBox}" Width="200" KeyDown="AppName_KeyDown" AutomationProperties.Name="App name" controls:TextBoxHint.Text="App name"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Add by name" Click="AddAppByName_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-                <TextBlock x:Name="NotificationAccessText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="320" Margin="0,6,0,0"
-                           Text="Windows has not allowed MochiDock to read notifications. Allow it in Windows Settings > Privacy &amp; security > Notifications, then restart MochiDock." Visibility="Collapsed"/>
-            </StackPanel>
-        </s:SettingRow>
-        <ItemsControl x:Name="WatchedAppsList" Margin="0,2,0,0">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,0,0,4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Name}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Aumid}"/>
-                        <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveApp_Click" Margin="8,0,0,0" Padding="8,3"/>
-                    </Grid>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
     </StackPanel>
 </s:SettingsSectionBase>

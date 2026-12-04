@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MochiDock.Core;
 
-/// <summary>A window size the active window can be set to with a global shortcut (Settings > Gaming &amp; Display > Window sizes).</summary>
+/// <summary>A window size the active window can be set to with a global shortcut (Settings > Shortcuts > Window sizes).</summary>
 public sealed class WindowSizePreset
 {
     public int Width { get; set; }

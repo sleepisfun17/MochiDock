@@ -228,7 +228,7 @@ public partial class MediaCardView : UserControl
             item.Click += (s, args) => ViewModel?.SelectAudioDevice(id);
             menu.Items.Add(item);
         }
-        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(new System.Windows.Controls.Separator { Style = (Style)FindResource("ModernTraySeparatorStyle") });
         var chooseItem = new System.Windows.Controls.MenuItem { Header = "Choose cycle devices…", Style = itemStyle };
         chooseItem.Click += (_, _) => App.OpenSettings(MochiDock.Core.SettingsSections.Music);
         menu.Items.Add(chooseItem);

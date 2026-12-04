@@ -11,6 +11,9 @@ public sealed record SettingsSection(string Id, string Title, string Description
 public static class SettingsSections
 {
     public const string General = "general";
+    public const string Shortcuts = "shortcuts";
+    public const string Capsule = "capsule";
+    public const string OtherApps = "apps";
     public const string Appearance = "appearance";
     public const string Mascot = "mascot";
     public const string Tabs = "tabs";
@@ -37,38 +40,44 @@ public static class SettingsSections
     /// <summary>Sidebar order, top to bottom.</summary>
     public static IReadOnlyList<SettingsSection> All { get; } = new SettingsSection[]
     {
-        new(General, "General", "Startup, fullscreen behaviour, screen capture and date format.", GroupDock,
-            "startup windows boot fullscreen hide screenshot screen capture date format regional privacy screen blackout screensaver soft lock pin"),
-        new(Appearance, "Appearance & Dock", "Theme, dock style, interface size, monitor and capsule layout.", GroupDock,
-            "theme dark matcha hojicha kuro night penguin pengu dock style floating notch scale size monitor display top margin reset position visibility autohide auto-hide maximized mascot only minimal dot camera left center right marquee speed weather clock spacing"),
-        new(Mascot, "Mascot", "Character gallery, status badge style, Desktop Companion, expressions and birthday.", GroupDock,
-            "mochi neko kuro shiro pengu penguin usagi bunny shiba mame kuma bear character badge charm speech bubble sticker off preview expressive birthday party hat mouth whiskers companion desktop companion floating draggable lock position gallery"),
-        new(Tabs, "Tabs & Modules", "Which tabs the dock shows and FX currency pairs.", GroupDock,
-            "tabs modules media hardware weather pomodoro prayer file shelf clipboard today ai script downloads fx rates currency"),
+        new(General, "General", "Startup, full-screen behaviour, screen capture, the privacy screen and date format.", GroupDock,
+            "startup start with windows boot sign in elevated scheduled task fullscreen full-screen hide screenshot screen capture exclude recording sharing privacy screen blackout black out curtain screensaver soft lock pin unlock clock sleeping try date format regional automatic apps display style"),
+        new(Shortcuts, "Shortcuts", "Every keyboard shortcut: privacy screen, quick-add task, audio output, resolution and window sizes.", GroupDock,
+            "shortcut shortcuts hotkey hotkeys keys keyboard global press record reset privacy screen quick add task todo audio output cycle speakers headset resolution toggle native gaming window size sizes resize centre center flip portrait landscape autohotkey ctrl alt win"),
+        new(Appearance, "Appearance & Dock", "Theme, dock style and visibility, interface size, monitor and position.", GroupDock,
+            "theme dark matcha hojicha kuro night penguin pengu dock style floating notch scale size zoom interface monitor display top margin distance edge position left centre center right visibility always visible autohide auto-hide maximised maximized mascot only minimal dot"),
+        new(Capsule, "Capsule", "What the collapsed capsule shows besides the clock, and its layout.", GroupDock,
+            "capsule pill collapsed weather prayer next prayer meeting countdown standup join pin stats pinned cpu gpu fps ping gaming capsule clock spacing edges even layout marquee scroll speed"),
+        new(Mascot, "Mascot", "Character gallery, status badge style, Desktop companion, expressions and birthday.", GroupDock,
+            "mochi kuro shiro pengu penguin usagi bunny shiba kuma bear character badge charm speech bubble sticker off preview expressive expression birthday party hat mouth companion desktop companion floating draggable lock position reset size gallery bubbles"),
+        new(Tabs, "Tabs & Modules", "Which tabs the dock shows, FX currency pairs and pinned clipboard items.", GroupDock,
+            "tabs modules media performance hardware weather pomodoro prayer file shelf clipboard pinned restarts today ai usage script downloads fx rates currency pair swap defaults items"),
         new(Taskbar, "Taskbar", "CPU, GPU, memory, disk, network, prayer, weather and device batteries beside the tray.", GroupDock,
-            "taskbar tray readouts font color colour offset position arrows speed hover card popup tooltip"),
-        new(Notifications, "Notifications", "Quiet hours, snooze, reminders, other apps, sounds and mutes.", GroupMessaging,
-            "quiet hours snooze gaming dnd automatic quiet meetings focus pomodoro full screen presentation summary missed popups reminders overdue other apps all windows apps watch all line telegram slack sounds mute"),
-        new(WhatsApp, "WhatsApp", "GOWA server, login, read sync and muted chats.", GroupMessaging,
-            "gowa qr phone link engine port webhook muted chats groups"),
-        new(Email, "Email", "IMAP webmail accounts, Outlook folders and ad filtering.", GroupMessaging,
-            "imap gmail yahoo icloud outlook mailspring folders ads filter password"),
+            "taskbar tray readouts readout blocks cpu gpu load temp temperature memory disk network upload download prayer weather wind device batteries display monitor placement left right side order offset vertical font size bold spacing stable width compact labels refresh interval colour color label value background plate arrows bits bytes unit swap countdown icon layout stacked windhawk preview position text behind speed next current start battery"),
+        new(Notifications, "Notifications", "Sounds and mutes, snooze, quiet hours, automatic quiet and how pop-ups appear.", GroupMessaging,
+            "notification notifications sound sounds mute mutes whatsapp email discord other apps snooze resume quiet hours start end automatic quiet meetings focus pomodoro full-screen fullscreen presentation slideshow summary missed while you were away pop-ups popups minimal capsule notice expand overnight greeting locked sessions"),
+        new(WhatsApp, "WhatsApp", "Engine, phone link, chats to mute or allow, and the server settings.", GroupMessaging,
+            "whatsapp gowa engine local remote server download remove qr phone link reconnect account names alias archived mute groups choose chats muted only notify listed people port webhook event read sync secret password user tailscale connection address read-sync"),
+        new(Email, "Email", "IMAP accounts (Gmail, Yahoo, iCloud), ad filtering and Outlook folders.", GroupMessaging,
+            "email mail imap gmail yahoo icloud provider app password add account test mark as read server port outlook folders watched filter ads advertisements advert promotions address"),
+        new(OtherApps, "Discord & Other Apps", "Windows notification access, and which other apps go to the Apps card.", GroupMessaging,
+            "discord other apps apps card windows notifications notification access permission denied allowed privacy all windows apps watch show notifications from line telegram slack teams recent add by name"),
         new(Location, "Location & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
-            "city weather rain forecast prayer adhan sound calculation method"),
-        new(Calendar, "Calendar", "Calendar link, meeting countdown, week start, holidays and the quick-add task shortcut.", GroupDaily,
-            "google calendar ical monday sunday japan indonesia holidays multiple work personal colour color meeting countdown join capsule tasks quick add task hotkey shortcut todo"),
-        new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana and timing.", GroupDaily,
-            "lyrics spotify lrclib romaji furigana japanese korean chinese offset timing audio output switch device cycle devices hotkey mixer volume"),
-        new(Gaming, "Gaming & Display", "Resolution presets, window-size shortcuts, click-through, gaming offset and session stats.", GroupPerformance,
-            "resolution hotkey window size shortcut flip click-through offset session summary break reminder lol league pubg ping"),
-        new(Hardware, "Hardware & Power", "Alerts, 24-hour history, CPU sensors, wireless batteries and power logging.", GroupPerformance,
-            "cpu gpu temperature threshold history pawnio sensors mouse headset wireless battery controller gamepad dualsense dualshock xbox switch power log warm hot orange red colour color"),
-        new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupPerformance,
-            "claude codex gemini cursor provider alerts"),
+            "location city weather check rain soon forecast prayer prayer times calculation method sound silent tone pre-prayer reminder"),
+        new(Calendar, "Calendar", "Linked calendars, week start, holidays and event and task reminders.", GroupDaily,
+            "calendar google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia holidays reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks"),
+        new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,
+            "music lyrics synced spotify lrclib pronunciation romaji furigana japanese korean chinese offset timing earlier later audio output switch device devices cycle speakers headset readings"),
+        new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupDaily,
+            "ai usage claude codex gemini cursor antigravity copilot provider providers tracked alerts limit"),
+        new(Gaming, "Gaming & Display", "Resolution, click-through, gaming offset, notifications while gaming, sessions, ping and per-game profiles.", GroupPerformance,
+            "gaming games game resolution native switch display click-through offset do not disturb disturb dnd let through allow while gaming summary session fps break reminder playtime ping host lol league legends pubg match stats api key profile profiles per-game player name"),
+        new(Hardware, "Hardware & Power", "Alerts, charger pop-ups, temperatures, sensors, history, wireless batteries and power use.", GroupPerformance,
+            "hardware cpu gpu alerts temperature threshold usage sustained heat charger low battery pop-ups history 24-hour pawnio sensors driver wireless device batteries mouse keyboard headset power log logging estimate watts components parts detect warm hot orange red colour color low-battery taskbar"),
         new(Health, "Health", "Each integration's state with a fix button, and a diagnostics report to copy.", GroupSystem,
-            "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working"),
-        new(Data, "Updates & Data", "Updates, export, import, reload, files, logs and integration status.", GroupSystem,
-            "updates version download export import reload settings file data folder diagnostic logs integrations"),
+            "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working check again"),
+        new(Data, "Updates & Data", "Updates, backup, reload, files and logs.", GroupSystem,
+            "updates update version release check automatically whats new download export import backup restore reload settings file data folder logs diagnostic logs clear"),
     };
 
     /// <summary>Deep-link names other parts of the app may use, mapped to a section id.</summary>
@@ -89,6 +98,12 @@ public static class SettingsSections
         ["mochi"] = Mascot,
         ["companion"] = Mascot,
         ["fx"] = Tabs,
+        ["hotkeys"] = Shortcuts,
+        ["keys"] = Shortcuts,
+        ["discord"] = OtherApps,
+        ["other-apps"] = OtherApps,
+        ["reminders"] = Calendar,
+        ["capsule-content"] = Capsule,
     };
 
     public static SettingsSection? Find(string? id) =>

@@ -16,7 +16,7 @@ namespace MochiDock.Services;
 
 /// <summary>
 /// Reads Windows toast notifications (UserNotificationListener). Discord's go to the Discord card; those of the apps the user
-/// watches (Settings > Notifications > Other apps) go to the Apps card. Every app seen is remembered for the settings picker.
+/// watches (Settings > Discord & Other Apps) go to the Apps card. Every app seen is remembered for the settings picker.
 /// </summary>
 public class DiscordNotificationService
 {

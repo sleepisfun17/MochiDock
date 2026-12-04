@@ -1,4 +1,3 @@
-using UserControl = System.Windows.Controls.UserControl;
 using System;
 using System.IO;
 using System.Windows;
@@ -8,30 +7,26 @@ using MochiDock.ViewModels;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>Data &amp; diagnostics: export/import/reload, files, logs and integration status. DataContext is the <see cref="MainViewModel"/>.</summary>
-public partial class DataSectionView : UserControl
+/// <summary>Updates and data: the update check, export, import and reload, the settings file and data folder, and the logs.</summary>
+public partial class DataSectionView : SettingsSectionBase
 {
     public DataSectionView()
     {
         InitializeComponent();
-        IsVisibleChanged += (s, e) => { if (IsVisible) RefreshIssueCount(); };
-        Loaded += (s, e) => { RefreshIssueCount(); LoadUpdateOption(); };
     }
 
-    private bool _loadingUpdate;
-
-    private void LoadUpdateOption()
+    // Reloaded on show and after any settings change (an import or reload included), so the checkbox never shows an old value.
+    protected override void LoadFromSettings()
     {
-        _loadingUpdate = true;
-        try { AutoUpdateCheck.IsChecked = ViewModel?.Settings.CheckForUpdates ?? true; }
-        finally { _loadingUpdate = false; }
+        AutoUpdateCheck.IsChecked = ViewModel?.Settings.CheckForUpdates ?? true;
+        RefreshIssueCount();
     }
 
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _loadingUpdate) return;
+        if (!IsLoaded || Loading) return;
         bool on = AutoUpdateCheck.IsChecked == true;
-        if (ViewModel is { } vm) vm.Updates.CheckForUpdates = on;   // through the property, so the quick settings checkbox follows
+        if (ViewModel is { } vm) vm.Updates.CheckForUpdates = on;
     }
 
     private void CheckUpdates_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
@@ -56,8 +51,6 @@ public partial class DataSectionView : UserControl
     }, "DataSection");
 
     private void CancelUpdate_Click(object sender, RoutedEventArgs e) => ViewModel?.Updates.CancelDownload();
-
-    private MainViewModel? ViewModel => DataContext as MainViewModel;
 
     private void RefreshIssueCount()
     {
@@ -136,13 +129,6 @@ public partial class DataSectionView : UserControl
         AppLog.ClearLogs();
         RefreshIssueCount();
     }
-
-    private void Reconnect_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
-    {
-        if (ViewModel is { } vm && sender is System.Windows.Controls.Button button) await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RetryIntegrations);
-    }, "DataSection");
-
-    private void OpenHealth_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Health);
 
     private static void Reveal(string path)
     {

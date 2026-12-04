@@ -32,7 +32,10 @@ public partial class MainWindow
         try
         {
             bool startWithWindows = await StartupService.RefreshAsync();
-            if (!_windowClosed) _viewModel.RecordStartWithWindows(startWithWindows);
+            if (_windowClosed) return;
+            _viewModel.RecordStartWithWindows(startWithWindows);
+            // The menu was built before the logon task was read; an open menu's check follows the answer.
+            if (_trayStartupItem != null) _trayStartupItem.Icon = CreateTrayCheck(startWithWindows);
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Window", ex); }
     }
@@ -57,22 +60,22 @@ public partial class MainWindow
             {
                 var (openLabel, openIcon, hideLabel) = k switch
                 {
-                    MochiDock.Core.TaskbarBlockKind.System => ("Open Performance", "NavGauge", "Hide CPU & GPU"),
-                    MochiDock.Core.TaskbarBlockKind.MemoryDisk => ("Open Performance", "NavGauge", "Hide Memory & Disk"),
-                    MochiDock.Core.TaskbarBlockKind.Network => ("Open Performance", "NavGauge", "Hide Network"),
-                    MochiDock.Core.TaskbarBlockKind.Prayer => ("Open Prayer Times", "NavMoon", "Hide Prayer"),
-                    MochiDock.Core.TaskbarBlockKind.Weather => ("Open Weather", "NavWeather", "Hide Weather"),
-                    MochiDock.Core.TaskbarBlockKind.Batteries => ("Open Battery Page", "NavGauge", "Hide Device Batteries"),
-                    _ => ("Open Performance", "NavGauge", "Hide Block"),
+                    MochiDock.Core.TaskbarBlockKind.System => ("Open Performance", "NavGauge", "Hide CPU and GPU"),
+                    MochiDock.Core.TaskbarBlockKind.MemoryDisk => ("Open Performance", "NavGauge", "Hide memory and disk"),
+                    MochiDock.Core.TaskbarBlockKind.Network => ("Open Performance", "NavGauge", "Hide network"),
+                    MochiDock.Core.TaskbarBlockKind.Prayer => ("Open Prayer", "NavMoon", "Hide prayer"),
+                    MochiDock.Core.TaskbarBlockKind.Weather => ("Open Weather", "NavWeather", "Hide weather"),
+                    MochiDock.Core.TaskbarBlockKind.Batteries => ("Open Battery", "NavGauge", "Hide device batteries"),
+                    _ => ("Open Performance", "NavGauge", "Hide block"),
                 };
                 menu.Items.Add(Item(openLabel, openIcon, () => _viewModel.OpenTaskbarBlock(k)));
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
-                    menu.Items.Add(Item("Refresh Device Batteries", null, () => _viewModel.Battery.RefreshDevices()));
+                    menu.Items.Add(Item("Refresh device batteries", null, () => _viewModel.Battery.RefreshDevices()));
 
                 var targetZone = _viewModel.Taskbar.GetBlockZone(k) == MochiDock.Core.TaskbarZone.Left
                     ? MochiDock.Core.TaskbarZone.Right
                     : MochiDock.Core.TaskbarZone.Left;
-                menu.Items.Add(Item(targetZone == MochiDock.Core.TaskbarZone.Left ? "Move to Left side" : "Move to Right side", "NavFx",
+                menu.Items.Add(Item(targetZone == MochiDock.Core.TaskbarZone.Left ? "Move to the left side" : "Move to the right side", "NavFx",
                     () => _viewModel.Taskbar.SetBlockZone(k, targetZone)));
 
                 menu.Items.Add(new Separator { Style = sepStyle });
@@ -131,17 +134,17 @@ public partial class MainWindow
         return tb;
     }
 
-    // The tray menu, grouped by purpose (rebuilt on every right-click, so labels and checkmarks always show the current state):
-    // the update (only while one is known), open, quick toggles, display, settings, exit.
+    // "Start with Windows" in the open tray menu, so its check can follow the logon task once it has been read.
+    private MenuItem? _trayStartupItem;
+
+    // The tray menu (rebuilt on every right-click, so labels and checks show the current state). Its words are the Settings window's:
+    // the update (only while one is known), open, dock, notifications, privacy, display, settings, exit.
     private ContextMenu CreateModernTrayMenu()
     {
-        var menu = new ContextMenu
-        {
-            Style = (Style)FindResource("ModernTrayMenuStyle")
-        };
-
+        var menu = new ContextMenu { Style = (Style)FindResource("ModernTrayMenuStyle") };
         var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
         var sepStyle = (Style)FindResource("ModernTraySeparatorStyle");
+        var settings = _viewModel.Settings;
         void Sep() => menu.Items.Add(new Separator { Style = sepStyle });
         MenuItem Item(string header, string? icon, Action onClick)
         {
@@ -156,6 +159,12 @@ public partial class MainWindow
             item.Click += (s, e) => onClick();
             return item;
         }
+        MenuItem Sub(string header, string? icon)
+        {
+            var item = new MenuItem { Header = header, Style = itemStyle };
+            if (icon != null) item.Icon = CreateTrayIcon(icon);
+            return item;
+        }
 
         // Update first, so a known release is never buried.
         if (_viewModel.Updates.HasUpdate)
@@ -167,109 +176,31 @@ public partial class MainWindow
         }
 
         // Open
-        menu.Items.Add(Item("Show Dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Show dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
         menu.Items.Add(Item("Music", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
         menu.Items.Add(Item("Performance", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
-        bool waEnabled = _viewModel.Settings.EnableWhatsApp;
+        bool waEnabled = settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {
-            if (MochiDock.Core.OnboardingPolicy.ShouldOpenWhatsAppSettings(waEnabled))
-                App.OpenSettings(MochiDock.Core.SettingsSections.WhatsApp);
-            else
-                _viewModel.WhatsApp.OpenDashboard();
+            if (MochiDock.Core.OnboardingPolicy.ShouldOpenWhatsAppSettings(waEnabled)) App.OpenSettings(MochiDock.Core.SettingsSections.WhatsApp);
+            else _viewModel.WhatsApp.OpenDashboard();
         }));
         Sep();
 
-        // Focus & Quick Controls
-        menu.Items.Add(Check("Pin Dock Open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
-        menu.Items.Add(Check("Pin Stats to Pill", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
-        menu.Items.Add(Check("Desktop Companion", _settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
-        var visibilityMenu = new MenuItem { Header = "Dock Visibility", Icon = CreateTrayIcon("NavPin"), Style = itemStyle };
-        var currentVis = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
-        visibilityMenu.Items.Add(Check("Always Visible", currentVis == MochiDock.Core.DockVisibilityMode.Always, () => _viewModel.ApplyDockVisibilityMode("Always")));
-        visibilityMenu.Items.Add(Check("Auto-hide", currentVis == MochiDock.Core.DockVisibilityMode.AutoHide, () => _viewModel.ApplyDockVisibilityMode("AutoHide")));
-        visibilityMenu.Items.Add(Check("Auto-hide When Maximized", currentVis == MochiDock.Core.DockVisibilityMode.AutoHideMaximized, () => _viewModel.ApplyDockVisibilityMode("AutoHideMaximized")));
-        visibilityMenu.Items.Add(Check("Mascot Only", currentVis == MochiDock.Core.DockVisibilityMode.MascotOnly, () => _viewModel.ApplyDockVisibilityMode("MascotOnly")));
-        visibilityMenu.Items.Add(Check("Minimal Dot", currentVis == MochiDock.Core.DockVisibilityMode.MinimalDot, () => _viewModel.ApplyDockVisibilityMode("MinimalDot")));
-        menu.Items.Add(visibilityMenu);
-        string privKey = MochiDock.Core.HotkeyParser.TryParse(_viewModel.Settings.PrivacyScreenHotkey, out var pk, out _)
-            ? pk.Text
-            : MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey;
-        menu.Items.Add(Item($"Privacy Screen ({privKey})", "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
-        menu.Items.Add(CreateSnoozeMenu(itemStyle));
-        menu.Items.Add(CreateQuickTogglesMenu(itemStyle, sepStyle));
-        Sep();
-
-        // Display
-        var monitorSubmenu = new MenuItem
-        {
-            Header = "Monitor",
-            Icon = CreateTrayIcon("NavMonitor"),
-            Style = itemStyle
-        };
-
-        var monitors = MultiMonitorHelper.GetAllMonitors();
-        foreach (var m in monitors)
-        {
-            bool isCurrent = m.DeviceName.Equals(_settings.TargetMonitor, StringComparison.OrdinalIgnoreCase) ||
-                             (string.IsNullOrEmpty(_settings.TargetMonitor) && m.IsPrimary);
-
-            var monItem = new MenuItem
-            {
-                Header = m.DisplayLabel,
-                Icon = CreateTrayCheck(isCurrent),
-                Style = itemStyle
-            };
-            monItem.Click += (s, e) => SwitchMonitor(m);
-            monitorSubmenu.Items.Add(monItem);
-        }
-        menu.Items.Add(monitorSubmenu);
-
-        var resSubmenu = new MenuItem
-        {
-            Header = "Display Resolution",
-            Icon = CreateTrayIcon("NavFx"),
-            Style = itemStyle
-        };
-
-        // Native and gaming come from the dock monitor's own modes, so another PC shows its own sizes, never this one's.
-        var targets = GetResolutionTargets();
-        void AddResolutionItem((int Width, int Height) size, string label)
-        {
-            var item = new MenuItem
-            {
-                Header = label,
-                Icon = CreateTrayCheck(targets.Current is { } cur && cur.Width == size.Width && cur.Height == size.Height),
-                Style = itemStyle
-            };
-            item.Click += (s, e) =>
-            {
-                var screen = MultiMonitorHelper.GetTargetScreen(_settings.TargetMonitor);
-                if (_resolutionService.ApplyResolution(size.Width, size.Height, screen?.DeviceName))
-                {
-                    PositionWindow();
-                    ShowResolutionNotice(label);
-                }
-            };
-            resSubmenu.Items.Add(item);
-        }
-        if (targets.Native is { } native)
-            AddResolutionItem(native, MochiDock.Core.DisplayResolutionPolicy.FormatLabel(native.Width, native.Height, isNative: true));
-        if (targets.Gaming is { } gaming && gaming != targets.Native)
-            AddResolutionItem(gaming, MochiDock.Core.DisplayResolutionPolicy.FormatLabel(gaming.Width, gaming.Height) + " Gaming");
-
-        var toggleItem = new MenuItem
-        {
-            Header = $"Toggle Resolution ({(MochiDock.Core.HotkeyParser.TryParse(_viewModel.Settings.ResolutionHotkey, out var trayHotkey, out _) ? trayHotkey.Text : MochiDock.Core.HotkeyParser.Default)})",
-            Style = itemStyle
-        };
-        toggleItem.Click += (s, e) => ToggleResolutionFromHotkey();
-        resSubmenu.Items.Add(new Separator { Style = sepStyle });
-        resSubmenu.Items.Add(toggleItem);
-        menu.Items.Add(resSubmenu);
-
+        // Dock
+        menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
+        menu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
+        menu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        var visibility = Sub("Dock visibility", "NavPin");
+        var currentVis = MochiDock.Core.DockVisibilityPolicy.Parse(settings.DockVisibilityMode);
+        visibility.Items.Add(Check("Always visible", currentVis == MochiDock.Core.DockVisibilityMode.Always, () => _viewModel.ApplyDockVisibilityMode("Always")));
+        visibility.Items.Add(Check("Auto-hide", currentVis == MochiDock.Core.DockVisibilityMode.AutoHide, () => _viewModel.ApplyDockVisibilityMode("AutoHide")));
+        visibility.Items.Add(Check("Auto-hide when maximised", currentVis == MochiDock.Core.DockVisibilityMode.AutoHideMaximized, () => _viewModel.ApplyDockVisibilityMode("AutoHideMaximized")));
+        visibility.Items.Add(Check("Mascot only", currentVis == MochiDock.Core.DockVisibilityMode.MascotOnly, () => _viewModel.ApplyDockVisibilityMode("MascotOnly")));
+        visibility.Items.Add(Check("Minimal dot", currentVis == MochiDock.Core.DockVisibilityMode.MinimalDot, () => _viewModel.ApplyDockVisibilityMode("MinimalDot")));
+        menu.Items.Add(visibility);
         // Back to the top centre of the dock monitor, brought to the front and opened.
-        menu.Items.Add(Item("Reset Dock Position", "NavPin", () =>
+        menu.Items.Add(Item("Reset dock position", null, () =>
         {
             _viewModel.UpdateSettings(x => x.IslandHorizontalRatio = null);
             PositionWindow();
@@ -280,10 +211,54 @@ public partial class MainWindow
         }));
         Sep();
 
+        // Notifications
+        menu.Items.Add(CreateSnoozeMenu(itemStyle));
+        menu.Items.Add(Check("Notification sounds", _viewModel.EnableSounds, () => _viewModel.EnableSounds = !_viewModel.EnableSounds));
+        menu.Items.Add(Check("Do not disturb while gaming", settings.EnableGamingDnd, () => _viewModel.UpdateSettings(x => x.EnableGamingDnd = !x.EnableGamingDnd, MochiDock.ViewModels.SettingsApply.CapsuleRefresh)));
+        Sep();
+
+        // Privacy. A shortcut is named only while it is on, so the menu never promises a key that does nothing.
+        string privacyKey = settings.EnablePrivacyScreenHotkey && MochiDock.Core.HotkeyParser.TryParse(settings.PrivacyScreenHotkey, out var pk, out _) ? $" ({pk.Text})" : "";
+        menu.Items.Add(Item("Privacy screen" + privacyKey, "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
+        menu.Items.Add(Check("Exclude from screen capture", _viewModel.ExcludeFromScreenCapture, () => _viewModel.ExcludeFromScreenCapture = !_viewModel.ExcludeFromScreenCapture));
+        menu.Items.Add(Check("Hide in full-screen apps", _viewModel.HideInFullscreen, () => _viewModel.HideInFullscreen = !_viewModel.HideInFullscreen));
+        Sep();
+
+        // Display: which monitor the dock is on, and that monitor's resolution.
+        var monitorMenu = Sub("Monitor", "NavMonitor");
+        foreach (var m in MultiMonitorHelper.GetAllMonitors())
+        {
+            bool isCurrent = m.DeviceName.Equals(settings.TargetMonitor, StringComparison.OrdinalIgnoreCase) ||
+                             (string.IsNullOrEmpty(settings.TargetMonitor) && m.IsPrimary);
+            monitorMenu.Items.Add(Check(m.DisplayLabel, isCurrent, () => SwitchMonitor(m)));
+        }
+        menu.Items.Add(monitorMenu);
+        menu.Items.Add(CreateResolutionMenu(itemStyle, sepStyle));
+        Sep();
+
         // Settings
         menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
-        menu.Items.Add(Item("Taskbar settings…", "NavGauge", () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
-        AddMoreMenu(menu, itemStyle, sepStyle);
+        menu.Items.Add(Item("Taskbar settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
+        // Registering or removing the logon task takes a moment, so the item is disabled meanwhile.
+        var startupItem = Check("Start with Windows", settings.StartWithWindows, () => { });
+        startupItem.Click += async (s, e) =>
+        {
+            startupItem.IsEnabled = false;
+            try { _viewModel.RecordStartWithWindows(await StartupService.ToggleAsync()); }
+            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock startup"); }
+            finally { startupItem.IsEnabled = true; }
+        };
+        _trayStartupItem = startupItem;
+        menu.Items.Add(startupItem);
+        var files = Sub("Files", "NavTray");
+        files.Items.Add(Item("Reload settings", null, async () =>
+        {
+            try { await _viewModel.ReloadSettingsAsync(); PositionWindow(); }
+            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock settings"); }
+        }));
+        files.Items.Add(Item("Show settings file", null, () => RevealInExplorer(SettingsService.SettingsFilePath)));
+        files.Items.Add(Item("Open data folder", null, () => RevealInExplorer(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"))));
+        menu.Items.Add(files);
         Sep();
 
         var exitItem = new MenuItem
@@ -294,11 +269,12 @@ public partial class MainWindow
         };
         exitItem.Click += (s, e) => Application.Current.Shutdown();
         menu.Items.Add(exitItem);
-
+        menu.Closed += (s, e) => { if (ReferenceEquals(_trayStartupItem, startupItem)) _trayStartupItem = null; };
         return menu;
     }
 
-    // "Snooze Notifications", or "Notifications snoozed until 18:00" while a snooze runs (NotificationSnooze.TrayLabel).
+    // "Snooze notifications", or "Notifications snoozed until 18:00" while a snooze runs (NotificationSnooze.TrayLabel).
+    // Resume is offered only while a snooze runs.
     private MenuItem CreateSnoozeMenu(Style itemStyle)
     {
         MenuItem Action(string header, Action act)
@@ -307,91 +283,55 @@ public partial class MainWindow
             item.Click += (s, e) => act();
             return item;
         }
+        var until = _viewModel.NotificationsSnoozedUntil;
         var snooze = new MenuItem
         {
-            Header = MochiDock.Core.NotificationSnooze.TrayLabel(_viewModel.NotificationsSnoozedUntil, DateTime.Now),
+            Header = MochiDock.Core.NotificationSnooze.TrayLabel(until, DateTime.Now),
             Icon = CreateTrayIcon("NavMoon"),
             Style = itemStyle
         };
-        snooze.Items.Add(Action("For 1 Hour", () => _viewModel.SnoozeNotifications(TimeSpan.FromHours(1))));
-        snooze.Items.Add(Action("For 8 Hours", () => _viewModel.SnoozeNotifications(TimeSpan.FromHours(8))));
-        snooze.Items.Add(Action("Resume Notifications", () => _viewModel.SnoozeNotifications(TimeSpan.Zero)));
+        snooze.Items.Add(Action("1 hour", () => _viewModel.SnoozeNotifications(TimeSpan.FromHours(1))));
+        snooze.Items.Add(Action("8 hours", () => _viewModel.SnoozeNotifications(TimeSpan.FromHours(8))));
+        if (until != null) snooze.Items.Add(Action("Resume notifications", () => _viewModel.SnoozeNotifications(TimeSpan.Zero)));
         return snooze;
     }
 
-    private MenuItem CreateQuickTogglesMenu(Style itemStyle, Style sepStyle)
+    // Native and gaming come from the dock monitor's own modes, so another PC shows its own sizes, never this one's.
+    private MenuItem CreateResolutionMenu(Style itemStyle, Style sepStyle)
     {
-        MenuItem Toggle(string header, bool isOn, Action flip)
+        var resolution = new MenuItem { Header = "Resolution", Icon = CreateTrayIcon("NavFx"), Style = itemStyle };
+        var targets = GetResolutionTargets();
+        void Add((int Width, int Height) size, string label)
         {
-            var item = new MenuItem { Header = header, Icon = CreateTrayCheck(isOn), Style = itemStyle };
-            item.Click += (s, e) => flip();
-            return item;
-        }
-
-        var quick = new MenuItem { Header = "Quick Toggles", Icon = CreateTrayIcon("NavBell"), Style = itemStyle };
-        quick.Items.Add(Toggle("Notification Sounds", _viewModel.EnableSounds, () => _viewModel.EnableSounds = !_viewModel.EnableSounds));
-        quick.Items.Add(Toggle("Quiet while Gaming", _viewModel.Settings.EnableGamingDnd, () => _viewModel.UpdateSettings(x => x.EnableGamingDnd = !x.EnableGamingDnd, MochiDock.ViewModels.SettingsApply.CapsuleRefresh)));
-        quick.Items.Add(Toggle("Hide from Screen Capture", _viewModel.ExcludeFromScreenCapture, () => _viewModel.ExcludeFromScreenCapture = !_viewModel.ExcludeFromScreenCapture));
-        quick.Items.Add(Toggle("Hide in Fullscreen Apps", _viewModel.HideInFullscreen, () => _viewModel.HideInFullscreen = !_viewModel.HideInFullscreen));
-        quick.Items.Add(new Separator { Style = sepStyle });
-
-        // Start with Windows registers or removes the logon task, which takes a moment: the item is disabled meanwhile.
-        var startupItem = new MenuItem { Header = "Start with Windows", Icon = CreateTrayCheck(_viewModel.Settings.StartWithWindows), Style = itemStyle };
-        startupItem.Click += async (s, e) =>
-        {
-            startupItem.IsEnabled = false;
-            try
+            var item = new MenuItem
             {
-                _viewModel.RecordStartWithWindows(await StartupService.ToggleAsync());
-            }
-            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock startup"); }
-            finally { startupItem.IsEnabled = true; }
-        };
-        quick.Items.Add(startupItem);
-        return quick;
-    }
-
-    // Tray: secondary preferences, lyrics controls, and settings/data shortcuts. Rebuilt on every right-click.
-    private void AddMoreMenu(ContextMenu menu, Style itemStyle, Style sepStyle)
-    {
-        MenuItem Toggle(string header, bool isOn, Action flip)
-        {
-            var item = new MenuItem { Header = header, Icon = CreateTrayCheck(isOn), Style = itemStyle };
-            item.Click += (s, e) => flip();
-            return item;
+                Header = label,
+                Icon = CreateTrayCheck(targets.Current is { } cur && cur.Width == size.Width && cur.Height == size.Height),
+                Style = itemStyle
+            };
+            item.Click += (s, e) =>
+            {
+                var screen = MultiMonitorHelper.GetTargetScreen(_viewModel.Settings.TargetMonitor);
+                if (_resolutionService.ApplyResolution(size.Width, size.Height, screen?.DeviceName))
+                {
+                    PositionWindow();
+                    ShowResolutionNotice(label);
+                }
+            };
+            resolution.Items.Add(item);
         }
-        MenuItem Action(string header, Action act)
-        {
-            var item = new MenuItem { Header = header, Style = itemStyle };
-            item.Click += (s, e) => act();
-            return item;
-        }
+        if (targets.Native is { } native)
+            Add(native, MochiDock.Core.DisplayResolutionPolicy.FormatLabel(native.Width, native.Height, isNative: true));
+        if (targets.Gaming is { } gaming && gaming != targets.Native)
+            Add(gaming, MochiDock.Core.DisplayResolutionPolicy.FormatLabel(gaming.Width, gaming.Height) + " Gaming");
 
-        var more = new MenuItem { Header = "More", Icon = CreateTrayIcon("NavTray"), Style = itemStyle };
-
-        var lyrics = new MenuItem { Header = "Lyrics", Icon = CreateTrayIcon("NavMusic"), Style = itemStyle };
-        lyrics.Items.Add(Toggle("Synced Lyrics", _viewModel.EnableSyncedLyrics, () => _viewModel.EnableSyncedLyrics = !_viewModel.EnableSyncedLyrics));
-        lyrics.Items.Add(Toggle("Lyrics Pronunciation", _viewModel.ShowLyricsPronunciation, () => _viewModel.ShowLyricsPronunciation = !_viewModel.ShowLyricsPronunciation));
-        lyrics.Items.Add(Toggle("Furigana Readings", _viewModel.ShowLyricsFurigana, () => _viewModel.ShowLyricsFurigana = !_viewModel.ShowLyricsFurigana));
-        var timing = new MenuItem { Header = $"Lyric Timing: {MochiDock.Core.LyricOffset.Label(_viewModel.LyricsOffsetMs)}", Style = itemStyle };
-        timing.Items.Add(Action("Lines Earlier (+0.1s)", () => _viewModel.NudgeLyricsOffset(MochiDock.Core.LyricOffset.StepMs)));
-        timing.Items.Add(Action("Lines Later (−0.1s)", () => _viewModel.NudgeLyricsOffset(-MochiDock.Core.LyricOffset.StepMs)));
-        timing.Items.Add(Action("Reset", () => _viewModel.ResetLyricsOffset()));
-        lyrics.Items.Add(timing);
-        more.Items.Add(lyrics);
-
-        more.Items.Add(Toggle("Hardware Alerts", _viewModel.EnableHardwareAlerts, () => _viewModel.EnableHardwareAlerts = !_viewModel.EnableHardwareAlerts));
-        more.Items.Add(Toggle("Charger & Low-Battery Pop-ups", _viewModel.EnablePowerAlerts, () => _viewModel.EnablePowerAlerts = !_viewModel.EnablePowerAlerts));
-        more.Items.Add(new Separator { Style = sepStyle });
-
-        more.Items.Add(Action("Reload Settings", async () =>
-        {
-            try { await _viewModel.ReloadSettingsAsync(); PositionWindow(); }
-            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock settings"); }
-        }));
-        more.Items.Add(Action("Show Settings File", () => RevealInExplorer(SettingsService.SettingsFilePath)));
-        more.Items.Add(Action("Open Data Folder", () => RevealInExplorer(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"))));
-        menu.Items.Add(more);
+        var s = _viewModel.Settings;
+        string toggleKey = s.EnableResolutionHotkey && MochiDock.Core.HotkeyParser.TryParse(s.ResolutionHotkey, out var key, out _) ? $" ({key.Text})" : "";
+        var toggle = new MenuItem { Header = "Toggle resolution" + toggleKey, Style = itemStyle };
+        toggle.Click += (_, _) => ToggleResolutionFromHotkey();
+        if (resolution.Items.Count > 0) resolution.Items.Add(new Separator { Style = sepStyle });
+        resolution.Items.Add(toggle);
+        return resolution;
     }
 
     private static void RevealInExplorer(string path)

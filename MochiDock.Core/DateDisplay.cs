@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MochiDock.Core;
 
-/// <summary>How dates are written in the dock (Settings > Appearance &amp; Dock > Date format).</summary>
+/// <summary>How dates are written in the dock (Settings > General > Date format).</summary>
 public enum DateStyle
 {
     /// <summary>The Windows region's short date order and weekday names.</summary>

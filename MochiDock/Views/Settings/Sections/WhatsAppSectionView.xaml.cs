@@ -291,7 +291,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         RemoveEngineButton.IsEnabled = !_engineBusy && info.HasDownloadedCopy && !inUse;
         if (!_engineBusy)
             EngineStatusText.Text = GowaInstaller.Describe(info, inUse)
-                + (remote ? " Not used now: WhatsApp runs on the remote server (Engine below)." : "");
+                + (remote ? " Not used now: WhatsApp runs on the remote server (Where WhatsApp runs, above)." : "");
     }
 
     private async void DownloadEngine_Click(object sender, RoutedEventArgs e)
@@ -432,7 +432,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         }).ToList();
         PickerList.ItemsSource = rows;
         PickerStatus.Text = _pickerChats.Count == 0
-            ? "No chats came back. Check that the server is connected (see Connection below), then press Reload."
+            ? "No chats came back. Check that the server is connected (see Connection above), then press Reload."
             : $"{rows.Count} of {_pickerChats.Count} chats. A tick means silence, or notify for a kind that is set to only notify for listed chats.";
     }
 

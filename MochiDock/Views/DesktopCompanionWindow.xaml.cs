@@ -463,7 +463,7 @@ public partial class DesktopCompanionWindow : Window
             AddSep();
 
             menu.Items.Add(MakeItem("Mascot settings…", () => App.OpenSettings(SettingsSections.Mascot)));
-            menu.Items.Add(MakeItem("Hide companion", () =>
+            menu.Items.Add(MakeItem("Hide desktop companion", () =>
                 _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = false, SettingsApply.Companion)));
 
             menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;

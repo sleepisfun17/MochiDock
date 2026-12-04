@@ -4,6 +4,7 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Calendars" Margin="0,0,0,2"/>
         <s:SettingRow x:Name="FeedsRow" Label="Connected calendars" Description="Link one or more calendars (for example Work and Personal). Secret addresses are encrypted for this Windows user and never shown again.">
             <StackPanel MaxWidth="400">
                 <StackPanel x:Name="FeedsPanel"/>
@@ -26,12 +27,7 @@
                 </StackPanel>
             </StackPanel>
         </s:SettingRow>
-        <s:SettingRow Label="Reminders" Description="Get a notice shortly before an event or a task with a time starts. This is one switch for both; set it and the lead time in Notifications.">
-            <Button Style="{StaticResource ActionButton}" Content="Open Notifications" Click="OpenNotifications_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Meeting countdown" Description="Show the next meeting in the capsule from 10 minutes before it starts until 5 minutes after, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is. Media and notifications take the capsule first.">
-            <CheckBox x:Name="MeetingCountdownCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="MeetingCountdown_Changed" Unchecked="MeetingCountdown_Changed"/>
-        </s:SettingRow>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display" Margin="0,18,0,2"/>
         <s:SettingRow Label="Week starts on Monday" Description="Otherwise weeks start on Sunday.">
             <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
@@ -41,12 +37,29 @@
         <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
             <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Tasks" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Quick-add shortcut" Description="Global hotkey that opens Today with the task box ready to type (for example 'Call Sam tomorrow 5pm'). Needs the Today tab; does nothing while a game is running.">
-            <CheckBox x:Name="EnableQuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableQuickAdd_Changed" Unchecked="EnableQuickAdd_Changed" AutomationProperties.Name="Enable quick-add task shortcut"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Reminders" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Event and task reminders" Description="Show a notice with a sound shortly before a calendar event or a task with a due time starts. One switch for both. Snooze, quiet hours, games and a locked PC hold it back.">
+            <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Reminders_Changed" Unchecked="Reminders_Changed"/>
         </s:SettingRow>
-        <s:SettingRow x:Name="QuickAddHotkeyRow" Label="Quick-add key" Description="Default is Ctrl+Alt+T.">
-            <TextBox x:Name="QuickAddHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="QuickAddHotkey_LostFocus" KeyDown="QuickAddHotkey_KeyDown" AutomationProperties.Name="Quick-add task shortcut"/>
+        <s:SettingRow Label="Remind me" Description="How long before the start the reminder appears.">
+            <ComboBox x:Name="LeadCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="Lead_SelectionChanged">
+                <ComboBoxItem Content="At the start" Tag="0"/>
+                <ComboBoxItem Content="5 minutes before" Tag="5"/>
+                <ComboBoxItem Content="10 minutes before" Tag="10"/>
+                <ComboBoxItem Content="15 minutes before" Tag="15"/>
+                <ComboBoxItem Content="30 minutes before" Tag="30"/>
+            </ComboBox>
         </s:SettingRow>
+        <s:SettingRow x:Name="OverdueRow" Label="Remind about overdue tasks" Description="A task with a due time is reminded again when it is due and 10 and 30 minutes later while it stays open. Click the reminder, or tick or delete the task, to stop them. A calendar event is reminded before it starts and once at its start.">
+            <CheckBox x:Name="OverdueCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Overdue_Changed" Unchecked="Overdue_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow Label="When the dock is hidden" Description="A full-screen app (a video, a game) hides the dock, so a reminder could not be seen. Play the sound and/or show a Windows notification once. Windows may hide notifications over a full-screen app (Focus assist), so the sound is the reliable part.">
+            <ComboBox x:Name="HiddenFallbackCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="HiddenFallback_SelectionChanged">
+                <ComboBoxItem Content="Sound and notification" Tag="SoundAndNotification"/>
+                <ComboBoxItem Content="Sound only" Tag="Sound"/>
+                <ComboBoxItem Content="Nothing" Tag="Off"/>
+            </ComboBox>
+        </s:SettingRow>
+
     </StackPanel>
 </s:SettingsSectionBase>

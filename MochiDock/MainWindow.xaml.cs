@@ -163,7 +163,7 @@ public partial class MainWindow : Window
             isConfirmingUpdate: _viewModel.Updates.IsConfirming,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
-            hasOpenMenu: ContextMenu?.IsOpen ?? false,
+            hasOpenMenu: _trayContextMenu?.IsOpen ?? false,
             isEditingInDock: _viewModel.IsEditingInDock,
             isWindowActive: IsActive,
             isEditableTextFocused: IsEditableTextInputFocused(),

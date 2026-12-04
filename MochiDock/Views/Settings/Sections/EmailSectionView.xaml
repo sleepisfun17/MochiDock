@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:MochiDock.Views.Settings">
     <StackPanel>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Mail accounts (Gmail, Yahoo, iCloud and other IMAP)" Margin="0,0,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Mail accounts" Margin="0,0,0,2"/>
         <TextBlock Style="{StaticResource SettingsRowDescription}" TextWrapping="Wrap" Margin="0,0,0,8"
                    Text="MochiDock signs in with an app password (not your normal password) and only reads new mail: sender, subject and a short preview. Mail is never stored on disk. The app password is kept encrypted for your Windows user, and it can still open your whole mailbox, so create one just for MochiDock and revoke it in your account if you stop using it."/>
         <ItemsControl x:Name="ImapList" MinWidth="320">
@@ -44,6 +44,7 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Add an account" Margin="0,18,0,2"/>
         <s:SettingRow Label="Provider" Description="Pick your provider, or Other for any IMAP server.">
             <ComboBox x:Name="ProviderCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="Provider_Changed" AutomationProperties.Name="Mail provider"/>
         </s:SettingRow>
@@ -70,12 +71,13 @@
         </StackPanel>
         <TextBlock x:Name="ImapMessageText" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop mail apps and filtering" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Filtering" Margin="0,18,0,2"/>
         <s:SettingRow Label="Filter advertisements" Description="Hide mail that looks like advertising from mail notifications.">
             <CheckBox x:Name="FilterAdsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="FilterAds_Changed" Unchecked="FilterAds_Changed"/>
         </s:SettingRow>
 
-        <s:SettingRow x:Name="OnlyListedRow" Label="Only watch the folders listed below" Description="Off: every Inbox and all its subfolders are watched, plus the folders below. On: only the folders below and their subfolders are watched, so other folders under the Inbox are ignored.">
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Outlook folders" Margin="0,18,0,2"/>
+        <s:SettingRow x:Name="OnlyListedRow" Label="Only watch listed folders" Description="Off: every Inbox and all its subfolders are watched, plus the folders below. On: only the folders below and their subfolders are watched, so other folders under the Inbox are ignored.">
             <CheckBox x:Name="OnlyListedCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="OnlyListed_Changed" Unchecked="OnlyListed_Changed"/>
         </s:SettingRow>
 

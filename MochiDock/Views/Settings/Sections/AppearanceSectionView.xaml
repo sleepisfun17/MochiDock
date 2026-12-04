@@ -22,9 +22,9 @@
         </s:SettingRow>
         <s:SettingRow Label="Dock visibility" Description="Hide the compact dock pill when idle or when a window is maximized. Hover the top edge to peek. Mascot Only uses the Desktop Companion.">
             <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="VisibilityAlwaysRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Always" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityAlwaysRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Always visible" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
                 <RadioButton x:Name="VisibilityAutoHideRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
-                <RadioButton x:Name="VisibilityAutoHideMaxRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide maximized" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                <RadioButton x:Name="VisibilityAutoHideMaxRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide when maximised" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
                 <RadioButton x:Name="VisibilityMascotOnlyRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Mascot only" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
                 <RadioButton x:Name="VisibilityMinimalDotRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Minimal dot" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,0,4"/>
             </WrapPanel>
@@ -46,24 +46,8 @@
         <s:SettingRow Label="Dock position" Description="Dragging the dock remembers where it sits along the top. Use a preset to snap it to the left, centre, or right.">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="PositionPreset_Click" Margin="0,0,8,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Center" Tag="Center" Click="PositionPreset_Click" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource ActionButton}" Content="Centre" Tag="Center" Click="PositionPreset_Click" Margin="0,0,8,0"/>
                 <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="PositionPreset_Click" Margin="0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Capsule content" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Marquee speed" Description="How fast long text scrolls in the capsule.">
-            <StackPanel Orientation="Horizontal">
-                <Slider x:Name="ScrollSpeedSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="20" Maximum="80" ValueChanged="ScrollSpeed_Changed"/>
-                <TextBlock Text="{Binding Value, ElementName=ScrollSpeedSlider, StringFormat='{}{0:0} px/s'}" Style="{StaticResource CardCaptionText}" Width="60" TextAlignment="Right" VerticalAlignment="Center"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Weather in the capsule" Description="Show the current weather in the collapsed capsule.">
-            <CheckBox x:Name="WeatherCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Weather_Changed" Unchecked="Weather_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Clock and weather spacing" Description="At the edges: the clock sits in the exact middle and Mochi and the weather sit against the capsule's edges. Even spacing: the same space before, between and after Mochi, the clock and the weather.">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="ClockEdgesRadio" Style="{StaticResource ModernDarkRadioButton}" Content="At the edges" GroupName="CapsuleClockLayout" Checked="ClockLayout_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="ClockEvenRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Even spacing" GroupName="CapsuleClockLayout" Checked="ClockLayout_Checked"/>
             </StackPanel>
         </s:SettingRow>
     </StackPanel>

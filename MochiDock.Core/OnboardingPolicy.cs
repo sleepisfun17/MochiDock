@@ -6,7 +6,7 @@ public static class OnboardingPolicy
     public static bool ShouldShowFirstRunWelcome(bool onboardingDismissed) => !onboardingDismissed;
 
     public static string WhatsAppTrayHeader(bool enableWhatsApp) =>
-        enableWhatsApp ? "WhatsApp Dashboard" : "Set up WhatsApp…";
+        enableWhatsApp ? "WhatsApp dashboard" : "Set up WhatsApp…";
 
     public static bool ShouldOpenWhatsAppSettings(bool enableWhatsApp) => !enableWhatsApp;
 }

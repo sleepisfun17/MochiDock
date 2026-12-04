@@ -25,13 +25,16 @@ public sealed class SettingsWindowService
 
     public bool IsOpen => _window != null;
 
-    /// <summary>Opens the window (or activates it if open) and shows the section named by id or deep-link alias.</summary>
+    /// <summary>
+    /// Opens the window (or activates it if open) and shows the section named by id or deep-link alias. With no section, an open
+    /// window stays where it is and a new one starts on the first section.
+    /// </summary>
     public void Show(string? section = null)
     {
         if (_window != null)
         {
             if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-            _window.NavigateTo(section);
+            if (!string.IsNullOrWhiteSpace(section)) _window.NavigateTo(section);
             _window.Activate();
             return;
         }

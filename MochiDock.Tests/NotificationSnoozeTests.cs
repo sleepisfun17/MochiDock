@@ -10,9 +10,9 @@ public class NotificationSnoozeTests
     [Fact]
     public void NothingSnoozedOffersToSnooze()
     {
-        Assert.Equal("Snooze Notifications", NotificationSnooze.TrayLabel(null, Now));
-        Assert.Equal("Snooze Notifications", NotificationSnooze.TrayLabel(Now.AddMinutes(-1), Now)); // already over
-        Assert.Equal("Snooze Notifications", NotificationSnooze.TrayLabel(Now, Now));
+        Assert.Equal("Snooze notifications", NotificationSnooze.TrayLabel(null, Now));
+        Assert.Equal("Snooze notifications", NotificationSnooze.TrayLabel(Now.AddMinutes(-1), Now)); // already over
+        Assert.Equal("Snooze notifications", NotificationSnooze.TrayLabel(Now, Now));
     }
 
     [Fact]

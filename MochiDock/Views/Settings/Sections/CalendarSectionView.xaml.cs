@@ -45,59 +45,66 @@ public partial class CalendarSectionView : SettingsSectionBase
             if (_calendar != null) _calendar.Changed += OnCalendarChanged;
         }
         RefreshStatus();
-        if (ViewModel != null)
+        if (ViewModel != null) LoadReminders(ViewModel.Settings);
+    }
+
+    // ---- Reminders (events and tasks with a due time) -------------------------------------------------------------------
+
+    private void LoadReminders(MochiDock.Models.AppSettings settings)
+    {
+        RemindersCheck.IsChecked = settings.EnableAgendaReminders;
+        SelectLead(AgendaReminderPolicy.NormalizeLead(settings.AgendaReminderLeadMinutes));
+        LeadCombo.IsEnabled = settings.EnableAgendaReminders;
+        HiddenFallbackCombo.IsEnabled = settings.EnableAgendaReminders;
+        OverdueCheck.IsChecked = settings.RemindOverdueTasks;
+        OverdueCheck.IsEnabled = settings.EnableAgendaReminders;
+        foreach (ComboBoxItem item in HiddenFallbackCombo.Items)
+            if ((item.Tag as string) == ReminderFallbackPolicy.NormalizeMode(settings.HiddenReminderFallback)) { HiddenFallbackCombo.SelectedItem = item; break; }
+    }
+
+    private void SelectLead(int minutes)
+    {
+        foreach (ComboBoxItem item in LeadCombo.Items)
+            if ((item.Tag as string) == minutes.ToString()) { LeadCombo.SelectedItem = item; return; }
+        LeadCombo.SelectedIndex = 2;
+    }
+
+    private void Reminders_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = RemindersCheck.IsChecked == true;
+        LeadCombo.IsEnabled = on;
+        HiddenFallbackCombo.IsEnabled = on;
+        OverdueCheck.IsEnabled = on;
+        ViewModel?.UpdateSettings(x => x.EnableAgendaReminders = on, SettingsApply.Reminders);
+    }
+
+    private void Lead_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (LeadCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out int minutes))
         {
-            MeetingCountdownCheck.IsChecked = ViewModel.Settings.ShowMeetingCountdown;
-            EnableQuickAddCheck.IsChecked = ViewModel.Settings.EnableQuickAddTaskHotkey;
-            QuickAddHotkeyBox.Text = ViewModel.Settings.QuickAddTaskHotkey;
-            QuickAddHotkeyRow.Validation = QuickAddValidation();
+            int lead = AgendaReminderPolicy.NormalizeLead(minutes);
+            if (lead != ViewModel.Settings.AgendaReminderLeadMinutes)
+                ViewModel.UpdateSettings(x => x.AgendaReminderLeadMinutes = lead, SettingsApply.Reminders);
         }
     }
 
-    private void MeetingCountdown_Changed(object sender, RoutedEventArgs e)
+    private void Overdue_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = OverdueCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.RemindOverdueTasks = on);
+    }
+
+    private void HiddenFallback_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
-        bool on = MeetingCountdownCheck.IsChecked == true;
-        ViewModel.UpdateSettings(x => x.ShowMeetingCountdown = on, SettingsApply.CapsuleRefresh);
-    }
-
-    // ---- Quick-add task shortcut ----------------------------------------------------------------------------------------
-
-    private string QuickAddValidation()
-    {
-        if (ViewModel == null) return "";
-        if (!string.IsNullOrEmpty(ViewModel.QuickAddTaskHotkeyProblem)) return ViewModel.QuickAddTaskHotkeyProblem;
-        return ViewModel.Settings.EnableQuickAddTaskHotkey && !ViewModel.ShowTodayTab
-            ? "The Today tab is off, so the shortcut only shows a notice. Turn it on in Tabs & Modules."
-            : "";
-    }
-
-    private void EnableQuickAdd_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || Loading || ViewModel == null) return;
-        bool on = EnableQuickAddCheck.IsChecked == true;
-        ViewModel.UpdateSettings(x => x.EnableQuickAddTaskHotkey = on, SettingsApply.Hotkey);
-        QuickAddHotkeyRow.Validation = QuickAddValidation();
-    }
-
-    private void QuickAddHotkey_LostFocus(object sender, RoutedEventArgs e) => CommitQuickAddHotkey();
-
-    private void QuickAddHotkey_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == System.Windows.Input.Key.Enter) { CommitQuickAddHotkey(); e.Handled = true; }
-    }
-
-    private void CommitQuickAddHotkey()
-    {
-        if (ViewModel == null) return;
-        if (!HotkeyParser.TryParse(QuickAddHotkeyBox.Text, out var parsed, out string? error))
+        if (HiddenFallbackCombo.SelectedItem is ComboBoxItem { Tag: string tag })
         {
-            QuickAddHotkeyRow.Validation = error ?? "";
-            return;
+            string mode = ReminderFallbackPolicy.NormalizeMode(tag);
+            if (mode != ReminderFallbackPolicy.NormalizeMode(ViewModel.Settings.HiddenReminderFallback)) ViewModel.UpdateSettings(x => x.HiddenReminderFallback = mode);
         }
-        QuickAddHotkeyBox.Text = parsed.Text;
-        ViewModel.UpdateSettings(x => x.QuickAddTaskHotkey = parsed.Text, SettingsApply.Hotkey);
-        QuickAddHotkeyRow.Validation = QuickAddValidation();
     }
 
     private void Detach()
@@ -278,5 +285,4 @@ public partial class CalendarSectionView : SettingsSectionBase
         RefreshStatus();
     }, "CalendarSection");
 
-    private void OpenNotifications_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Notifications);
 }

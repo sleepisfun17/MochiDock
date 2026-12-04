@@ -26,9 +26,6 @@ public partial class GeneralSectionView : SettingsSectionBase
         if (ViewModel != null)
         {
             var s = ViewModel.Settings;
-            EnablePrivacyHotkeyCheck.IsChecked = s.EnablePrivacyScreenHotkey;
-            PrivacyHotkeyBox.Text = s.PrivacyScreenHotkey;
-            PrivacyHotkeyRow.Validation = ViewModel.PrivacyScreenHotkeyProblem;
             PrivacyStyleBlackRadio.IsChecked = s.PrivacyScreenPureBlack;
             PrivacyStyleClockRadio.IsChecked = !s.PrivacyScreenPureBlack;
             UpdatePinStatus();
@@ -42,34 +39,6 @@ public partial class GeneralSectionView : SettingsSectionBase
         PrivacyPinStatusText.Text = hasPin
             ? "PIN active · Stored locally on this PC"
             : "No PIN set · Click or press Esc to wake";
-    }
-
-    private void EnablePrivacyHotkey_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || Loading || ViewModel == null) return;
-        bool on = EnablePrivacyHotkeyCheck.IsChecked == true;
-        ViewModel.UpdateSettings(x => x.EnablePrivacyScreenHotkey = on, MochiDock.ViewModels.SettingsApply.Hotkey);
-        PrivacyHotkeyRow.Validation = ViewModel.PrivacyScreenHotkeyProblem;
-    }
-
-    private void PrivacyHotkey_LostFocus(object sender, RoutedEventArgs e) => CommitPrivacyHotkey();
-
-    private void PrivacyHotkey_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == System.Windows.Input.Key.Enter) { CommitPrivacyHotkey(); e.Handled = true; }
-    }
-
-    private void CommitPrivacyHotkey()
-    {
-        if (ViewModel == null) return;
-        if (!HotkeyParser.TryParse(PrivacyHotkeyBox.Text, out var parsed, out string? error))
-        {
-            PrivacyHotkeyRow.Validation = error ?? "";
-            return;
-        }
-        PrivacyHotkeyBox.Text = parsed.Text;
-        ViewModel.UpdateSettings(x => x.PrivacyScreenHotkey = parsed.Text, MochiDock.ViewModels.SettingsApply.Hotkey);
-        PrivacyHotkeyRow.Validation = ViewModel.PrivacyScreenHotkeyProblem;
     }
 
     private void PrivacyStyle_Checked(object sender, RoutedEventArgs e)

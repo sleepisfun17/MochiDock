@@ -1,0 +1,62 @@
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.ShortcutsSectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:MochiDock.Views.Settings">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsRowDescription}" Margin="0,0,0,10"
+                   Text="Keyboard shortcuts that work from any app. Tick one to turn it on, then click its box and press the keys. Pick keys no other program uses."/>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy screen" Margin="0,0,0,2"/>
+        <s:SettingRow x:Name="PrivacyRow" Label="Privacy screen shortcut" Description="Blacks out every monitor without locking Windows, so window layouts never reset. Default Ctrl+Alt+L. Its style and PIN are in General.">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="PrivacyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Privacy screen shortcut on"/>
+                <TextBox x:Name="PrivacyBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="PrivacyBox_PreviewKeyDown" AutomationProperties.Name="Privacy screen shortcut keys"/>
+                <Button Style="{StaticResource ActionButton}" Content="Reset" Click="PrivacyReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the privacy screen shortcut"/>
+            </StackPanel>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Quick-add task" Margin="0,18,0,2"/>
+        <s:SettingRow x:Name="QuickAddRow" Label="Quick-add task shortcut" Description="Opens Today with the task box ready, for example 'Call Sam tomorrow 5pm'. Needs the Today tab; does nothing while a game runs. Default Ctrl+Alt+T.">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="QuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Quick-add task shortcut on"/>
+                <TextBox x:Name="QuickAddBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="QuickAddBox_PreviewKeyDown" AutomationProperties.Name="Quick-add task shortcut keys"/>
+                <Button Style="{StaticResource ActionButton}" Content="Reset" Click="QuickAddReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the quick-add task shortcut"/>
+            </StackPanel>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Audio output" Margin="0,18,0,2"/>
+        <s:SettingRow x:Name="AudioRow" Label="Cycle audio output shortcut" Description="Switches to the next playback device (for example speakers to headset) with a short capsule notice. Which devices it cycles is set in Music and Lyrics. Default Ctrl+Alt+A.">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="AudioCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Cycle audio output shortcut on"/>
+                <TextBox x:Name="AudioBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="AudioBox_PreviewKeyDown" AutomationProperties.Name="Cycle audio output shortcut keys"/>
+                <Button Style="{StaticResource ActionButton}" Content="Reset" Click="AudioReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the cycle audio output shortcut"/>
+            </StackPanel>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Resolution" Margin="0,18,0,2"/>
+        <s:SettingRow x:Name="ResolutionRow" Label="Toggle resolution shortcut" Description="Switches this display between native and the gaming resolution set in Gaming and Display. Default Ctrl+Alt+R." Validation="{Binding ResolutionHotkeyProblem}">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="ResolutionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Toggle resolution shortcut on"/>
+                <TextBox x:Name="ResolutionBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="ResolutionBox_PreviewKeyDown" AutomationProperties.Name="Toggle resolution shortcut keys"/>
+                <Button Style="{StaticResource ActionButton}" Content="Reset" Click="ResolutionReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the toggle resolution shortcut"/>
+            </StackPanel>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Window sizes" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Window size shortcuts" Description="Resize the window you are using to a set size and centre it on its screen, from anywhere. No AutoHotkey needed.">
+            <CheckBox x:Name="WindowSizesCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WindowSizes_Changed" Unchecked="WindowSizes_Changed" AutomationProperties.Name="Window size shortcuts"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="WindowSizesRow" Label="Sizes" Description="Width x height in pixels, frame included, for example 1920x1080. Click a shortcut box and press the keys. Untick a size to keep it without its shortcut." Validation="{Binding WindowSizeShortcutProblem}">
+            <StackPanel HorizontalAlignment="Right">
+                <StackPanel x:Name="WindowSizeList"/>
+                <Button x:Name="AddWindowSizeBtn" Style="{StaticResource ActionButton}" Content="Add size" Click="AddWindowSize_Click" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+            </StackPanel>
+        </s:SettingRow>
+        <s:SettingRow x:Name="WindowFlipRow" Label="Flip window" Description="Swap the width and height of the window you are using, from landscape to portrait and back.">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="WindowFlipCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WindowSizes_Changed" Unchecked="WindowSizes_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Flip window shortcut on"/>
+                <TextBox x:Name="WindowFlipBox" Style="{StaticResource ModernDarkTextBox}" Width="130" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="WindowFlipBox_PreviewKeyDown" AutomationProperties.Name="Flip window shortcut"/>
+            </StackPanel>
+        </s:SettingRow>
+    </StackPanel>
+</s:SettingsSectionBase>

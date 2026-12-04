@@ -14,8 +14,8 @@ using TextBox = System.Windows.Controls.TextBox;
 
 namespace MochiDock.Views.Settings.Sections;
 
-// Settings > Gaming & Display > Window sizes: the presets list, the on/off switch and the flip shortcut.
-public partial class GamingSectionView
+// Settings > Shortcuts > Window sizes: the presets list, the on/off switch and the flip shortcut.
+public partial class ShortcutsSectionView
 {
     private void LoadWindowSizes(AppSettings settings)
     {
@@ -112,23 +112,11 @@ public partial class GamingSectionView
             ViewModel.UpdateSettings(x => x.WindowFlipHotkey = text, SettingsApply.Hotkey);
     }
 
-    /// <summary>The shortcut pressed in a shortcut box, or null (a lone modifier, or an invalid key, which is explained in Settings).</summary>
+    // The shortcut pressed in a size or flip box; a key that cannot be a shortcut is explained under the sizes.
     private string? CaptureHotkey(KeyEventArgs e)
     {
-        e.Handled = true;
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        if (key is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
-            or System.Windows.Input.Key.LeftShift or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin
-            or System.Windows.Input.Key.ImeProcessed or System.Windows.Input.Key.None or System.Windows.Input.Key.Tab) { e.Handled = key != System.Windows.Input.Key.Tab; return null; }
-        string name = KeyName(key);
-        var mods = System.Windows.Input.Keyboard.Modifiers;
-        string? text = HotkeyParser.Format(mods.HasFlag(System.Windows.Input.ModifierKeys.Control), mods.HasFlag(System.Windows.Input.ModifierKeys.Alt),
-            mods.HasFlag(System.Windows.Input.ModifierKeys.Shift), mods.HasFlag(System.Windows.Input.ModifierKeys.Windows), name);
-        if (text == null && ViewModel != null)
-        {
-            HotkeyParser.TryParse("Ctrl+Alt+Shift+Win+" + name, out _, out var keyError);
-            ViewModel.WindowSizeShortcutProblem = keyError ?? "Include Ctrl, Alt or Win so the shortcut does not interfere with typing.";
-        }
+        var text = HotkeyCapture.Read(e, out var problem);
+        if (problem != null && ViewModel != null) ViewModel.WindowSizeShortcutProblem = problem;
         return text;
     }
 }

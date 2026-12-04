@@ -41,8 +41,5 @@
         <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
             <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
-        <s:SettingRow Label="Prayer in the capsule" Description="Show the next prayer in the collapsed capsule.">
-            <CheckBox x:Name="PrayerCapsuleCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="PrayerCapsule_Changed" Unchecked="PrayerCapsule_Changed"/>
-        </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

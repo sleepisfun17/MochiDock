@@ -41,10 +41,10 @@ public static class IntegrationHealth
     /// <summary><paramref name="accessAllowed"/> is null while Windows has not answered yet.</summary>
     public static HealthItem NotificationAccess(bool? accessAllowed) => accessAllowed switch
     {
-        true => new("Notification access", HealthState.Ok, "Discord and other apps can be read.", SettingsSections.Notifications),
+        true => new("Notification access", HealthState.Ok, "Discord and other apps can be read.", SettingsSections.OtherApps),
         false => new("Notification access", HealthState.Attention,
-            "Windows denies access, so Discord and other apps stay silent. Allow it in Windows Settings > Privacy > Notifications.", SettingsSections.Notifications),
-        _ => new("Notification access", HealthState.Unknown, "Waiting for Windows to answer.", SettingsSections.Notifications),
+            "Windows denies access, so Discord and other apps stay silent. Allow it in Windows Settings > Privacy & security > Notifications, then restart MochiDock.", SettingsSections.OtherApps),
+        _ => new("Notification access", HealthState.Unknown, "Waiting for Windows to answer.", SettingsSections.OtherApps),
     };
 
     public static HealthItem Calendar(int feeds, CalendarHealthInput state, string? message)

@@ -2,7 +2,7 @@ using System.Windows.Media;
 
 namespace MochiDock.Models;
 
-/// <summary>A Windows notification from an app the user chose to watch (Settings > Notifications > Other apps).</summary>
+/// <summary>A Windows notification from an app the user chose to watch (Settings > Discord & Other Apps).</summary>
 public class AppNotification
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();

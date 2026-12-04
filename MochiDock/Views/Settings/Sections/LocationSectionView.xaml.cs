@@ -21,7 +21,6 @@ public partial class LocationSectionView : SettingsSectionBase
         if (vm == null) return;
         var settings = vm.Settings;
         if (!CityBox.IsKeyboardFocused) CityBox.Text = string.IsNullOrWhiteSpace(settings.WeatherCity) ? "Tokyo" : settings.WeatherCity;
-        PrayerCapsuleCheck.IsChecked = settings.ShowPrayerInCapsule;
         Select(MethodCombo, string.IsNullOrWhiteSpace(settings.PrayerCalculationMethod) ? "MWL" : settings.PrayerCalculationMethod);
         Select(SoundCombo, vm.PrayerSoundMode);
     }
@@ -102,12 +101,5 @@ public partial class LocationSectionView : SettingsSectionBase
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
         if (SoundCombo.SelectedItem is ComboBoxItem { Tag: string tag }) ViewModel.PrayerSoundMode = tag;
-    }
-
-    private void PrayerCapsule_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || Loading) return;
-        bool show = PrayerCapsuleCheck.IsChecked == true;
-        ViewModel?.UpdateSettings(x => x.ShowPrayerInCapsule = show, SettingsApply.CapsuleRefresh);
     }
 }

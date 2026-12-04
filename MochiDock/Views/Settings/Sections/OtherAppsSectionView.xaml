@@ -1,0 +1,46 @@
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.OtherAppsSectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:MochiDock.Views.Settings"
+             xmlns:controls="clr-namespace:MochiDock.Controls">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsRowDescription}" Margin="0,0,0,10"
+                   Text="Discord and other apps reach the dock through their Windows notifications. Discord has its own card; the apps you choose here go to the Apps card. Muting them is in Notifications."/>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Windows access" Margin="0,0,0,2"/>
+        <s:SettingRow x:Name="AccessRow" Label="Notification access" Description="MochiDock reads notifications only with Windows' permission, one switch for every app. Allow it in Windows Settings &gt; Privacy &amp; security &gt; Notifications, then restart MochiDock.">
+            <TextBlock x:Name="AccessText" Style="{StaticResource SettingsRowLabel}" VerticalAlignment="Center" TextAlignment="Right"/>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Other apps" Margin="0,18,0,2"/>
+        <s:SettingRow Label="All Windows apps" Description="Show notifications from every Windows app (except Discord, which has its own card, and MochiDock). Turn off to pick specific apps below.">
+            <CheckBox x:Name="WatchAllAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WatchAllApps_Changed" Unchecked="WatchAllApps_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow x:Name="AppsAddRow" Label="Show notifications from" Description="Apps such as LINE, Telegram, Slack or Teams whose Windows notifications appear on the Apps card. Apps that notified you since MochiDock started are listed; you can also type the name Windows shows for the app. Discord has its own card.">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6">
+                    <ComboBox x:Name="RecentAppsCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" DisplayMemberPath="Name" AutomationProperties.Name="Recent apps"/>
+                    <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddRecentApp_Click" Margin="8,0,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBox x:Name="AppNameBox" Style="{StaticResource ModernDarkTextBox}" Width="200" KeyDown="AppName_KeyDown" AutomationProperties.Name="App name" controls:TextBoxHint.Text="App name"/>
+                    <Button Style="{StaticResource ActionButton}" Content="Add by name" Click="AddAppByName_Click" Margin="8,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </s:SettingRow>
+        <ItemsControl x:Name="WatchedAppsList" Margin="0,2,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Aumid}"/>
+                        <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveApp_Click" Margin="8,0,0,0" Padding="8,3"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</s:SettingsSectionBase>

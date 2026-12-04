@@ -440,11 +440,11 @@ public partial class TaskbarSectionView : SettingsSectionBase
             case TaskbarBlockKind.Weather:
                 items.Children.Add(ItemCheck("Temperature", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
                 items.Children.Add(ItemCheck("Wind", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
-                if (!s.ShowWeatherTab) left.Children.Add(NoteText("Turn on the Weather tab in Tabs first."));
+                if (!s.ShowWeatherTab) left.Children.Add(NoteText("Turn on the Weather tab in Tabs & Modules first."));
                 break;
             case TaskbarBlockKind.Batteries:
                 items.Children.Add(ItemCheck("Device batteries", vm.Battery, nameof(vm.Battery.ShowDevicesOnTaskbar), "Show wireless device batteries on the taskbar", s.EnableDeviceBatteries));
-                if (!s.EnableDeviceBatteries) left.Children.Add(NoteText("Turn on wireless device batteries in Hardware & power first."));
+                if (!s.EnableDeviceBatteries) left.Children.Add(NoteText("Turn on wireless device batteries in Hardware & Power first."));
                 break;
         }
         left.Children.Add(items);

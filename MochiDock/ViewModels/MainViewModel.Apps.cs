@@ -6,7 +6,7 @@ using MochiDock.Services;
 namespace MochiDock.ViewModels;
 
 /// <summary>
-/// The Apps card: Windows notifications from the apps the user watches (Settings > Notifications > Other apps), read by the
+/// The Apps card: Windows notifications from the apps the user watches (Settings > Discord & Other Apps), read by the
 /// same listener as Discord. Follows the Discord card's flow: history of 10, mute, snooze and quiet hours, gaming queue, lock summary.
 /// </summary>
 public partial class MainViewModel
@@ -35,7 +35,7 @@ public partial class MainViewModel
 
     public string OpenAppButtonText => string.IsNullOrWhiteSpace(_currentApp?.AppName) ? "Open app" : $"Open {_currentApp.AppName}";
 
-    /// <summary>The watched apps, as set in Settings > Notifications > Other apps.</summary>
+    /// <summary>The watched apps, as set in Settings > Discord & Other Apps.</summary>
     public IReadOnlyList<WatchedApp> WatchedApps => _settings.WatchedApps ??= new();
 
     /// <summary>Apps that sent a notification since MochiDock started and are not watched yet, for the settings picker.</summary>

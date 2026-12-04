@@ -7,25 +7,15 @@
         <s:SettingRow x:Name="StartupRow" Label="Start with Windows" Description="Start MochiDock when you sign in. It runs elevated through a scheduled task.">
             <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernDarkCheckBox}" Click="Startup_Click"/>
         </s:SettingRow>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy and behavior" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Hide in fullscreen apps" Description="Hide the dock while a fullscreen app or game is in front.">
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy and behaviour" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Hide in full-screen apps" Description="Hide the dock while a full-screen app or game is in front.">
             <CheckBox IsChecked="{Binding HideInFullscreen, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
         <s:SettingRow Label="Exclude from screen capture" Description="Keep the dock out of screenshots, recordings and screen sharing.">
             <CheckBox IsChecked="{Binding ExcludeFromScreenCapture, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Regional" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Date format" Description="How dates are written in the header, the Today calendar, tasks, prayer times and power sessions. Automatic follows your Windows region.">
-            <ComboBox x:Name="DateFormatCombo" Style="{StaticResource ModernDarkComboBox}" Width="300" SelectionChanged="DateFormat_Changed" AutomationProperties.Name="Date format"/>
-        </s:SettingRow>
-
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy screen" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Enable shortcut" Description="Black out all monitors without locking Windows (Win+L), so multi-monitor window sizes and layouts never reset.">
-            <CheckBox x:Name="EnablePrivacyHotkeyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnablePrivacyHotkey_Changed" Unchecked="EnablePrivacyHotkey_Changed" AutomationProperties.Name="Enable privacy screen shortcut"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="PrivacyHotkeyRow" Label="Shortcut" Description="Global hotkey to toggle the privacy screen (default Ctrl+Alt+L).">
-            <TextBox x:Name="PrivacyHotkeyBox" Style="{StaticResource ModernDarkTextBox}" Width="140" LostFocus="PrivacyHotkey_LostFocus" KeyDown="PrivacyHotkey_KeyDown" AutomationProperties.Name="Privacy screen shortcut"/>
-        </s:SettingRow>
+        <TextBlock Style="{StaticResource SettingsRowDescription}" Margin="0,0,0,6" Text="Black out every monitor without locking Windows (Win+L), so multi-monitor window sizes and layouts never reset. Its keyboard shortcut is in Shortcuts."/>
         <s:SettingRow Label="Display style" Description="Choose whether the primary monitor shows a dim drifting clock with sleeping Mochi or pure black across every screen.">
             <WrapPanel Orientation="Horizontal">
                 <RadioButton x:Name="PrivacyStyleClockRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Clock &amp; sleeping Mochi" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked" Margin="0,0,14,0"/>
@@ -45,8 +35,13 @@
                 <TextBlock x:Name="PrivacyPinStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Margin="0,5,0,0"/>
             </StackPanel>
         </s:SettingRow>
-        <s:SettingRow Label="Test now" Description="Cover all monitors with the privacy screen right away.">
+        <s:SettingRow Label="Try the privacy screen" Description="Cover all monitors with the privacy screen right away.">
             <Button Style="{StaticResource ActionButton}" Content="Activate now" Click="ActivatePrivacy_Click" Margin="0"/>
+        </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Regional" Margin="0,18,0,2"/>
+        <s:SettingRow Label="Date format" Description="How dates are written in the header, the Today calendar, tasks, prayer times and power sessions. Automatic follows your Windows region.">
+            <ComboBox x:Name="DateFormatCombo" Style="{StaticResource ModernDarkComboBox}" Width="300" SelectionChanged="DateFormat_Changed" AutomationProperties.Name="Date format"/>
         </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

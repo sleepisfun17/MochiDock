@@ -109,16 +109,8 @@ public partial class SettingsCardView : UserControl
             ThemePenguinRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Penguin;
             ThemeClassicRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Default;
             string mascot = MochiDock.Core.MascotChoice.Normalize(settings.Mascot);
-            MascotAutoRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Auto;
-            MascotMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Mochi;
-            MascotMatchaMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.MatchaMochi;
-            MascotHojichaMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.HojichaMochi;
-            MascotKuroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Kuro;
-            MascotShiroRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Shiro;
-            MascotPenguinMochiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.PenguinMochi;
-            MascotUsagiRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Usagi;
-            MascotShibaRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Shiba;
-            MascotKumaRadio.IsChecked = mascot == MochiDock.Core.MascotChoice.Kuma;
+            MascotCombo.SelectedItem = MascotCombo.Items.OfType<System.Windows.Controls.ComboBoxItem>().FirstOrDefault(item => (item.Tag as string) == mascot)
+                                       ?? MascotCombo.Items[0];
 
             var badgeStyle = MochiDock.Core.MascotBadge.ParseStyle(settings.MascotBadgeStyle);
             QuickBadgeCharmRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Charm;
@@ -172,21 +164,12 @@ public partial class SettingsCardView : UserControl
             ViewModel?.ApplyMascotBadgeStyle(style);
     }
 
-    // The Mascot row mirrors the Mascot dropdown in Advanced Settings: both save the same setting and both reload when it changes.
-    private void MascotRadio_Checked(object sender, RoutedEventArgs e)
+    // The Mascot dropdown mirrors the Mascot gallery in Advanced Settings: both save the same setting and both reload when it changes.
+    private void Mascot_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _isLoadingPreferences) return;
-        string chosen = MascotMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Mochi
-                      : MascotMatchaMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.MatchaMochi
-                      : MascotHojichaMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.HojichaMochi
-                      : MascotKuroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Kuro
-                      : MascotShiroRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Shiro
-                      : MascotPenguinMochiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.PenguinMochi
-                      : MascotUsagiRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Usagi
-                      : MascotShibaRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Shiba
-                      : MascotKumaRadio.IsChecked == true ? MochiDock.Core.MascotChoice.Kuma
-                      : MochiDock.Core.MascotChoice.Auto;
-        ViewModel?.ApplyMascotChoice(chosen);
+        if (MascotCombo.SelectedItem is System.Windows.Controls.ComboBoxItem { Tag: string chosen })
+            ViewModel?.ApplyMascotChoice(chosen);
     }
 
     private void ThemeRadio_Checked(object sender, RoutedEventArgs e)
@@ -300,6 +283,14 @@ public partial class SettingsCardView : UserControl
     private void OpenNotificationsSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Notifications);
 
     private void OpenAppearanceSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Appearance);
+
+    private void OpenCalendarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Calendar);
+
+    private void OpenCapsuleSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Capsule);
+
+    private void OpenGeneralSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.General);
+
+    private void PrivacyScreen_Click(object sender, RoutedEventArgs e) => ViewModel?.RequestPrivacyScreen();
 
     private void OpenTaskbarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar);
 

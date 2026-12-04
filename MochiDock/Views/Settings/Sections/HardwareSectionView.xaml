@@ -4,10 +4,13 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
-        <!-- Alerts & temperatures -->
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Alerts &amp; temperatures" Margin="0,0,0,2"/>
+        <!-- Alerts and temperatures -->
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Alerts and temperatures" Margin="0,0,0,2"/>
         <s:SettingRow Label="Hardware alerts" Description="Show a notice when CPU or GPU usage stays above its limit, or when a measured temperature reaches its Red limit. Alerts use measured readings only.">
             <CheckBox IsChecked="{Binding EnableHardwareAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+        </s:SettingRow>
+        <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
+            <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
         <s:SettingRow Label="CPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
             <StackPanel>
@@ -62,7 +65,7 @@
         </s:SettingRow>
 
         <!-- Sensors & history -->
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Sensors &amp; history" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Sensors and history" Margin="0,18,0,2"/>
         <s:SettingRow Label="PawnIO driver (optional)" Description="Lets MochiDock read a real CPU temperature and more CPU sensors. Without it the CPU temperature is an estimate (marked ~) and the power total uses Windows' own counters. PawnIO is a separate third-party kernel driver (freeware, its own licence) that you install yourself; MochiDock never installs it.">
             <StackPanel>
                 <TextBlock x:Name="PawnIoStatusText" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>

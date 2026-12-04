@@ -34,11 +34,6 @@
             </Grid>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,0,0,2"/>
-        <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
-        <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
-
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display and placement" Margin="0,16,0,2"/>
         <s:SettingRow Label="Display" Description="Which monitor's taskbar shows the readout (Primary, same monitor as MochiDock, a specific display, or all displays).">
             <ComboBox x:Name="MonitorCombo" Style="{StaticResource ModernDarkComboBox}" Width="240" SelectionChanged="Monitor_Changed" AutomationProperties.Name="Taskbar readout display"/>
@@ -76,6 +71,11 @@
                 <Button Style="{StaticResource ActionButton}" Content="Reset" Margin="8,0,0,0" Click="VerticalOffsetReset_Click" AutomationProperties.Name="Reset vertical offset"/>
             </StackPanel>
         </s:SettingRow>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,16,0,2"/>
+        <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
+        <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Typography and layout" Margin="0,16,0,2"/>
         <s:SettingRow Label="Font" Description="Defaults to the Windows taskbar font (Segoe UI Variable / Segoe UI).">

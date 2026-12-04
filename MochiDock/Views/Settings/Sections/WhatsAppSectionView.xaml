@@ -6,6 +6,7 @@
         <s:SettingRow Label="Enable WhatsApp" Description="Off by default. Turning it on starts the WhatsApp engine; then open the dashboard and link your phone. While off, nothing runs and no port is opened.">
             <CheckBox x:Name="EnableWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableWhatsApp_Changed" Unchecked="EnableWhatsApp_Changed"/>
         </s:SettingRow>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Engine" Margin="0,18,0,2"/>
         <!-- Outside WhatsAppBody: the engine can be removed (or fetched ahead) while WhatsApp is off. -->
         <s:SettingRow x:Name="EngineFileRow" Label="Local engine" Description="The GOWA program that runs WhatsApp on this PC. It downloads when needed; your WhatsApp login is stored separately and kept.">
             <StackPanel Orientation="Horizontal">
@@ -16,7 +17,13 @@
         <TextBlock x:Name="EngineStatusText" Style="{StaticResource SettingsRowDescription}" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
         <StackPanel x:Name="WhatsAppBody">
-            <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Link your phone" Margin="0,0,0,2"/>
+            <s:SettingRow Label="Where WhatsApp runs" Description="Run the GOWA engine on this PC, or use a shared GOWA server (for example over Tailscale). The server settings are under Server and advanced.">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="LocalModeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Local PC" GroupName="GowaSectionMode" Checked="LocalModeRadio_Checked" Margin="0,0,14,0"/>
+                    <RadioButton x:Name="RemoteModeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Remote server" GroupName="GowaSectionMode" Checked="RemoteModeRadio_Checked"/>
+                </StackPanel>
+            </s:SettingRow>
+            <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Link your phone" Margin="0,18,0,2"/>
             <s:SettingRow Label="Connection" Description="Open the pairing dashboard to link a device, or test and reconnect WhatsApp.">
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource ActionButton}" Content="Open QR dashboard" Click="OpenQr_Click" Margin="0"/>
@@ -39,7 +46,13 @@
             <s:SettingRow Label="Mute all groups" Description="Do not notify for any WhatsApp group.">
                 <CheckBox x:Name="MuteGroupsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
             </s:SettingRow>
-            <s:SettingRow Label="Choose chats" Description="WhatsApp does not tell MochiDock which chats you muted in the app. Load your chats here and tick the ones to silence, once. With &quot;only notify for listed&quot; on below, a ticked chat notifies instead.">
+            <s:SettingRow Label="Only notify for listed groups" Description="Turn this on to hear only from the groups on the notify list (tick them in &quot;Choose chats&quot; or use &quot;Always notify&quot; on a group's notification). Direct chats are not affected.">
+                <CheckBox x:Name="OnlyListedCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+            </s:SettingRow>
+            <s:SettingRow Label="Only notify for listed people" Description="The same for direct chats: only the people on the notify list below can notify. Tick them in &quot;Choose chats&quot; or use &quot;Always notify&quot;.">
+                <CheckBox x:Name="OnlyPeopleCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+            </s:SettingRow>
+            <s:SettingRow Label="Choose chats" Description="WhatsApp does not tell MochiDock which chats you muted in the app. Load your chats here and tick the ones to silence, once. With &quot;only notify for listed&quot; on above, a ticked chat notifies instead.">
                 <Button x:Name="PickerButton" Style="{StaticResource ActionButton}" Content="Choose chats…" Click="OpenPicker_Click" Margin="0"/>
             </s:SettingRow>
             <Border x:Name="PickerPanel" Visibility="Collapsed" Margin="0,4,0,8" Padding="10" CornerRadius="8" Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1">
@@ -97,12 +110,6 @@
                 </ItemsControl>
             </s:SettingRow>
             <TextBlock x:Name="NoMutedText" Style="{StaticResource CardCaptionText}" Text="No muted chats." Margin="0,6,0,0"/>
-            <s:SettingRow Label="Only notify for listed groups" Description="Turn this on to hear only from the groups on the notify list (tick them in &quot;Choose chats&quot; or use &quot;Always notify&quot; on a group's notification). Direct chats are not affected.">
-                <CheckBox x:Name="OnlyListedCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-            </s:SettingRow>
-            <s:SettingRow Label="Only notify for listed people" Description="The same for direct chats: only the people on the notify list below can notify. Tick them in &quot;Choose chats&quot; or use &quot;Always notify&quot;.">
-                <CheckBox x:Name="OnlyPeopleCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-            </s:SettingRow>
             <s:SettingRow x:Name="AllowedRow" Label="Chats that notify" Description="Remove a chat to silence it again.">
                 <ItemsControl x:Name="AllowedList" MinWidth="260">
                     <ItemsControl.ItemTemplate>
@@ -125,16 +132,10 @@
                 <Expander.Header>
                     <StackPanel>
                         <TextBlock Text="Server and advanced" Style="{StaticResource CardSectionLabel}"/>
-                        <TextBlock Text="Local vs. remote GOWA server, ports and read-sync webhook" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        <TextBlock Text="Server address and login, ports and the read-sync address" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                     </StackPanel>
                 </Expander.Header>
                 <StackPanel>
-                    <s:SettingRow Label="Engine" Description="Run GOWA on this PC, or use a shared GOWA server (for example over Tailscale).">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="LocalModeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Local PC" GroupName="GowaSectionMode" Checked="LocalModeRadio_Checked" Margin="0,0,14,0"/>
-                            <RadioButton x:Name="RemoteModeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Remote server" GroupName="GowaSectionMode" Checked="RemoteModeRadio_Checked"/>
-                        </StackPanel>
-                    </s:SettingRow>
                     <s:SettingRow x:Name="LocalPortRow" Label="Local port" Description="Port the local GOWA engine listens on (1024–65535, default 3099).">
                         <TextBox x:Name="LocalPortBox" Style="{StaticResource ModernDarkTextBox}" Width="100" LostFocus="GowaField_LostFocus" KeyDown="GowaField_KeyDown"/>
                     </s:SettingRow>

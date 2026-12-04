@@ -6,7 +6,7 @@ A plain-language tour of the tabs and settings. MochiDock is a beta: see the sta
 
 A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything else, including prayer times and the holiday calendars, is off until you switch it on:
 
-- **Settings > Tabs** in the Advanced Settings window, or the switches on the dock's own Settings tab, turn tabs on and off.
+- **Settings > Tabs & Modules** in the Advanced Settings window, or the switches on the dock's own Settings tab, turn tabs on and off.
 - **WhatsApp** is off by default and starts nothing until you enable it (see below).
 - Open Advanced Settings from the tray icon ("Settings...") or the dock Settings tab ("Open all settings"). Changes are saved automatically.
 
@@ -21,8 +21,8 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | WhatsApp | Recent messages, quick replies and reactions. Appears when WhatsApp is enabled. | A linked phone. |
 | Email | New-mail notifications with sender, subject and a short preview; verification codes can be copied. **Mark Read** appears for Outlook mail and for accounts with "Mark as read on the server"; Mailspring mail and read-only accounts are only dismissed. | A Gmail, Yahoo, iCloud or other IMAP account (app password), or Outlook Classic or Mailspring installed. |
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
-| Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Notifications > Other apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
-| Today | Month calendar, the day's agenda and your tasks with reminders. An optional quick-add shortcut (Settings > Calendar > Tasks, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
+| Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Discord & Other Apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
+| Today | Month calendar, the day's agenda and your tasks with reminders. An optional quick-add shortcut (Settings > Shortcuts, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
 | Pomodoro | Focus timer. | Nothing. |
 | File shelf | A temporary shelf for files, and phone drop over your Wi-Fi. | Phone and PC on the same network. |
 | Clipboard | Clipboard history. Type in the search box to find items (every word must match, in any order; Esc clears it) and pick All, Pinned or Links to narrow the list. | Nothing. |
@@ -33,22 +33,29 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 
 ## Advanced Settings sections
 
+Type in the search box at the top of the sidebar to find a setting: it narrows the sections, opens the first match and scrolls to the matching row.
+
 | Section | What you set there |
 | --- | --- |
-| General | Start with Windows, hide in fullscreen, hide from screen capture. |
-| Appearance & Dock | Theme (Default, Hojicha, Kuro Night, Matcha or Penguin), dock style, date format (Automatic follows the Windows region; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`), monitor, capsule content, interface size, Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha, Kuro, the black electric cat, on Kuro Night and Pengu on Penguin; or choose grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro the white cat, Pengu, Usagi the bunny, Shiba or Kuma the bear with any theme; the same choice is in the dock's quick settings under Theme). |
-| Tabs | Which tabs the dock shows. |
-| WhatsApp | Enable WhatsApp, pairing, short names for linked accounts (for example JP and ID), engine (local or remote), ports, read sync, muted and listed chats. |
-| Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), which Outlook folders to watch (empty by default) and ad filtering. |
-| Calendar | Calendar links (Work, Personal & more), colours, week start and holidays. Under Tasks, the quick-add shortcut (off by default; Ctrl+Alt+T) opens Today with the task box focused. It needs the Today tab, does nothing while a game is running, and says so when another app already uses the key. |
-| Location & Prayer | City for weather and prayer, calculation method, prayer sound. |
-| Notifications | Mutes, quiet hours, snooze, reminders and sounds. |
-| Gaming & Display | Resolution presets and hotkey (default Ctrl+Alt+R); window-size shortcuts, off until you turn them on, that resize the window you are using and centre it (defaults Ctrl+Alt+1 to 4 for 1920x1080, 2560x1440, 1080x1920 and 720x1280, Ctrl+Alt+F to flip width and height; editable); click-through, gaming offset, session summary. |
+| General | Start with Windows, hide in full-screen apps, exclude from screen capture, the privacy screen (style, PIN, try it) and the date format (Automatic follows the Windows region; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`). |
+| Shortcuts | Every keyboard shortcut, each with an on/off tick and a box that records the keys you press: privacy screen (Ctrl+Alt+L), quick-add task (off by default; Ctrl+Alt+T, opens Today with the task box ready; needs the Today tab and does nothing while a game is running), cycle audio output (Ctrl+Alt+A), toggle resolution (Ctrl+Alt+R), and window sizes, off until you turn them on, that resize the window you are using and centre it (defaults Ctrl+Alt+1 to 4 for 1920x1080, 2560x1440, 1080x1920 and 720x1280, Ctrl+Alt+F to flip width and height; editable). A key another app already uses is reported under its row. |
+| Appearance & Dock | Theme (Default, Hojicha, Kuro Night, Matcha or Penguin), dock style, visibility, interface size, monitor and position. |
+| Capsule | What the collapsed capsule shows: weather, the next prayer, the meeting countdown, pinned CPU and GPU stats, ping while gaming; clock and weather spacing and marquee speed. |
+| Mascot | Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha, Kuro, the black electric cat, on Kuro Night and Pengu on Penguin; or choose grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro the white cat, Pengu, Usagi the bunny, Shiba or Kuma the bear with any theme; the same choice is the Mascot dropdown in the dock's quick settings, under Theme). Also the status badge style, mouths, the Desktop companion, expressions and your birthday. |
+| Tabs & Modules | Which tabs the dock shows, FX currency pairs and pinned clipboard items. |
 | Taskbar | Readouts on the Windows taskbar with a live Dark/Light preview: pick which display(s) to show on (Primary, same as MochiDock, a specific display, or All displays), toggle individual items (CPU load/temp, GPU load/temp, memory, disk, upload, download, next prayer with time/remaining countdown, weather temp in `°C`/wind, wireless device batteries), place each block on the Left edge or Right side (left of the tray or after the task buttons) and reorder them, adjust Left/Right/Vertical offsets, choose font (defaults to Windows taskbar font), size (Auto scales to fit Windhawk-tall taskbars), bold, block spacing, stable non-jittering width, device battery layout (`Auto`, `Side by side`, `Always stacked`), next prayer display (`Time & remaining`, `Remaining only`, `Time only`), countdown window before prayer, current-prayer elapsed window (`+Xm` after start), weather icon (`Colour emoji` or `Monochrome`), compact labels (`C/G/M/D`), network arrow style (`↑ ↓`, `▲ ▼`, colour emoji `🔼 🔽`), speed units (Bytes/Bits), swapped up/down lines, refresh rate (1–3 s), and adaptive label/value colours. Kept per PC. Click a block to open its card; right-click for a menu; hover for details. |
-| Hardware & power | Alerts & temperatures (separate CPU and GPU Orange/Red colour limits unified with alerts and taskbar warnings), the optional PawnIO driver (real CPU temperature; shows whether it is installed and how to get it), wireless device batteries, power estimate. |
-| Music & lyrics | Lyrics, pronunciation and timing offset. |
-| AI usage | Which providers are tracked, and low-usage alerts. |
-| Data & diagnostics | Export, import, reload, open files and logs, integration status. Export saves your settings and tasks for another PC; passwords, keys and this PC's own values (monitor, positions, ports, startup) stay behind, and import keeps the other PC's own values. Enter mail passwords and the WhatsApp server login again after an import. |
+| Notifications | Sounds and mutes, snooze, quiet hours, automatic quiet, the summary when quiet ends, and how pop-ups appear. |
+| WhatsApp | Enable WhatsApp, where the engine runs (this PC or a remote server), pairing, short names for linked accounts (for example JP and ID), muted and listed chats, ports and read sync. |
+| Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), ad filtering and which Outlook folders to watch (empty by default). |
+| Discord & Other Apps | Whether Windows lets MochiDock read notifications (one permission for every app), and which other apps (LINE, Telegram, Slack, Teams...) go to the Apps card. |
+| Location & Prayer | City for weather and prayer, rain alerts, calculation method, prayer sound and the pre-prayer reminder. |
+| Calendar | Calendar links (Work, Personal & more), colours, week start, holidays, and reminders for events and tasks with a time. |
+| Music & Lyrics | Lyrics, pronunciation, timing offset and which audio outputs the shortcut cycles. |
+| AI Usage | Which providers are tracked, and low-usage alerts. |
+| Gaming & Display | Resolution presets, click-through, gaming offset, Do not disturb while gaming and the chats let through, session summary, break reminder, ping host, match stats and per-game profiles. |
+| Hardware & Power | Alerts and temperatures (separate CPU and GPU Orange/Red colour limits unified with alerts and taskbar warnings), charger and low-battery pop-ups, the optional PawnIO driver (real CPU temperature; shows whether it is installed and how to get it), wireless device batteries, power estimate. |
+| Health | Each integration's state with a button to the setting that fixes it, and a diagnostics report to copy. |
+| Updates & Data | Updates, export, import, reload, the settings file, the data folder and logs. Export saves your settings and tasks for another PC; passwords, keys and this PC's own values (monitor, positions, ports, startup) stay behind, and import keeps the other PC's own values. Enter mail passwords and the WhatsApp server login again after an import. |
 
 ## Setting up WhatsApp
 
@@ -81,7 +88,7 @@ The Today tab shows your events from one or more calendar *links* (for example *
 - The last downloaded events are kept on your PC per calendar, so they still show when you are offline.
 - Not working? "Calendar link not accepted" or a failed calendar notice means a link was reset or copied wrong. "That link isn't a calendar feed" means it is not an `.ics` link. Some company or school Google accounts do not allow the secret address; ask the admin.
 - Other calendars work too if they give an `https://` or `webcal://` `.ics` link (for example a published Outlook.com or iCloud calendar).
-- Reminders for events (and tasks with a time) are set in Settings > Notifications. Japan and Indonesia holidays are built in and can be switched on in Settings > Calendar.
+- Reminders for events (and tasks with a time) are set in Settings > Calendar > Reminders. Japan and Indonesia holidays are built in and can be switched on in Settings > Calendar.
 
 ## Setting up email (Gmail and other IMAP accounts)
 
@@ -96,7 +103,7 @@ How safe is it? MochiDock only reads sender, subject and a short preview, and st
 Without extra software MochiDock shows an estimated CPU temperature (marked `~`). For a real reading install **PawnIO**, a small third-party kernel driver (freeware, its own licence, https://pawnio.eu). Two ways:
 
 - Tick **Install the PawnIO driver** on the options page of the MochiDock setup. It runs `winget install --id namazso.PawnIO --exact --source winget` for you; winget verifies the download. If winget is missing the setup tells you where to download PawnIO.
-- Or later: Settings > Hardware & power > **CPU sensors** shows whether it is installed, and has **Get PawnIO** and **Copy winget command**.
+- Or later: Settings > Hardware & Power > **Sensors and history** shows whether it is installed, and has **Get PawnIO** and **Copy winget command**.
 
 Restart MochiDock afterwards. PawnIO is never required: the power total on the Battery page works without it (it uses Windows' own Energy Meter counters), and MochiDock never installs it by itself.
 
@@ -130,7 +137,7 @@ Mochi changes face with what is going on. At the small size in the capsule a fac
 | Sunny, Rainy, Snowy, Cloudy | The Weather card is open: the current sky (a clear night is cloudy). |
 | Studying | A Pomodoro focus session is running (coffee during its break). |
 | In a meeting | A timed event from your calendar is happening now: a headset with a microphone. (While gaming the headset has small red lights on the cups.) |
-| Birthday | Your birthday (Settings > Appearance & Dock > Your birthday): a party hat and confetti all day. |
+| Birthday | Your birthday (Settings > Mascot > Your birthday): a party hat and confetti all day. |
 | All tasks done | Every task due today is ticked off (a cheer for the last one, then a green tick). |
 | Up late | Between 23:00 and 05:00: heavy eyes and a moon badge on the corner. |
 

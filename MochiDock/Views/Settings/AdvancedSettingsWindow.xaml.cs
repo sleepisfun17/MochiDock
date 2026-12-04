@@ -73,6 +73,38 @@ public partial class AdvancedSettingsWindow : Window
         {
             SidebarList.SelectedItem = _sectionsView.GetItemAt(0);
         }
+        ScrollToSearchMatch();
+    }
+
+    // After a search picked a section, scroll to the first row whose label or description has every searched word, opening a
+    // collapsed group around it, and blink it once so the eye finds it. Waits for layout, since a new section has no size yet.
+    private void ScrollToSearchMatch()
+    {
+        string query = SidebarSearchBox.Text;
+        if (string.IsNullOrWhiteSpace(query) || SectionHost.Content is not DependencyObject root) return;
+        var tokens = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var row = FindRows(root).FirstOrDefault(r => tokens.All(t =>
+            (r.Label + " " + r.Description).Contains(t, StringComparison.OrdinalIgnoreCase)));
+        if (row == null) return;
+        for (DependencyObject? up = LogicalTreeHelper.GetParent(row); up != null; up = LogicalTreeHelper.GetParent(up))
+            if (up is System.Windows.Controls.Expander { IsExpanded: false } expander) expander.IsExpanded = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!ReferenceEquals(SectionHost.Content, root) || !row.IsVisible) return;
+            row.BringIntoView();
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(450)) { AutoReverse = false };
+            row.BeginAnimation(OpacityProperty, blink);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    // Rows in the logical tree, so rows inside a collapsed group (not in the visual tree yet) are found too.
+    private static IEnumerable<SettingRow> FindRows(DependencyObject node)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+        {
+            if (child is SettingRow row) yield return row;
+            foreach (var nested in FindRows(child)) yield return nested;
+        }
     }
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -154,10 +186,11 @@ public partial class AdvancedSettingsWindow : Window
                 double offset = _scrollOffsets.TryGetValue(section.Id, out double saved) ? saved : 0;
                 SectionScroller.ScrollToVerticalOffset(0);
                 // The new content's height is known only after layout; skip the restore if another section was opened meanwhile.
-                if (offset > 0)
+                if (offset > 0 && string.IsNullOrWhiteSpace(SidebarSearchBox.Text))
                     Dispatcher.BeginInvoke(() => { if (ReferenceEquals(SectionHost.Content, view)) SectionScroller.ScrollToVerticalOffset(offset); },
                         System.Windows.Threading.DispatcherPriority.Loaded);
             }
+            ScrollToSearchMatch();
         }
         finally { _selecting = false; }
     }
@@ -167,6 +200,9 @@ public partial class AdvancedSettingsWindow : Window
     private UserControl CreateSection(string id) => id switch
     {
         SettingsSections.General => new GeneralSectionView { DataContext = _viewModel },
+        SettingsSections.Shortcuts => new ShortcutsSectionView { DataContext = _viewModel },
+        SettingsSections.Capsule => new CapsuleSectionView { DataContext = _viewModel },
+        SettingsSections.OtherApps => new OtherAppsSectionView { DataContext = _viewModel },
         SettingsSections.Data => new DataSectionView { DataContext = _viewModel },
         SettingsSections.Health => new HealthSectionView { DataContext = _viewModel },
         SettingsSections.WhatsApp => new WhatsAppSectionView { DataContext = _viewModel },

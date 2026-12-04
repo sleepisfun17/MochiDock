@@ -221,16 +221,15 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
   if($name -eq "Today"){& $renderToday}
   if($name -eq "AiUsage"){& $renderAi}
   if($name -eq "Settings"){
-   # The quick settings Mascot row sits under the Theme row, has every mascot and wraps inside the card (nothing cut off at any scale).
+   # The quick settings Mascot dropdown sits under the Theme row, lists every mascot and fits inside the card (nothing cut off at any scale).
    $surface.Measure([Windows.Size]::new($surface.Width,$surface.Height));$surface.Arrange([Windows.Rect]::new(0,0,$surface.Width,$surface.Height));$surface.UpdateLayout()
    $themeTop=$view.FindName("ThemeClassicRadio").TransformToAncestor($surface).Transform([Windows.Point]::new(0,0)).Y
-   foreach($radioName in "MascotAutoRadio","MascotMochiRadio","MascotMatchaMochiRadio","MascotHojichaMochiRadio","MascotKuroRadio","MascotShiroRadio","MascotPenguinMochiRadio","MascotUsagiRadio","MascotShibaRadio","MascotKumaRadio"){
-    $radio=$view.FindName($radioName);if($null -eq $radio){throw "Settings card has no $radioName"}
-    if($radio.ActualWidth -le 0 -or !$radio.IsVisible){throw "$radioName is not shown ($theme, $scale)"}
-    $b=$radio.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$radio.ActualWidth,$radio.ActualHeight))
-    if($b.Left -lt -0.5 -or $b.Right -gt $surface.Width+0.5){throw "$radioName is cut off: $b, $theme, $scale"}
-    if($b.Top -le $themeTop){throw "$radioName is not under the Theme row: $b, $theme, $scale"}
-   }
+   $combo=$view.FindName("MascotCombo");if($null -eq $combo){throw "Settings card has no MascotCombo"}
+   if($combo.Items.Count -ne 10){throw "MascotCombo lists $($combo.Items.Count) mascots, not 10"}
+   if($combo.ActualWidth -le 0 -or !$combo.IsVisible){throw "MascotCombo is not shown ($theme, $scale)"}
+   $b=$combo.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$combo.ActualWidth,$combo.ActualHeight))
+   if($b.Left -lt -0.5 -or $b.Right -gt $surface.Width+0.5){throw "MascotCombo is cut off: $b, $theme, $scale"}
+   if($b.Top -le $themeTop){throw "MascotCombo is not under the Theme row: $b, $theme, $scale"}
   }
   if($name -eq "Summary"){
    # Every row, the graph and the buttons must sit inside the card: nothing may be cut off, and the rows must stay left of the graph.

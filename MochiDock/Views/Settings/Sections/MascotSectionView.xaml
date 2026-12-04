@@ -194,9 +194,9 @@
         </UniformGrid>
         <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
             <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="BadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D Charm" Tag="Charm" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="BadgeBubbleRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Speech Bubble" Tag="Bubble" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="BadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D Sticker" Tag="Sticker" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="BadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D charm" Tag="Charm" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="BadgeBubbleRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Speech bubble" Tag="Bubble" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                <RadioButton x:Name="BadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D sticker" Tag="Sticker" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
                 <RadioButton x:Name="BadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked"/>
             </WrapPanel>
         </s:SettingRow>
@@ -212,7 +212,7 @@
         </s:SettingRow>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Show floating companion" Description="Float a draggable mascot buddy on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
+        <s:SettingRow Label="Desktop companion" Description="Float a draggable mascot buddy on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
             <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show floating companion"/>
         </s:SettingRow>
         <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the floating companion appears on the desktop.">

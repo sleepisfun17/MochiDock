@@ -29,13 +29,10 @@ public partial class GamingSectionView : SettingsSectionBase
         {
             if (!PreferredBox.IsKeyboardFocused) PreferredBox.Text = settings.PreferredGamingResolution ?? "";
             RefreshDisplay(settings);
-            HotkeyCheck.IsChecked = settings.EnableResolutionHotkey;
-            HotkeyBox.Text = HotkeyParser.TryParse(settings.ResolutionHotkey, out var hotkey, out _) ? hotkey.Text : HotkeyParser.Default;
-            HotkeyBox.IsEnabled = settings.EnableResolutionHotkey;
-            LoadWindowSizes(settings);
             ClickThroughCheck.IsChecked = settings.EnableGamingClickThrough;
             SessionSummaryCheck.IsChecked = settings.EnableGameSessionSummary;
-            PingCapsuleCheck.IsChecked = settings.ShowPingInGameCapsule;
+            GamingDndCheck.IsChecked = settings.EnableGamingDnd;
+            AllowList.ItemsSource = settings.GamingAllowList.ToList();
             LolStatsCheck.IsChecked = settings.EnableLolMatchStats;
             PubgCheck.IsChecked = settings.EnablePubgStats;
             if (!PubgNameBox.IsKeyboardFocused) PubgNameBox.Text = settings.PubgPlayerName ?? "";
@@ -159,52 +156,32 @@ public partial class GamingSectionView : SettingsSectionBase
     private void Option_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
-        bool hotkey = HotkeyCheck.IsChecked == true, clickThrough = ClickThroughCheck.IsChecked == true, sessions = SessionSummaryCheck.IsChecked == true, pingCapsule = PingCapsuleCheck.IsChecked == true, lolStats = LolStatsCheck.IsChecked == true, pubg = PubgCheck.IsChecked == true;
-        ViewModel?.UpdateSettings(x => { x.EnableResolutionHotkey = hotkey; x.EnableGamingClickThrough = clickThrough; x.EnableGameSessionSummary = sessions; x.ShowPingInGameCapsule = pingCapsule; x.EnableLolMatchStats = lolStats; x.EnablePubgStats = pubg; },
-            SettingsApply.Hotkey | SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+        bool dnd = GamingDndCheck.IsChecked == true, clickThrough = ClickThroughCheck.IsChecked == true, sessions = SessionSummaryCheck.IsChecked == true, lolStats = LolStatsCheck.IsChecked == true, pubg = PubgCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => { x.EnableGamingDnd = dnd; x.EnableGamingClickThrough = clickThrough; x.EnableGameSessionSummary = sessions; x.EnableLolMatchStats = lolStats; x.EnablePubgStats = pubg; },
+            SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
     }
 
-    // Records the pressed combination instead of typing text, so the shortcut is always valid.
-    private void HotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    // ---- Notifications while gaming: the let-through list ---------------------------------------------------------------
+
+    private void AllowWhatsApp_Click(object sender, RoutedEventArgs e) => AllowAddRow.Validation = ViewModel?.AllowLastWhatsAppWhileGaming() ?? "";
+
+    private void AllowDiscord_Click(object sender, RoutedEventArgs e)
     {
+        string message = ViewModel?.AllowDiscordWhileGaming(AllowDiscordBox.Text) ?? "";
+        AllowAddRow.Validation = message;
+        if (message.Length == 0) AllowDiscordBox.Text = "";
+    }
+
+    private void AllowDiscord_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        AllowDiscord_Click(sender, e);
         e.Handled = true;
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        if (key is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
-            or System.Windows.Input.Key.LeftShift or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin
-            or System.Windows.Input.Key.ImeProcessed or System.Windows.Input.Key.None) return;
-        if (ViewModel == null) return;
-
-        string name = KeyName(key);
-        var mods = System.Windows.Input.Keyboard.Modifiers;
-        string? text = HotkeyParser.Format(mods.HasFlag(System.Windows.Input.ModifierKeys.Control), mods.HasFlag(System.Windows.Input.ModifierKeys.Alt),
-            mods.HasFlag(System.Windows.Input.ModifierKeys.Shift), mods.HasFlag(System.Windows.Input.ModifierKeys.Windows), name);
-        if (text == null)
-        {
-            // Say why in the same place the registration result is shown.
-            HotkeyParser.TryParse("Ctrl+Alt+Shift+Win+" + name, out _, out var keyError);
-            ViewModel.ResolutionHotkeyProblem = keyError ?? (name == "S" && mods == (System.Windows.Input.ModifierKeys.Alt | System.Windows.Input.ModifierKeys.Shift)
-                ? "Alt+Shift+S is already used by the Script reader."
-                : "Include Ctrl, Alt or Win so the shortcut does not interfere with typing.");
-            return;
-        }
-        HotkeyBox.Text = text;
-        if (!string.Equals(text, ViewModel.Settings.ResolutionHotkey, StringComparison.Ordinal))
-            ViewModel.UpdateSettings(x => x.ResolutionHotkey = text, SettingsApply.Hotkey);
-        else ViewModel.ResolutionHotkeyProblem = ViewModel.ResolutionHotkeyProblem;
     }
 
-    // Letters, F-keys and digits use their key names; punctuation keys use their character (the key's position on a US layout).
-    private static string KeyName(System.Windows.Input.Key key)
+    private void RemoveAllow_Click(object sender, RoutedEventArgs e)
     {
-        if (key >= System.Windows.Input.Key.D0 && key <= System.Windows.Input.Key.D9) return ((int)key - (int)System.Windows.Input.Key.D0).ToString();
-        int vk = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
-        return HotkeyParser.PunctuationName((uint)vk) ?? key.ToString();
-    }
-
-    private void HotkeyReset_Click(object sender, RoutedEventArgs e)
-    {
-        if (ViewModel == null || ViewModel.Settings.ResolutionHotkey == HotkeyParser.Default) return;
-        ViewModel.UpdateSettings(x => x.ResolutionHotkey = HotkeyParser.Default, SettingsApply.Hotkey);
+        if (sender is FrameworkElement { Tag: GamingAllowEntry entry }) ViewModel?.RemoveGamingAllow(entry);
     }
 
     private void PingHost_LostFocus(object sender, RoutedEventArgs e) => CommitPingHost();

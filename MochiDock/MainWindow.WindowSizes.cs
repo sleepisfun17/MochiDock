@@ -5,7 +5,7 @@ using MochiDock.Services;
 namespace MochiDock;
 
 // Window-size shortcuts: global hotkeys that resize the active window to a preset size, or swap its width and height
-// (Settings > Gaming & Display > Window sizes). They replace the AutoHotkey WindowResizer script.
+// (Settings > Shortcuts > Window sizes). They replace the AutoHotkey WindowResizer script.
 public partial class MainWindow
 {
     private const int HOTKEY_ID_WINDOW_SIZE_BASE = 9100; // + preset index, up to WindowSizing.MaxPresets
