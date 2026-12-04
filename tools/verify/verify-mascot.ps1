@@ -136,15 +136,25 @@ if($true){
   if(!(Visible $turner 'WindFront')){throw 'A change of face (Waiting to Electric) did not turn Mochi'}
   if($turner.FindName('BoltOrbit').Visibility -eq [Windows.Visibility]::Visible){throw 'The new face showed before Mochi came round'}
   if(!(Visible $turner 'WindFront') -or !(Visible $turner 'WindBack')){throw 'The turn started without its wind'}
-  $narrowest=1.0;$deadline=[DateTime]::Now.AddSeconds(3)
+  $turnFrameAt=$core.GetType('MochiDock.Core.MascotTurn').GetMethod('At')
+  $sawTurn=$false;$deadline=[DateTime]::Now.AddSeconds(3)
   while([DateTime]::Now -lt $deadline -and ((Visible $turner 'WindFront') -or $turner.FindName('BoltOrbit').Visibility -ne [Windows.Visibility]::Visible)){
    $frame=[Windows.Threading.DispatcherFrame]::new();[void][Windows.Threading.Dispatcher]::CurrentDispatcher.BeginInvoke('Background',[Action]{$frame.Continue=$false});[Windows.Threading.Dispatcher]::PushFrame($frame)
-   $narrowest=[Math]::Min($narrowest,$flip.ScaleX);Start-Sleep -Milliseconds 10}
+   $angle=$turner.GetValue($spinAngle)
+   if($angle -gt 0){
+    $sawTurn=$true
+    $expectedScaleX=$turnFrameAt.Invoke($null,@($angle)).BodyScaleX
+    if([Math]::Abs($flip.ScaleX-$expectedScaleX) -gt 0.001){throw "The animated body width differs from the turn at angle $angle"}
+   }
+   Start-Sleep -Milliseconds 10}
   if($turner.FindName('BoltOrbit').Visibility -ne [Windows.Visibility]::Visible){throw 'The turn never put the Electric face on'}
-  if($narrowest -lt 0.79){throw "Mochi went flat during the turn (width $narrowest): he should stay a rounded body"}
-  if($narrowest -gt 0.97){throw "The turn never narrowed Mochi (width $narrowest): the 3D turn did not run"}
+  if(!$sawTurn){throw 'The turn never produced an intermediate angle'}
   if((Visible $turner 'WindFront')){throw 'The wind did not settle after the turn'}
   if($flip.ScaleX -ne 1 -or $turner.FindName('FaceLayer').Opacity -ne 1 -or $turner.FindName('FaceTurnShift').X -ne 0){throw 'Mochi did not come back to rest after the turn'}
+  # Dispatcher frames can miss the brief edge-on position, so check it at exactly 90 degrees.
+  $turner.SetValue($spinAngle,[double]90)
+  if([Math]::Abs($flip.ScaleX-0.8) -gt 0.001){throw "The body should narrow to 0.8 at 90 degrees (width $($flip.ScaleX))"}
+  $turner.SetValue($spinAngle,[double]0)
   $checks++
  } finally { $native.Dispose();$mascotType.GetProperty('SpinEnabled').SetValue($null,$false);$animations.SetValue($null,$null) }
 }
