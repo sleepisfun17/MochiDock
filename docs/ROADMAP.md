@@ -50,6 +50,88 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 - **CPU temperature without PawnIO is an estimate** and is never used for alerts.
 - **Outlook support is Classic Outlook only**, read through the non-elevated helper.
 
+## Prompts for agents
+
+The user works on `main` directly, one agent at a time. Paste the first prompt to continue work, and the second to review what an agent committed. Run agents one after another, never two at once on the same checkout.
+
+### Continue the work
+
+```text
+You are working on MochiDock, a Windows WPF "dynamic island" overlay (.NET 10) at the repository root.
+
+Before anything else, read these in order and follow them:
+1. CLAUDE.md, then AGENTS.md (the authoritative guide; sections 1-7 are the rules, section 8 is feature notes).
+2. docs/ROADMAP.md: where things stand, the runtime checks waiting for a person, and the next work in order.
+3. docs/README.md: layout, commands, the render-harness list and the human runtime checklist.
+If docs and source disagree, the source wins; fix the doc in the same change.
+
+Task: take the first item under "Next work, in order" in docs/ROADMAP.md that is not blocked by a runtime check. If the top item is the release, do not release: say it is waiting for the user's checks and take the next item. Before you write code, state in a few lines which item you took and your plan.
+
+Hard rules:
+- Work directly on main. Before starting, run git pull so you have the latest origin/main, and make sure git status shows no uncommitted changes except docs/CODEBASE_AUDIT.md. Note the commit hash main is on before you start.
+- Commit to main when the checks pass. Push only when the user tells you to.
+- Never launch MochiDock.exe (it needs Administrator and a global single-instance mutex). Leave runtime checks to the user and never claim a check you did not run.
+- Commit messages: no attribution lines (no Co-Authored-By, no "Generated with", no session links).
+- Keep the MochiDock storage, registry and mutex identities. Old settings JSON must still load.
+- Do not copy or port code from other projects. Anything taken from elsewhere must be credited in THIRD-PARTY-NOTICES.txt.
+- UI: theme DynamicResource brushes only (check Default and Matcha); update bound collections on the UI dispatcher; new async work needs ownership, cancellation and stale-result handling.
+- Settings are saved only through MainViewModel.UpdateSettings / SaveSettings (a test enforces this). A new Settings row needs its words in the section's keywords in MochiDock.Core/SettingsSections.cs (SettingsSearchCoverageTests enforces this).
+- Leave docs/CODEBASE_AUDIT.md out of commits; it is a local, out-of-date snapshot.
+
+Before you say you are done, run these from the repository root and report the real results:
+- set CI=true, then: dotnet build MochiDock/MochiDock.csproj -c Release   (warnings are errors)
+- dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
+- dotnet test MochiDock.AppTests/MochiDock.AppTests.csproj -c Release
+- every tools/verify/verify-*.ps1, one at a time, after the build (never while building)
+- git diff --check and pwsh -NoProfile -File scripts/check-docs.ps1
+For documentation-only changes, run only the last two.
+
+When you finish:
+- update docs/ROADMAP.md (move the item to done or note progress, and add the runtime checks your change needs);
+- update AGENTS.md and CHANGELOG.md ([Unreleased]) where behaviour changed;
+- commit to main and report: the starting hash, the new commit hash(es), what changed, the check results, and the exact runtime checks the user should do.
+```
+
+### Review an agent's work
+
+Replace `<OLD-HASH>` with the commit `main` was on before that agent started (its report gives it).
+
+```text
+You are reviewing work another agent committed to main in MochiDock, a Windows WPF overlay (.NET 10) at the repository root. You review only; do not fix anything unless I ask.
+
+First read CLAUDE.md, AGENTS.md (sections 1-7 are the rules) and docs/ROADMAP.md.
+
+What to review: the commits added to main after <OLD-HASH>
+(git pull, then: git log <OLD-HASH>..HEAD and git diff <OLD-HASH>..HEAD).
+
+Check, and report each point with file:line evidence:
+1. Scope: does the change do what its commits and docs/ROADMAP.md say, and nothing unrelated?
+2. Correctness: read the changed code properly. Look for logic errors, missing null and edge cases, state changed off the UI dispatcher, async work without cancellation or stale-result handling, timers or listeners not stopped on shutdown, and exceptions swallowed without AppLog.Warn.
+3. Rules from AGENTS.md:
+   - theme brushes only;
+   - settings saved only through MainViewModel;
+   - new Settings rows searchable;
+   - old settings JSON still loads;
+   - no storage, registry or mutex identity changes;
+   - no code copied from other projects without credit in THIRD-PARTY-NOTICES.txt;
+   - no attribution lines in commits;
+   - docs/CODEBASE_AUDIT.md not committed.
+4. Tests: is new logic covered (Core tests in MochiDock.Tests, view models in MochiDock.AppTests with a fake host)? Would the tests fail if the bug they target came back?
+5. Docs: are AGENTS.md, CHANGELOG.md [Unreleased] and docs/ROADMAP.md updated and accurate against the source?
+6. Run the checks yourself on main and report the real output. Never launch MochiDock.exe.
+   - set CI=true, then: dotnet build MochiDock/MochiDock.csproj -c Release
+   - dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release
+   - dotnet test MochiDock.AppTests/MochiDock.AppTests.csproj -c Release
+   - each tools/verify/verify-*.ps1, one at a time, after the build
+   - git diff --check and pwsh -NoProfile -File scripts/check-docs.ps1
+
+Report:
+- A verdict: good as is, needs a follow-up fix, or should be reverted.
+- Findings ordered by severity (blocking, should fix, nit). Each one gets: what is wrong, where, why it matters, and the fix you suggest. A blocking problem is fixed by a new commit, or by git revert if the change should go.
+- Which checks you ran and their results, and which runtime checks still need the user.
+Do not mark anything verified that you did not actually run.
+```
+
 ## The 2026 codebase audit
 
 `docs/CODEBASE_AUDIT.md` is an older local snapshot. It is not committed and may not exist on other machines. Its findings MD-01 to MD-15, MD-17 and MD-18 have since been fixed in the source. MD-14 (keyboard and Narrator) still needs a person's pass, and MD-16 is item 7 above. Do not act on the audit without checking the current source first.
