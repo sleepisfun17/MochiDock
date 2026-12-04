@@ -16,7 +16,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `scripts/` | Portable publish and installer build scripts (`build_and_publish.bat`, `build_installer.bat`, `publish.ps1`) and `release-notes.ps1`; run from anywhere |
 | `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request), `docs.yml` (link and whitespace check for documentation) and `release.yml` (installer and draft release on a `v*` tag) |
 | `tools/` | Render harnesses (`verify/verify-*.ps1`), icon/capture scripts, GOWA server and relay helpers |
-| `docs/` | This file, README images (`images/`) and GIFs (`media/`) |
+| `docs/` | This file, [`ROADMAP.md`](ROADMAP.md) (open work, pending runtime checks, known limits), [`USER_GUIDE.md`](USER_GUIDE.md), README images (`images/`) and GIFs (`media/`) |
 | `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
 | `notes/` | Working notes |
 | `MochiDock.sln`, `global.json` | Solution with the five projects; SDK pin used locally and by CI |

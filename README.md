@@ -217,7 +217,7 @@ Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).
 - Windows 10 version 2004 (build 19041) or later, or Windows 11, 64-bit.
 - Nothing extra is needed for the basics. Optional per feature:
   - **GPU stats:** GPU name, driver, and usage read from Windows WMI and GPU Engine counters (NVIDIA, AMD, Intel). NVIDIA drivers expose extra detail via NVML; on AMD and Intel, temperature/clock/power read from hardware sensors where exposed or display `-` otherwise (verified across an NVIDIA laptop GPU, AMD desktop GPU, and Intel integrated graphics).
-  - **PawnIO:** Real CPU temperature (optional third-party kernel driver — can be ticked during setup via winget, or managed in **Settings > Hardware & Power > Sensors & history**). Without it, CPU temperature is an estimate marked with `~` and stays hidden in the gaming FPS pill. PC power estimation uses Windows' Energy Meter counters when PawnIO is unavailable.
+  - **PawnIO:** Real CPU temperature (optional third-party kernel driver — can be ticked during setup via winget, or managed in **Settings > Hardware & Power > Sensors and history**). Without it, CPU temperature is an estimate marked with `~` and stays hidden in the gaming FPS pill. PC power estimation uses Windows' Energy Meter counters when PawnIO is unavailable.
   - **Email:** Gmail, Yahoo, iCloud, or other IMAP account with an app password ([setup notes](docs/USER_GUIDE.md#setting-up-email-gmail-and-other-imap-accounts)), Outlook Classic, or Mailspring.
   - **Calendar:** One or more Google Calendar or `.ics` links (up to 10, named and colour-coded; [guide](docs/USER_GUIDE.md#connecting-google-calendar)).
   - **`ffmpeg.exe`:** Required only for MP3 audio extraction/merging in **Downloads**.

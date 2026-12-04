@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. The root `AGENTS.md` is the authoritative, detailed project guide (architecture, integrations, storage, theming, limitations); read it before non-trivial changes and verify claims against source. `docs/README.md` has the layout, harness list and feature status.
+Guidance for Claude Code in this repository. The root `AGENTS.md` is the authoritative, detailed project guide (architecture, integrations, storage, theming, limitations); read it before non-trivial changes and verify claims against source. `docs/README.md` has the layout, harness list and feature status. `docs/ROADMAP.md` has the open work, the runtime checks waiting for a person, and known limits; start there when picking up work.
 
 ## What this is
 
