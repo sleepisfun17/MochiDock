@@ -148,7 +148,7 @@ public partial class MainViewModel
         {
             OnPropertyChanged(nameof(CompactCapsuleText));
             OnPropertyChanged(nameof(WeatherCityDisplay));
-            OnPropertyChanged(nameof(IsPrayerInMainPill));
+            OnPropertyChanged(nameof(IsPrayerBesideClock));
             RaiseCapsuleStateChanged();
             if (!effects.HasFlag(SettingsApply.PrayerLocation)) _ = UpdatePrayerScheduleAsync();
         }

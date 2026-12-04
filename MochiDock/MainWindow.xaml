@@ -957,6 +957,28 @@
                                                FontWeight="{DynamicResource IslandSmallLabelWeight}"
                                                VerticalAlignment="Center" /></controls:CompactTextLine>
                                 </StackPanel>
+                                <!-- Prayer Badge: the next prayer beside the clock when weather is not in the capsule (measured like the weather badge) -->
+                                <StackPanel x:Name="PillPrayerBadge" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPrayerBesideClock}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <ContentControl Content="{DynamicResource NavMoon}" Width="14" Height="14"
+                                                    VerticalAlignment="Center" Margin="0,0,4,0"
+                                                    Focusable="False" IsTabStop="False" />
+                                    <controls:CompactTextLine VerticalAlignment="Stretch"><TextBlock Text="{Binding PrayerBadgeText}"
+                                               Foreground="{DynamicResource IslandInkBrush}"
+                                               FontSize="11.5"
+                                               FontWeight="{DynamicResource IslandSmallLabelWeight}"
+                                               Typography.NumeralAlignment="Tabular"
+                                               VerticalAlignment="Center" /></controls:CompactTextLine>
+                                </StackPanel>
                             </StackPanel>
 
                         </Grid>

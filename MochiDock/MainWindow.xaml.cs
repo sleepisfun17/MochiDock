@@ -256,6 +256,16 @@ public partial class MainWindow : Window
         Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.DefaultPlaybackDeviceChanged-=OnDefaultPlaybackDeviceChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
 
         Closing += MainWindow_Closing;
+        // The dock closes when the mouse leaves it. A shortcut or the tray can open it without the mouse ever entering (quick-add,
+        // Show dock), so also close it when another window takes the focus. The usual close timer still keeps it open for an open
+        // menu, a drag, a capture or a pin.
+        Deactivated += (_, _) =>
+        {
+            if (_windowClosed || !_viewModel.IsExpanded || _viewModel.IsPinned) return;
+            if (ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver) return;
+            _mouseLeaveTimer.Stop();
+            _mouseLeaveTimer.Start();
+        };
 
         // Listen for Windows Workstation Lock / Unlock events (Background mode & Good Morning briefing)
         SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
@@ -669,6 +679,14 @@ public partial class MainWindow : Window
             });
         }
         if (e.PropertyName == nameof(MainViewModel.IsExpanded) || e.PropertyName == nameof(MainViewModel.EffectiveGamingClickThrough)) SetGamingClickThrough(_viewModel.IsGamingSessionActive);
+        // Unpinning from outside the dock (the tray menu) closes it like the mouse leaving would; unpinning with the pointer on the
+        // dock leaves it open until the pointer leaves.
+        if (e.PropertyName == nameof(MainViewModel.IsPinned) && !_viewModel.IsPinned && _viewModel.IsExpanded &&
+            !ExpandedBorder.IsMouseOver && !CompactContainer.IsMouseOver)
+        {
+            _mouseLeaveTimer.Stop();
+            _mouseLeaveTimer.Start();
+        }
         if (e.PropertyName == nameof(MainViewModel.IsExpanded))
         {
             if (_viewModel.IsExpanded) PolicyTick(this, EventArgs.Empty);
@@ -726,6 +744,8 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.HasSingleNotification) ||
                  e.PropertyName == nameof(MainViewModel.HasCompactLyricRomaji) ||
                  e.PropertyName == nameof(MainViewModel.IsWeatherInMainPill) ||
+                 e.PropertyName == nameof(MainViewModel.IsPrayerBesideClock) ||
+                 e.PropertyName == nameof(MainViewModel.PrayerBadgeText) ||
                  e.PropertyName == nameof(MainViewModel.IsWeatherInGamingReadout) ||
                  e.PropertyName == nameof(MainViewModel.IsPrayerReminderVisible) ||
                  e.PropertyName == nameof(MainViewModel.IsWeatherInPrayerReminder) ||

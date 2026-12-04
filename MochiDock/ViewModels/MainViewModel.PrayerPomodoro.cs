@@ -49,7 +49,7 @@ public partial class MainViewModel
     public PrayerSchedule? CurrentPrayerSchedule
     {
         get => _currentPrayerSchedule;
-        set { _currentPrayerSchedule = value; OnPropertyChanged(); OnPropertyChanged(nameof(PrayerPillCountdownText)); OnPropertyChanged(nameof(IsPrayerInMainPill)); NotifyPrayerPresentation(); }
+        set { _currentPrayerSchedule = value; OnPropertyChanged(); NotifyPrayerPresentation(); }
     }
 
     public bool EnablePrayerTimes
@@ -62,7 +62,6 @@ public partial class MainViewModel
                 if (!value) { PrayerAudio.Stop(); _prayerCancellation?.Cancel(); } else { _ = UpdatePrayerLocationAndScheduleAsync(); }
                 UpdateSettings(x => x.EnablePrayerTimes = value);
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(IsPrayerInMainPill));
                 NotifyPrayerPresentation();
                 if (!value && ActiveCardType == IslandCardType.Prayer) ActiveCardType = IslandCardType.Media;
             }
@@ -178,15 +177,27 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsMinimalDotActive));
         OnPropertyChanged(nameof(IsCompactTextVisible));
         OnPropertyChanged(nameof(IsRestingClockPill));
+        OnPropertyChanged(nameof(IsPrayerBesideClock));
+        OnPropertyChanged(nameof(PrayerBadgeText));
     }
-    public bool IsPrayerInMainPill =>
+    /// <summary>
+    /// The next prayer is shown as a badge beside the resting clock (crescent, "Fajr 4h 12m") when weather is not in the capsule. The
+    /// clock always stays: the badge takes the weather's place, never the time's. Anything that takes the capsule (media,
+    /// notifications, the Pomodoro timer, a meeting, the prayer reminder or arrival, a hardware notice, pinned stats) hides it.
+    /// </summary>
+    public bool IsPrayerBesideClock =>
         !IsMinimalDotActive &&
         (_settings?.ShowPrayerInCapsule ?? true) &&
         _currentPrayerSchedule?.NextPrayer != null &&
-        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill;
+        !IsWeatherInMainPill &&
+        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill &&
+        !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsHardwareNoticeVisible;
 
-    public string PrayerPillCountdownText =>
-        _currentPrayerSchedule?.NextPrayer != null ? $"🕌 {_currentPrayerSchedule.NextPrayer.Name} in {_currentPrayerSchedule.CountdownText}" : "";
+    /// <summary>The badge text beside the clock (after its crescent icon): the next prayer and the time left, "Fajr 3h 37m".</summary>
+    public string PrayerBadgeText =>
+        _currentPrayerSchedule is { NextPrayer: { } next, NextPrayerInstant: { } at } schedule
+            ? $"{next.Name} {MochiDock.Core.TaskbarReadouts.FormatPrayerCountdown(at - schedule.NowUtc)}"
+            : "";
 
     private long _prayerLocationGeneration;
     public async Task UpdatePrayerLocationAndScheduleAsync()

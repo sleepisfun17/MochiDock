@@ -512,12 +512,22 @@ public static class TaskbarReadouts
     /// <summary>"in 1h 25m", "in 12m", "&lt;1m" or "now" (rounds up whole minutes to match the capsule reminder).</summary>
     public static string FormatPrayerRemaining(TimeSpan remaining)
     {
+        string countdown = FormatPrayerCountdown(remaining);
+        return remaining.TotalMinutes < 1 ? countdown : "in " + countdown;
+    }
+
+    /// <summary>
+    /// The time left without "in", for the badge beside the capsule clock: "1h 25m", "12m", "&lt;1m" or "now" (whole minutes,
+    /// rounded up like <see cref="FormatPrayerRemaining"/>).
+    /// </summary>
+    public static string FormatPrayerCountdown(TimeSpan remaining)
+    {
         if (remaining <= TimeSpan.Zero) return "now";
         if (remaining.TotalMinutes < 1) return "<1m";
         int totalMinutes = (int)Math.Ceiling(remaining.TotalMinutes);
         int hours = totalMinutes / 60;
         int minutes = totalMinutes % 60;
-        return hours > 0 ? $"in {hours}h {minutes}m" : $"in {minutes}m";
+        return hours > 0 ? $"{hours}h {minutes}m" : $"{minutes}m";
     }
 
     /// <summary>"Now", "+5m", "+1h 5m".</summary>

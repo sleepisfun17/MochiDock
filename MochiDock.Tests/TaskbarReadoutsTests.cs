@@ -546,6 +546,17 @@ public class TaskbarReadoutsTests
         Assert.False(timeModeApproachOff.BottomWarn);
     }
 
+    [Theory]
+    [InlineData(5220, "1h 27m")]
+    [InlineData(600, "10m")]
+    [InlineData(541, "10m")]   // rounds up like the reminder
+    [InlineData(7170, "2h 0m")]
+    [InlineData(25, "<1m")]
+    [InlineData(0, "now")]
+    [InlineData(-30, "now")]
+    public void PrayerCountdownIsTheRemainingTimeWithoutIn(int seconds, string expected) =>
+        Assert.Equal(expected, TaskbarReadouts.FormatPrayerCountdown(TimeSpan.FromSeconds(seconds)));
+
     [Fact]
     public void CurrentPrayerElapsedShowsWithinWindowAndYieldsWhenApproachingOrExpired()
     {

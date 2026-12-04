@@ -171,7 +171,6 @@ public partial class MainWindow
         if (MeasureClockWeatherLayout() is { } clockWeather) return clockWeather.PillWidth;
         if (_viewModel.IsWeatherInMainPill) return 195; // Pomodoro + weather: Mochi + clock + both badges
         if (_viewModel.IsPomodoroInMainPill) return 260; // Focus timer pill
-        if (_viewModel.IsPrayerInMainPill) return 240; // Prayer countdown badge
         return 125; // Resting state: symmetrical pill showing [ Mascot  11:13 ]
     }
 
@@ -180,14 +179,17 @@ public partial class MainWindow
     // clipped and any temperature fits.
     private bool IsClockWeatherPill() =>
         !_viewModel.IsMinimalDotActive &&
-        _viewModel.IsWeatherInMainPill && !_viewModel.IsPomodoroInMainPill && !_viewModel.CurrentMedia.IsPlaying &&
+        (_viewModel.IsWeatherInMainPill || _viewModel.IsPrayerBesideClock) && !_viewModel.IsPomodoroInMainPill && !_viewModel.CurrentMedia.IsPlaying &&
         !_viewModel.HasCompactLyricRomaji && !_viewModel.IsStatsShownInCapsule && !_viewModel.IsHardwareNoticeVisible &&
         !_viewModel.IsPrayerReminderVisible && !_viewModel.IsPrayerArrivalVisible && !_viewModel.IsNotificationInMainPill &&
         !UseCompactGamingReadout() && !string.IsNullOrEmpty(_viewModel.CompactCapsuleText) && _viewModel.CompactCapsuleText == _viewModel.CurrentTimeText;
 
+    // The badge beside the resting clock: the weather, or the next prayer when weather is not in the capsule.
+    private FrameworkElement ClockSideBadge => _viewModel.IsWeatherInMainPill ? PillWeatherBadge : PillPrayerBadge;
+
     private MochiDock.Core.CapsuleClockLayoutResult? MeasureClockWeatherLayout() =>
         _viewModel != null && IsClockWeatherPill()
-            ? MochiDock.Controls.CapsuleClockWeatherArranger.Measure(CapsuleMarquee, _viewModel.CompactCapsuleText, PillMascotHost, PillWeatherBadge,
+            ? MochiDock.Controls.CapsuleClockWeatherArranger.Measure(CapsuleMarquee, _viewModel.CompactCapsuleText, PillMascotHost, ClockSideBadge,
                 CompactPillBorder.BorderThickness.Left + CompactPillBorder.BorderThickness.Right,
                 MochiDock.Core.CapsuleClockLayout.Parse(_viewModel.Settings.CapsuleClockLayout))
             : null;
@@ -195,16 +197,19 @@ public partial class MainWindow
     private void ApplyClockWeatherLayout()
     {
         if (MeasureClockWeatherLayout() is { } layout)
-            MochiDock.Controls.CapsuleClockWeatherArranger.Apply(layout, PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillWeatherBadge, PillTickerContent);
+            MochiDock.Controls.CapsuleClockWeatherArranger.Apply(layout, PillCol0, PillCol2, PillMascotHost, PillRightAnchors, ClockSideBadge, PillTickerContent);
         else
             MochiDock.Controls.CapsuleClockWeatherArranger.Reset(PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillTickerContent);
     }
 
     private bool _gamingPillShown;
+    // When the slide into the gaming readout ends; until then live updates re-aim the animation instead of snapping.
+    private DateTime _gamingEntryEndsUtc;
     private void UpdateCompactPillDimensions()
     {
         bool gaming = UseCompactGamingReadout();
         var s = _viewModel.Settings;
+        CompactGamingReadout.ShowPing(s.ShowPingInGameCapsule ? _viewModel.HardwareStats.NetworkPingMs : null);
         CompactGamingReadout.Update(
             _viewModel.HardwareStats,
             _viewModel.IsWeatherInGamingReadout ? _viewModel.WeatherInfo : null,
@@ -262,8 +267,20 @@ public partial class MainWindow
         // Gaming readout: stay in the same layout between ticks, so follow the content immediately instead of restarting a 200 ms
         // animation (the content is centered, so a pill that lags behind it clips the Mochi on the left and the last value on the right).
         bool stayInGaming = gaming && _gamingPillShown && CompactPillBorder.ActualWidth > 0;
+        bool enteringGaming = gaming && !_gamingPillShown;
         if (!gaming) CompactGamingReadout.Reset();
         _gamingPillShown = gaming;
+        if (stayInGaming && DateTime.UtcNow < _gamingEntryEndsUtc)
+        {
+            // Still sliding into the gaming readout (pinning stats sends several changes at once): let the entry animation finish,
+            // re-aimed at the latest size, instead of snapping to it.
+            var remaining = _gamingEntryEndsUtc - DateTime.UtcNow;
+            if (Math.Abs(CompactPillBorder.ActualWidth - targetWidth) > 0.5)
+                CompactPillBorder.BeginAnimation(WidthProperty, new DoubleAnimation(targetWidth, remaining) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            if (Math.Abs(CompactPillBorder.ActualHeight - targetHeight) > 0.5)
+                CompactPillBorder.BeginAnimation(HeightProperty, new DoubleAnimation(targetHeight, remaining) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            return;
+        }
         if (stayInGaming)
         {
             if (Math.Abs(CompactPillBorder.ActualWidth - targetWidth) > 0.5)
@@ -284,6 +301,7 @@ public partial class MainWindow
 
         var duration = TimeSpan.FromMilliseconds(200);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (enteringGaming) _gamingEntryEndsUtc = DateTime.UtcNow + duration;
 
         if (widthChanged)
         {

@@ -10,7 +10,7 @@
         <s:SettingRow Label="Weather in the capsule" Description="Show the current weather in the collapsed capsule.">
             <CheckBox x:Name="WeatherCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="Prayer in the capsule" Description="Show the next prayer in the collapsed capsule. Needs prayer times on in Location and Prayer.">
+        <s:SettingRow Label="Prayer in the capsule" Description="Show the next prayer beside the clock, for example 'Fajr 4h 12m', when weather is not in the capsule. The clock always stays. Needs prayer times on in Location and Prayer.">
             <CheckBox x:Name="PrayerCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
         <s:SettingRow Label="Meeting countdown" Description="Show the next meeting from 10 minutes before it starts until 5 minutes after, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is.">
@@ -19,7 +19,7 @@
         <s:SettingRow Label="Pin stats to capsule" Description="Keep the CPU and GPU readout in the capsule instead of the clock. During a game it shows the FPS.">
             <CheckBox IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Pin stats to capsule"/>
         </s:SettingRow>
-        <s:SettingRow Label="Ping in the gaming capsule" Description="Show the ping next to the FPS when the readout is pinned to the capsule during a game.">
+        <s:SettingRow Label="Ping in the gaming capsule" Description="Show the ping in milliseconds next to the FPS in the capsule during a game.">
             <CheckBox x:Name="PingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
 

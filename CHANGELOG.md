@@ -19,6 +19,11 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Clock hidden by the next prayer**: with weather off, the capsule showed "Fajr in 4h" all evening instead of the time. The clock now always stays, and the next prayer sits beside it in the weather's place as a crescent and "Fajr 3h 37m".
+- **Ping in the gaming capsule did nothing**: the switch only changed a text version of the capsule that is not shown during a game. The gaming readout now shows the ping after the FPS.
+- **Pinning stats snapped the capsule**: with the Performance card's Gaming mode on, pinning stats jumped straight to the gaming readout instead of sliding to its size; it now animates like other capsule changes.
+- **Pin dock open from the tray**: pinning a closed dock from the tray menu now also opens it, and unpinning it from the tray closes it again (unless the pointer is on the dock).
+- **Dock staying open after the quick-add shortcut**: a dock opened by a shortcut or the tray, without the mouse, never closed when you clicked another window. It now closes when another window takes the focus, unless it is pinned.
 - **Holiday flags on the Today card**: Japanese and Indonesian holidays showed the letters "JP" or "ID" instead of a flag, because Windows' emoji font has no country flags. The holiday banner and the day tooltip now draw small flags.
 - **Meeting reminder links after a calendar refresh**. Join uses the current link for the displayed meeting. If the meeting is removed or its link is no longer supported, the Join button disappears.
 - **Updates & Data out of date**: the "Check for updates automatically" box now follows an import or reload.

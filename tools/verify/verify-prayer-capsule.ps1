@@ -122,6 +122,27 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   }
  }
  $observations.Add([pscustomobject]@{Theme=$theme;Scale=$scale;Prayer=$prayerName;Weather=$weatherCase;Width=$width})
+ # Hours before the prayer the clock stays; without weather the next prayer sits beside it as a badge, never instead of it.
+ # The model runs a Pomodoro, which rightly takes the capsule; this check is about the resting capsule, so swap in an idle one.
+ $runningPomodoro=$vmType.GetField('_pomodoroService',$flags).GetValue($vm);Set-Field $vm '_pomodoroService' ([Activator]::CreateInstance($assembly.GetType('MochiDock.Services.PomodoroService'),@($null)))
+ $vm.CurrentPrayerSchedule.NowUtc=[DateTimeOffset]'2026-11-07T08:10:00Z'
+ $vmType.GetMethod('NotifyPrayerPresentation',$flags).Invoke($vm,@());[Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
+ $weatherShown=$weatherEnabled -and $available
+ if($vm.IsPrayerReminderVisible){throw 'The reminder showed four hours early'}
+ if($vm.CompactCapsuleText -ne $vm.CurrentTimeText){throw "The resting capsule lost its clock: '$($vm.CompactCapsuleText)' ($weatherCase)"}
+ if($vm.IsPrayerBesideClock -eq $weatherShown){throw "Prayer badge rule failed: beside=$($vm.IsPrayerBesideClock) weather=$weatherShown"}
+ $badge=$grid.FindName('PillPrayerBadge');if($null -eq $badge){throw 'The capsule has no PillPrayerBadge'}
+ $badgeVisible=$badge.Visibility -eq [Windows.Visibility]::Visible
+ if($badgeVisible -eq $weatherShown){throw "Prayer badge visibility failed ($weatherCase)"}
+ if(!$weatherShown){
+  if($vm.PrayerBadgeText -ne "$prayerName 4h 0m"){throw "Prayer badge text: '$($vm.PrayerBadgeText)'"}
+  # The crescent (a theme vector, not an emoji) comes first, and the badge stays compact.
+  $surface.UpdateLayout();$icon=$badge.Children[0]
+  if($icon -isnot [Windows.Controls.ContentControl] -or $null -eq $icon.Content -or $icon.ActualWidth -le 0){throw 'The prayer badge has no crescent icon'}
+  if($badge.ActualWidth -gt 110*1.0){throw "The prayer badge is too wide: $($badge.ActualWidth) DIPs ($prayerName)"}
+ }
+ Set-Field $vm '_pomodoroService' $runningPomodoro
+ $vm.CurrentPrayerSchedule.NowUtc=[DateTimeOffset]'2026-11-07T12:09:00Z';$vmType.GetMethod('NotifyPrayerPresentation',$flags).Invoke($vm,@())
  # Weather remains available while the reminder overrides media or gaming.
  foreach($activity in @('Media','Gaming')){
   if($activity -eq 'Media'){$vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$true}else{Set-Field $vm '_wasGaming' $true}

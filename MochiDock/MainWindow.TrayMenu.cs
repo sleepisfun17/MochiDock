@@ -188,7 +188,15 @@ public partial class MainWindow
         Sep();
 
         // Dock
-        menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, () => _viewModel.IsPinned = !_viewModel.IsPinned));
+        // Pinning a closed dock opens it, so "Pin dock open" always ends with the dock open.
+        menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, () =>
+        {
+            _viewModel.IsPinned = !_viewModel.IsPinned;
+            if (!_viewModel.IsPinned || _viewModel.IsExpanded) return;
+            _viewModel.PrepareHoverExpand();
+            _viewModel.IsExpanded = true;
+            ActivateForKeyboard();
+        }));
         menu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
         menu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
         var visibility = Sub("Dock visibility", "NavPin");

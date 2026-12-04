@@ -222,7 +222,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsWeatherInGamingReadout => (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null;
     public string WeatherPillText => CurrentTimeText;
     /// <summary>The capsule shows only the clock (no weather, Pomodoro, media or notice). The side columns match so the time is centred.</summary>
-    public bool IsRestingClockPill => !IsMinimalDotActive && !IsWeatherInMainPill && !string.IsNullOrEmpty(CompactCapsuleText) && CompactCapsuleText == CurrentTimeText;
+    public bool IsRestingClockPill => !IsMinimalDotActive && !IsWeatherInMainPill && !IsPrayerBesideClock && !string.IsNullOrEmpty(CompactCapsuleText) && CompactCapsuleText == CurrentTimeText;
     public bool IsPrimaryCapsuleReading => !HasActiveMedia && !IsNotificationInMainPill && !IsHardwareNoticeVisible && !IsPrayerArrivalVisible;
 
     private readonly HardwareMonitorService _hardwareService = new();
@@ -401,7 +401,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(EnableSyncedLyrics));OnPropertyChanged(nameof(EnableSounds));OnPropertyChanged(nameof(EnablePowerAlerts));
         OnPropertyChanged(nameof(LyricsOffsetMs));OnPropertyChanged(nameof(LyricsOffsetText));
         SoundService.Enabled = _settings.EnableSounds;
-        OnPropertyChanged(nameof(IsPrayerInMainPill));
+        OnPropertyChanged(nameof(IsPrayerBesideClock));
 
         if ((ActiveCardType == IslandCardType.Hardware && !ShowStatsTab) ||
             (ActiveCardType == IslandCardType.Weather && !ShowWeatherTab) ||
@@ -1494,9 +1494,9 @@ public partial class MainViewModel : INotifyPropertyChanged
             {
                 return CurrentTimeText;
             }
-            if (IsPrayerInMainPill)
+            if (IsPrayerBesideClock)
             {
-                return PrayerPillCountdownText;
+                return CurrentTimeText;   // the prayer badge sits beside the clock, like the weather
             }
 
             // Resting state: the digital clock next to Mochi

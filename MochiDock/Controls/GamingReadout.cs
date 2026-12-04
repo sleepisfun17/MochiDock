@@ -11,8 +11,9 @@ namespace MochiDock.Controls;
 // Stable number slots keep the capsule still while telemetry changes.
 public sealed class GamingReadout : StackPanel
 {
-    readonly TextBlock fps, gpu, temperature, cpu, cpuTemperature, weather;
-    readonly FrameworkElement temperatureGroup, cpuTemperatureGroup, weatherGroup;
+    readonly TextBlock fps, ping, gpu, temperature, cpu, cpuTemperature, weather;
+    readonly FrameworkElement pingGroup, temperatureGroup, cpuTemperatureGroup, weatherGroup;
+    long? pingMs;
     readonly ContentControl weatherIcon;
     readonly GamingReadoutState state = new();
     TemperatureSeverity gpuSeverity = TemperatureSeverity.Normal;
@@ -27,6 +28,15 @@ public sealed class GamingReadout : StackPanel
         Children.Add(Line(fps));
         Children.Add(Line(Label("FPS")));
         Children.Add(CreateDivider());
+
+        // Ping (Settings > Capsule > Ping in the gaming capsule): [ 23 ms | ] after the FPS, collapsed while it is off.
+        var pingPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        ping = Number(12);
+        pingPanel.Children.Add(Line(ping));
+        pingPanel.Children.Add(Line(Label("ms")));
+        pingPanel.Children.Add(CreateDivider());
+        pingGroup = pingPanel;
+        Children.Add(pingPanel);
 
         Children.Add(Line(Label("GPU")));
         gpu = Number(12);
@@ -120,6 +130,12 @@ public sealed class GamingReadout : StackPanel
         ApplyTemperatureBrush(cpuTemperature, ref cpuSeverity, TemperatureSeverity.Normal);
     }
 
+    /// <summary>
+    /// Shows the ping after the FPS (null hides it, a negative value means no reading yet and shows a dash). Applied on the next
+    /// <see cref="Update"/>.
+    /// </summary>
+    public void ShowPing(long? milliseconds) => pingMs = milliseconds;
+
     public void Update(HardwareStats stats, WeatherInfo? weatherInfo, TemperatureThresholds thresholds)
     {
         var snap = state.Update(
@@ -129,6 +145,9 @@ public sealed class GamingReadout : StackPanel
             thresholds);
 
         Slot(fps, snap.FpsText, snap.FpsCapacity);
+        pingGroup.Visibility = pingMs is null ? Visibility.Collapsed : Visibility.Visible;
+        // A fixed three-digit slot keeps the capsule still as the ping changes; 999+ is past any useful game ping.
+        if (pingMs is { } ms) Slot(ping, ms < 0 ? "—" : Math.Min(ms, 999).ToString(System.Globalization.CultureInfo.InvariantCulture), "000");
         Slot(gpu, $"{stats.GpuUsage:0}%", "100%");
         Slot(cpu, $"{stats.CpuUsage:0}%", "100%");
 
