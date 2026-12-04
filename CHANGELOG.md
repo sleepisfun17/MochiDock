@@ -2,6 +2,12 @@
 
 All notable changes to MochiDock are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Settings saved from an old copy**: "Start with Windows" (from the tray or the startup check), the FX chart span and the save on exit now go through the same settings path as everything else. Before, they could save a copy of the settings held from before an import, and the tray's Start with Windows did not update an open Settings page.
+
 ## [0.5.19-beta]
 
 ### Added

@@ -114,7 +114,7 @@ public partial class MainViewModel
 
     private void OnPowerComponentEdited()
     {
-        SettingsService.Save(_settings);
+        SaveSettings();
         RecomputePowerAllowance();
     }
 
@@ -139,7 +139,7 @@ public partial class MainViewModel
             if (found.Count == 0) return;
             _settings.PowerComponents = PowerComponentMerge.Merge(_settings.PowerComponents ?? new(), found);
             ReloadPowerItems();
-            SettingsService.Save(_settings);
+            SaveSettings();
         }
         catch (Exception ex) { AppLog.Warn("PowerComponents", ex); }
         finally { _detectingComponents = false; }

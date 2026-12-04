@@ -113,11 +113,7 @@ public partial class FxRatesCardView : UserControl
         if (sender is not RadioButton { IsChecked: true, Tag: string selectedSpan } || selectedSpan == span) return;
         span = selectedSpan;
         owner?.SelectSpan(span);
-        if (ViewModel?.Settings != null)
-        {
-            ViewModel.Settings.FxHistorySpan = span;
-            SettingsService.Save(ViewModel.Settings);
-        }
+        ViewModel?.UpdateSettings(x => x.FxHistorySpan = span);
         Render();
     }
 

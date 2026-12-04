@@ -32,11 +32,7 @@ public partial class MainWindow
         try
         {
             bool startWithWindows = await StartupService.RefreshAsync();
-            if (!_windowClosed && _settings.StartWithWindows != startWithWindows)
-            {
-                _settings.StartWithWindows = startWithWindows;
-                SettingsService.Save(_settings);
-            }
+            if (!_windowClosed) _viewModel.RecordStartWithWindows(startWithWindows);
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Window", ex); }
     }
@@ -340,14 +336,13 @@ public partial class MainWindow
         quick.Items.Add(new Separator { Style = sepStyle });
 
         // Start with Windows registers or removes the logon task, which takes a moment: the item is disabled meanwhile.
-        var startupItem = new MenuItem { Header = "Start with Windows", Icon = CreateTrayCheck(_settings.StartWithWindows), Style = itemStyle };
+        var startupItem = new MenuItem { Header = "Start with Windows", Icon = CreateTrayCheck(_viewModel.Settings.StartWithWindows), Style = itemStyle };
         startupItem.Click += async (s, e) =>
         {
             startupItem.IsEnabled = false;
             try
             {
-                _settings.StartWithWindows = await StartupService.ToggleAsync();
-                SettingsService.Save(_settings);
+                _viewModel.RecordStartWithWindows(await StartupService.ToggleAsync());
             }
             catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock startup"); }
             finally { startupItem.IsEnabled = true; }

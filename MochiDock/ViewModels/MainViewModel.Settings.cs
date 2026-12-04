@@ -120,7 +120,9 @@ public partial class MainViewModel
     /// <summary>
     /// The one way to change settings at runtime: mutates the single in-memory <see cref="Settings"/> object,
     /// saves it, runs only the requested live effects and raises <see cref="SettingsChanged"/>.
-    /// Call on the UI thread. <see cref="ApplyImportedSettings"/> stays for Import and Reload only.
+    /// Call on the UI thread. <see cref="ApplyImportedSettings"/> stays for Import and Reload only; <see cref="SaveSettings"/>
+    /// only saves (an in-place edit whose screen is already current, and the save on exit). Nothing else saves settings, so a
+    /// save always writes the live object and never an older copy (one held from before an import).
     /// </summary>
     public void UpdateSettings(Action<AppSettings> change, SettingsApply effects = SettingsApply.None)
     {
@@ -155,6 +157,18 @@ public partial class MainViewModel
         if (effects.HasFlag(SettingsApply.Reposition)) OnPropertyChanged(nameof(Settings));
 
         SettingsChanged?.Invoke(effects);
+    }
+
+    /// <summary>
+    /// Saves the live settings without running effects or raising <see cref="SettingsChanged"/>: for edits made in place whose
+    /// screen is already current (the power components list, where a reload would interrupt typing) and the save on exit.
+    /// </summary>
+    public void SaveSettings() => SettingsService.Save(_settings);
+
+    /// <summary>Records whether MochiDock is registered to start with Windows (the logon task is the truth; the setting follows it).</summary>
+    public void RecordStartWithWindows(bool registered)
+    {
+        if (_settings.StartWithWindows != registered) UpdateSettings(x => x.StartWithWindows = registered);
     }
 
     /// <summary>Applies the saved date format app-wide; views that show dates redraw through <see cref="MochiDock.Core.DateDisplay.Changed"/>.</summary>

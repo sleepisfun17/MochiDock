@@ -424,12 +424,7 @@ public partial class MainWindow : Window
                 {
                     _ = Dispatcher.BeginInvoke(() =>
                     {
-                        if (_windowClosed) return;
-                        if (_settings.StartWithWindows != startWithWindows)
-                        {
-                            _settings.StartWithWindows = startWithWindows;
-                            SettingsService.Save(_settings);
-                        }
+                        if (!_windowClosed) _viewModel.RecordStartWithWindows(startWithWindows);
                     });
                 }
             }
@@ -461,12 +456,8 @@ public partial class MainWindow : Window
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
 
-        // Final settings flush using latest settings from ViewModel
-        var latestSettings = _viewModel.Settings ?? SettingsService.Load();
-        latestSettings.IsStatsPinnedToCapsule = _viewModel.IsStatsPinnedToCapsule;
-        latestSettings.IsExpandedPinned = _viewModel.IsPinned;
-
-        SettingsService.Save(latestSettings);
+        // Last save of the live settings (pinned states were already saved when they changed).
+        _viewModel.SaveSettings();
     }
 
     // Unscaled size of the dock window (it must hold the largest card, the compact pill and its companion bubble). The real window is this times the interface scale.
