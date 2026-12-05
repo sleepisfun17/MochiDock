@@ -16,6 +16,9 @@
         <s:SettingRow Label="Meeting countdown" Description="Show the next meeting from 10 minutes before it starts until 5 minutes after, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is.">
             <CheckBox x:Name="MeetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
+        <s:SettingRow Label="Nearest countdown" Description="Show the nearest countdown in its last week, for example 'Trip · 3d', below meetings and the focus timer. Needs the Countdowns tab; choose which countdowns with their 'In capsule' box. Click it to open Countdowns.">
+            <CheckBox x:Name="CountdownCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Show the nearest countdown"/>
+        </s:SettingRow>
         <s:SettingRow Label="Pin stats to capsule" Description="Keep the CPU and GPU readout in the capsule instead of the clock. During a game it shows the FPS.">
             <CheckBox IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Pin stats to capsule"/>
         </s:SettingRow>

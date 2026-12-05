@@ -62,6 +62,20 @@ public static class MascotChoice
         },
     };
 
+    /// <summary>The name people see for a mascot ("Pengu", "Matcha Mochi"...), in menus, tooltips and the Room card.</summary>
+    public static string DisplayName(MascotKind kind) => kind switch
+    {
+        MascotKind.Kuro => "Kuro",
+        MascotKind.Shiro => "Shiro",
+        MascotKind.MatchaMochi => "Matcha Mochi",
+        MascotKind.HojichaMochi => "Hojicha Mochi",
+        MascotKind.PenguinMochi => "Pengu",
+        MascotKind.Usagi => "Usagi",
+        MascotKind.Shiba => "Shiba",
+        MascotKind.Kuma => "Kuma",
+        _ => "Mochi",
+    };
+
     /// <summary>True for the earless round Mochi forms (as opposed to the cats).</summary>
     public static bool IsMochi(MascotKind kind) => kind is MascotKind.Mochi or MascotKind.MatchaMochi or MascotKind.HojichaMochi or MascotKind.PenguinMochi;
 }

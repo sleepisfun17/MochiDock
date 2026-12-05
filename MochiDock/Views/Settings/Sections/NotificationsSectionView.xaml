@@ -45,7 +45,7 @@
         <s:SettingRow Label="During meetings" Description="Hold notifications while a calendar event that looks like a meeting is in progress (a call link, or a title such as standup or 1:1). All-day events never count.">
             <CheckBox x:Name="AutoQuietMeetingsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
-        <s:SettingRow Label="During focus sessions" Description="Hold notifications while a Pomodoro work session runs. Breaks and pauses let them through.">
+        <s:SettingRow Label="During focus sessions" Description="Hold notifications while a focus session runs. Breaks and pauses let them through.">
             <CheckBox x:Name="AutoQuietFocusCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
         </s:SettingRow>
         <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming (Gaming &amp; Display) instead.">
@@ -62,6 +62,9 @@
         </s:SettingRow>
         <s:SettingRow Label="Overnight greeting" Description="Summarise what arrived while the PC was locked when you come back.">
             <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+        </s:SettingRow>
+        <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
+            <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
         </s:SettingRow>
 
     </StackPanel>

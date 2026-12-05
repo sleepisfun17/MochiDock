@@ -263,7 +263,7 @@
                                 <RadioButton x:Name="QuickBadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D sticker" Tag="Sticker" GroupName="QuickBadgeStyleGroup" Margin="0,0,12,0" Checked="BadgeStyle_Checked" />
                                 <RadioButton x:Name="QuickBadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="QuickBadgeStyleGroup" Margin="0" Checked="BadgeStyle_Checked" />
                             </WrapPanel>
-                            <TextBlock Grid.Row="3" Text="Companion" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" ToolTip="Float a draggable mascot buddy on your desktop."/>
+                            <TextBlock Grid.Row="3" Text="Companion" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" ToolTip="Show the desktop companion: your mascot floating on the desktop."/>
                             <CheckBox Grid.Row="3" Grid.Column="1" x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Desktop companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" Margin="0" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>

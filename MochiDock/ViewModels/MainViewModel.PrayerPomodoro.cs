@@ -34,7 +34,7 @@ public partial class MainViewModel
         PomodoroState.Working => "FOCUSING",
         PomodoroState.Break => "ON BREAK",
         PomodoroState.Paused => "PAUSED",
-        _ => "POMODORO"
+        _ => "FOCUS"
     };
     public string PomodoroModeLabel => _pomodoroService?.State switch
     {
@@ -190,7 +190,7 @@ public partial class MainViewModel
         (_settings?.ShowPrayerInCapsule ?? true) &&
         _currentPrayerSchedule?.NextPrayer != null &&
         !IsWeatherInMainPill &&
-        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill &&
+        !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill && !IsCountdownInMainPill &&
         !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsHardwareNoticeVisible;
 
     /// <summary>The badge text beside the clock (after its crescent icon): the next prayer and the time left, "Fajr 3h 37m".</summary>

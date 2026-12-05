@@ -50,6 +50,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
             AutoQuietFullScreenCheck.IsChecked = settings.AutoQuietDuringFullScreen;
             QuietSummaryCheck.IsChecked = settings.ShowQuietSummary;
             OvernightGreetingCheck.IsChecked = settings.EnableOvernightGreeting;
+            WeekNoticeCheck.IsChecked = settings.WeekReviewNotice;
         }
         UpdateSnoozeText();
     }
@@ -59,7 +60,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         bool muteEmail = MuteEmailCheck.IsChecked == true, muteDiscord = MuteDiscordCheck.IsChecked == true, muteApps = MuteAppsCheck.IsChecked == true, muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
         bool quiet = QuietHoursCheck.IsChecked == true, autoExpand = MinimalNoticeCheck.IsChecked != true;
-        bool greeting = OvernightGreetingCheck.IsChecked == true;
+        bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true;
         bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
         bool quietFullScreen = AutoQuietFullScreenCheck.IsChecked == true, quietSummary = QuietSummaryCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
@@ -71,6 +72,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
             x.QuietHoursEnabled = quiet;
             x.AutoExpandNotificationsOnArrival = autoExpand;
             x.EnableOvernightGreeting = greeting;
+            x.WeekReviewNotice = weekNotice;
             x.AutoQuietDuringMeetings = quietMeetings;
             x.AutoQuietDuringFocus = quietFocus;
             x.AutoQuietDuringFullScreen = quietFullScreen;

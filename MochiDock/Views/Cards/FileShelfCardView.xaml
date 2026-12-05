@@ -22,7 +22,7 @@
         <Grid Grid.Row="0" Margin="0,0,0,6">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Image Source="{StaticResource IconFolder}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                <TextBlock Text="File Shelf &amp; Phone Drop" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
+                <TextBlock Text="File shelf and Phone Drop" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
                 <TextBlock Text=" (Drag files here)" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="4,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

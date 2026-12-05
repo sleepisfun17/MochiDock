@@ -153,8 +153,11 @@ public partial class SettingsCardView : UserControl
         if (settings.ShowAiUsageTab) enabled++;
         if (settings.ShowScriptTab) enabled++;
         if (settings.ShowDownloadsTab) enabled++;
+        if (settings.ShowCountdownsTab) enabled++;
+        if (settings.ShowWeekTab) enabled++;
+        if (settings.ShowRoomTab) enabled++;
         if (settings.ShowFxRatesTab) enabled++;
-        TabsSummaryText.Text = $"{enabled} of 11 shown";
+        TabsSummaryText.Text = $"{enabled} of 14 shown";
     }
 
     private void BadgeStyle_Checked(object sender, RoutedEventArgs e)

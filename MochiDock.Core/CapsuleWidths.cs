@@ -1,0 +1,18 @@
+using System;
+
+namespace MochiDock.Core;
+
+/// <summary>
+/// Widths for capsule states whose middle text sits between two fixed side columns (Mochi on the left; badges such as the focus
+/// timer's tomato and the weather on the right). The capsule must be at least both columns plus the text plus its chrome, or the
+/// middle column collapses to nothing: a fixed 195 for focus plus weather hid the timer behind two 102-wide columns.
+/// </summary>
+public static class CapsuleWidths
+{
+    /// <summary>The capsule width that fits <paramref name="textWidth"/> between columns of <paramref name="left"/> and <paramref name="right"/>, plus margins and border (<paramref name="chrome"/>), capped at <paramref name="max"/>.</summary>
+    public static double ForCenteredText(double left, double right, double textWidth, double chrome, double max = double.PositiveInfinity)
+    {
+        double width = Math.Ceiling(Math.Max(0, left) + Math.Max(0, right) + Math.Max(0, textWidth) + Math.Max(0, chrome));
+        return Math.Min(width, max);
+    }
+}

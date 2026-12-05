@@ -169,6 +169,7 @@ public partial class MainViewModel
     {
         App.BeginOnUI(() =>
         {
+            RecordMessage(MochiDock.Core.ActivitySource.Email);
             bool emailShown = ShouldShowNotification("Email");
             Email.Receive(notif, emailShown);
             if (!emailShown) { MochiDock.Services.AppLog.Warn("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); NoteQuietMiss("Email", $"✉️ {notif.Sender}: {notif.Subject}"); return; }
@@ -229,6 +230,7 @@ public partial class MainViewModel
     {
         App.BeginOnUI(() =>
         {
+            RecordMessage(MochiDock.Core.ActivitySource.WhatsApp);
             bool whatsAppShown = ShouldShowNotification("WhatsApp");
             WhatsApp.Receive(notif, whatsAppShown);
             if (!whatsAppShown) { NoteQuietMiss("WhatsApp", $"💬 {notif.Sender}: {notif.Message}"); return; }
@@ -303,6 +305,7 @@ public partial class MainViewModel
     {
         App.BeginOnUI(() =>
         {
+            RecordMessage(MochiDock.Core.ActivitySource.Discord);
             bool discordShown = ShouldShowNotification("Discord");
             Discord.Receive(notif, discordShown);
             if (!discordShown) { NoteQuietMiss("Discord", $"🎮 {notif.Sender}: {notif.Message}"); return; }

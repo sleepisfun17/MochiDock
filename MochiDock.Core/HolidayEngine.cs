@@ -134,6 +134,39 @@ public static class HolidayEngine
             .ToList();
     }
 
+    /// <summary>
+    /// The nearest holiday on or after <paramref name="from"/> for the enabled countries (both of a day, when Japan and Indonesia share
+    /// one), with its date; null when none is enabled or the built-in list (2025 to 2027) has run out, rather than a guess.
+    /// </summary>
+    public static (DateTime Date, IReadOnlyList<HolidayItem> Holidays)? Next(DateTime from, bool enableJapan, bool enableIndonesia)
+    {
+        if (!enableJapan && !enableIndonesia) return null;
+        string fromStr = from.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var first = BuiltInHolidays
+            .Where(h => string.CompareOrdinal(h.Date, fromStr) >= 0 && ((enableJapan && h.Country == "jp") || (enableIndonesia && h.Country == "id")))
+            .OrderBy(h => h.Date, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (first is null) return null;
+        var date = DateTime.ParseExact(first.Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return (date, GetHolidays(date, enableJapan, enableIndonesia));
+    }
+
+    /// <summary>
+    /// Each enabled country's own nearest holiday on or after <paramref name="from"/>, nearest first: Japan's and Indonesia's next
+    /// holidays both show even when one is weeks after the other. A country whose list has run out (past 2027) is left out.
+    /// </summary>
+    public static IReadOnlyList<(DateTime Date, HolidayItem Holiday)> NextPerCountry(DateTime from, bool enableJapan, bool enableIndonesia)
+    {
+        var result = new List<(DateTime, HolidayItem)>();
+        foreach (var (country, enabled) in new[] { ("jp", enableJapan), ("id", enableIndonesia) })
+        {
+            if (!enabled) continue;
+            if (Next(from, country == "jp", country == "id") is { } next && next.Holidays.FirstOrDefault() is { } holiday)
+                result.Add((next.Date, holiday));
+        }
+        return result.OrderBy(r => r.Item1).ThenBy(r => r.Item2.Country, StringComparer.Ordinal).ToList();
+    }
+
     public static bool IsHoliday(DateTime date, bool enableJapan, bool enableIndonesia)
     {
         string dateStr = date.ToString("yyyy-MM-dd");

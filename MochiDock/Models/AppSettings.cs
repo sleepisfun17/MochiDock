@@ -54,6 +54,21 @@ public class AppSettings
     public bool ShowAiUsageTab { get; set; } = false;
     public bool ShowScriptTab { get; set; } = false;
     public bool ShowDownloadsTab { get; set; } = false;
+    public bool ShowCountdownsTab { get; set; } = false;
+    public bool ShowWeekTab { get; set; } = false;
+    public bool ShowRoomTab { get; set; } = false;
+    /// <summary>The user's countdowns and daily habits (the Countdowns tab). The habit ticks are in the activity ledger, not here.</summary>
+    public List<MochiDock.Core.Countdown> Countdowns { get; set; } = new();
+    public List<MochiDock.Core.HabitDefinition> Habits { get; set; } = new();
+    /// <summary>The Countdowns tab adds the next public holiday (the Calendar section's countries) and the birthday by itself.</summary>
+    public bool CountdownNextHoliday { get; set; } = true;
+    public bool CountdownBirthday { get; set; } = true;
+    /// <summary>The capsule shows the nearest countdown flagged for it, within a week (Settings > Capsule).</summary>
+    public bool ShowCountdownInCapsule { get; set; } = true;
+    /// <summary>A one-off capsule notice when a new week starts and last week's review is ready (Settings > Notifications).</summary>
+    public bool WeekReviewNotice { get; set; } = true;
+    /// <summary>The accessory the mascot wears, chosen in the Room; worn only once unlocked (MochiDock.Core.AccessoryCatalog).</summary>
+    public string MascotAccessory { get; set; } = "";
     public bool HideInFullscreen { get; set; }
     public bool EnableHardwareAlerts { get; set; } = true;
     // Silent capsule notices when the charger is connected / removed and when the battery runs low (laptops only).
@@ -411,6 +426,11 @@ public class AppSettings
                 .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
 
         HiddenAiProviders ??= new();
+        MascotAccessory ??= "";
+        Countdowns ??= new();
+        Countdowns.RemoveAll(c => c is null);
+        Habits ??= new();
+        Habits.RemoveAll(h => h is null);
         HiddenAiProviders.RemoveAll(string.IsNullOrWhiteSpace);
 
         FxPairs = MochiDock.Core.FxPairPolicy.Normalize(FxPairs).ToList();

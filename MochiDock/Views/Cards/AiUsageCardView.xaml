@@ -15,7 +15,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Local AI Coding Plan Usage" Style="{StaticResource CardHeadingText}"/>
+                <TextBlock Text="AI usage" Style="{StaticResource CardHeadingText}"/>
                 <TextBlock Text="Usage of the AI tools signed in on this PC" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <Button x:Name="RefreshButton" Grid.Column="1" Style="{DynamicResource IslandSecondaryButtonStyle}" Click="Refresh_Click" ToolTip="Re-read usage now (also refreshes by itself while this tab is open)" VerticalAlignment="Center">

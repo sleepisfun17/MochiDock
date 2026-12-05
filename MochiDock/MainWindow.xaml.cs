@@ -109,6 +109,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        HeaderTabsPanel.OverflowChanged += HeaderTabs_OverflowChanged;
         _viewModel = viewModel;
         DataContext = _viewModel;
 
@@ -163,7 +164,7 @@ public partial class MainWindow : Window
             isConfirmingUpdate: _viewModel.Updates.IsConfirming,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
-            hasOpenMenu: _trayContextMenu?.IsOpen ?? false,
+            hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false),
             isEditingInDock: _viewModel.IsEditingInDock,
             isWindowActive: IsActive,
             isEditableTextFocused: IsEditableTextInputFocused(),
@@ -622,6 +623,9 @@ public partial class MainWindow : Window
         "AiUsage" => CreateAiUsageCard(),
         "Script" => new Views.Cards.ScriptCardView(),
         "Downloads" => new Views.Cards.DownloadsCardView(),
+        "Countdowns" => new Views.Cards.CountdownsCardView(),
+        "Week" => new Views.Cards.WeekCardView(),
+        "Room" => new Views.Cards.RoomCardView(),
         "Summary" => new Views.Cards.SummaryCardView(),
         "FileShelf" => new Views.Cards.FileShelfCardView(),
         "Clipboard" => new Views.Cards.ClipboardCardView(),
@@ -756,6 +760,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.WeatherTemperatureBadge) ||
                  e.PropertyName == nameof(MainViewModel.CurrentPrayerSchedule) ||
                  e.PropertyName == nameof(MainViewModel.IsPomodoroInMainPill) ||
+                 e.PropertyName == nameof(MainViewModel.IsCountdownInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsBothPomodoroAndWeatherInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsNotificationInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.HasMeetingReminderJoinLink) ||
@@ -1637,6 +1642,8 @@ public partial class MainWindow : Window
         if (_viewModel.IsHardwareNoticeVisible) { _viewModel.OpenHardwareNotice(); return; }
         // The meeting countdown opens Today, where the meeting's Join button is.
         if (_viewModel.IsMeetingInMainPill && !_viewModel.IsExpanded) { _viewModel.ShowToday(rememberSelection: false); return; }
+        // The countdown opens the Countdowns tab.
+        if (_viewModel.IsCountdownInMainPill && !_viewModel.IsExpanded) { _viewModel.ShowCountdowns(rememberSelection: false); return; }
         if (!_viewModel.IsExpanded) _viewModel.PrepareHoverExpand();
         _viewModel.IsExpanded = true;
     }
@@ -1901,9 +1908,13 @@ public partial class MainWindow : Window
     private void TabAiUsage_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowAiUsage();}
     private void TabScript_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowScript();}
     private void TabDownloads_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowDownloads();}
+    private void TabCountdowns_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowCountdowns();}
+    private void TabWeek_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowWeek();}
+    private void TabRoom_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowRoom();}
     private void TabFxRates_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.NavigateManually(IslandCardType.FxRates);}
     private void HeaderTabs_Wheel(object sender,MouseWheelEventArgs e) {
-        var tabs=HeaderTabsPanel.Children.OfType<System.Windows.Controls.Button>().Where(b=>b.IsVisible).ToList();
+        // Every visible tab, the ones in the More menu included (the More button itself is not a tab).
+        var tabs=HeaderTabsPanel.Tabs.OfType<System.Windows.Controls.Button>().ToList();
         if(tabs.Count==0)return;
         var active=tabs.FindIndex(b=>Equals(b.Tag,"Active"));
         var next=MochiDock.Core.LocalFeaturePolicy.NextTab(active,tabs.Count,e.Delta<0);
@@ -1919,24 +1930,22 @@ public partial class MainWindow : Window
             _headerRevealPending = false;
             if (_windowClosed) return;
             HeaderTabsPanel.UpdateLayout();
-            AnimateHeaderSelection();
-            HeaderTabsPanel.Children.OfType<System.Windows.Controls.Button>()
-                .FirstOrDefault(b => b.Visibility == Visibility.Visible && Equals(b.Tag, "Active"))?.BringIntoView();
+            AnimateHeaderSelection();   // the selected tab is always in the strip (OverflowTabPanel), so nothing needs scrolling
         });
     }
     protected override void OnDpiChanged(System.Windows.DpiScale oldDpi,System.Windows.DpiScale newDpi){
         base.OnDpiChanged(oldDpi,newDpi);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,()=>{if(_windowClosed)return;PositionWindow();UpdateCompactPillWidth();HeaderTabsPanel.Children.OfType<System.Windows.Controls.Button>().FirstOrDefault(b=>Equals(b.Tag,"Active"))?.BringIntoView();});
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,()=>{if(_windowClosed)return;PositionWindow();UpdateCompactPillWidth();});
     }
     private void AnimateHeaderSelection() => HeaderPillOverlay.Refresh(SystemParameters.ClientAreaAnimation);
 
     private string? _cachedHeaderDateText;
     private double _cachedHeaderDateWidth;
 
-    private void HeaderTabsPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void HeaderTabsPanel_SizeChanged(object sender, SizeChangedEventArgs? e)
     {
         // Only update selection highlight if size change wasn't just a sub-pixel shift
-        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 0.5)
+        if (e != null && Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 0.5)
         {
             AnimateHeaderSelection();
         }
@@ -1954,9 +1963,48 @@ public partial class MainWindow : Window
             _cachedHeaderDateText = curText;
         }
 
+        // The date shows only when every tab (the selected one with its label) fits beside it; otherwise the tabs get its room.
         double availableWithoutDate = HeaderTabsViewport.ActualWidth +
             (HeaderDateText.Visibility == Visibility.Visible ? _cachedHeaderDateWidth : 0);
-        HeaderDateText.Visibility = HeaderTabsPanel.DesiredSize.Width + _cachedHeaderDateWidth <= availableWithoutDate
+        HeaderDateText.Visibility = HeaderTabsPanel.NaturalWidth + _cachedHeaderDateWidth <= availableWithoutDate
             ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---- The "⋯" More button: the tabs that do not fit the strip ----
+    private ContextMenu? _headerMoreMenu;
+
+    private void HeaderTabs_OverflowChanged(object? sender, EventArgs e)
+    {
+        // Only a More button that is in the strip can take keyboard focus.
+        bool hasOverflow = HeaderTabsPanel.OverflowTabs.Count > 0;
+        HeaderMoreButton.IsTabStop = HeaderMoreButton.Focusable = hasOverflow;
+        if (!hasOverflow && _headerMoreMenu != null) _headerMoreMenu.IsOpen = false;
+        HeaderTabsPanel_SizeChanged(HeaderTabsPanel, null);
+    }
+
+    private void HeaderMore_Click(object sender, RoutedEventArgs e)
+    {
+        var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
+        var menu = new ContextMenu
+        {
+            Style = (Style)FindResource("ModernTrayMenuStyle"),
+            PlacementTarget = HeaderMoreButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+        };
+        foreach (var tab in HeaderTabsPanel.OverflowTabs.OfType<System.Windows.Controls.Button>())
+        {
+            // The tab's own icon, drawn by a VisualBrush (the icon element itself stays in the hidden tab), and its full name.
+            var icon = (tab.Content as System.Windows.Controls.Panel)?.Children.OfType<ContentControl>().FirstOrDefault();
+            var item = new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(tab), Style = itemStyle };
+            if (icon != null)
+                item.Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Fill = new System.Windows.Media.VisualBrush(icon) { Stretch = System.Windows.Media.Stretch.Uniform } };
+            var target = tab;
+            item.Click += (_, _) => target.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count == 0) return;
+        menu.Closed += (_, _) => { if (ReferenceEquals(_headerMoreMenu, menu)) _headerMoreMenu = null; };
+        _headerMoreMenu = menu;
+        menu.IsOpen = true;
     }
 }

@@ -60,13 +60,13 @@ public partial class MainWindow
             {
                 var (openLabel, openIcon, hideLabel) = k switch
                 {
-                    MochiDock.Core.TaskbarBlockKind.System => ("Open Performance", "NavGauge", "Hide CPU and GPU"),
-                    MochiDock.Core.TaskbarBlockKind.MemoryDisk => ("Open Performance", "NavGauge", "Hide memory and disk"),
-                    MochiDock.Core.TaskbarBlockKind.Network => ("Open Performance", "NavGauge", "Hide network"),
+                    MochiDock.Core.TaskbarBlockKind.System => ("Open Stats", "NavGauge", "Hide CPU and GPU"),
+                    MochiDock.Core.TaskbarBlockKind.MemoryDisk => ("Open Stats", "NavGauge", "Hide memory and disk"),
+                    MochiDock.Core.TaskbarBlockKind.Network => ("Open Stats", "NavGauge", "Hide network"),
                     MochiDock.Core.TaskbarBlockKind.Prayer => ("Open Prayer", "NavMoon", "Hide prayer"),
                     MochiDock.Core.TaskbarBlockKind.Weather => ("Open Weather", "NavWeather", "Hide weather"),
                     MochiDock.Core.TaskbarBlockKind.Batteries => ("Open Battery", "NavGauge", "Hide device batteries"),
-                    _ => ("Open Performance", "NavGauge", "Hide block"),
+                    _ => ("Open Stats", "NavGauge", "Hide block"),
                 };
                 menu.Items.Add(Item(openLabel, openIcon, () => _viewModel.OpenTaskbarBlock(k)));
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
@@ -177,8 +177,8 @@ public partial class MainWindow
 
         // Open
         menu.Items.Add(Item("Show dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
-        menu.Items.Add(Item("Music", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
-        menu.Items.Add(Item("Performance", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Media", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Stats", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
         bool waEnabled = settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {

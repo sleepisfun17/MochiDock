@@ -40,12 +40,12 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Focus Session" Style="{StaticResource CardHeadingText}" />
+                    <TextBlock Text="Focus" Style="{StaticResource CardHeadingText}" />
                     <TextBlock Text="{Binding PomodoroModeLabel}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <!-- Quick Reset / Stop Button -->
-                <Button Grid.Column="1" Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset Timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
+                <Button Grid.Column="1" Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
                     <TextBlock Text="✕" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                 </Button>
             </Grid>
@@ -53,7 +53,7 @@
             <!-- Action Controls & Presets -->
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Play / Pause Button -->
-                <Button Style="{StaticResource IslandPrimaryButtonStyle}" Click="TogglePlay_Click" ToolTip="Start / Pause Timer" Margin="0">
+                <Button Style="{StaticResource IslandPrimaryButtonStyle}" Click="TogglePlay_Click" ToolTip="Start or pause" Margin="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PomodoroPlayPauseIcon}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding PomodoroPlayPauseLabel}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
@@ -64,7 +64,7 @@
                 <Button Style="{StaticResource IslandChipButtonStyle}" Content="25m Focus" Click="Preset25_Click"  Margin="8,0,0,0"/>
 
                 <!-- 50m Deep Work Preset -->
-                <Button Style="{StaticResource IslandChipButtonStyle}" Content="50m Work" Click="Preset50_Click"  Margin="8,0,0,0"/>
+                <Button Style="{StaticResource IslandChipButtonStyle}" Content="50m Focus" Click="Preset50_Click"  Margin="8,0,0,0"/>
 
                 <!-- 5m Break Preset -->
                 <Button Style="{StaticResource IslandChipButtonStyle}" Content="5m Break" Click="Preset5_Click" Foreground="{DynamicResource IslandGreenBrush}" Margin="8,0,0,0" />

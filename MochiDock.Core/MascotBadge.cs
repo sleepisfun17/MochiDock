@@ -175,19 +175,14 @@ public static class MascotBadge
     /// <summary>Human-readable tooltip describing the mascot and its current mood/badge.</summary>
     public static string DescribeMood(MascotMood mood, MascotKind kind)
     {
-        string name = kind switch
-        {
-            MascotKind.Kuro => "Kuro",
-            MascotKind.Shiro => "Shiro",
-            MascotKind.MatchaMochi => "Matcha Mochi",
-            MascotKind.HojichaMochi => "Hojicha Mochi",
-            MascotKind.PenguinMochi => "Pengu",
-            MascotKind.Usagi => "Usagi",
-            MascotKind.Shiba => "Shiba",
-            MascotKind.Kuma => "Kuma",
-            _ => "Mochi",
-        };
-        string state = mood switch
+        string name = MascotChoice.DisplayName(kind);
+        return $"{name} · {MoodLabel(mood)}";
+    }
+
+    /// <summary>The face's name as people see it ("Happy", "Focusing", "Gaming"...), without the mascot.</summary>
+    public static string MoodLabel(MascotMood mood)
+    {
+        return mood switch
         {
             MascotMood.Alert => "Notice",
             MascotMood.Excited => "New message",
@@ -205,7 +200,7 @@ public static class MascotBadge
             MascotMood.Rainy => "Rainy",
             MascotMood.Snowy => "Snowy",
             MascotMood.Cloudy => "Cloudy",
-            MascotMood.Studying => "Studying",
+            MascotMood.Studying => "Focusing",
             MascotMood.Proud => "All tasks done",
             MascotMood.Music => "Listening to music",
             MascotMood.Focused => "Gaming",
@@ -228,6 +223,5 @@ public static class MascotBadge
             MascotMood.Waiting => "Thinking",
             _ => "Chilling",
         };
-        return $"{name} · {state}";
     }
 }

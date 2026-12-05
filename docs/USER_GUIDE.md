@@ -23,7 +23,7 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
 | Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Discord & Other Apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
 | Today | Month calendar, the day's agenda and your tasks with reminders. An optional quick-add shortcut (Settings > Shortcuts, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
-| Pomodoro | Focus timer. | Nothing. |
+| Focus | A focus timer (Pomodoro style: work, then a short break). | Nothing. |
 | File shelf | A temporary shelf for files, and phone drop over your Wi-Fi. | Phone and PC on the same network. |
 | Clipboard | Clipboard history. Type in the search box to find items (every word must match, in any order; Esc clears it) and pick All, Pinned or Links to narrow the list. | Nothing. |
 | AI usage | Remaining usage for Claude, Codex, Antigravity, Cursor, Gemini and GitHub Copilot. | You signed in to those tools. |
@@ -114,7 +114,7 @@ While a game runs, the dock applies its gaming top offset in floating mode (stay
 
 ## Mochi's faces
 
-Mochi changes face with what is going on. At the small size in the capsule a face is told by its eyes and by one small badge on the corner (a red "!" for a message, a moon for up late, a cloud, sun or umbrella for the weather, and so on), not by little props above his head. With **Expressive Mochi** off (Settings > Appearance & Dock) only the basic faces are used.
+Mochi changes face with what is going on. At the small size in the capsule a face is told by its eyes and by one small badge on the corner (a red "!" for a message, a moon for up late, a cloud, sun or umbrella for the weather, and so on), not by little props above his head. With **Expressive Mochi** off (Settings > Mascot) only the basic faces are used.
 
 | Face | When |
 | --- | --- |
@@ -124,19 +124,19 @@ Mochi changes face with what is going on. At the small size in the capsule a fac
 | Sleeping | The PC is locked, the screen is off, or nobody has used the keyboard or mouse for 10 minutes; also a short doze while resting (below). |
 | Waking | Back after four hours away, or MochiDock started in the morning. |
 | Coffee, Bored | Resting while you work elsewhere (below). |
-| Happy, Cheering | A task was ticked off; a Pomodoro finished. |
+| Happy, Cheering | A task was ticked off; a focus session finished. |
 | Surprised | A download finished or a file arrived from the phone. |
 | Praying | Prayer time (prayer times on). |
-| Focused, Worried, Break time | Playing a game; the frame rate or ping is bad; the break reminder. |
+| Gaming, Worried, Break time | Playing a game; the frame rate or ping is bad; the break reminder. |
 | Victory, Defeat | A League of Legends or PUBG match result. |
-| Angry | A task is 10 to 90 minutes overdue and nobody acknowledged it (overdue reminders on). |
+| Overdue task | A task is 10 to 90 minutes overdue and nobody acknowledged it (overdue reminders on). |
 | Hot, Freezing | The GPU reached its alert temperature, or it is 33 °C or more / 3 °C or less outside. |
 | Dizzy | CPU or RAM maxed out for a while, or Mochi was clicked too many times. |
-| Drained | A laptop battery at 15% or less, unplugged. |
-| Electric | The Stats Battery page is open: star eyes and lightning circling him. |
-| Money | The FX Rates card is open: coin eyes, sadder when the rate fell. |
+| Low battery | A laptop battery at 15% or less, unplugged. |
+| Battery and power | The Stats Battery page is open: star eyes and lightning circling him. |
+| FX up, FX down | The FX rates card is open: coin eyes, sadder when the rate fell. |
 | Sunny, Rainy, Snowy, Cloudy | The Weather card is open: the current sky (a clear night is cloudy). |
-| Studying | A Pomodoro focus session is running (coffee during its break). |
+| Focusing, Break time | A focus session is running; its short break. |
 | In a meeting | A timed event from your calendar is happening now: a headset with a microphone. (While gaming the headset has small red lights on the cups.) |
 | Birthday | Your birthday (Settings > Mascot > Your birthday): a party hat and confetti all day. |
 | All tasks done | Every task due today is ticked off (a cheer for the last one, then a green tick). |
@@ -150,7 +150,7 @@ When his face changes, Mochi spins round three times in about 0.6 seconds inside
 
 ## Updating and uninstalling
 
-- **Update:** MochiDock checks GitHub for a newer release at startup and every 4 hours (the version button in the top-right of the dock's quick settings, next to Reconnect: click it to check now; or Settings > Data & diagnostics > Updates, where the automatic check can be turned off). When the automatic check finds a new version, a capsule notice says so once (it waits while you game, during quiet hours or snooze, and while the PC is locked); tap it to open the quick settings. Until you dismiss that version, a small accent ↑ dot (tooltip "Update available") stays on the compact capsule, hidden while you game or a notification or notice holds the capsule, and the expanded dock shows a banner with **Update** (installs after the confirmation, or opens the release page on a portable copy), **Release notes** and **Dismiss**; while the download runs the banner shows its progress and only **Cancel**. Dismiss hides the dot, banner and notice for that version only; a newer release shows them again. The quick settings button then turns accent and reads "Update to x", the tray menu shows "Update to x…", and Settings shows **Update now**. While the update downloads, the button shows the progress and is disabled; use **Cancel** in the update banner or Settings > Data & diagnostics > Updates to stop it. One click (and a confirmation) downloads the release's setup from GitHub, checks it against the SHA-256 checksum GitHub publishes for it, installs it silently and starts MochiDock again on the new version, keeping your settings; MochiDock is gone for about 20 seconds. If the download does not match, nothing is installed. Nothing is ever downloaded or installed without your click. A copy that was not installed with the setup (a portable or self-built copy) cannot update itself: use **View release** and run the new setup by hand.
+- **Update:** MochiDock checks GitHub for a newer release at startup and every 4 hours (the version button in the top-right of the dock's quick settings, next to Reconnect: click it to check now; or Settings > Updates & Data, where the automatic check can be turned off). When the automatic check finds a new version, a capsule notice says so once (it waits while you game, during quiet hours or snooze, and while the PC is locked); tap it to open the quick settings. Until you dismiss that version, a small accent ↑ dot (tooltip "Update available") stays on the compact capsule, hidden while you game or a notification or notice holds the capsule, and the expanded dock shows a banner with **Update** (installs after the confirmation, or opens the release page on a portable copy), **Release notes** and **Dismiss**; while the download runs the banner shows its progress and only **Cancel**. Dismiss hides the dot, banner and notice for that version only; a newer release shows them again. The quick settings button then turns accent and reads "Update to x", the tray menu shows "Update to x…", and Settings shows **Update now**. While the update downloads, the button shows the progress and is disabled; use **Cancel** in the update banner or Settings > Updates & Data to stop it. One click (and a confirmation) downloads the release's setup from GitHub, checks it against the SHA-256 checksum GitHub publishes for it, installs it silently and starts MochiDock again on the new version, keeping your settings; MochiDock is gone for about 20 seconds. If the download does not match, nothing is installed. Nothing is ever downloaded or installed without your click. A copy that was not installed with the setup (a portable or self-built copy) cannot update itself: use **View release** and run the new setup by hand.
 - **Uninstall:** it asks whether to delete your settings and data (`%AppData%\MochiDock`, `%LocalAppData%\MochiDock`, including the linked WhatsApp session). Saved passwords (mail app passwords, the WhatsApp server login and the calendar link) are always deleted, whatever you answer; if a mail app password was saved, it reminds you to revoke it at your provider.
 
 ## Troubleshooting

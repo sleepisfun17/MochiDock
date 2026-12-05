@@ -95,12 +95,6 @@
                         <DropShadowEffect x:Name="TailGlow" BlurRadius="5" ShadowDepth="0" Color="#FFD43B" Opacity="0.55" />
                     </Path.Effect>
                 </Path>
-                <!-- Kuro's static-fluffed tail tip: a jagged puff round the tip, in the tail's colours, that bristles out when he is petted and stays
-                     out on the Electric face (static hair). Collapsed and scaled to nothing at rest. A brief puff, never a bolt-shaped tail. -->
-                <Path x:Name="TailFluff" Visibility="Collapsed" StrokeLineJoin="Round" Fill="#3B3D52" Stroke="#FFD43B" StrokeThickness="0.6"
-                      Data="M -4.3,11.0 L -5.4,9.6 L -4.4,9.4 L -5.3,7.6 L -4.0,8.0 L -4.1,6.0 L -3.1,7.3 L -2.3,5.8 L -2.1,7.6 L -0.9,7.0 L -1.4,8.8 L -0.4,9.2 L -1.6,10.4 Z">
-                    <Path.RenderTransform><ScaleTransform x:Name="TailFluffScale" CenterX="-3.0" CenterY="9.0" ScaleX="0" ScaleY="0" /></Path.RenderTransform>
-                </Path>
             </Canvas>
             <!-- Usagi (Bunny Mochi): rounded bunny ears behind the body, with pink inner ears; they wiggle when petted -->
             <Canvas x:Name="UsagiEars" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
@@ -595,6 +589,40 @@
                 <Canvas x:Name="MicBoom" Visibility="Collapsed">
                     <Path x:Name="MicBoomArm" Data="M 2.6,16.2 Q 3.4,21.4 8.4,21.2" Stroke="#3A3F4A" StrokeThickness="1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     <Ellipse x:Name="MicBoomTip" Canvas.Left="7.8" Canvas.Top="20" Width="2.6" Height="2.4" Fill="#3A3F4A" />
+                </Canvas>
+            </Canvas>
+            <!-- The Room's accessory (AccessoryCatalog), earned by the care streak and chosen in the Room tab. One small item at the side of
+                 the head (beside the left ear for the cats, whose status badge sits between their ears), drawn around AccessoryPos. Its own
+                 layer, so faces do not clear it; it hides while a face brings its own headwear (party hat, headset, icicles). -->
+            <Canvas x:Name="AccessoryLayer" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Canvas>
+                    <Canvas.RenderTransform>
+                        <TransformGroup>
+                            <RotateTransform Angle="-14" />
+                            <TranslateTransform x:Name="AccessoryPos" X="8.5" Y="1.0" />
+                        </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <Canvas x:Name="AccessoryBow" Visibility="Collapsed">
+                        <Path Data="M 0,0 L -3.4,-2.3 Q -4.0,0 -3.4,2.3 Z M 0,0 L 3.4,-2.3 Q 4.0,0 3.4,2.3 Z" Fill="#F48FB1" Stroke="#9C3B65" StrokeThickness="0.5" StrokeLineJoin="Round" />
+                        <Ellipse Canvas.Left="-1.1" Canvas.Top="-1.1" Width="2.2" Height="2.2" Fill="#E06A98" Stroke="#9C3B65" StrokeThickness="0.5" />
+                    </Canvas>
+                    <Canvas x:Name="AccessoryFlower" Visibility="Collapsed">
+                        <Ellipse Canvas.Left="-1.25" Canvas.Top="-2.75" Width="2.5" Height="2.5" Fill="#FF8A80" Stroke="#B85450" StrokeThickness="0.45" />
+                        <Ellipse Canvas.Left="0.18" Canvas.Top="-1.71" Width="2.5" Height="2.5" Fill="#FF8A80" Stroke="#B85450" StrokeThickness="0.45" />
+                        <Ellipse Canvas.Left="-0.37" Canvas.Top="-0.04" Width="2.5" Height="2.5" Fill="#FF8A80" Stroke="#B85450" StrokeThickness="0.45" />
+                        <Ellipse Canvas.Left="-2.13" Canvas.Top="-0.04" Width="2.5" Height="2.5" Fill="#FF8A80" Stroke="#B85450" StrokeThickness="0.45" />
+                        <Ellipse Canvas.Left="-2.68" Canvas.Top="-1.71" Width="2.5" Height="2.5" Fill="#FF8A80" Stroke="#B85450" StrokeThickness="0.45" />
+                        <Ellipse Canvas.Left="-0.9" Canvas.Top="-0.9" Width="1.8" Height="1.8" Fill="#FFD54F" Stroke="#B8860B" StrokeThickness="0.4" />
+                    </Canvas>
+                    <Canvas x:Name="AccessoryBeanie" Visibility="Collapsed">
+                        <Path Data="M -4,1.4 C -4,-3.4 4,-3.4 4,1.4 Z" Fill="#4FB3BF" Stroke="#24707A" StrokeThickness="0.5" StrokeLineJoin="Round" />
+                        <Rectangle Canvas.Left="-4.2" Canvas.Top="0.4" Width="8.4" Height="1.8" RadiusX="0.9" RadiusY="0.9" Fill="#2E8A94" Stroke="#24707A" StrokeThickness="0.4" />
+                        <Ellipse Canvas.Left="-1.1" Canvas.Top="-4.4" Width="2.2" Height="2.2" Fill="#F5F5F5" Stroke="#9AA4B2" StrokeThickness="0.4" />
+                    </Canvas>
+                    <Canvas x:Name="AccessoryCrown" Visibility="Collapsed">
+                        <Path Data="M -3.6,1.4 L -3.6,-1.7 L -1.8,0 L 0,-2.7 L 1.8,0 L 3.6,-1.7 L 3.6,1.4 Z" Fill="#FFD23F" Stroke="#A87A12" StrokeThickness="0.5" StrokeLineJoin="Round" />
+                        <Ellipse Canvas.Left="-0.7" Canvas.Top="-0.4" Width="1.4" Height="1.4" Fill="#E5484D" />
+                    </Canvas>
                 </Canvas>
             </Canvas>
             <!-- Vector Headphones Layer (OUTSIDE the clipped body so the band is never clipped), drawn in the body's 30 x 26 space:

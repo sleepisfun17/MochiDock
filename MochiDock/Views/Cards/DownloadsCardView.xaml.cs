@@ -350,7 +350,7 @@ public partial class DownloadsCardView : UserControl
                 if (validOutput)
                 {
                     _lastFilePath = lastDownloadedFile;
-                    StatusLogText.Text = "File dropped onto File Shelf.";
+                    StatusLogText.Text = "File dropped onto the File shelf.";
                     ViewModel?.FileShelfService?.AddFile(lastDownloadedFile!);
                 }
                 else

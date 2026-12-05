@@ -76,7 +76,7 @@
                 <Border Width="17" Height="13" Margin="0,0,6,0" CornerRadius="2" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
                     <TextBlock Text="¥" FontFamily="Segoe UI" FontSize="9" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
                 </Border>
-                <TextBlock Text="Live FX Rates &amp; Trajectory" Style="{StaticResource CardHeadingText}"/>
+                <TextBlock Text="FX rates" Style="{StaticResource CardHeadingText}"/>
             </StackPanel>
         </DockPanel>
 

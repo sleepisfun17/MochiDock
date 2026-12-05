@@ -144,7 +144,7 @@ $data=[pscustomobject]@{
  Updates=[pscustomobject]@{StatusText="Version 0.1.3-beta is available (you have 0.1.2-beta).";HasUpdate=$true;IsNudgeVisible=$true;IsBannerShown=$true;IsBannerBusy=$false;BannerText="MochiDock 0.1.3-beta is available";BannerActionText="Update";CanInstall=$true;IsDownloading=$false;InstallHint="";HasInstallHint=$false;CheckForUpdates=$true;ChipText="↑ Update to 0.1.3-beta";IsChipHighlighted=$true;ChipToolTip="Version 0.1.3-beta is available (you have 0.1.2-beta). Click to update.";IsChipInteractive=$true;BannerSummary='';HasBannerSummary=$false;IsWhatsNewBannerVisible=$false;WhatsNewTitle='';WhatsNewHighlights=@();HasCurrentReleaseHighlights=$false}
  WeatherCityDisplay="Tokyo";WeatherDisplayText="18°C";WeatherConditionText="Partly cloudy";WeatherInfo=[pscustomobject]@{HourlyList=@();DailyList=@()};ActiveSystemModule="CPU";IsStatsChart24h=$true;StatsChartSpanLabel="24 H";StatsChartSpanTooltip="Showing the last 24 hours";HasStatsHistory=$true;CpuPeak24Text="Peak 86 °C at 21:40";CpuLoad24Geometry=[Windows.Media.Geometry]::Parse("M0,80 L40,60 80,85 110,30 M150,70 L220,50");CpuTemp24Geometry=[Windows.Media.Geometry]::Parse("M0,50 L40,45 80,55 110,20 M150,48 L220,44");IsCpuModuleActive=$true;IsGpuModuleActive=$false;IsMemoryModuleActive=$false;IsDrivesModuleActive=$false;IsNetworkModuleActive=$false;IsGamesModuleActive=$false;IsBatteryModuleActive=$false
 }
-$heights=@{Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=250;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260}
+$heights=@{Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=250;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260;Countdowns=340;Week=330;Room=330}
 $glyphEvidence=[Collections.Generic.List[object]]::new()
 function Add-Visuals($visual,$list){
  if($null -eq $visual){return}
@@ -173,6 +173,10 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
  foreach($theme in @("Dark","Matcha","Hojicha","KuroNight")){foreach($scale in @(1,1.25,1.5,2)){
  $script:fixtureTheme=$theme;$script:fixtureScale=$scale
   $view=[Windows.Markup.XamlReader]::Parse($markup,$context);$view.DataContext=$data;$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
+  if($name -in @("Countdowns","Week","Room")){
+   # The activity cards draw in code from a view model; render the real control and feed it fixtures through Render (below).
+   $view=[Activator]::CreateInstance($assembly.GetType("MochiDock.Views.Cards.$($name)CardView"));$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
+  }
   if($name -eq "Today"){
    # Today builds its 7x7 calendar in code-behind, so render the real control (with a fixed date) instead of bare XAML.
    $view=[Activator]::CreateInstance($assembly.GetType("MochiDock.Views.Cards.TodayCardView"));$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
@@ -219,6 +223,49 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
   $nativeSource=[Windows.Interop.HwndSource]::new($nativeParameters);$nativeSource.RootVisual=$surface
   [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
   [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale))
+  if($name -in @("Countdowns","Week","Room")){
+   $core=[AppDomain]::CurrentDomain.GetAssemblies()|Where-Object{$_.GetName().Name -eq 'MochiDock.Core'}|Select-Object -First 1
+   function New-List($type,$items){$l=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($type));foreach($i in $items){$l.Add($i)};return ,$l}
+   $today=[datetime]::new(2026,12,5)
+   if($name -eq "Countdowns"){
+    $up=$core.GetType('MochiDock.Core.UpcomingCountdown')
+    $items=@(
+     [Activator]::CreateInstance($up,@('a','Trip to Kyoto',$today.AddDays(3),3,$true,$false,$null)),
+     [Activator]::CreateInstance($up,@('auto-holiday-id','Christmas Day',$today.AddDays(20),20,$false,$true,'id')),
+     [Activator]::CreateInstance($up,@('auto-holiday-jp',"New Year's Day",$today.AddDays(27),27,$false,$true,'jp')),
+     [Activator]::CreateInstance($up,@('b','Release of the very long named project milestone',$today.AddDays(45),45,$false,$false,$null)),
+     [Activator]::CreateInstance($up,@('auto-birthday','Birthday',$today.AddDays(45),45,$true,$true,$null)))
+    $hr=$assembly.GetType('MochiDock.Views.Cards.HabitRow')
+    $habits=@([Activator]::CreateInstance($hr,@('w','Drink water',$true,4,9)),[Activator]::CreateInstance($hr,@('s','Stretch for five minutes',$false,0,3)),[Activator]::CreateInstance($hr,@('r','Read',$true,12,12)))
+    $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.CountdownsModel'),@((New-List $up $items),(New-List $hr $habits)))
+   }elseif($name -eq "Week"){
+    $ledger=[Activator]::CreateInstance($core.GetType('MochiDock.Core.ActivityLedger'))
+    $start=[datetime]::new(2026,11,30)
+    foreach($d in 0..4){$day=$start.AddDays($d);$ledger.AddFocus($day,25*($d+1));if($d%2 -eq 0){$ledger.AddTaskDone($day)};$ledger.AddMessage($day,'WhatsApp');$ledger.AddPet($day);foreach($k in 1..20){$ledger.AddMoodMinute($day,[Enum]::Parse($core.GetType('MochiDock.Core.MascotMood'),'Happy'))}}
+    $ledger.AddFocus($start.AddDays(-5),40)
+    $play=[Activator]::CreateInstance($core.GetType('MochiDock.Core.GamePlaytimeLedger'));$play.Add('Game',$start.AddDays(1).AddHours(20),$start.AddDays(1).AddHours(22.5))
+    $agenda=New-List $core.GetType('MochiDock.Core.AgendaEvent') @()
+    $review=$core.GetType('MochiDock.Core.WeekReview').GetMethod('Build').Invoke($null,@($ledger,$play,$agenda,$start,$start.AddDays(4).AddHours(18)))
+    $view.Render($review,$false,'Kuro')
+   }else{
+    $streak=[Activator]::CreateInstance($core.GetType('MochiDock.Core.CareStreakResult'),@(8,12))
+    $rf=$assembly.GetType('MochiDock.Views.Cards.RoomFace')
+    $faces=New-List $rf @([Activator]::CreateInstance($rf,@('Happy',95)),[Activator]::CreateInstance($rf,@('Focusing',50)),[Activator]::CreateInstance($rf,@('Thinking',12)))
+    $unlocked=New-List ([string]) @('bow','flower')
+    $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.RoomModel'),@('Kuro',6,140,$streak,$faces,$unlocked,'flower'))
+   }
+   if($name -ne "Week"){$view.Render($model)}
+   $surface.Measure([Windows.Size]::new($surface.Width,$surface.Height));$surface.Arrange([Windows.Rect]::new(0,0,$surface.Width,$surface.Height));$surface.UpdateLayout()
+   # Nothing may stick out of the card: every text, button and box lies inside it.
+   $stack=[Collections.Generic.Stack[Windows.DependencyObject]]::new();$stack.Push($surface)
+   while($stack.Count -gt 0){$node=$stack.Pop()
+    for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node);$i++){$stack.Push([Windows.Media.VisualTreeHelper]::GetChild($node,$i))}
+    if(($node -is [Windows.Controls.TextBlock] -or $node -is [Windows.Controls.Button] -or $node -is [Windows.Controls.TextBox]) -and $node.IsVisible -and $node.ActualWidth -gt 0){
+     $b=$node.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$node.ActualWidth,$node.ActualHeight))
+     if($b.Left -lt -0.5 -or $b.Right -gt $surface.Width+0.5 -or $b.Top -lt -0.5 -or $b.Bottom -gt $surface.Height+0.5){throw "$name card: '$($node.Text)' sticks out of the card ($theme, $scale): $b"}
+    }
+   }
+  }
   if($name -eq "Today"){& $renderToday}
   if($name -eq "AiUsage"){& $renderAi}
   if($name -eq "Settings"){

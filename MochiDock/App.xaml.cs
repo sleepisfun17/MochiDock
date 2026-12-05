@@ -51,7 +51,7 @@ public partial class App : System.Windows.Application
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
     {
-        if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { try { _powerLog?.Checkpoint(); _statsHistory?.FlushAsync(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); } }
+        if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { try { _powerLog?.Checkpoint(); _statsHistory?.FlushAsync(); (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); } }
     }
 
     // Windows shutdown, restart or sign-out: close and write the power session now, because the process may be ended soon after.
@@ -223,7 +223,8 @@ public partial class App : System.Windows.Application
         try
         {
             var flushGameSessions = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushGameSessionsAsync() ?? Task.CompletedTask;
-            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask, flushGameSessions).Wait(TimeSpan.FromSeconds(5));
+            var flushActivity = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync() ?? Task.CompletedTask;
+            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask, flushGameSessions, flushActivity).Wait(TimeSpan.FromSeconds(5));
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         _fxRates?.Dispose();_fxHttp?.Dispose();_deviceBatteries?.Dispose();

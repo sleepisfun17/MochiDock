@@ -12,6 +12,7 @@ public class TodoTaskItem : INotifyPropertyChanged
     private bool _allDay;
     private bool _isCompleted;
     private DateTime _createdAt = DateTime.Now;
+    private DateTime? _completedAt;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -86,6 +87,13 @@ public class TodoTaskItem : INotifyPropertyChanged
     {
         get => _createdAt;
         set { if (_createdAt != value) { _createdAt = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>When the task was ticked off (local time); null while open. Tasks saved before this existed load with null.</summary>
+    public DateTime? CompletedAt
+    {
+        get => _completedAt;
+        set { if (_completedAt != value) { _completedAt = value; OnPropertyChanged(); } }
     }
 
     public string FormattedDueTime => AllDay ? "All day" : (DueTime.HasValue ? DueTime.Value.ToString("HH:mm") : "");

@@ -19,6 +19,7 @@ public partial class CapsuleSectionView : SettingsSectionBase
         WeatherCheck.IsChecked = s.ShowWeatherInCapsule;
         PrayerCheck.IsChecked = s.ShowPrayerInCapsule;
         MeetingCheck.IsChecked = s.ShowMeetingCountdown;
+        CountdownCheck.IsChecked = s.ShowCountdownInCapsule;
         PingCheck.IsChecked = s.ShowPingInGameCapsule;
         bool even = CapsuleClockLayout.Parse(s.CapsuleClockLayout) == CapsuleClockAlignment.EvenSpacing;
         ClockEvenRadio.IsChecked = even;
@@ -30,12 +31,13 @@ public partial class CapsuleSectionView : SettingsSectionBase
     {
         if (!IsLoaded || Loading) return;
         bool weather = WeatherCheck.IsChecked == true, prayer = PrayerCheck.IsChecked == true,
-             meeting = MeetingCheck.IsChecked == true, ping = PingCheck.IsChecked == true;
+             meeting = MeetingCheck.IsChecked == true, ping = PingCheck.IsChecked == true, countdown = CountdownCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
         {
             x.ShowWeatherInCapsule = weather;
             x.ShowPrayerInCapsule = prayer;
             x.ShowMeetingCountdown = meeting;
+            x.ShowCountdownInCapsule = countdown;
             x.ShowPingInGameCapsule = ping;
         }, SettingsApply.CapsuleRefresh);
     }

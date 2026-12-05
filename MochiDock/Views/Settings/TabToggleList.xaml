@@ -4,13 +4,16 @@
     <!-- One switch per header tab, in header order. Media and the WhatsApp, Email and Discord tabs are not listed:
          Media is always there and the others appear when they have something to show. Binds to the view model. -->
     <WrapPanel x:Name="TabsPanel" Orientation="Horizontal">
-        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Performance" IsChecked="{Binding ShowStatsTab, Mode=TwoWay}" ToolTip="Hardware stats, battery and games readout."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Stats" IsChecked="{Binding ShowStatsTab, Mode=TwoWay}" ToolTip="Hardware stats, battery and games readout."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Weather" IsChecked="{Binding ShowWeatherTab, Mode=TwoWay}" ToolTip="Current weather and forecast."/>
-        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Pomodoro" IsChecked="{Binding ShowPomodoroTab, Mode=TwoWay}" ToolTip="Focus timer."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Focus" IsChecked="{Binding ShowPomodoroTab, Mode=TwoWay}" ToolTip="Focus timer."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Prayer" IsChecked="{Binding EnablePrayerTimes, Mode=TwoWay}" ToolTip="Prayer times tab and prayer reminders."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="File shelf" IsChecked="{Binding ShowFileShelfTab, Mode=TwoWay}" ToolTip="Temporary shelf for files and phone drops."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Clipboard" IsChecked="{Binding ShowClipboardTab, Mode=TwoWay}" ToolTip="Clipboard history."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Today" IsChecked="{Binding ShowTodayTab, Mode=TwoWay}" ToolTip="The calendar, the day's agenda and your tasks."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Countdowns" IsChecked="{Binding ShowCountdownsTab, Mode=TwoWay}" ToolTip="Countdowns to dates and daily habits to tick off."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Week" IsChecked="{Binding ShowWeekTab, Mode=TwoWay}" ToolTip="Week in review: focus, tasks, meetings, games and messages."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Room" IsChecked="{Binding ShowRoomTab, Mode=TwoWay}" ToolTip="Your mascot's room: care streak, mood today and accessories."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="AI usage" IsChecked="{Binding ShowAiUsageTab, Mode=TwoWay}" ToolTip="Usage of AI coding tools."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Script" IsChecked="{Binding ShowScriptTab, Mode=TwoWay}" ToolTip="Teleprompter-style script reader."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Downloads" IsChecked="{Binding ShowDownloadsTab, Mode=TwoWay}" ToolTip="Media downloader."/>

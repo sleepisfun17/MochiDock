@@ -34,10 +34,10 @@ public class CapsuleNoticePolicyTests
     }
 
     [Theory]
-    [InlineData(CapsuleNoticeKind.HardwareAlert, "Open Performance")]
-    [InlineData(CapsuleNoticeKind.SustainedHeat, "Open Performance")]
-    [InlineData(CapsuleNoticeKind.GameStats, "Open Performance")]
-    [InlineData(CapsuleNoticeKind.None, "Open Performance")]
+    [InlineData(CapsuleNoticeKind.HardwareAlert, "Open Stats")]
+    [InlineData(CapsuleNoticeKind.SustainedHeat, "Open Stats")]
+    [InlineData(CapsuleNoticeKind.GameStats, "Open Stats")]
+    [InlineData(CapsuleNoticeKind.None, "Open Stats")]
     [InlineData(CapsuleNoticeKind.DeviceBattery, "Open Battery")]
     [InlineData(CapsuleNoticeKind.AiUsage, "Open AI Usage")]
     [InlineData(CapsuleNoticeKind.Weather, "Open Weather")]

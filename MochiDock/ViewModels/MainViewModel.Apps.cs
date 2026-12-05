@@ -80,6 +80,7 @@ public partial class MainViewModel
             RecentAppMessages.Insert(0, notif);
             while (RecentAppMessages.Count > 10) RecentAppMessages.RemoveAt(RecentAppMessages.Count - 1);
 
+            RecordMessage(ActivitySource.Apps);
             bool shown = ShouldShowNotification("Apps");
             SetCurrentSilently(!shown, () => CurrentApp = notif);
             string preview = $"🔔 {notif.AppName}: {notif.Title}";

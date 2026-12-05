@@ -20,6 +20,8 @@ public enum CapsuleNoticeKind
     Update,
     Welcome,
     Download,
+    /// <summary>A new week started: last week's review is ready (the Week tab).</summary>
+    WeekReview,
 }
 
 /// <summary>The rules that depend only on the notice kind: when it needs hardware alerts on, the Hardware mute, and the tooltip.</summary>
@@ -44,10 +46,11 @@ public static class CapsuleNoticePolicy
         CapsuleNoticeKind.Update => canInstallUpdate ? "Click to update MochiDock" : "Click to view update details",
         CapsuleNoticeKind.Welcome => "Hover or click to explore MochiDock",
         CapsuleNoticeKind.Download => "Open Downloads",
+        CapsuleNoticeKind.WeekReview => "Open Week in review",
         CapsuleNoticeKind.Agenda => "Open Today",
         CapsuleNoticeKind.Weather => "Open Weather",
         CapsuleNoticeKind.AiUsage => "Open AI Usage",
         CapsuleNoticeKind.DeviceBattery => "Open Battery",
-        _ => "Open Performance",
+        _ => "Open Stats",
     };
 }

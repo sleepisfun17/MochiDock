@@ -442,27 +442,37 @@ foreach($styleName in @("TabLabelBaseStyle","ActivityTabButton")){
  $node=$window.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$styleName+'"]')
  $application.Resources[$styleName]=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)
 }
-$headerNode=$window.SelectSingleNode('//*[local-name()="StackPanel" and @*[local-name()="Name"]="HeaderTabsPanel"]')
+$headerNode=$window.SelectSingleNode('//*[local-name()="OverflowTabPanel" and @*[local-name()="Name"]="HeaderTabsPanel"]')
 $headerMarkup=($headerNode.ParentNode.OuterXml -replace 'clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"') -replace '\s+(Click|PreviewMouseWheel|SizeChanged)="[^"]*"',''
-foreach($active in @("Media","WhatsApp","Email","Discord","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","FxRates")){foreach($notifications in @($false,$true)){foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
+foreach($active in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","AiUsage","Script","Downloads","FxRates")){foreach($notifications in @($false,$true)){foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
  $native=$null
- if(!$notifications -and $active -in @("WhatsApp","Email","Discord")){continue}
+ if(!$notifications -and $active -in @("WhatsApp","Email","Discord","Apps")){continue}
  $hostWindow=[Windows.Window]::new();$assembly.GetType("MochiDock.Services.ThemeService").GetMethod("ApplyTheme").Invoke($null,@($hostWindow,$theme))
  foreach($icon in $iconSource.DocumentElement.ChildNodes){if($icon.LocalName -ne "Viewbox"){continue};$copy=$icon.CloneNode($true);$key=$copy.GetAttribute("Key","http://schemas.microsoft.com/winfx/2006/xaml");$copy.RemoveAttribute("Key","http://schemas.microsoft.com/winfx/2006/xaml");$copy.RemoveAttribute("Shared","http://schemas.microsoft.com/winfx/2006/xaml");$application.Resources[$key]=[Windows.Markup.XamlReader]::Parse($copy.OuterXml,$context)}
  try{$layer=[Windows.Markup.XamlReader]::Parse($headerMarkup,$context);$panel=$layer.FindName("HeaderTabsPanel");$overlay=$layer.FindName("HeaderPillOverlay");$pill=$layer.FindName("HeaderSelectionPill")}catch{$problem=$_.Exception;while($problem.InnerException){$problem=$problem.InnerException};throw $problem.Message}
  $data=@{IsExpanded=$true}
- foreach($name in @("Media","WhatsApp","Email","Discord","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","FxRates")){$data["Is"+$name+"Active"]=$name -eq $active}
- foreach($name in @("ShowStatsTab","ShowWeatherTab","ShowPomodoroTab","EnablePrayerTimes","ShowFileShelfTab","ShowClipboardTab","ShowTodayTab","ShowFxRatesTab")){$data[$name]=$true}
- foreach($name in @("HasActiveWhatsApp","HasActiveEmail","HasActiveDiscord")){$data[$name]=$notifications}
+ foreach($name in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","AiUsage","Script","Downloads","FxRates")){$data["Is"+$name+"Active"]=$name -eq $active}
+ # Every tab on (the overflow case the dock is used in), so the strip must put some in the "⋯" More menu.
+ foreach($name in @("ShowStatsTab","ShowWeatherTab","ShowPomodoroTab","EnablePrayerTimes","ShowFileShelfTab","ShowClipboardTab","ShowTodayTab","ShowAiUsageTab","ShowScriptTab","ShowDownloadsTab","ShowFxRatesTab")){$data[$name]=$true}
+ foreach($name in @("HasActiveWhatsApp","HasActiveEmail","HasActiveDiscord","HasActiveApps")){$data[$name]=$notifications}
  $layer.DataContext=[pscustomobject]$data
- $viewport=[Windows.Controls.ScrollViewer]::new();$viewport.Content=$layer;$viewport.HorizontalScrollBarVisibility=[Windows.Controls.ScrollBarVisibility]::Hidden;$viewport.VerticalScrollBarVisibility=[Windows.Controls.ScrollBarVisibility]::Disabled
+ $viewport=[Windows.Controls.Grid]::new();$viewport.ClipToBounds=$true;[void]$viewport.Children.Add($layer)
  $surface=[Windows.Controls.Border]::new();$surface.Child=$viewport;$surface.Background=$application.Resources["IslandGroundBrush"];$surface.Width=340;$surface.Height=40
  [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale))
  [Windows.Media.TextOptions]::SetTextRenderingMode($surface,[Windows.Media.TextRenderingMode]::Grayscale)
  [Windows.Media.TextOptions]::SetTextFormattingMode($surface,[Windows.Media.TextFormattingMode]::Ideal)
  $surface.Measure([Windows.Size]::new(340,40));$surface.Arrange([Windows.Rect]::new(0,0,340,40));$surface.UpdateLayout()
  $selected=$panel.Children|Where-Object{$_.Tag -eq "Active"}|Select-Object -First 1
- $selected.BringIntoView();$surface.UpdateLayout();[Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
+ $surface.UpdateLayout();[Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
+ # Every visible tab is reachable: drawn whole inside the strip, or listed in the More menu, which is then drawn whole too.
+ $overflow=@($panel.OverflowTabs)
+ foreach($tab in @($panel.Tabs)){
+  if($panel.IsShown($tab)){$p=$tab.TranslatePoint([Windows.Point]::new(0,0),$viewport);if($p.X -lt -1 -or $p.X+$tab.ActualWidth -gt 341){throw "Header tab cut off instead of moved to More: $($tab.GetValue([Windows.Automation.AutomationProperties]::NameProperty)) ($active / $notifications / $scale)"}}
+  elseif($overflow -notcontains $tab){throw "Header tab neither shown nor in the More menu: $($tab.GetValue([Windows.Automation.AutomationProperties]::NameProperty))"}
+ }
+ $more=$layer.FindName("HeaderMoreButton")
+ if($overflow.Count -gt 0){$m=$more.TranslatePoint([Windows.Point]::new(0,0),$viewport);if($m.X -lt -1 -or $m.X+$more.ActualWidth -gt 341){throw "The More button is cut off ($active / $scale)"}}
+ if($overflow -contains $selected){throw "The selected tab went into the More menu: $active"}
  $label=$selected.Content.Children|Where-Object{$_ -is [Windows.Controls.TextBlock]}|Select-Object -First 1
  if(!$label.FontFamily.Source.Contains("Quicksand")){throw "Incorrect selected header font for $theme"}
  $position=$selected.TranslatePoint([Windows.Point]::new(0,0),$viewport)
@@ -474,7 +484,7 @@ foreach($active in @("Media","WhatsApp","Email","Discord","Hardware","Weather","
   try {
    [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
    foreach($target in @("Media","Hardware","Prayer","FxRates","Hardware")){
-    foreach($name in @("Media","WhatsApp","Email","Discord","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","FxRates")){$data["Is"+$name+"Active"]=$name -eq $target}
+    foreach($name in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","AiUsage","Script","Downloads","FxRates")){$data["Is"+$name+"Active"]=$name -eq $target}
     $layer.DataContext=[pscustomobject]$data;$surface.UpdateLayout();$overlay.Refresh($true)
     $frame=[Windows.Threading.DispatcherFrame]::new();$timer=[Windows.Threading.DispatcherTimer]::new();$timer.Interval=[TimeSpan]::FromMilliseconds(40);$timer.Tag=$frame;$timer.Add_Tick({param($sender,$eventArgs)$sender.Stop();$sender.Tag.Continue=$false});$timer.Start();[Windows.Threading.Dispatcher]::PushFrame($frame)
     if([double]::IsNaN($pill.Width)){throw "Invalid width during rapid header selection"}
@@ -484,7 +494,7 @@ foreach($active in @("Media","WhatsApp","Email","Discord","Hardware","Weather","
    $point=$selected.TranslatePoint([Windows.Point]::new(0,0),$overlay)
    if([Math]::Abs([Windows.Controls.Canvas]::GetLeft($pill)-$point.X)*$scale -gt 1 -or [Math]::Abs($pill.ActualWidth-$selected.ActualWidth)*$scale -gt 1){throw "Animated pill failed to settle on Stats"}
    $overlay.IsSelectionEnabled=$false;$surface.UpdateLayout();if($pill.Opacity -ne 0){throw "Collapse did not hide the pill"};$overlay.IsSelectionEnabled=$true
-   $viewport.ScrollToHorizontalOffset(70);$surface.UpdateLayout();$overlay.Refresh($false)
+   $surface.UpdateLayout();$overlay.Refresh($false)
   } catch {$native.Dispose();throw}
  }
  $surface.Measure([Windows.Size]::new(340,40));$surface.Arrange([Windows.Rect]::new(0,0,340,40));$surface.UpdateLayout();$overlay.Refresh($false);$surface.UpdateLayout()
@@ -495,5 +505,5 @@ foreach($active in @("Media","WhatsApp","Email","Discord","Hardware","Weather","
  $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new([int](340*$scale),[int](40*$scale),96*$scale,96*$scale,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($surface)
  $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap));$path=Join-Path $output "Header-$active-$notifications-$theme-$scale.png";$stream=[IO.File]::Create($path);try{$encoder.Save($stream)}finally{$stream.Dispose();if($native){$native.Dispose()}}
 }}}}
-Write-Output "Rendered header orders/selection/notifications at native visual DPI."
+Write-Output "Rendered header orders/selection/notifications at native visual DPI, with every tab on: each tab is in the strip or the More menu."
 $application.Shutdown()

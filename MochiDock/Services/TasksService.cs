@@ -108,6 +108,7 @@ public class TasksService
     public void ToggleTaskCompleted(TodoTaskItem task)
     {
         task.IsCompleted = !task.IsCompleted;
+        task.CompletedAt = task.IsCompleted ? DateTime.Now : null;
         SaveTasks();
     }
 

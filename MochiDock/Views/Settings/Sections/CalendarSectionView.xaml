@@ -37,6 +37,9 @@
         <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
             <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
         </s:SettingRow>
+        <s:SettingRow Label="Count down to holidays" Description="Add each chosen country's next public holiday to the Countdowns tab, with its flag.">
+            <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>
+        </s:SettingRow>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Reminders" Margin="0,18,0,2"/>
         <s:SettingRow Label="Event and task reminders" Description="Show a notice with a sound shortly before a calendar event or a task with a due time starts. One switch for both. Snooze, quiet hours, games and a locked PC hold it back.">
             <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Reminders_Changed" Unchecked="Reminders_Changed"/>

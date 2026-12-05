@@ -30,7 +30,10 @@ public enum IslandCardType
     FxRates,
     AiUsage,
     Script,
-    Downloads
+    Downloads,
+    Countdowns,
+    Week,
+    Room
 }
 
 public partial class MainViewModel : INotifyPropertyChanged
@@ -203,7 +206,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsWeatherInMainPill =>
         !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
-        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill;
+        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill && !IsCountdownInMainPill;
 
     /// <summary>The capsule's meeting countdown text ("Standup · in 4 min"), or empty when no meeting is close or the option is off.</summary>
     public string MeetingCountdownText =>
@@ -378,6 +381,12 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowAiUsageTab));
         OnPropertyChanged(nameof(ShowScriptTab));
         OnPropertyChanged(nameof(ShowDownloadsTab));
+        OnPropertyChanged(nameof(ShowCountdownsTab));
+        OnPropertyChanged(nameof(ShowWeekTab));
+        OnPropertyChanged(nameof(ShowRoomTab));
+        RefreshCountdowns();
+        OnPropertyChanged(nameof(WornAccessory));
+        Controls.MascotControl.CurrentAccessory = WornAccessory ?? "";
         Fx?.Configure(ShowFxRatesTab, _isWorkstationLocked || !_displayAwake);
         Fx?.SetPairs(_settings.FxPairs);   // imported or reloaded settings bring their own pairs (no-op when unchanged)
         OnPropertyChanged(nameof(FxPairs));
@@ -412,6 +421,9 @@ public partial class MainViewModel : INotifyPropertyChanged
             (ActiveCardType == IslandCardType.AiUsage && !ShowAiUsageTab) ||
             (ActiveCardType == IslandCardType.Script && !ShowScriptTab) ||
             (ActiveCardType == IslandCardType.Downloads && !ShowDownloadsTab) ||
+            (ActiveCardType == IslandCardType.Countdowns && !ShowCountdownsTab) ||
+            (ActiveCardType == IslandCardType.Week && !ShowWeekTab) ||
+            (ActiveCardType == IslandCardType.Room && !ShowRoomTab) ||
             (ActiveCardType == IslandCardType.FileShelf && !ShowFileShelfTab) ||
             (ActiveCardType == IslandCardType.Clipboard && !ShowClipboardTab))
         {
@@ -521,6 +533,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));
                 bool meetingInPill = IsMeetingInMainPill;
+                if (DateTime.Today != _countdownsDay) RefreshCountdowns();   // a new day: days left change and passed dates drop off
                 if (meetingInPill != _meetingInPill)
                 {
                     // The countdown starts or ends: the weather, Pomodoro and prayer modes give way to it or come back.
@@ -535,6 +548,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             }
             UpdateActivityFace();   // Pomodoro state, FX change and the weather can change without navigation
             UpdateDayFace();        // throttled to every 30 seconds
+            RecordMoodMinute();     // one minute of the face worn, for the Week and Room tabs
             if (DateTime.Today != _lastCalendarDate)
             {
                 _lastCalendarDate = DateTime.Today;
@@ -647,6 +661,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             App.BeginOnUI(() =>
             {
+                if (finishedState == PomodoroState.Working) RecordFocusFinished(_pomodoroService.TotalDuration);
                 SoundService.PlayNotificationSound();
                 MascotMood = MascotMood.Happy;
                 ShowMoment(MascotMood.Cheering, TimeSpan.FromSeconds(5));   // no-op while gaming, locked or screen off: the plain happy face stays then
@@ -657,6 +672,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         CapsuleTheme = _settings.CapsuleTheme;
         CapsuleScrollSpeed = _settings.CapsuleScrollSpeed;
         ApplyCapsuleTheme(_settings.CapsuleTheme);
+        RefreshCountdowns();
         Taskbar.Start();
 
         _ = Task.Run(async () =>
@@ -918,6 +934,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         "Clipboard" => ShowClipboardTab, "Today" => ShowTodayTab, "FxRates" => ShowFxRatesTab,
         "AiUsage" => ShowAiUsageTab,
         "Script" => ShowScriptTab, "Downloads" => ShowDownloadsTab,
+        "Countdowns" => ShowCountdownsTab, "Week" => ShowWeekTab, "Room" => ShowRoomTab,
         _ => true
     };
     public IslandCardType ActiveCardType
@@ -957,6 +974,9 @@ public partial class MainViewModel : INotifyPropertyChanged
             case IslandCardType.AiUsage: OnPropertyChanged(nameof(IsAiUsageActive)); break;
             case IslandCardType.Script: OnPropertyChanged(nameof(IsScriptActive)); break;
             case IslandCardType.Downloads: OnPropertyChanged(nameof(IsDownloadsActive)); break;
+            case IslandCardType.Countdowns: OnPropertyChanged(nameof(IsCountdownsActive)); break;
+            case IslandCardType.Week: OnPropertyChanged(nameof(IsWeekActive)); break;
+            case IslandCardType.Room: OnPropertyChanged(nameof(IsRoomActive)); break;
             case IslandCardType.Summary: OnPropertyChanged(nameof(IsSummaryActive)); break;
             case IslandCardType.Weather: OnPropertyChanged(nameof(IsWeatherActive)); break;
             case IslandCardType.Pomodoro: OnPropertyChanged(nameof(IsPomodoroActive)); break;
@@ -968,7 +988,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
 
     public bool ShowTodayTab { get=>_settings.ShowTodayTab; set { UpdateSettings(x => x.ShowTodayTab = value); OnPropertyChanged(); if(!value&&ActiveCardType==IslandCardType.Today) ActiveCardType=IslandCardType.Media; } }
-    public bool ShowJapanHolidays { get => _settings.ShowJapanHolidays; set { UpdateSettings(x => x.ShowJapanHolidays = value); OnPropertyChanged(); } }
+    public bool ShowJapanHolidays { get => _settings.ShowJapanHolidays; set { UpdateSettings(x => x.ShowJapanHolidays = value); OnPropertyChanged(); RefreshCountdowns(); } }
     public bool DownloadAudioFormat { get => _settings.DownloadAudioFormat; set { if (_settings.DownloadAudioFormat == value) return; UpdateSettings(x => x.DownloadAudioFormat = value); OnPropertyChanged(); } }
     public string DownloadDirectory
     {
@@ -987,7 +1007,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         string.IsNullOrWhiteSpace(DownloadDirectory) ? @"%LocalAppData%\MochiDock\PairedDrop" : DownloadDirectory;
     public bool HasCustomDownloadDirectory => !string.IsNullOrWhiteSpace(DownloadDirectory);
     public bool WeekStartsOnMonday { get => _settings.WeekStartsOnMonday; set { UpdateSettings(x => x.WeekStartsOnMonday = value); OnPropertyChanged(); } }
-    public bool ShowIndonesiaHolidays { get => _settings.ShowIndonesiaHolidays; set { UpdateSettings(x => x.ShowIndonesiaHolidays = value); OnPropertyChanged(); } }
+    public bool ShowIndonesiaHolidays { get => _settings.ShowIndonesiaHolidays; set { UpdateSettings(x => x.ShowIndonesiaHolidays = value); OnPropertyChanged(); RefreshCountdowns(); } }
     public bool HideInFullscreen { get=>_settings.HideInFullscreen; set { UpdateSettings(x => x.HideInFullscreen = value); OnPropertyChanged(); } }
     public bool EnablePowerAlerts { get=>_settings.EnablePowerAlerts; set { if(_settings.EnablePowerAlerts==value) return; UpdateSettings(x => x.EnablePowerAlerts = value); OnPropertyChanged(); } }
 
@@ -1056,6 +1076,9 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsAiUsageActive => _activeCardType == IslandCardType.AiUsage;
     public bool IsScriptActive => _activeCardType == IslandCardType.Script;
     public bool IsDownloadsActive => _activeCardType == IslandCardType.Downloads;
+    public bool IsCountdownsActive => _activeCardType == IslandCardType.Countdowns;
+    public bool IsWeekActive => _activeCardType == IslandCardType.Week;
+    public bool IsRoomActive => _activeCardType == IslandCardType.Room;
 
     public bool AiUsageAlertsEnabled
     {
@@ -1095,6 +1118,9 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool ShowAiUsageTab { get => _settings.ShowAiUsageTab; set { UpdateSettings(x => x.ShowAiUsageTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.AiUsage) ActiveCardType = IslandCardType.Media; } }
     public bool ShowScriptTab { get => _settings.ShowScriptTab; set { UpdateSettings(x => x.ShowScriptTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Script) ActiveCardType = IslandCardType.Media; } }
     public bool ShowDownloadsTab { get => _settings.ShowDownloadsTab; set { UpdateSettings(x => x.ShowDownloadsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Downloads) ActiveCardType = IslandCardType.Media; } }
+    public bool ShowCountdownsTab { get => _settings.ShowCountdownsTab; set { UpdateSettings(x => x.ShowCountdownsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Countdowns) ActiveCardType = IslandCardType.Media; } }
+    public bool ShowWeekTab { get => _settings.ShowWeekTab; set { UpdateSettings(x => x.ShowWeekTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Week) ActiveCardType = IslandCardType.Media; } }
+    public bool ShowRoomTab { get => _settings.ShowRoomTab; set { UpdateSettings(x => x.ShowRoomTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Room) ActiveCardType = IslandCardType.Media; } }
 
     public double? IslandHorizontalRatio { get => _settings.IslandHorizontalRatio; set { UpdateSettings(x => x.IslandHorizontalRatio = value); OnPropertyChanged(); } }
     public bool ExcludeFromScreenCapture { get => _settings.ExcludeFromScreenCapture; set { UpdateSettings(x => x.ExcludeFromScreenCapture = value); OnPropertyChanged(); ExcludeFromScreenCaptureChanged?.Invoke(value); } }
@@ -1385,6 +1411,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsWeatherInGamingReadout));
         OnPropertyChanged(nameof(WeatherPillText));
         OnPropertyChanged(nameof(IsPomodoroInMainPill));
+        OnPropertyChanged(nameof(IsCountdownInMainPill));
         OnPropertyChanged(nameof(PomodoroPillText));
         OnPropertyChanged(nameof(IsBothPomodoroAndWeatherInMainPill));
         NotifyPrayerPresentation();
@@ -1418,6 +1445,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (HasActiveMedia) return "Media";
             if (IsMeetingInMainPill) return "Meeting";
             if (IsPomodoroInMainPill) return "Pomodoro";
+            if (IsCountdownInMainPill) return "Countdown";
             if (IsWeatherInMainPill) return "Weather";
             return "";
         }
@@ -1488,6 +1516,11 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (IsPomodoroInMainPill)
             {
                 return PomodoroPillText;
+            }
+
+            if (IsCountdownInMainPill)
+            {
+                return CountdownCapsuleText;
             }
 
             if (IsWeatherInMainPill)
@@ -1706,6 +1739,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             case CapsuleNoticeKind.SustainedHeat when module != null: StatsChartSpan = "24h"; SelectSystemModule(module); ShowHardware(false); break;
             case CapsuleNoticeKind.Welcome: PrepareHoverExpand(); IsExpanded = true; break;
             case CapsuleNoticeKind.Download: ShowDownloads(false); break;
+            case CapsuleNoticeKind.WeekReview: ShowWeek(false); break;
             case CapsuleNoticeKind.Update: ShowSettings(false); if (Updates.CanInstall) _ = Updates.InstallAsync(); break;
             case CapsuleNoticeKind.Agenda: AcknowledgeShownReminders(); ShowToday(false); break;
             case CapsuleNoticeKind.Weather: ShowWeather(false); break;
@@ -1780,6 +1814,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
         Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
+        Controls.MascotControl.CurrentAccessory = WornAccessory ?? "";
         bool changed = !string.Equals(_settings.CapsuleTheme, theme, StringComparison.Ordinal);
         CapsuleTheme = theme;
         if (changed)
@@ -1995,6 +2030,9 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ShowAiUsage(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.AiUsage); else ActiveCardType = IslandCardType.AiUsage; IsExpanded = true; }
     public void ShowScript(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Script); else ActiveCardType = IslandCardType.Script; IsExpanded = true; }
     public void ShowDownloads(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Downloads); else ActiveCardType = IslandCardType.Downloads; IsExpanded = true; }
+    public void ShowCountdowns(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Countdowns); else ActiveCardType = IslandCardType.Countdowns; IsExpanded = true; }
+    public void ShowWeek(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Week); else ActiveCardType = IslandCardType.Week; IsExpanded = true; }
+    public void ShowRoom(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Room); else ActiveCardType = IslandCardType.Room; IsExpanded = true; }
 
     public void AddTask(string input, int? explicitMinutes = null, DateTime? selectedDate = null) => _tasksService.AddTaskWithNaturalLanguage(input, explicitMinutes, selectedDate);
     public void EditTask(TodoTaskItem task, string input, int? explicitMinutes = null, DateTime? selectedDate = null)
@@ -2014,6 +2052,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ToggleTask(TodoTaskItem task)
     {
         _tasksService.ToggleTaskCompleted(task);
+        RecordTaskToggled(task.IsCompleted);
         UpdateOverdueMood();
         if (task.IsCompleted)
         {
@@ -2094,7 +2133,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ShowGamingSummary()
     {
         var session = TakePendingGameSession();
-        SummaryTitle = "🎮 Game Session Complete";
+        SummaryTitle = "🎮 Game session complete";
         SummarySubtitle = session != null ? $"{session.Game} · {MochiDock.Core.GameSessionFormat.Duration(session.Seconds)}" : "While you were gaming, you received:";
         SummaryWhatsAppCount = _queuedGamingWhatsAppCount;
         SummaryEmailCount = _queuedGamingEmailCount;
@@ -2195,19 +2234,19 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             if (isMorningTime)
             {
-                SummaryTitle = "☀️ Good Morning!";
+                SummaryTitle = "☀️ Good morning!";
                 SummarySubtitle = "While you were away overnight:";
                 SummaryIsMorning = true;
             }
             else if (currentHour >= 12 && currentHour < 18)
             {
-                SummaryTitle = "🌤️ Good Afternoon!";
+                SummaryTitle = "🌤️ Good afternoon!";
                 SummarySubtitle = "While you were away:";
                 SummaryIsMorning = false;
             }
             else
             {
-                SummaryTitle = "👋 Welcome Back!";
+                SummaryTitle = "👋 Welcome back!";
                 SummarySubtitle = "While you were away:";
                 SummaryIsMorning = false;
             }

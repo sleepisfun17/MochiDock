@@ -21,6 +21,9 @@ public partial class MainWindow
             IslandCardType.AiUsage => (620, AiUsageCardHeight()),
             IslandCardType.Script => (620, 300),
             IslandCardType.Downloads => (620, 350),
+            IslandCardType.Countdowns => (620, 340),
+            IslandCardType.Week => (620, 330),
+            IslandCardType.Room => (620, 330),
             IslandCardType.Email => (620, EmailCardHeight()),
             IslandCardType.Media => (620, MochiDock.Core.AudioMixer.PreferredCardHeight(_viewModel.IsMediaMixerOpen, _viewModel.MediaMixerSessionCount)),
             IslandCardType.Summary => (620, _viewModel.HasSummaryLines ? 350 : 250),
@@ -168,11 +171,26 @@ public partial class MainWindow
 
         if (_viewModel.HasCompactLyricRomaji) return 380; // Two-line lyric with its romaji
         if (_viewModel.CurrentMedia.IsPlaying) return 340; // Generous width for song titles & smooth marquee
+        // Countdown: Mochi + "Trip · 12d" between the two 48-wide side columns, at most as wide as a notification.
+        if (_viewModel.IsCountdownInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(48, 48, MeasureCapsuleText(_viewModel.CompactCapsuleText), TickerChrome, max: 340);
         if (MeasureClockWeatherLayout() is { } clockWeather) return clockWeather.PillWidth;
-        if (_viewModel.IsWeatherInMainPill) return 195; // Pomodoro + weather: Mochi + clock + both badges
+        // Focus + weather: Mochi, the timer, then the tomato and the weather. Both side columns are 102 wide in this state
+        // (PillCol0/PillCol2 in MainWindow.xaml), so the width is measured: a fixed 195 left the timer's column no room at all.
+        if (_viewModel.IsBothPomodoroAndWeatherInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(FocusWeatherSideColumn, FocusWeatherSideColumn, MeasureCapsuleText(FocusTimerSample), TickerChrome);
+        if (_viewModel.IsWeatherInMainPill) return 195; // weather without the clock layout measured yet (the badge not laid out)
         if (_viewModel.IsPomodoroInMainPill) return 260; // Focus timer pill
         return 125; // Resting state: symmetrical pill showing [ Mascot  11:13 ]
     }
+
+    // The side columns' width while the focus timer and the weather share the capsule (the IsBothPomodoroAndWeatherInMainPill
+    // triggers of PillCol0 and PillCol2 in MainWindow.xaml), the ticker's 4 + 4 margin plus the border, and the widest timer text
+    // (tabular digits: every "mm:ss" is as wide as this one, so the capsule does not twitch each second).
+    private const double FocusWeatherSideColumn = 102;
+    private const double TickerChrome = 14;
+    private const string FocusTimerSample = "00:00 · Paused";
+
+    private double MeasureCapsuleText(string text) =>
+        MochiDock.Controls.CapsuleClockWeatherArranger.MeasureTextWidth(CapsuleMarquee, string.IsNullOrEmpty(text) ? " " : text.Split('\n')[0]);
 
     // The resting capsule with weather: [Mochi] clock [weather]. Either the clock is exactly centred with Mochi and the weather at the edges,
     // or the three items are evenly spaced (Settings > Capsule, CapsuleClockLayout). The widths are measured, so the clock is never

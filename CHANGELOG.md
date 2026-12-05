@@ -8,8 +8,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Join from a meeting reminder**. Click **Join** on the timed capsule reminder to open the displayed meeting's conferencing link. Clicking the reminder text still opens **Today**.
 
+### Added
+
+- **Countdowns tab**: count down to dates (a trip, a release, Eid), with each chosen country's next public holiday (with its flag) and your birthday added for you (switch these in Settings > Calendar and Settings > Mascot), and tick off daily habits with streaks. The nearest countdown can show in the capsule in its last week (Settings > Capsule).
+- **Week tab**: a week in review with focus time, tasks done, meetings, game time and messages against the week before, focus per day, the face your mascot wore most and your best day. A capsule notice says when last week's review is ready (Settings > Notifications).
+- **Room tab**: your mascot's room with pets today, today's faces and a daily care streak (pet it or tick a habit). Streaks of 3, 7, 14 and 30 days unlock a bow, a flower clip, a beanie and a tiny crown to wear; unlocked items stay unlocked.
+
 ### Changed
 
+- **Tabs that don't fit go into a "⋯" menu**: with many tabs on, the ones that don't fit the header are listed in a More menu at its end instead of being cut off. The selected tab always stays in view.
+- **One name per feature**: the timer is Focus everywhere (it was also Pomodoro, Focus Session and Studying), and the system tab is Stats everywhere (it was also Performance). Other names were made consistent too: Media, Clipboard, File shelf and Phone Drop, AI usage, FX rates and Desktop companion.
 - **Pengu redesigned**: Pengu now has small flippers at his sides and a feather tuft on top, so he no longer has Mochi's plain squircle shape. A smaller heart-shaped face mask shows more of his dark hood. His look is now frost: an ice-blue rim and glow, and a red scarf whose loose end sways now and then and flicks when he is petted. On the Snowy face he keeps his own scarf instead of getting a second one. His beak now sits between his eyes. With **Mascot mouth** turned off for Pengu he keeps a small closed beak instead of none.
 - **Email and Discord card code**. Dedicated view models now own the message histories, selection and actions. The main view model handles notification rotation, quiet rules and dock navigation.
 - **Old WhatsApp engine removed from the repository**: the GOWA program committed with the first release was out of date and never used; MochiDock downloads and verifies its pinned version on demand, as before. `GOWA/*.exe` is now ignored, and the notice in THIRD-PARTY-NOTICES.txt says the program is not bundled.
@@ -18,12 +26,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Settings search finds rows**: searching for words such as "discord", "charger" or "do not disturb" now finds the section and scrolls to the matching row.
 - **Tray menu regrouped**: Open, Dock, Notifications, Privacy, Display (Monitor and Resolution together), then Settings; Start with Windows sits next to Settings, the lyric and alert toggles stay in Settings, and a shortcut key is shown only while that shortcut is on. **Settings…** keeps an open Settings window on its current section.
 - **Animal mascots have idle habits**: every 20 to 60 seconds, while relaxed, Pengu flaps his flippers, tilts his head or hops. Usagi flops an ear, twitches her nose or tilts her head, Shiba flicks an ear, Kuma twitches an ear, and Kuro and Shiro flick an ear on top of their tail sway. Petting a cat also flicks an ear.
-- **Kuro looks electric without the star**: the little stars beside Kuro's and Shiro's tails and Pengu's sparkle are gone. Kuro's yellow glow and outline now crackle like static now and then, when petted, and all through the Electric face. When petted or on the Electric face, his tail tip fluffs up with static. Petting Pengu also flaps his flippers, and petting Shiba or Kuma flicks both ears.
+- **Kuro looks electric without the star**: the little stars beside Kuro's and Shiro's tails and Pengu's sparkle are gone. Kuro's yellow glow and outline now crackle like static now and then, when petted, and all through the Electric face. Petting Pengu also flaps his flippers, and petting Shiba or Kuma flicks both ears.
 - **Pengu acts like a penguin**: he beams and flaps in Freezing and Snowy weather instead of shivering, his flippers hang limp when Hot, and his waddle (Music, Cheering) is a slower step from foot to foot instead of a fast shake. He also has his own round, glossy eyes with a highlight.
 - **Kuro's and Shiro's mouth lowered**: their nose, mouth and whiskers sit a little lower, so the mouth no longer runs into the eyes at the capsule size.
 
 ### Fixed
 
+- **Focus timer missing from the capsule**: with weather in the capsule too, the running timer had no room and only the tomato and the weather showed. The capsule now widens to fit the timer.
+- **Week tab crash**: opening the Week tab crashed MochiDock on Windows set to a language with one-character day names (Japanese). The day labels are fixed, and a drawing error in a new card no longer closes the app.
 - **Companion speech bubble behind the mascot**: the bubble sometimes slipped behind the companion after it was shown, dragged or moved back on screen. It now always stays in front.
 - **Companion speech bubble off-centre and rough**: the Desktop Companion's speech bubble now sits centred over the mascot, stays on screen near the screen edges with its tail still pointing at the mascot, and is one smooth shape with a curved tail, a shadow under the tail too, and a short pop-in.
 - **Mascot faces off-centre**: noses, mouths, beaks and some faces sat to the side of the eyes. Pengu's beak and Usagi's, Shiba's and Kuma's noses and mouths were about a pixel to the right in the capsule, more on Matcha. Kuro's and Shiro's star eyes, coin eyes and sunglasses were up and to the left. Mochi's star, coin, sunglasses and tear faces were off on Matcha. Every face now lines up with the eyes on every theme. Kuro's and Shiro's tears now sit at the same height as the other mascots' (a unit lower).

@@ -212,10 +212,10 @@
         </s:SettingRow>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Desktop companion" Description="Float a draggable mascot buddy on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
-            <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show floating companion"/>
+        <s:SettingRow Label="Desktop companion" Description="Float a draggable desktop companion on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
+            <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show desktop companion"/>
         </s:SettingRow>
-        <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the floating companion appears on the desktop.">
+        <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the desktop companion appears on the desktop.">
             <WrapPanel Orientation="Horizontal">
                 <RadioButton x:Name="CompanionSizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
                 <RadioButton x:Name="CompanionSizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
@@ -228,7 +228,7 @@
         <s:SettingRow x:Name="CompanionLockRow" Label="Lock position" Description="Prevent accidental dragging; clicking still pets Mochi.">
             <CheckBox x:Name="CompanionLockCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionLock_Changed" Unchecked="CompanionLock_Changed" AutomationProperties.Name="Lock companion position"/>
         </s:SettingRow>
-        <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the floating companion to the bottom-right corner of the primary display.">
+        <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the desktop companion to the bottom-right corner of the primary display.">
             <Button x:Name="ResetCompanionPosButton" Content="Reset position" Click="ResetCompanionPosition_Click" Style="{StaticResource ActionButton}" Padding="12,5" Margin="0"/>
         </s:SettingRow>
 
@@ -241,6 +241,9 @@
                 <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
                 <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
             </StackPanel>
+        </s:SettingRow>
+        <s:SettingRow Label="Count down to your birthday" Description="Add your birthday to the Countdowns tab.">
+            <CheckBox IsChecked="{Binding CountdownBirthday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to your birthday"/>
         </s:SettingRow>
     </StackPanel>
 </s:SettingsSectionBase>

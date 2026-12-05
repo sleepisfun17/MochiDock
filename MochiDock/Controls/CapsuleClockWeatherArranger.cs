@@ -17,6 +17,20 @@ public static class CapsuleClockWeatherArranger
 {
     static readonly TextBlock MeasureText = new();
 
+    /// <summary>The width of <paramref name="text"/> in <paramref name="font"/>'s face, with tabular digits (so a running timer does not change it).</summary>
+    public static double MeasureTextWidth(Control font, string text)
+    {
+        Typography.SetNumeralAlignment(MeasureText, FontNumeralAlignment.Tabular);
+        MeasureText.FontFamily = font.FontFamily;
+        MeasureText.FontSize = font.FontSize;
+        MeasureText.FontWeight = font.FontWeight;
+        MeasureText.FontStyle = font.FontStyle;
+        MeasureText.FontStretch = font.FontStretch;
+        MeasureText.Text = text;
+        MeasureText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return MeasureText.DesiredSize.Width;
+    }
+
     /// <summary>The layout for the current clock text and weather badge, or null when the badge is not laid out yet.</summary>
     public static CapsuleClockLayoutResult? Measure(Control clock, string clockText, FrameworkElement mascot, FrameworkElement weatherBadge, double border,
         CapsuleClockAlignment alignment)

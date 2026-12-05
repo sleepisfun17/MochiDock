@@ -115,6 +115,7 @@ public partial class MainViewModel
 
     private void OnMochiPetted()
     {
+        RecordPet();   // a care day for the Room's streak
         var now = DateTime.Now;
         bool dizzy = _petting.Register(now);
         if (dizzy != _mascotPetted)

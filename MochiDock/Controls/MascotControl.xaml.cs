@@ -202,6 +202,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
         {
             BadgeStyleChanged += OnBadgeStyleChanged;
+            AccessoryChanged += OnAccessoryChanged;
             CatMouthChanged += OnCatMouthChanged;
             ApplyCatParts();
             ApplyBadge(Mood);
@@ -215,6 +216,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
         {
             BadgeStyleChanged -= OnBadgeStyleChanged;
+            AccessoryChanged -= OnAccessoryChanged;
             CatMouthChanged -= OnCatMouthChanged;
             StopRenderingHook();
 
@@ -563,6 +565,55 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         ApplyBadge(mood);
         ToolTip = MochiDock.Core.MascotBadge.DescribeMood(mood, _kind);
         _appliedMood = mood;
+        UpdateAccessory();
+    }
+
+    // ---- The Room's accessory ----
+
+    private static string _currentAccessory = "";
+    internal static event Action? AccessoryChanged;
+
+    /// <summary>The accessory every mascot wears (an AccessoryCatalog id, "" for none); set by the view model from the Room's choice once unlocked.</summary>
+    public static string CurrentAccessory
+    {
+        get => _currentAccessory;
+        set
+        {
+            value ??= "";
+            if (string.Equals(_currentAccessory, value, StringComparison.OrdinalIgnoreCase)) return;
+            _currentAccessory = value;
+            AccessoryChanged?.Invoke();
+        }
+    }
+
+    /// <summary>An accessory for this control only (the Room's preview), instead of <see cref="CurrentAccessory"/>.</summary>
+    public string? AccessoryOverride { get; set; }
+
+    private void OnAccessoryChanged() => UpdateAccessory();
+
+    /// <summary>
+    /// Shows the chosen accessory at the side of the head: beside the left ear for the cats (their badge sits between the ears),
+    /// otherwise on the upper left of the head. Hidden while the face wears its own headwear: the party hat, a headset or the icicles.
+    /// </summary>
+    private void UpdateAccessory()
+    {
+        if (AccessoryLayer == null) return;
+        string id = AccessoryOverride ?? CurrentAccessory;
+        var items = new (string Id, UIElement Element)[]
+        {
+            (MochiDock.Core.AccessoryCatalog.Bow, AccessoryBow), (MochiDock.Core.AccessoryCatalog.Flower, AccessoryFlower),
+            (MochiDock.Core.AccessoryCatalog.Beanie, AccessoryBeanie), (MochiDock.Core.AccessoryCatalog.Crown, AccessoryCrown),
+        };
+        bool any = false;
+        foreach (var (itemId, element) in items)
+        {
+            bool on = string.Equals(itemId, id, StringComparison.OrdinalIgnoreCase);
+            element.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            any |= on;
+        }
+        bool hatFace = PartyHat.Visibility == Visibility.Visible || HeadphonesLayer.Visibility == Visibility.Visible || IcicleGroup.Visibility == Visibility.Visible;
+        AccessoryLayer.Visibility = any && !hatFace ? Visibility.Visible : Visibility.Collapsed;
+        (AccessoryPos.X, AccessoryPos.Y) = _isCat ? (6.2, 0.8) : (8.5, 1.0);
     }
 
     /// <summary>Off in the render harnesses, which draw faces without running animations; on in the app.</summary>
@@ -978,7 +1029,6 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         StarA.Opacity = StarB.Opacity = StarC.Opacity = 1;
         _electricFace = false;
         StopCrackle();
-        HideTailFluff();
         SetThemeBaseTint();
     }
 
@@ -1422,12 +1472,10 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 break;
             case MascotMood.Electric:
                 // The Stats Battery page: a charged yellow Mochi with star eyes and lightning bolts circling and flickering.
-                // Kuro stays charcoal (never yellow): his glow is brighter instead and crackles with the bolts, and his tail tip stays fluffed
-                // out with static.
+                // Kuro stays charcoal (never yellow): his glow is brighter instead and crackles with the bolts.
                 _electricFace = true;
                 SetTint(new[] { "#FFF4C2", "#F5D96B", "#C9A227", "#66FFB347" }, new[] { "#F3E7A8", "#DCC45E", "#A88A1E", "#66FFB347" });
                 UpdateElectricCrackle();
-                if (_isKuro) ShowTailFluff();
                 ShowEyes(Eyes.None);
                 StarEyes.Visibility = BoltOrbit.Visibility = Visibility.Visible;
                 if (animate)
@@ -1838,7 +1886,6 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (ShibaEarLeft != null && ShibaEarRight != null) ShibaEarLeft.StrokeThickness = ShibaEarRight.StrokeThickness = rim;
         if (KumaEarLeft != null && KumaEarRight != null) KumaEarLeft.StrokeThickness = KumaEarRight.StrokeThickness = rim;
         if (PenguFlipperLeft != null) PenguFlipperLeft.StrokeThickness = PenguFlipperRight.StrokeThickness = PenguTuft.StrokeThickness = rim;
-        TailFluff.StrokeThickness = rim;
         if (!_kuroGlows)
         {
             if (_isShiro && !_onLightGround)
@@ -1886,6 +1933,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         StopHabits();
         if (!usagi) StopUsagiEarWiggle();
         ApplyHeadset(HeadsetMood.Music);   // the band moves in front of or behind the ears with the mascot; the face adds its marks later
+        UpdateAccessory();                 // its place depends on the ears
     }
 
     private static void UseShadow(System.Windows.Media.Effects.DropShadowEffect fx, System.Windows.Media.Color color, double blur, double depth, double opacity)
@@ -1921,11 +1969,11 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             UseShadow(TailGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
         }
         EarLeft.Fill = EarRight.Fill = body;
-        TailShape.Fill = TailFluff.Fill = body;
-        CatOutline.Stroke = CatEarOutlineLeft.Stroke = CatEarOutlineRight.Stroke = TailShape.Stroke = TailFluff.Stroke = rim;
+        TailShape.Fill = body;
+        CatOutline.Stroke = CatEarOutlineLeft.Stroke = CatEarOutlineRight.Stroke = TailShape.Stroke = rim;
     }
 
-    // ---- Kuro, the electric cat: his glow and rim crackle like static, and his tail tip fluffs up ----
+    // ---- Kuro, the electric cat: his glow and rim crackle like static ----
 
     // One burst of static (about 0.35 s): the glow round body, ears and tail jumps bright, drops and jumps again before settling, and the
     // outline flickers with it, so it reads on the light Matcha ground too, where he has no glow. With loop, it repeats every 1.2 s
@@ -1970,33 +2018,6 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (!_isKuro) return;
         if (_electricFace && AnimationsEnabled && IsLoaded && IsVisible) CrackleGlow(loop: true);
         else if (_electricFace) StopCrackle();
-    }
-
-    // The tail tip fluffs out with static: popped out for a pet (about 0.5 s), or held out for the Electric face (ShowTailFluff).
-    private void PuffTail()
-    {
-        if (!_isKuro || !AnimationsEnabled || !IsVisible || _electricFace) return;
-        TailFluff.Visibility = Visibility.Visible;
-        var puff = OneShot((0, 0.0), (150, 1.15), (220, 1.0), (300, 1.0), (500, 0.0));
-        puff.Completed += (_, _) => { if (!_electricFace) TailFluff.Visibility = Visibility.Collapsed; };
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, puff);
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, puff.Clone());
-    }
-
-    private void ShowTailFluff()
-    {
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        TailFluffScale.ScaleX = TailFluffScale.ScaleY = 1;
-        TailFluff.Visibility = Visibility.Visible;
-    }
-
-    private void HideTailFluff()
-    {
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        TailFluffScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        TailFluffScale.ScaleX = TailFluffScale.ScaleY = 0;
-        TailFluff.Visibility = Visibility.Collapsed;
     }
 
     // One slow sway of the tail from the hip, about 1.4 seconds; the animation stops by itself (FillBehavior.Stop).
@@ -2281,7 +2302,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, flick);
     }
 
-    // Petting a cat: the tail flicks and an ear flicks. Kuro, the electric cat, also crackles with static and his tail tip fluffs up.
+    // Petting a cat: the tail flicks and an ear flicks. Kuro, the electric cat, also crackles with static.
     private void CatPet()
     {
         if (!AnimationsEnabled || !IsVisible) return;
@@ -2289,7 +2310,6 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         FlickCatEar();
         if (!_isKuro) return;
         if (!_electricFace) CrackleGlow();   // the Electric face already crackles on and on
-        PuffTail();
     }
 
     /// <summary>Default or Matcha (kept for the render harnesses).</summary>

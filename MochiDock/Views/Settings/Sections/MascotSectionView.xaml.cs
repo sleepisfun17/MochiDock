@@ -37,7 +37,7 @@ public partial class MascotSectionView : SettingsSectionBase
             ("Victory (trophy)", MascotMood.Victory),
             ("Low battery", MascotMood.Drained),
             ("Overdue (clock)", MascotMood.Angry),
-            ("Studying (timer)", MascotMood.Studying),
+            ("Focusing (Focus timer)", MascotMood.Studying),
             ("Gaming (Neko controller)", MascotMood.Focused),
             ("Meeting (Neko mic)", MascotMood.Meeting),
             ("Gym / Workout (dumbbell)", MascotMood.Workout),
@@ -214,13 +214,14 @@ public partial class MascotSectionView : SettingsSectionBase
         if (month == 0 || day == 0)
         {
             BirthdayRow.Validation = month == 0 && day == 0 ? "" : "Choose both a month and a day.";
-            if (month == 0 && day == 0) ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = "");
+            if (month == 0 && day == 0) { ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = ""); ViewModel?.RefreshCountdowns(); }
             return;
         }
         string value = $"{month:00}-{day:00}";
         if (MascotTriggers.ParseMonthDay(value) == null) { BirthdayRow.Validation = "That day does not exist in this month."; return; }
         BirthdayRow.Validation = "";
         ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = value);
+        ViewModel?.RefreshCountdowns();   // the birthday countdown moves with it
         ViewModel?.RefreshDayFace();
     }
 

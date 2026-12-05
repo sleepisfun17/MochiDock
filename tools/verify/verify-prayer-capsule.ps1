@@ -174,6 +174,34 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  $checks++
  }finally{$native.Dispose()}
 }}}}
+# ---- Focus with weather: both side columns are 102 wide in this state (PillCol0/PillCol2), so the capsule is sized by
+# MochiDock.Core.CapsuleWidths around the timer text. A fixed 195 left the timer's column no room and the timer vanished.
+$coreAsm=[AppDomain]::CurrentDomain.GetAssemblies()|Where-Object{$_.GetName().Name -eq 'MochiDock.Core'}|Select-Object -First 1
+$widths=$coreAsm.GetType('MochiDock.Core.CapsuleWidths');$arrangerType=$assembly.GetType('MochiDock.Controls.CapsuleClockWeatherArranger')
+foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.5,2)){
+ $vm=New-Model $true 'Asr';$settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$false;$settings.ShowPrayerInCapsule=$false
+ $hostWindow=[Windows.Window]::new();$assembly.GetType('MochiDock.Services.ThemeService').GetMethod('ApplyTheme').Invoke($null,@($hostWindow,$theme))
+ $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
+ $surface=[Activator]::CreateInstance($assembly.GetType('MochiDock.Controls.IslandChrome'));$surface.Height=36;$surface.IsNotch=$true;$surface.Child=$grid
+ $surface.SetResourceReference([Windows.Controls.Border]::BackgroundProperty,'IslandGroundBrush');$surface.SetResourceReference([Windows.Documents.TextElement]::FontFamilyProperty,'IslandUiFont');[Windows.Controls.TextBlock]::SetFontSize($surface,12)
+ $surface.UseLayoutRounding=$true
+ $parameters=[Windows.Interop.HwndSourceParameters]::new('Isolated focus weather');$parameters.WindowStyle=-2147483648;$parameters.PositionX=-32000;$parameters.PositionY=-32000;$parameters.Width=1;$parameters.Height=1
+ $native=[Windows.Interop.HwndSource]::new($parameters);$native.RootVisual=$surface
+ try{
+  [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale))
+  [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
+  if(!$vm.IsBothPomodoroAndWeatherInMainPill){throw 'Fixture: focus and weather should share the capsule'}
+  $marquee=$grid.FindName('CapsuleMarquee')
+  $text=$arrangerType.GetMethod('MeasureTextWidth').Invoke($null,@($marquee,'00:00 · Paused'))
+  $width=$widths.GetMethod('ForCenteredText').Invoke($null,@([double]102,[double]102,[double]$text,[double]14,[double]::PositiveInfinity))
+  $surface.Width=$width;$surface.Measure([Windows.Size]::new($width,36));$surface.Arrange([Windows.Rect]::new(0,0,$width,36));$surface.UpdateLayout()
+  $ticker=$grid.FindName('PillTickerContent')
+  if($ticker.ActualWidth -lt $text-0.5){throw "Focus timer squeezed with weather ($theme $scale): ticker $([math]::Round($ticker.ActualWidth,1)) < text $([math]::Round($text,1)) at capsule $width"}
+  $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new([int][math]::Ceiling($width*$scale),[int](36*$scale),96*$scale,96*$scale,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($surface)
+  $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap));$stream=[IO.File]::Create((Join-Path $output "FocusWeather-$theme-$scale.png"));$encoder.Save($stream);$stream.Dispose()
+  $checks++
+ }finally{$native.Dispose()}
+}}
 $observations|Export-Csv (Join-Path $output 'measured-widths.csv') -NoTypeInformation
-Write-Output "Verified $checks production prayer/weather combinations, all countdown minutes, spacing, reclaiming, acknowledgement, expiry, media/gaming, notifications and lock/unlock."
+Write-Output "Verified $checks production prayer/weather combinations, all countdown minutes, spacing, reclaiming, acknowledgement, expiry, media/gaming, notifications and lock/unlock, and the focus timer beside the weather."
 $app.Shutdown()

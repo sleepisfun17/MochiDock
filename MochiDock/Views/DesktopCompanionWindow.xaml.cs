@@ -549,7 +549,7 @@ public partial class DesktopCompanionWindow : Window
                 menu.Items.Add(sep);
             }
 
-            menu.Items.Add(MakeItem("Pet Mochi", PetCompanion));
+            menu.Items.Add(MakeItem($"Pet {MascotChoice.DisplayName(MascotChoice.Resolve(_viewModel.Settings.Mascot, _viewModel.Settings.CapsuleTheme))}", PetCompanion));
             menu.Items.Add(MakeItem("Open MochiDock", _openDockAction));
             AddSep();
 

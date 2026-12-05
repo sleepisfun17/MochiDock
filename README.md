@@ -100,7 +100,7 @@ Compact two-line blocks placed directly on the Windows taskbar (left edge, left 
 
 ### Weather & daily companions
 
-Optional daily modules you can switch on anytime from **Settings > Tabs & Modules**: **Weather** (with day/night capsule badges and rain-soon notices), **Prayer times** (Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders), **FX rates** (25 currencies with 7D/1M/1Y charts and no API key), **Today** (month calendar, `.ics` feeds, inline-editable & snoozable tasks & reminders), **Pomodoro**, **AI usage**, **File Shelf** (local Wi-Fi Phone Drop), **Clipboard**, **Script** teleprompter (`Alt+Shift+S`), and **Downloads** (`yt-dlp` + `ffmpeg`).
+Optional daily modules you can switch on anytime from **Settings > Tabs & Modules**: **Weather** (with day/night capsule badges and rain-soon notices), **Prayer times** (Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders), **FX rates** (25 currencies with 7D/1M/1Y charts and no API key), **Today** (month calendar, `.ics` feeds, inline-editable & snoozable tasks & reminders), **Focus** (a Pomodoro-style timer), **AI usage**, **File shelf** (local Wi-Fi Phone Drop), **Clipboard**, **Script** teleprompter (`Alt+Shift+S`), and **Downloads** (`yt-dlp` + `ffmpeg`).
 
 <p align="center">
   <img src="docs/media/mochidock-weather.webp" alt="Weather card showing current temperature, wind speed, hourly forecast, and three-day outlook" width="660"><br>
@@ -168,7 +168,7 @@ Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night
 
 <table>
   <tr>
-    <td><img src="docs/images/live/pomodoro-matcha.png" alt="Pomodoro card, Matcha theme"></td>
+    <td><img src="docs/images/live/pomodoro-matcha.png" alt="Focus card, Matcha theme"></td>
   </tr>
   <tr>
     <td><img src="docs/images/live/ai-usage-default.png" alt="AI usage card, Default theme"></td>
@@ -205,7 +205,7 @@ A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus d
 | **Taskbar readouts** | Custom Left/Right blocks beside the tray (CPU, GPU, memory, disk, network, prayer, weather, batteries) with themed hover cards & block menus. | Off | Taskbar |
 | **Wireless device batteries** | Mouse, keyboard, and headset levels on the Battery page and taskbar readout. | Off | Hardware & Power, Taskbar |
 | **Window-size shortcuts** | Global hotkeys to resize/centre the foreground window (`Ctrl+Alt+1–4`) or swap width/height (`Ctrl+Alt+F`). | Off | Gaming & Display |
-| **Pomodoro, File Shelf, Clipboard, Script, Downloads** | Focus timer; Wi-Fi Phone Drop shelf; clipboard history with search and an All/Pinned/Links filter; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). | Off | Tabs & Modules |
+| **Focus, File shelf, Clipboard, Script, Downloads** | Focus timer; Wi-Fi Phone Drop shelf; clipboard history with search and an All/Pinned/Links filter; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). | Off | Tabs & Modules |
 | **Mascots & badges** | 9 characters, per-mascot mouth toggles, 4 status badge styles with live preview, an optional floating Desktop Companion, and mood triggers ([mood guide](docs/USER_GUIDE.md#mochis-faces)). | On (companion off) | Mascot |
 | **Dock visibility & Privacy Screen** | Visibility modes (`Always`, `Minimal dot`, `Auto-hide`, `Auto-hide when maximized`, `Mascot only` with companion speech bubbles), `Left / Center / Right` presets + header drag, and multi-monitor blackout (`Ctrl+Alt+L`). | Always, hotkey on | Appearance & Dock, General, Quick settings |
 | **Updates** | Checks GitHub Releases (4-hour interval & manual check chip), persistent subtle `↑` dot + expandable banner with release highlights until dismissed, SHA-256 verified silent setup + relaunch, and a **What's New** banner after updating (replay it from Updates & Data). | Check on | Quick settings chip; Updates & Data |

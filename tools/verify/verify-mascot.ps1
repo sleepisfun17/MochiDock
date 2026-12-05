@@ -100,8 +100,8 @@ $checks++
 $probe=[Activator]::CreateInstance($assembly.GetType('MochiDock.Controls.MascotControl'))
 foreach($gone in $banned){if($null -ne $probe.FindName($gone)){throw "$gone exists again: Mochi has no mouth and no eyebrows"}}
 # The little stars are gone for good: Kuro's and Shiro's tail spark and Pengu's frost sparkle meant nothing and read as random. Kuro's
-# electric look is his crackling glow and his static-fluffed tail tip instead.
-foreach($gone in 'TailSpark','PenguSpark'){if($null -ne $probe.FindName($gone)){throw "$gone exists again: the mascots have no decorative star"}}
+# electric look is his crackling glow instead.
+foreach($gone in 'TailSpark','PenguSpark','TailFluff'){if($null -ne $probe.FindName($gone)){throw "$gone exists again: the mascots have no decorative star or static tail tip"}}
 # The ear cups must stay inside the 30 unit body width: the capsule cuts everything wider, which showed as a cropped left cup.
 foreach($cup in 'EarCupLeft','EarCupRight'){$e=$probe.FindName($cup);$left=[Windows.Controls.Canvas]::GetLeft($e);if($left -lt 0 -or ($left+$e.Width) -gt 30){throw "$cup sticks out of the 30 unit body ($left + $($e.Width))"};$checks++}
 foreach($name in 'FloatingHeart'){
@@ -1069,25 +1069,6 @@ try{
  if($p.FindName('HabitTiltTransform').Angle -ne 0 -or $p.FindName('HabitHopTransform').Y -ne 0){throw 'The habit transforms are not at rest'}
  $checks+=6
 } finally { $animations.SetValue($null,$null) }
-# Kuro's static-fluffed tail tip: hidden at rest, out (scale 1) on the Electric face and hidden again after it, in the tail's own fill, rim
-# and thickness, and within the tail's room. Shiro, who is not electric, never shows it.
-$animations.SetValue($null,[Nullable[bool]]$false)
-try{
- foreach($themeName in 'KuroNight','Matcha'){
-  $k=New-Mascot $themeName 'Kuro';$k.Mood=[Enum]::Parse($moodType,'Idle')
-  if((Visible $k 'TailFluff')){throw "Kuro on ${themeName}: the tail fluff shows at rest"}
-  $k.Mood=[Enum]::Parse($moodType,'Electric')
-  $fluff=$k.FindName('TailFluff');$tail=$k.FindName('TailShape')
-  if(!(Visible $k 'TailFluff') -or $k.FindName('TailFluffScale').ScaleX -ne 1){throw "Kuro on ${themeName}: the Electric face should fluff his tail tip"}
-  if((Hex-Of $fluff.Fill.Color) -ne (Hex-Of $tail.Fill.Color) -or (Hex-Of $fluff.Stroke.Color) -ne (Hex-Of $tail.Stroke.Color) -or $fluff.StrokeThickness -ne $tail.StrokeThickness){throw "Kuro on ${themeName}: the tail fluff does not match the tail"}
-  $b=$fluff.Data.Bounds;if($b.X -lt -5.5 -or $b.Y -lt 3){throw "Kuro: the tail fluff leaves the tail's room: $b"}
-  $k.Mood=[Enum]::Parse($moodType,'Idle')
-  if((Visible $k 'TailFluff')){throw "Kuro on ${themeName}: the tail fluff stayed after the Electric face"}
-  if($k.FindName('CatOutlineLayer').Opacity -ne 1){throw "Kuro on ${themeName}: the outline stayed dimmed after the crackle"}
- }
- $sh=New-Mascot 'Default' 'Shiro';$sh.Mood=[Enum]::Parse($moodType,'Electric');if((Visible $sh 'TailFluff')){throw 'Shiro is not electric: no static tail fluff'}
- $checks+=3
-} finally { $animations.SetValue($null,$null) }
 $p=New-Mascot 'Penguin' 'PenguinMochi'
 if($p.FindName('OpticalScaleTransform').ScaleX -ne 1){throw 'Pengu is drawn scaled again: his flippers already reach past the body'}
 foreach($part in 'PenguFlipperLeft','PenguFlipperRight','PenguTuft','PenguScarfEnd'){
@@ -1128,4 +1109,24 @@ foreach($kindName in $featureMoods.Keys){
   if((($heights.Values|Measure-Object -Maximum).Maximum-($heights.Values|Measure-Object -Minimum).Minimum) -gt 0.05){throw "${kindName}: $($pair[0]) changes height between themes ($(($heights.GetEnumerator()|ForEach-Object{"$($_.Key) $([math]::Round($_.Value,2))"}) -join ', '))"}
  }
 }
-Write-Output "Verified $checks mascot checks: layers per mood at four scales, plain moods restore the colours, extras stay near the body, the eyes of every face are centred and mirrored (measured from pixels), face strokes stay visible at 22 x 19, Kuro keeps the charcoal body with light ink, Shiro the white body, every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu) stays visible on every theme ground, Kuro's tail fluffs with static on the Electric face (and no mascot wears a decorative star), Pengu wears his flippers, tuft, scarf and round glossy eyes, beams in the cold and droops in the heat, with his beak on the eyes' centre line (a small beak with the mouth off), every face feature of every mascot stays on the eyes' centre line at one height on every theme, and the headset matches each mascot. Strips: $output"
+# ---- The Room's accessories: each one shows on every mascot in a plain face, stays at the side of the head (above the eyes, clear of
+# the status badge's corner) and hides while a face brings its own headwear: the party hat, a headset or the icicles.
+foreach($kindName in 'Mochi','MatchaMochi','HojichaMochi','Kuro','Shiro','PenguinMochi','Usagi','Shiba','Kuma'){
+ foreach($acc in 'bow','flower','beanie','crown'){
+  $m=New-Mascot 'Default' $kindName;$m.AccessoryOverride=$acc;$m.Width=30;$m.Height=26
+  $m.Mood=[Enum]::Parse($moodType,'Happy');$m.Mood=[Enum]::Parse($moodType,'Idle')
+  if(!(Visible $m 'AccessoryLayer')){throw "${kindName}: the $acc does not show in a plain face"}
+  $native,$surface=New-Host $m 1 ([Windows.Media.Brushes]::Black)
+  try{
+   $surface.Measure([Windows.Size]::new(200,200));$surface.Arrange([Windows.Rect]::new(0,0,60,60));$surface.UpdateLayout()
+   $layer=$m.FindName('AccessoryLayer');$root=$m.FindName('RootGrid')
+   $b=$layer.TransformToAncestor($root).TransformBounds([Windows.Media.VisualTreeHelper]::GetDescendantBounds($layer))
+   if($b.X -lt -2 -or $b.Right -gt 22 -or $b.Y -lt -6 -or $b.Bottom -gt 8.5){throw "${kindName}: the $acc leaves the side of the head: $b"}
+  } finally { $native.Dispose() }
+  foreach($face in 'Birthday','Freezing'){$m.Mood=[Enum]::Parse($moodType,$face);if((Visible $m 'AccessoryLayer')){throw "${kindName}: the $acc shows over the $face headwear"}}
+  if($kindName -notin @('Kuro','Shiro')){$m.Mood=[Enum]::Parse($moodType,'Music');if((Visible $m 'AccessoryLayer')){throw "${kindName}: the $acc shows under the headset"}}
+  $checks++
+ }
+}
+$none=New-Mascot 'Default' 'Mochi';if((Visible $none 'AccessoryLayer')){throw 'An accessory shows with none chosen'}
+Write-Output "Verified $checks mascot checks: layers per mood at four scales, plain moods restore the colours, extras stay near the body, the eyes of every face are centred and mirrored (measured from pixels), face strokes stay visible at 22 x 19, Kuro keeps the charcoal body with light ink, Shiro the white body, every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu) stays visible on every theme ground, no mascot wears a decorative star, Pengu wears his flippers, tuft, scarf and round glossy eyes, beams in the cold and droops in the heat, with his beak on the eyes' centre line (a small beak with the mouth off), every face feature of every mascot stays on the eyes' centre line at one height on every theme, the Room's accessories sit at the side of the head and give way to party hats, headsets and icicles, and the headset matches each mascot. Strips: $output"
