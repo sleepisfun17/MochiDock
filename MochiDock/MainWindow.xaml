@@ -51,12 +51,6 @@
 
     <Window.Resources>
 
-        <views:CardTypeToVisibilityConverter x:Key="CardVisibilityConverter" />
-
-        <views:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
-
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-
         <!-- Button styles -->
 
 
@@ -110,6 +104,10 @@
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Opacity" Value="1.0" />
                     <Setter Property="Padding" Value="10,4" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                    <Setter Property="Cursor" Value="Arrow" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -206,6 +204,11 @@
                                 <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
 
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
 
                         </ControlTemplate.Triggers>
@@ -1036,6 +1039,7 @@
                         <Path x:Name="CapsuleResolutionIcon" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource IslandAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
                               Data="M20,3H4C2.9,3,2,3.9,2,5v11c0,1.1,0.9,2,2,2h6l-2,2v1h8v-1l-2-2h6c1.1,0,2-0.9,2-2V5C22,3.9,21.1,3,20,3z M20,16H4V5h16V16z" />
                         <TextBlock x:Name="CapsuleResolutionText" Text="2304×1440 (16:10) @ 200Hz"
+                                   MaxWidth="502" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource IslandInkBrush}" FontSize="11.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" VerticalAlignment="Center" />
                     </StackPanel>
 
@@ -1049,6 +1053,7 @@
                         <Path x:Name="CapsulePowerIcon" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource IslandGreenBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
                               Data="M11,21h-1l1-7H7.5c-0.88,0-0.33-0.75-0.31-0.78C8.48,10.94,10.42,7.54,13.01,3h1l-1,7h3.51c0.4,0,0.62,0.19,0.4,0.66C12.97,17.55,11,21,11,21z" />
                         <TextBlock x:Name="CapsulePowerText" Text="Charging · 54%"
+                                   MaxWidth="502" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource IslandInkBrush}" FontSize="11.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" VerticalAlignment="Center" />
                     </StackPanel>
 
@@ -1437,7 +1442,7 @@
 <Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsDownloadsActive, Converter={StaticResource BoolToActiveTag}}" Click="TabDownloads_Click" Visibility="{Binding ShowDownloadsTab, Converter={StaticResource BoolToVisibility}}" ToolTip="Downloads: save videos and audio" AutomationProperties.Name="Downloads"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavDownload}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="Downloads" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsDownloadsActive}"/></StackPanel></Button>
 
 <Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsFxRatesActive, Converter={StaticResource BoolToActiveTag}}" Visibility="{Binding ShowFxRatesTab, Converter={StaticResource BoolToVisibility}}" Click="TabFxRates_Click" ToolTip="FX rates" AutomationProperties.Name="FX rates"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavFx}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="FX rates" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsFxRatesActive}"/></StackPanel></Button>
-<Button x:Name="HeaderMoreButton" controls:OverflowTabPanel.IsMoreButton="True" Style="{StaticResource ActivityTabButton}" Click="HeaderMore_Click" ToolTip="More tabs" AutomationProperties.Name="More tabs"><ContentControl Content="{StaticResource NavMore}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/></Button>
+<Button x:Name="HeaderMoreButton" controls:OverflowTabPanel.IsMoreButton="True" Style="{StaticResource ActivityTabButton}" Click="HeaderMore_Click" ToolTip="More tabs" AutomationProperties.Name="More tabs"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl x:Name="HeaderMoreActiveIcon" Width="14" Height="14" Margin="0,0,5,0" Visibility="Collapsed" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock x:Name="HeaderMoreActiveLabel" Style="{StaticResource HeaderLabel}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,5,0" Visibility="Collapsed" VerticalAlignment="Center"/><ContentControl Content="{StaticResource NavMore}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/></StackPanel></Button>
 </controls:OverflowTabPanel></Grid>
                         </Grid>
                     </Grid>

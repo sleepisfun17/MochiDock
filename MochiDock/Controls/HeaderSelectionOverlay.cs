@@ -38,7 +38,17 @@ public sealed class HeaderSelectionOverlay : Canvas
         if (Pill is not { } pill || Tabs is null) return;
         if (!IsSelectionEnabled) { Cancel(); selected = null; return; }
         if ((!animate || !SystemParameters.ClientAreaAnimation) && running) Cancel();
-        var next = Tabs.Children.OfType<FrameworkElement>().FirstOrDefault(b => b.Visibility == Visibility.Visible && Equals(b.Tag, "Active"));
+        FrameworkElement? next;
+        if (Tabs is OverflowTabPanel overflowPanel)
+        {
+            next = overflowPanel.ActiveOverflowTab != null
+                ? overflowPanel.MoreButtonElement as FrameworkElement
+                : Tabs.Children.OfType<FrameworkElement>().FirstOrDefault(b => b.Visibility == Visibility.Visible && Equals(b.Tag, "Active") && overflowPanel.IsShown(b));
+        }
+        else
+        {
+            next = Tabs.Children.OfType<FrameworkElement>().FirstOrDefault(b => b.Visibility == Visibility.Visible && Equals(b.Tag, "Active"));
+        }
         if (next is null) { Cancel(); selected = null; return; }
         if (!IsVisible && IsLoaded) { Cancel(); return; }
         if (next != selected)

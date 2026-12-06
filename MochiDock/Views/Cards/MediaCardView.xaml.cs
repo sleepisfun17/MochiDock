@@ -10,7 +10,9 @@ public partial class MediaCardView : UserControl
     private bool _isDraggingSlider;
     private readonly MochiDock.Services.AudioSessionService _audioSessions = new();
     private readonly System.Windows.Threading.DispatcherTimer _mixerTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly System.Collections.ObjectModel.ObservableCollection<MixerSessionRow> _mixerRows = new();
     private bool _isDraggingMixerSlider;
+    private bool _isSyncingMixerRows;
 
     private static readonly System.Windows.Media.Geometry SpeakerOnGeometry = CreateFrozenGeometry(
         "M2,5.5 L4.5,5.5 L8,2.5 L8,11.5 L4.5,8.5 L2,8.5 Z M10.2,4.8 A3.2,3.2 0 0 1 10.2,9.2 M12,3.1 A5.4,5.4 0 0 1 12,10.9");
@@ -27,6 +29,7 @@ public partial class MediaCardView : UserControl
     public MediaCardView()
     {
         InitializeComponent();
+        MixerRowsList.ItemsSource = _mixerRows;
         _mixerTimer.Tick += (_, _) => { if (MixerPanel.Visibility == Visibility.Visible && !_isDraggingMixerSlider) RefreshMixerRows(); };
         Loaded+=(_,_)=>{Detach();_owner=ViewModel;if(_owner!=null){_owner.PropertyChanged+=Changed;_owner.MediaPositionUpdated+=OnMediaPositionUpdated;}Sync();};
         Unloaded+=(_,_)=>{_mixerTimer.Stop();Cancel();Detach();};
@@ -36,7 +39,7 @@ public partial class MediaCardView : UserControl
     private void RetryLyrics_Click(object sender,RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(ViewModel!=null)await ViewModel.RetryLyricsAsync();}, "MediaCard");
     private void LyricsOffsetEarlier_Click(object sender,RoutedEventArgs e)=>ViewModel?.NudgeLyricsOffset(MochiDock.Core.LyricOffset.StepMs);
     private void LyricsOffsetLater_Click(object sender,RoutedEventArgs e)=>ViewModel?.NudgeLyricsOffset(-MochiDock.Core.LyricOffset.StepMs);
-    private void LyricsOffsetReset_Click(object sender,System.Windows.Input.MouseButtonEventArgs e)=>ViewModel?.ResetLyricsOffset();
+    private void LyricsOffsetReset_Click(object sender,RoutedEventArgs e)=>ViewModel?.ResetLyricsOffset();
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
     private void PlayPauseButton_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
@@ -85,125 +88,151 @@ public partial class MediaCardView : UserControl
     {
         var sessions = _audioSessions.GetSessions();
         if (ViewModel != null) ViewModel.MediaMixerSessionCount = sessions.Count;
-        MixerRowsPanel.Children.Clear();
         MixerEmptyText.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var sliderStyle = TryFindResource("ModernDarkSlider") as Style;
-        var iconButtonStyle = (TryFindResource("IslandIconButton") ?? TryFindResource("ActionButton")) as Style;
+        var activeKeys = new HashSet<string>(sessions.Count, StringComparer.Ordinal);
+        foreach (var s in sessions) activeKeys.Add(s.GroupKey);
 
-        foreach (var s in sessions)
+        for (int i = _mixerRows.Count - 1; i >= 0; i--)
         {
-            var row = new System.Windows.Controls.Grid { Margin = new Thickness(0, 2, 2, 4) };
-            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(86) });
-            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(32) });
-
-            string key = s.GroupKey;
-            bool muted = s.IsMuted;
-
-            var iconPath = new System.Windows.Shapes.Path
-            {
-                Stretch = System.Windows.Media.Stretch.None,
-                StrokeThickness = 1.45,
-                StrokeStartLineCap = System.Windows.Media.PenLineCap.Round,
-                StrokeEndLineCap = System.Windows.Media.PenLineCap.Round,
-                StrokeLineJoin = System.Windows.Media.PenLineJoin.Round,
-            };
-            var iconCanvas = new System.Windows.Controls.Canvas { Width = 16, Height = 14 };
-            iconCanvas.Children.Add(iconPath);
-            var iconBox = new System.Windows.Controls.Viewbox
-            {
-                Width = 13,
-                Height = 13,
-                Stretch = System.Windows.Media.Stretch.Uniform,
-                Child = iconCanvas,
-            };
-
-            var muteBtn = new System.Windows.Controls.Button
-            {
-                Content = iconBox,
-                Width = 24,
-                Height = 22,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0, 0, 6, 0),
-            };
-            if (iconButtonStyle != null) muteBtn.Style = iconButtonStyle;
-            System.Windows.Controls.Grid.SetColumn(muteBtn, 0);
-            row.Children.Add(muteBtn);
-
-            var nameTb = new System.Windows.Controls.TextBlock
-            {
-                Text = s.DisplayName,
-                FontSize = 11,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = s.DisplayName,
-                Margin = new Thickness(0, 0, 6, 0),
-            };
-            nameTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "IslandInkBrush");
-            System.Windows.Controls.Grid.SetColumn(nameTb, 1);
-            row.Children.Add(nameTb);
-
-            var pctTb = new System.Windows.Controls.TextBlock
-            {
-                Text = $"{s.VolumePercent}%",
-                FontSize = 10.5,
-                TextAlignment = TextAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            pctTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "IslandMutedInkBrush");
-            System.Windows.Controls.Grid.SetColumn(pctTb, 3);
-
-            var slider = new System.Windows.Controls.Slider
-            {
-                Minimum = 0,
-                Maximum = 100,
-                Value = s.VolumePercent,
-                IsSnapToTickEnabled = true,
-                IsMoveToPointEnabled = true,
-                TickFrequency = 1,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 4, 0),
-            };
-            if (sliderStyle != null) slider.Style = sliderStyle;
-            slider.PreviewMouseLeftButtonDown += (_, _) => _isDraggingMixerSlider = true;
-            slider.PreviewMouseLeftButtonUp += (_, _) => _isDraggingMixerSlider = false;
-            slider.LostMouseCapture += (_, _) => _isDraggingMixerSlider = false;
-            slider.PreviewMouseWheel += (_, args) =>
-            {
-                double step = args.Delta > 0 ? 5 : -5;
-                slider.Value = Math.Clamp(slider.Value + step, 0, 100);
-                args.Handled = true;
-            };
-            slider.ValueChanged += (_, args) =>
-            {
-                int v = (int)Math.Round(args.NewValue);
-                pctTb.Text = $"{v}%";
-                _audioSessions.SetGroupVolume(key, v);
-            };
-            System.Windows.Controls.Grid.SetColumn(slider, 2);
-            row.Children.Add(slider);
-            row.Children.Add(pctTb);
-
-            void ApplyMuteVisual(bool isMuted)
-            {
-                iconPath.Data = isMuted ? SpeakerMutedGeometry : SpeakerOnGeometry;
-                iconPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, isMuted ? "IslandRedBrush" : "IslandInkBrush");
-                muteBtn.ToolTip = isMuted ? "Unmute" : "Mute";
-                slider.Opacity = isMuted ? 0.45 : 1.0;
-            }
-
-            ApplyMuteVisual(muted);
-            muteBtn.Click += (_, _) =>
-            {
-                muted = !muted;
-                _audioSessions.SetGroupMute(key, muted);
-                ApplyMuteVisual(muted);
-            };
-
-            MixerRowsPanel.Children.Add(row);
+            if (!activeKeys.Contains(_mixerRows[i].GroupKey))
+                _mixerRows.RemoveAt(i);
         }
+
+        _isSyncingMixerRows = true;
+        try
+        {
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var s = sessions[i];
+                int existingIdx = -1;
+                for (int j = 0; j < _mixerRows.Count; j++)
+                {
+                    if (string.Equals(_mixerRows[j].GroupKey, s.GroupKey, StringComparison.Ordinal))
+                    {
+                        existingIdx = j;
+                        break;
+                    }
+                }
+
+                if (existingIdx >= 0)
+                {
+                    var row = _mixerRows[existingIdx];
+                    if (existingIdx != i) _mixerRows.Move(existingIdx, i);
+                    row.DisplayName = s.DisplayName;
+                    row.IsMuted = s.IsMuted;
+                    if (!_isDraggingMixerSlider) row.VolumePercent = s.VolumePercent;
+                }
+                else
+                {
+                    _mixerRows.Insert(i, new MixerSessionRow(s.GroupKey, s.DisplayName, s.VolumePercent, s.IsMuted));
+                }
+            }
+        }
+        finally
+        {
+            _isSyncingMixerRows = false;
+        }
+    }
+
+    private void MixerMute_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: MixerSessionRow row })
+        {
+            bool nextMuted = !row.IsMuted;
+            _audioSessions.SetGroupMute(row.GroupKey, nextMuted);
+            row.IsMuted = nextMuted;
+        }
+    }
+
+    private void MixerSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _isDraggingMixerSlider = true;
+    private void MixerSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) => _isDraggingMixerSlider = false;
+    private void MixerSlider_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e) => _isDraggingMixerSlider = false;
+
+    private void MixerSlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Slider slider)
+        {
+            double step = e.Delta > 0 ? 5 : -5;
+            slider.Value = Math.Clamp(slider.Value + step, 0, 100);
+            e.Handled = true;
+        }
+    }
+
+    private void MixerSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isSyncingMixerRows) return;
+        if (sender is System.Windows.Controls.Slider { DataContext: MixerSessionRow row })
+        {
+            int v = (int)Math.Round(e.NewValue);
+            row.VolumePercent = v;
+            _audioSessions.SetGroupVolume(row.GroupKey, v);
+        }
+    }
+
+    private sealed class MixerSessionRow : System.ComponentModel.INotifyPropertyChanged
+    {
+        private string _displayName;
+        private int _volumePercent;
+        private bool _isMuted;
+
+        public MixerSessionRow(string groupKey, string displayName, int volumePercent, bool isMuted)
+        {
+            GroupKey = groupKey;
+            _displayName = displayName;
+            _volumePercent = volumePercent;
+            _isMuted = isMuted;
+        }
+
+        public string GroupKey { get; }
+
+        public string DisplayName
+        {
+            get => _displayName;
+            set
+            {
+                if (_displayName == value) return;
+                _displayName = value;
+                OnPropertyChanged(nameof(DisplayName));
+                OnPropertyChanged(nameof(MuteAutomationName));
+            }
+        }
+
+        public int VolumePercent
+        {
+            get => _volumePercent;
+            set
+            {
+                if (_volumePercent == value) return;
+                _volumePercent = value;
+                OnPropertyChanged(nameof(VolumePercent));
+                OnPropertyChanged(nameof(VolumeText));
+            }
+        }
+
+        public bool IsMuted
+        {
+            get => _isMuted;
+            set
+            {
+                if (_isMuted == value) return;
+                _isMuted = value;
+                OnPropertyChanged(nameof(IsMuted));
+                OnPropertyChanged(nameof(SpeakerGeometry));
+                OnPropertyChanged(nameof(MuteToolTip));
+                OnPropertyChanged(nameof(MuteAutomationName));
+            }
+        }
+
+        public string VolumeText => $"{_volumePercent}%";
+        public System.Windows.Media.Geometry SpeakerGeometry => _isMuted ? SpeakerMutedGeometry : SpeakerOnGeometry;
+        public string MuteToolTip => _isMuted ? "Unmute" : "Mute";
+        public string MuteAutomationName => _isMuted ? $"Unmute {_displayName}" : $"Mute {_displayName}";
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        private void OnPropertyChanged(string propertyName) =>
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));
     }
 
     // Right-click lists every active output (the current one ticked) so one can be chosen directly instead of cycling.

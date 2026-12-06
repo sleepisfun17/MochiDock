@@ -17,6 +17,14 @@ public static class TabLabelMotion
     {
         if (d is not TextBlock label) return;
         Apply(label, true);
+        for (DependencyObject? p = label; p != null; p = VisualTreeHelper.GetParent(p))
+        {
+            if (p is OverflowTabPanel strip)
+            {
+                strip.InvalidateMeasure();
+                break;
+            }
+        }
         label.Loaded -= Loaded; label.Loaded += Loaded;
         label.Unloaded -= Unloaded; label.Unloaded += Unloaded;
         label.SizeChanged -= SizeChanged; label.SizeChanged += SizeChanged;

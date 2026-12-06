@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Key = System.Windows.Input.Key;
 using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.ViewModels;
@@ -51,6 +52,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         Loaded += Start;
+        Loaded += (_, _) => UpdateTaskSubmitState();
         Unloaded += Stop;
         MochiDock.Services.ThemeService.RedrawOnThemeChange(this, Render);   // calendar cells copy theme brushes when built
         Loaded += (_, _) => { MochiDock.Core.DateDisplay.Changed -= DateFormatChanged; MochiDock.Core.DateDisplay.Changed += DateFormatChanged; };
@@ -118,8 +120,30 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void CalendarStatus_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        OpenCalendarSettingsIfNeeded();
+    }
+
+    private void CalendarStatus_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space)
+        {
+            OpenCalendarSettingsIfNeeded();
+            e.Handled = true;
+        }
+    }
+
+    private void OpenCalendarSettingsIfNeeded()
+    {
         if (_feed == null || !_feed.IsConnected || _feed.State == CalendarFeedState.Invalid)
             App.OpenSettings(MochiDock.Core.SettingsSections.Calendar);
+    }
+
+    private void TaskInputBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => UpdateTaskSubmitState();
+
+    private void UpdateTaskSubmitState()
+    {
+        if (TaskSubmitButton != null)
+            TaskSubmitButton.IsEnabled = !string.IsNullOrWhiteSpace(TaskInputBox.Text);
     }
     private void Changed(object? s, NotifyCollectionChangedEventArgs e) => Render();
     private void TaskChanged(object? s, PropertyChangedEventArgs e) => Render();
@@ -234,6 +258,17 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             if (cur is System.Windows.Controls.Primitives.ButtonBase) return;
         BeginEditTask(task);
         e.Handled = true;
+    }
+
+    private void AgendaRow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (e.OriginalSource is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.CheckBox) return;
+        if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } })
+        {
+            BeginEditTask(task);
+            e.Handled = true;
+        }
     }
 
     private void BeginEditTask(Models.TodoTaskItem task)

@@ -57,14 +57,13 @@ public class AppSettings
     public bool ShowCountdownsTab { get; set; } = false;
     public bool ShowWeekTab { get; set; } = false;
     public bool ShowRoomTab { get; set; } = false;
-    /// <summary>The user's countdowns and daily habits (the Countdowns tab). The habit ticks are in the activity ledger, not here.</summary>
+    // No longer read: countdowns now come from the linked calendar. Kept so manual entries saved by earlier versions are not lost.
     public List<MochiDock.Core.Countdown> Countdowns { get; set; } = new();
+    /// <summary>The user's daily habits (the Countdowns tab). The habit ticks are in the activity ledger, not here.</summary>
     public List<MochiDock.Core.HabitDefinition> Habits { get; set; } = new();
     /// <summary>The Countdowns tab adds the next public holiday (the Calendar section's countries) and the birthday by itself.</summary>
     public bool CountdownNextHoliday { get; set; } = true;
     public bool CountdownBirthday { get; set; } = true;
-    /// <summary>The capsule shows the nearest countdown flagged for it, within a week (Settings > Capsule).</summary>
-    public bool ShowCountdownInCapsule { get; set; } = true;
     /// <summary>A one-off capsule notice when a new week starts and last week's review is ready (Settings > Notifications).</summary>
     public bool WeekReviewNotice { get; set; } = true;
     /// <summary>The accessory the mascot wears, chosen in the Room; worn only once unlocked (MochiDock.Core.AccessoryCatalog).</summary>

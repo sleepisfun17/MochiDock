@@ -17,7 +17,7 @@
 
         <Grid Grid.Row="0" Margin="0,0,0,8">
             <TextBlock Text="Recent Copied Items" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
-            <Button HorizontalAlignment="Right" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
+            <Button x:Name="ClearUnpinnedButton" HorizontalAlignment="Right" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
         </Grid>
 
         <Grid Grid.Row="1" Margin="0,0,0,8">
@@ -43,7 +43,9 @@
                               PreviewKeyDown="ItemRow_PreviewKeyDown"
                               DragOver="ItemRow_DragOver"
                               Drop="ItemRow_Drop">
-                            <Border x:Name="ItemBorder" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                            <Border x:Name="ItemBorder" BorderThickness="1" CornerRadius="6" Padding="8,6"
+                                    Focusable="True" KeyboardNavigation.IsTabStop="True"
+                                    KeyDown="ItemBorder_KeyDown" AutomationProperties.Name="{Binding PreviewText}">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
@@ -53,6 +55,12 @@
                                                 <Setter Property="Background" Value="{DynamicResource IslandSelectionFillBrush}" />
                                                 <Setter Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}" />
                                             </DataTrigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
+                                            </Trigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
@@ -103,7 +111,17 @@
                                                         <ContentPresenter />
                                                     </ControlTemplate>
                                                 </Button.Template>
-                                                <TextBlock Text="{Binding ExpandToggleLabel}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandAccentBrush}" />
+                                                <TextBlock Text="{Binding ExpandToggleLabel}" Foreground="{DynamicResource IslandAccentBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                                    <Setter Property="TextDecorations" Value="Underline" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </Button>
                                         </StackPanel>
                                     </StackPanel>
@@ -174,6 +192,7 @@
         <StackPanel x:Name="EmptyState" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed">
             <Image Source="{StaticResource IconClipboard}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="22" Height="22" Opacity="0.55" HorizontalAlignment="Center"/>
             <TextBlock x:Name="EmptyText" Text="Nothing copied yet" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            <Button x:Name="ClearFilterButton" Style="{StaticResource ActionButton}" Content="Clear filter" Click="ClearFilter_Click" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
         </StackPanel>
     </Grid>
 </UserControl>

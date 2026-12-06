@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -10,18 +11,58 @@ namespace MochiDock.Views.Settings.Sections;
 /// <summary>Mascot character, status badge style with live preview, expressions and birthday.</summary>
 public partial class MascotSectionView : SettingsSectionBase
 {
+    private sealed class MascotTileItem : INotifyPropertyChanged
+    {
+        private string _subtitle;
+        private bool _isSelected;
+        public string Choice { get; }
+        public string Title { get; }
+        public string AutomationName { get; }
+        public MascotKind? FixedKind { get; }
+        public MascotControl? Control { get; set; }
+
+        public string Subtitle
+        {
+            get => _subtitle;
+            set { if (_subtitle == value) return; _subtitle = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Subtitle))); }
+        }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set { if (_isSelected == value) return; _isSelected = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected))); }
+        }
+
+        public MascotTileItem(string choice, string title, string subtitle, string automationName, MascotKind? fixedKind)
+        {
+            Choice = choice;
+            Title = title;
+            _subtitle = subtitle;
+            AutomationName = automationName;
+            FixedKind = fixedKind;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    private readonly MascotTileItem[] _tiles =
+    [
+        new(MascotChoice.Auto, "Auto", "Follows theme", "Auto mascot", null),
+        new(MascotChoice.Mochi, "Mochi", "Classic grey", "Mochi", MascotKind.Mochi),
+        new(MascotChoice.MatchaMochi, "Matcha Mochi", "Matcha green", "Matcha Mochi", MascotKind.MatchaMochi),
+        new(MascotChoice.HojichaMochi, "Hojicha Mochi", "Roasted tan", "Hojicha Mochi", MascotKind.HojichaMochi),
+        new(MascotChoice.Kuro, "Kuro", "Black cat", "Kuro", MascotKind.Kuro),
+        new(MascotChoice.Shiro, "Shiro", "White cat", "Shiro", MascotKind.Shiro),
+        new(MascotChoice.PenguinMochi, "Pengu", "Charcoal & amber", "Pengu", MascotKind.PenguinMochi),
+        new(MascotChoice.Usagi, "Usagi", "Bunny mochi", "Usagi", MascotKind.Usagi),
+        new(MascotChoice.Shiba, "Shiba", "Golden shiba", "Shiba", MascotKind.Shiba),
+        new(MascotChoice.Kuma, "Kuma", "Cocoa bear", "Kuma", MascotKind.Kuma),
+    ];
+
     public MascotSectionView()
     {
         InitializeComponent();
-        TileMochiMascot.KindOverride = MascotKind.Mochi;
-        TileMatchaMascot.KindOverride = MascotKind.MatchaMochi;
-        TileHojichaMascot.KindOverride = MascotKind.HojichaMochi;
-        TileKuroMascot.KindOverride = MascotKind.Kuro;
-        TileShiroMascot.KindOverride = MascotKind.Shiro;
-        TilePenguinMascot.KindOverride = MascotKind.PenguinMochi;
-        TileUsagiMascot.KindOverride = MascotKind.Usagi;
-        TileShibaMascot.KindOverride = MascotKind.Shiba;
-        TileKumaMascot.KindOverride = MascotKind.Kuma;
+        MascotTilesList.ItemsSource = _tiles;
         InitPreviewMoods();
     }
 
@@ -57,16 +98,8 @@ public partial class MascotSectionView : SettingsSectionBase
         var settings = vm.Settings;
 
         string mascot = MascotChoice.Normalize(settings.Mascot);
-        TileAuto.IsChecked = mascot == MascotChoice.Auto;
-        TileMochi.IsChecked = mascot == MascotChoice.Mochi;
-        TileMatcha.IsChecked = mascot == MascotChoice.MatchaMochi;
-        TileHojicha.IsChecked = mascot == MascotChoice.HojichaMochi;
-        TileKuro.IsChecked = mascot == MascotChoice.Kuro;
-        TileShiro.IsChecked = mascot == MascotChoice.Shiro;
-        TilePenguin.IsChecked = mascot == MascotChoice.PenguinMochi;
-        TileUsagi.IsChecked = mascot == MascotChoice.Usagi;
-        TileShiba.IsChecked = mascot == MascotChoice.Shiba;
-        TileKuma.IsChecked = mascot == MascotChoice.Kuma;
+        foreach (var tile in _tiles)
+            tile.IsSelected = mascot == tile.Choice;
 
         var badgeStyle = MascotBadge.ParseStyle(settings.MascotBadgeStyle);
         BadgeCharmRadio.IsChecked = badgeStyle == MascotBadgeStyle.Charm;
@@ -96,6 +129,18 @@ public partial class MascotSectionView : SettingsSectionBase
         RefreshPreview();
     }
 
+    private void TileMascot_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MascotControl control || control.DataContext is not MascotTileItem item) return;
+        item.Control = control;
+        if (ViewModel == null) return;
+        var theme = MascotControl.ToMascotTheme(ViewModel.Settings.CapsuleTheme);
+        var autoKind = MascotChoice.Resolve(MascotChoice.Auto, ViewModel.Settings.CapsuleTheme);
+        control.KindOverride = item.FixedKind;
+        control.ApplyTheme(theme, item.FixedKind ?? autoKind);
+        control.Mood = MascotMood.Idle;
+    }
+
     private void RefreshMascotTiles()
     {
         var vm = ViewModel;
@@ -103,8 +148,7 @@ public partial class MascotSectionView : SettingsSectionBase
 
         var theme = MascotControl.ToMascotTheme(vm.Settings.CapsuleTheme);
         var autoKind = MascotChoice.Resolve(MascotChoice.Auto, vm.Settings.CapsuleTheme);
-        TileAutoMascot.KindOverride = autoKind;
-        TileAutoSubtitle.Text = autoKind switch
+        _tiles[0].Subtitle = autoKind switch
         {
             MascotKind.MatchaMochi => "Theme · Matcha",
             MascotKind.HojichaMochi => "Theme · Hojicha",
@@ -114,15 +158,12 @@ public partial class MascotSectionView : SettingsSectionBase
             _ => "Theme · Mochi",
         };
 
-        foreach (var tileMascot in new[]
+        foreach (var tile in _tiles)
         {
-            TileAutoMascot, TileMochiMascot, TileMatchaMascot,
-            TileHojichaMascot, TileKuroMascot, TileShiroMascot, TilePenguinMascot,
-            TileUsagiMascot, TileShibaMascot, TileKumaMascot,
-        })
-        {
-            tileMascot.ApplyTheme(theme, tileMascot.KindOverride ?? autoKind);
-            tileMascot.Mood = MascotMood.Idle;
+            if (tile.Control == null) continue;
+            tile.Control.KindOverride = tile.FixedKind;
+            tile.Control.ApplyTheme(theme, tile.FixedKind ?? autoKind);
+            tile.Control.Mood = MascotMood.Idle;
         }
     }
 

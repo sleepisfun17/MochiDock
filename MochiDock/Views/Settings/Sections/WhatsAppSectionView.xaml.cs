@@ -242,11 +242,21 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         if (request == _readSyncRequest) ReadSyncUrlBox.Text = url;
     }
 
-    private void CopyReadSync_Click(object sender, RoutedEventArgs e)
+    private async void CopyReadSync_Click(object sender, RoutedEventArgs e)
     {
         if (ReadSyncUrlBox.Text.Length == 0) return;
-        try { System.Windows.Clipboard.SetText(ReadSyncUrlBox.Text); }
-        catch (Exception ex) { AppLog.Warn("Settings", ex); } // the clipboard can be locked by another app
+        try
+        {
+            System.Windows.Clipboard.SetText(ReadSyncUrlBox.Text);
+            CopyReadSyncBtn.Content = "Copied ✓";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Settings", ex); // the clipboard can be locked by another app
+            CopyReadSyncBtn.Content = "Clipboard busy";
+        }
+        await System.Threading.Tasks.Task.Delay(1800);
+        if (IsLoaded) CopyReadSyncBtn.Content = "Copy";
     }
 
     // A new secret invalidates the old address at once; the GOWA server must be given the new one.
@@ -392,15 +402,33 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         await LoadPickerAsync();
     }, "WhatsAppSection");
 
+    private string? _pickerError;
+
     private async System.Threading.Tasks.Task LoadPickerAsync()
     {
         var vm = ViewModel;
         if (vm == null) return;
         int request = ++_pickerRequest;
+        _pickerError = null;
+        PickerButton.IsEnabled = false;
+        PickerReloadBtn.IsEnabled = false;
+        PickerTickAllBtn.IsEnabled = false;
+        PickerClearAllBtn.IsEnabled = false;
+        PickerStatus.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
         PickerStatus.Text = "Loading your chats…";
         IReadOnlyList<WhatsAppChatEntry> chats = Array.Empty<WhatsAppChatEntry>();
         try { chats = await vm.LoadWhatsAppChatsAsync(); }
-        catch (Exception ex) { AppLog.Warn("Settings", ex); }
+        catch (Exception ex) { AppLog.Warn("Settings", ex); _pickerError = ex.Message; }
+        finally
+        {
+            if (request == _pickerRequest)
+            {
+                PickerButton.IsEnabled = true;
+                PickerReloadBtn.IsEnabled = true;
+                PickerTickAllBtn.IsEnabled = true;
+                PickerClearAllBtn.IsEnabled = true;
+            }
+        }
         if (request != _pickerRequest) return;
         _pickerChats = chats;
         RebuildPicker();
@@ -431,9 +459,18 @@ public partial class WhatsAppSectionView : SettingsSectionBase
             };
         }).ToList();
         PickerList.ItemsSource = rows;
-        PickerStatus.Text = _pickerChats.Count == 0
-            ? "No chats came back. Check that the server is connected (see Connection above), then press Reload."
-            : $"{rows.Count} of {_pickerChats.Count} chats. A tick means silence, or notify for a kind that is set to only notify for listed chats.";
+        if (!string.IsNullOrEmpty(_pickerError))
+        {
+            PickerStatus.SetResourceReference(TextBlock.ForegroundProperty, "IslandNegativeBrush");
+            PickerStatus.Text = $"Could not load chats: {_pickerError}";
+        }
+        else
+        {
+            PickerStatus.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
+            PickerStatus.Text = _pickerChats.Count == 0
+                ? "No chats came back. Check that the server is connected (see Connection above), then press Reload."
+                : $"{rows.Count} of {_pickerChats.Count} chats. A tick means silence, or notify for a kind that is set to only notify for listed chats.";
+        }
     }
 
     private static string Ago(DateTime utc)

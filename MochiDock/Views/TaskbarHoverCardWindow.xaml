@@ -36,15 +36,24 @@
                 Width="280">
             <StackPanel>
                 <Grid>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ContentPresenter x:Name="IconHost" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,7,0" />
-                        <TextBlock x:Name="TitleText"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Grid.Column="0" x:Name="IconHost" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock Grid.Column="1" x:Name="TitleText"
                                    FontSize="12"
                                    FontWeight="{DynamicResource IslandSmallStrongWeight}"
                                    Foreground="{DynamicResource IslandInkBrush}"
+                                   TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Border x:Name="WarnBadge"
+                    </Grid>
+                    <Border Grid.Column="1" x:Name="WarnBadge"
                             Visibility="Collapsed"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"

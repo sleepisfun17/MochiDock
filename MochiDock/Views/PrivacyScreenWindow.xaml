@@ -56,8 +56,8 @@
                 Visibility="Collapsed"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Background="#14141C"
-                BorderBrush="#2C2C3A"
+                Background="{DynamicResource IslandSurfaceBrush}"
+                BorderBrush="{DynamicResource IslandBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="12"
                 Padding="22,18"
@@ -66,34 +66,29 @@
                 <TextBlock Text="Privacy Screen"
                            FontSize="14"
                            FontWeight="SemiBold"
-                           Foreground="#F0F0F5"
+                           Foreground="{DynamicResource IslandInkBrush}"
                            HorizontalAlignment="Center" />
                 <TextBlock Text="Enter PIN to unlock"
                            FontSize="11.5"
-                           Foreground="#9898A8"
+                           Foreground="{DynamicResource IslandSecondaryInkBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,3,0,12" />
                 <PasswordBox x:Name="PinBox"
                              MaxLength="8"
                              Padding="8,6"
                              FontSize="14"
-                             Background="#181822"
-                             Foreground="#F0F0F5"
-                             BorderBrush="#3E3E52"
-                             BorderThickness="1"
-                             CaretBrush="#EBEBF0"
                              KeyDown="PinBox_KeyDown"
                              PasswordChanged="PinBox_PasswordChanged" />
                 <TextBlock x:Name="PinErrorText"
                            Text="Incorrect PIN"
                            FontSize="11"
-                           Foreground="#FF6B6B"
+                           Foreground="{DynamicResource IslandNegativeBrush}"
                            HorizontalAlignment="Center"
                            Visibility="Collapsed"
                            Margin="0,6,0,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
-                    <Button Style="{StaticResource ActionButton}" Content="Unlock" Click="Unlock_Click" Margin="0,0,8,0" Padding="14,5" />
-                    <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelPin_Click" Margin="0" Padding="14,5" />
+                    <Button Style="{StaticResource ActionButton}" Content="Unlock" Click="Unlock_Click" Margin="0" Padding="14,5" />
+                    <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelPin_Click" Margin="8,0,0,0" Padding="14,5" />
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -82,7 +82,7 @@ public partial class RoomCardView : UserControl
             bool wearing = string.Equals(model.Worn, item.Id, StringComparison.OrdinalIgnoreCase);
             var button = new Button
             {
-                Style = (Style)FindResource(wearing ? "IslandPrimaryButtonStyle" : "IslandChipButtonStyle"),
+                Style = (Style)FindResource(wearing ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle"),
                 Content = unlocked ? item.Name : $"{item.Name} · {item.StreakDays}d",
                 IsEnabled = unlocked,
                 Margin = new Thickness(0, 0, 6, 6),

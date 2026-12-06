@@ -125,7 +125,7 @@ public partial class AdvancedSettingsWindow : Window
             var screen = MultiMonitorHelper.GetTargetScreen(_viewModel.Settings.TargetMonitor);
             if (screen != null && screen.WorkingArea.Width > 0 && screen.WorkingArea.Height > 0)
             {
-                var (dpiX, dpiY) = MultiMonitorHelper.GetDpiScale(this);
+                var (dpiX, dpiY) = MultiMonitorHelper.GetDpiScale(screen, this);
                 workWidth = screen.WorkingArea.Width / dpiX;
                 workHeight = screen.WorkingArea.Height / dpiY;
             }
@@ -143,6 +143,12 @@ public partial class AdvancedSettingsWindow : Window
         Height = Math.Min(Math.Max(height, MinHeight), workHeight);
         _appliedScale = scale;
         _scaleInitialised = true;
+    }
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        ApplyInterfaceScale();
     }
 
     public string CurrentSectionId => (SidebarList.SelectedItem as SettingsSection)?.Id ?? SettingsSections.All[0].Id;

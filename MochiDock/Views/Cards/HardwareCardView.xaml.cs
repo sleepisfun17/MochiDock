@@ -13,6 +13,11 @@ public partial class HardwareCardView : UserControl
     public HardwareCardView()
     {
         InitializeComponent();
+        foreach (var child in HardwareModuleStrip.Children)
+        {
+            if (child is FrameworkElement { Tag: string } fe)
+                fe.KeyDown += ModuleChip_KeyDown;
+        }
         Unloaded += (_, _) => CancelChipPress();
         IsVisibleChanged += (_, _) => { if (!IsVisible) CancelChipPress(); };
         IsHitTestVisibleChanged += (_, _) => { if (!IsHitTestVisible) CancelChipPress(); };
@@ -89,9 +94,12 @@ public partial class HardwareCardView : UserControl
         if (!CompleteChipClick(sender, e)) return;
         ViewModel?.SelectSystemModule("Games");
     }
-    private void ChartSpan_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void ModuleChip_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        (DataContext as MochiDock.ViewModels.MainViewModel)?.ToggleStatsChartSpan();
-        e.Handled = true;
+        if (e.Key is Key.Enter or Key.Space && sender is FrameworkElement { Tag: string module })
+        {
+            ViewModel?.SelectSystemModule(module);
+            e.Handled = true;
+        }
     }
 }

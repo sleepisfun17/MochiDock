@@ -161,8 +161,8 @@ public static class HolidayEngine
         foreach (var (country, enabled) in new[] { ("jp", enableJapan), ("id", enableIndonesia) })
         {
             if (!enabled) continue;
-            if (Next(from, country == "jp", country == "id") is { } next && next.Holidays.FirstOrDefault() is { } holiday)
-                result.Add((next.Date, holiday));
+            if (Next(from, country == "jp", country == "id") is { Holidays.Count: > 0 } next)
+                result.Add((next.Date, next.Holidays[0]));
         }
         return result.OrderBy(r => r.Item1).ThenBy(r => r.Item2.Country, StringComparer.Ordinal).ToList();
     }

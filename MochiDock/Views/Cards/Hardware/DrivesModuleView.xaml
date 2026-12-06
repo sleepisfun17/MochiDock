@@ -1,0 +1,136 @@
+<Grid x:Class="MochiDock.Views.Cards.Hardware.DrivesModuleView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="clr-namespace:MochiDock.Controls"
+      Tag="Drives"
+      Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="182" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="172" />
+    </Grid.ColumnDefinitions>
+
+    <!-- COL 0: drives and free space -->
+    <controls:FillLastPanel Grid.Column="0">
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="DRIVES" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" MinHeight="178">
+            <Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding HardwareStats.DrivesList}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,8">
+                                    <Grid Margin="0,0,0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="0" HorizontalAlignment="Left" Text="{Binding TitleText}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+                                        <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="1" HorizontalAlignment="Right" Text="{Binding FreeText}" Foreground="{DynamicResource IslandMutedInkBrush}" Typography.NumeralAlignment="Tabular" />
+                                    </Grid>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" Height="6" Foreground="{DynamicResource IslandBlueBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Text="No drives detected" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource HardwareGaugeCaption}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HardwareStats.DrivesList.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+    </controls:FillLastPanel>
+
+    <!-- COL 1: Center Disk Mirrored History Chart (Read up, Write down) -->
+    <StackPanel Grid.Column="2">
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="USAGE HISTORY" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Height="152" Margin="0,0,0,8" ClipToBounds="True">
+            <Grid>
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DiskChartScaleText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="6,3,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Top" Margin="4,38,4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridStrongBrush}" VerticalAlignment="Center" Margin="4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Bottom" Margin="4,0,4,38" />
+
+                <Polygon Points="{Binding HardwareStats.DiskHistoryFillPoints}" Fill="{DynamicResource IslandBlueBrush}" Opacity="0.15" />
+                <Polyline Points="{Binding HardwareStats.DiskHistoryPoints}" Stroke="{DynamicResource IslandBlueBrush}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                <Polygon Points="{Binding HardwareStats.DiskWriteHistoryFillPoints}" Fill="{DynamicResource IslandRedBrush}" Opacity="0.15" />
+                <Polyline Points="{Binding HardwareStats.DiskWriteHistoryPoints}" Stroke="{DynamicResource IslandRedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+            </Grid>
+        </Border>
+
+        <Grid Margin="4,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                <TextBlock Style="{StaticResource HardwareBody}" Text="Read" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DiskReadSpeedText}" Foreground="{DynamicResource IslandInkBrush}" Margin="4,0,0,0" Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandRedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                <TextBlock Style="{StaticResource HardwareBody}" Text="Write" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DiskWriteSpeedText}" Foreground="{DynamicResource IslandInkBrush}" Margin="4,0,0,0" Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+
+    <!-- COL 2: processes with the most disk activity -->
+    <controls:FillLastPanel Grid.Column="4">
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="TOP PROCESSES" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Grid>
+            <ItemsControl ItemsSource="{Binding HardwareStats.TopDiskProcesses}" ItemTemplate="{StaticResource HardwareProcessRow}" ClipToBounds="True" />
+            <TextBlock Text="Sampling…" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource HardwareGaugeCaption}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HardwareStats.TopDiskProcesses.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </controls:FillLastPanel>
+</Grid>

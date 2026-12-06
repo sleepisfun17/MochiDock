@@ -1,85 +1,42 @@
 <UserControl x:Class="MochiDock.Views.Cards.CountdownsCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:MochiDock.Controls"
              FontFamily="{DynamicResource IslandUiFont}">
-    <!-- Countdowns and habits. Both panes share one skeleton so their edges line up: a header row (title, and a muted count on the
-         right that also carries a form error), the list filling the pane, and one 30-high add row. The rows are drawn in code by
-         Render(CountdownsModel), which the card-design harness also calls with fixtures. The automatic countdowns (the next holidays,
-         the birthday) are switched in Settings > Calendar and Settings > Mascot. -->
-    <Grid>
-        <!-- 3:2: the countdowns' add row carries a date and two toggles, so its name box needs the wider pane -->
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*"/>
-            <ColumnDefinition Width="10"/>
-            <ColumnDefinition Width="2*"/>
-        </Grid.ColumnDefinitions>
-
-        <!-- Countdowns -->
-        <Border Grid.Column="0" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,10,12,10">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid Margin="0,0,0,6">
-                    <TextBlock Text="Countdowns" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="CountdownsCount" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" MaxWidth="170"/>
-                </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="CountdownList"/>
-                </ScrollViewer>
-                <Grid Grid.Row="2" Margin="0,8,0,0" Height="30">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="100"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="CountdownTitleBox" AutomationProperties.Name="Countdown name" controls:TextBoxHint.Text="Trip to Kyoto" KeyDown="CountdownBox_KeyDown" VerticalContentAlignment="Center"/>
-                    <TextBox x:Name="CountdownDateBox" Grid.Column="1" Margin="6,0,0,0" AutomationProperties.Name="Countdown date" controls:TextBoxHint.Text="2027-03-14" KeyDown="CountdownBox_KeyDown" VerticalContentAlignment="Center"/>
-                    <Button x:Name="YearlyToggle" Grid.Column="2" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Margin="6,0,0,0" Click="YearlyToggle_Click"
-                            AutomationProperties.Name="Every year" ToolTip="Every year: comes back on the same day each year">
-                        <Path x:Name="YearlyIcon" Width="13" Height="13" Stretch="Uniform" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              Data="M20 11a8 8 0 1 0 -2.3 5.7 M20 4v7h-7"/>
-                    </Button>
-                    <Button x:Name="CapsuleToggle" Grid.Column="3" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Margin="4,0,0,0" Click="CapsuleToggle_Click"
-                            AutomationProperties.Name="Show in the capsule" ToolTip="In the capsule: shows there in its last week">
-                        <Path x:Name="CapsuleIcon" Width="14" Height="9" Stretch="Uniform" StrokeThickness="2" Data="M7 2h10a5 5 0 0 1 0 10H7a5 5 0 0 1 0 -10z"/>
-                    </Button>
-                    <Button x:Name="SaveCountdownButton" Grid.Column="4" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+" MinWidth="34" Padding="10,0" Margin="6,0,0,0" Click="SaveCountdown_Click"
-                            AutomationProperties.Name="Add countdown" ToolTip="Add (Enter)"/>
-                </Grid>
+    <!-- Countdowns and habits in one full-width sub-card: a header, the countdown list, and the day's habits as a strip of tick chips.
+         The rows and chips are drawn in code by Render(CountdownsModel), which the card-design harness also calls with fixtures. The
+         countdowns are the linked calendars' all-day events (Settings > Calendar), the next holidays (the same section) and the
+         birthday (Settings > Mascot). -->
+    <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10,12,10">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Countdowns" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CountdownsCount" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
             </Grid>
-        </Border>
-
-        <!-- Habits -->
-        <Border Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,10,12,10">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid Margin="0,0,0,6">
-                    <TextBlock Text="Today's habits" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="HabitsCount" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
-                </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="HabitList"/>
-                </ScrollViewer>
-                <Grid Grid.Row="2" Margin="0,8,0,0" Height="30">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="HabitNameBox" AutomationProperties.Name="New habit" controls:TextBoxHint.Text="Drink water" KeyDown="HabitNameBox_KeyDown" VerticalContentAlignment="Center"/>
-                    <Button Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+" MinWidth="34" Padding="10,0" Margin="6,0,0,0" Click="AddHabit_Click"
-                            AutomationProperties.Name="Add habit" ToolTip="Add (Enter)"/>
-                </Grid>
-            </Grid>
-        </Border>
-    </Grid>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="CountdownList"/>
+            </ScrollViewer>
+            <!-- The empty state, centred in the list area -->
+            <StackPanel x:Name="CountdownEmptyPanel" Grid.Row="1" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="CountdownEmpty" TextAlignment="Center" TextWrapping="Wrap"
+                           Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                <Button x:Name="OpenCalendarSettingsBtn" Style="{StaticResource ActionButton}" Content="Open Calendar settings"
+                        Click="OpenCalendarSettings_Click" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" Margin="0,8,0,0" Padding="0,8,0,0">
+                <StackPanel>
+                    <TextBlock x:Name="HabitsLabel" Style="{StaticResource CardSectionLabel}"/>
+                    <WrapPanel x:Name="HabitChips" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
 </UserControl>

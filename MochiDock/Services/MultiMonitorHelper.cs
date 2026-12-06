@@ -177,7 +177,8 @@ public static class MultiMonitorHelper
 
     public static void PositionAtTopCenter(Window window, MonitorScreen screen, double topMargin = 4)
     {
-        var (dpiX, dpiY) = GetDpiScale(screen, window);
+        // Window.Left / Top are interpreted in the window's current DPI; convert physical bounds with that DPI.
+        var (dpiX, dpiY) = GetDpiScale(window);
 
         var bounds = screen.WorkingArea;
         double screenLeftDip = bounds.Left / dpiX;

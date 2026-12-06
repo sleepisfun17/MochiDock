@@ -175,7 +175,14 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsWeatherLoading
     {
         get => _isWeatherLoading;
-        set { _isWeatherLoading = value; OnPropertyChanged(); }
+        set
+        {
+            if (_isWeatherLoading == value) return;
+            _isWeatherLoading = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsWeatherHourlyUnavailable));
+            OnPropertyChanged(nameof(IsWeatherDailyUnavailable));
+        }
     }
 
     public WeatherInfo? WeatherInfo
@@ -189,9 +196,10 @@ public partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(WeatherDisplayText));
             OnPropertyChanged(nameof(WeatherConditionText));
-            OnPropertyChanged(nameof(WeatherIconText));
             OnPropertyChanged(nameof(WeatherTemperatureBadge));
             OnPropertyChanged(nameof(WeatherTemperatureShort));
+            OnPropertyChanged(nameof(IsWeatherHourlyUnavailable));
+            OnPropertyChanged(nameof(IsWeatherDailyUnavailable));
             RaiseCapsuleStateChanged();
         }
     }
@@ -202,11 +210,12 @@ public partial class MainViewModel : INotifyPropertyChanged
         ? $"{_weatherInfo.Temperature:0}°C · {_weatherInfo.WindSpeed:0.0} m/s"
         : (_isWeatherLoading ? "Loading weather..." : "Weather unavailable");
     public string WeatherConditionText => _weatherInfo?.Condition ?? (_isWeatherLoading ? "Updating forecast..." : "Check connection or city");
-    public string WeatherIconText => _weatherInfo?.WeatherIcon ?? "☀️";
+    public bool IsWeatherHourlyUnavailable => !IsWeatherLoading && (_weatherInfo == null || _weatherInfo.HourlyList == null || _weatherInfo.HourlyList.Count == 0);
+    public bool IsWeatherDailyUnavailable => !IsWeatherLoading && (_weatherInfo == null || _weatherInfo.DailyList == null || _weatherInfo.DailyList.Count == 0);
     public bool IsWeatherInMainPill =>
         !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
-        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill && !IsCountdownInMainPill;
+        !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill;
 
     /// <summary>The capsule's meeting countdown text ("Standup · in 4 min"), or empty when no meeting is close or the option is off.</summary>
     public string MeetingCountdownText =>
@@ -1411,7 +1420,6 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsWeatherInGamingReadout));
         OnPropertyChanged(nameof(WeatherPillText));
         OnPropertyChanged(nameof(IsPomodoroInMainPill));
-        OnPropertyChanged(nameof(IsCountdownInMainPill));
         OnPropertyChanged(nameof(PomodoroPillText));
         OnPropertyChanged(nameof(IsBothPomodoroAndWeatherInMainPill));
         NotifyPrayerPresentation();
@@ -1445,7 +1453,6 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (HasActiveMedia) return "Media";
             if (IsMeetingInMainPill) return "Meeting";
             if (IsPomodoroInMainPill) return "Pomodoro";
-            if (IsCountdownInMainPill) return "Countdown";
             if (IsWeatherInMainPill) return "Weather";
             return "";
         }
@@ -1516,11 +1523,6 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (IsPomodoroInMainPill)
             {
                 return PomodoroPillText;
-            }
-
-            if (IsCountdownInMainPill)
-            {
-                return CountdownCapsuleText;
             }
 
             if (IsWeatherInMainPill)
@@ -1931,7 +1933,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public Task<LocationGeocodeResult> ResolveLocationAsync(string query, CancellationToken cancellationToken = default) =>
         _weatherService.ResolveLocationAsync(query, cancellationToken);
 
-    public async Task PollWeatherAsync()
+    public async Task PollWeatherAsync(bool throwOnError = false)
     {
         int generation = ++_weatherPollGeneration;
         _weatherPollCts?.Cancel();
@@ -1948,15 +1950,16 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (cityChanged) WeatherInfo = null;
             OnPropertyChanged(nameof(WeatherDisplayText));
             OnPropertyChanged(nameof(WeatherConditionText));
-            OnPropertyChanged(nameof(WeatherIconText));
             OnPropertyChanged(nameof(WeatherCityDisplay));
             OnPropertyChanged(nameof(CompactCapsuleText));
         });
 
         WeatherInfo? weather = null;
+        Exception? failure = null;
         try
         {
             weather = await _weatherService.GetWeatherAsync(city, cts.Token);
+            if (weather == null) failure = new InvalidOperationException("Could not load weather data.");
         }
         catch (OperationCanceledException)
         {
@@ -1965,6 +1968,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Warn("Weather", ex);
+            failure = ex;
         }
         finally
         {
@@ -1982,16 +1986,16 @@ public partial class MainViewModel : INotifyPropertyChanged
                 }
                 OnPropertyChanged(nameof(WeatherDisplayText));
                 OnPropertyChanged(nameof(WeatherConditionText));
-                OnPropertyChanged(nameof(WeatherIconText));
                 OnPropertyChanged(nameof(WeatherCityDisplay));
                 OnPropertyChanged(nameof(CompactCapsuleText));
             });
         }
+        if (throwOnError && failure != null) throw failure;
     }
 
     public async Task RefreshWeatherAsync()
     {
-        await PollWeatherAsync();
+        await PollWeatherAsync(throwOnError: true);
     }
 
     public void ShowDiscord(bool rememberSelection = true)
@@ -2051,13 +2055,23 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     public void ToggleTask(TodoTaskItem task)
     {
+        var completedAt = task.CompletedAt;
         _tasksService.ToggleTaskCompleted(task);
-        RecordTaskToggled(task.IsCompleted);
+        RecordTaskToggled(task.IsCompleted, completedAt);
         UpdateOverdueMood();
         if (task.IsCompleted)
         {
-            // The last task due today gets a cheer instead of the usual happy moment; the Proud face follows.
-            if (TodaysTasksDone()) ShowMoment(MascotMood.Cheering, TimeSpan.FromSeconds(5)); else ShowHappyMoment();
+            // The last task due today gets a 5-second cheer followed by a timed Proud checkmark celebration.
+            if (TodaysTasksDone())
+            {
+                var cheer = TimeSpan.FromSeconds(5);
+                ShowMoment(MascotMood.Cheering, cheer);
+                StartProudCelebration(cheer);
+            }
+            else
+            {
+                ShowHappyMoment();
+            }
         }
         UpdateDayFace(force: true);
     }

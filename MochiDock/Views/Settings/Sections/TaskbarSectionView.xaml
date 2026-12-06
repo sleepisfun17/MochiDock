@@ -11,7 +11,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Live preview" Margin="0"/>
+                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Live preview" Margin="0,0,0,2"/>
                 <TextBlock Style="{StaticResource CardCaptionText}" Text="Shows how your Left and Right taskbar strips look on a dark or light Windows taskbar."/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -34,7 +34,7 @@
             </Grid>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display and placement" Margin="0,16,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display and placement" Margin="0,18,0,2"/>
         <s:SettingRow Label="Display" Description="Which monitor's taskbar shows the readout (Primary, same monitor as MochiDock, a specific display, or all displays).">
             <ComboBox x:Name="MonitorCombo" Style="{StaticResource ModernDarkComboBox}" Width="240" SelectionChanged="Monitor_Changed" AutomationProperties.Name="Taskbar readout display"/>
         </s:SettingRow>
@@ -45,39 +45,33 @@
             </StackPanel>
         </s:SettingRow>
         <s:SettingRow x:Name="LeftOffsetRow" Label="Left offset" Description="Horizontal nudge in pixels (−500 to 500) for blocks placed on the Left side.">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="28" Padding="0,4" Click="LeftOffsetMinus_Click" ToolTip="Move 4 px left" AutomationProperties.Name="Decrease left offset"/>
-                <TextBox x:Name="LeftOffsetBox" Style="{StaticResource ModernDarkTextBox}" Width="72" Margin="8,0,0,0" LostFocus="LeftOffsetBox_LostFocus" KeyDown="LeftOffsetBox_KeyDown" AutomationProperties.Name="Left zone offset in pixels"/>
-                <Button Style="{StaticResource ActionButton}" Content="+" Width="28" Padding="0,4" Margin="8,0,0,0" Click="LeftOffsetPlus_Click" ToolTip="Move 4 px right" AutomationProperties.Name="Increase left offset"/>
-                <TextBlock Text="px" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Reset" Margin="8,0,0,0" Click="LeftOffsetReset_Click" AutomationProperties.Name="Reset left offset"/>
-            </StackPanel>
+            <controls:OffsetStepper x:Name="LeftOffsetStepper" Step="4" Minimum="-500" Maximum="500"
+                                    MinusToolTip="Move 4 px left" PlusToolTip="Move 4 px right"
+                                    DecreaseAutomationName="Decrease left offset" IncreaseAutomationName="Increase left offset"
+                                    InputAutomationName="Left zone offset in pixels" ResetAutomationName="Reset left offset"
+                                    ValueChanged="LeftOffset_Changed" ValidationChanged="LeftOffset_ValidationChanged"/>
         </s:SettingRow>
         <s:SettingRow x:Name="OffsetRow" Label="Right offset" Description="Horizontal nudge in pixels (−500 to 500) for blocks placed on the Right side.">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="28" Padding="0,4" Click="OffsetMinus_Click" ToolTip="Move 4 px left" AutomationProperties.Name="Decrease right offset"/>
-                <TextBox x:Name="OffsetBox" Style="{StaticResource ModernDarkTextBox}" Width="72" Margin="8,0,0,0" LostFocus="OffsetBox_LostFocus" KeyDown="OffsetBox_KeyDown" AutomationProperties.Name="Right zone offset in pixels"/>
-                <Button Style="{StaticResource ActionButton}" Content="+" Width="28" Padding="0,4" Margin="8,0,0,0" Click="OffsetPlus_Click" ToolTip="Move 4 px right" AutomationProperties.Name="Increase right offset"/>
-                <TextBlock Text="px" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Reset" Margin="8,0,0,0" Click="OffsetReset_Click" AutomationProperties.Name="Reset right offset"/>
-            </StackPanel>
+            <controls:OffsetStepper x:Name="RightOffsetStepper" Step="4" Minimum="-500" Maximum="500"
+                                    MinusToolTip="Move 4 px left" PlusToolTip="Move 4 px right"
+                                    DecreaseAutomationName="Decrease right offset" IncreaseAutomationName="Increase right offset"
+                                    InputAutomationName="Right zone offset in pixels" ResetAutomationName="Reset right offset"
+                                    ValueChanged="RightOffset_Changed" ValidationChanged="RightOffset_ValidationChanged"/>
         </s:SettingRow>
         <s:SettingRow x:Name="VerticalOffsetRow" Label="Vertical offset" Description="Fine vertical adjustment in pixels (−24 to 24), useful for custom-padded Windhawk taskbars.">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="28" Padding="0,4" Click="VerticalOffsetMinus_Click" ToolTip="Move 2 px up" AutomationProperties.Name="Move readout up"/>
-                <TextBox x:Name="VerticalOffsetBox" Style="{StaticResource ModernDarkTextBox}" Width="72" Margin="8,0,0,0" LostFocus="VerticalOffsetBox_LostFocus" KeyDown="VerticalOffsetBox_KeyDown" AutomationProperties.Name="Vertical offset in pixels"/>
-                <Button Style="{StaticResource ActionButton}" Content="+" Width="28" Padding="0,4" Margin="8,0,0,0" Click="VerticalOffsetPlus_Click" ToolTip="Move 2 px down" AutomationProperties.Name="Move readout down"/>
-                <TextBlock Text="px" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Reset" Margin="8,0,0,0" Click="VerticalOffsetReset_Click" AutomationProperties.Name="Reset vertical offset"/>
-            </StackPanel>
+            <controls:OffsetStepper x:Name="VerticalOffsetStepper" Step="2" Minimum="-24" Maximum="24"
+                                    MinusToolTip="Move 2 px up" PlusToolTip="Move 2 px down"
+                                    DecreaseAutomationName="Move readout up" IncreaseAutomationName="Move readout down"
+                                    InputAutomationName="Vertical offset in pixels" ResetAutomationName="Reset vertical offset"
+                                    ValueChanged="VerticalOffset_Changed" ValidationChanged="VerticalOffset_ValidationChanged"/>
         </s:SettingRow>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,16,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,18,0,2"/>
         <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
                    Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
         <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Typography and layout" Margin="0,16,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Typography and layout" Margin="0,18,0,2"/>
         <s:SettingRow Label="Font" Description="Defaults to the Windows taskbar font (Segoe UI Variable / Segoe UI).">
             <ComboBox x:Name="FontFamilyCombo" Style="{StaticResource ModernDarkComboBox}" Width="240" SelectionChanged="FontFamily_Changed" AutomationProperties.Name="Taskbar readout font"/>
         </s:SettingRow>
@@ -136,7 +130,7 @@
                 </StackPanel>
             </Expander.Header>
             <StackPanel>
-                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Network" Margin="0,4,0,2"/>
+                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Network" Margin="0,18,0,2"/>
                 <s:SettingRow Label="Network arrows" Description="Arrow style used for upload and download rates.">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="ArrowClassicRadio" Style="{StaticResource ModernDarkRadioButton}" Content="↑ ↓" GroupName="TaskbarArrows" Checked="Arrows_Checked" Margin="0,0,14,0"/>
@@ -156,7 +150,7 @@
                     <CheckBox x:Name="SwapNetCheck" IsChecked="{Binding Taskbar.SwapNetworkLines, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Swap upload and download lines"/>
                 </s:SettingRow>
 
-                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,12,0,2"/>
+                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,18,0,2"/>
                 <s:SettingRow Label="Next prayer display" Description="Show the scheduled time, remaining countdown, or both.">
                     <ComboBox x:Name="PrayerDisplayCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" SelectionChanged="PrayerDisplay_Changed" AutomationProperties.Name="Next prayer taskbar display"/>
                 </s:SettingRow>
@@ -167,7 +161,7 @@
                     <ComboBox x:Name="PrayerElapsedCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="PrayerElapsed_Changed" AutomationProperties.Name="Show current prayer elapsed duration"/>
                 </s:SettingRow>
 
-                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather and batteries" Margin="0,12,0,2"/>
+                <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather and batteries" Margin="0,18,0,2"/>
                 <s:SettingRow Label="Weather icon" Description="Draw the taskbar weather icon as a colour emoji or monochrome taskbar ink.">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="WeatherIconEmojiRadio" Style="{StaticResource ModernDarkRadioButton}" GroupName="TaskbarWeatherIcon" Checked="WeatherIcon_Checked" Margin="0,0,14,0">

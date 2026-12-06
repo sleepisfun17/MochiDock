@@ -39,17 +39,24 @@
             <!-- City, Weather Details & Condition -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <!-- Location City Name -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,2">
-                    <Image Source="{StaticResource IconLocation}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock Text="{Binding WeatherCityDisplay, FallbackValue='Locating…'}" ToolTip="{Binding WeatherCityDisplay}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    <Button Content="Change city" Click="ChangeCity_Click" Style="{StaticResource ActionButton}" FontSize="10.5" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Change weather city in Settings" />
-                </StackPanel>
+                <Grid Margin="0,0,0,2" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0" Source="{StaticResource IconLocation}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Grid.Column="1" Text="{Binding WeatherCityDisplay, FallbackValue='Locating…'}" ToolTip="{Binding WeatherCityDisplay}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Click="ChangeCity_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Change weather city in Settings">
+                        <TextBlock Text="Change city" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" />
+                    </Button>
+                </Grid>
 
                 <!-- Temperature & Wind Speed -->
                 <TextBlock Text="{Binding WeatherDisplayText, FallbackValue='Loading Weather...'}" Foreground="{DynamicResource IslandInkBrush}" FontSize="18" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,0,2" />
 
                 <!-- Condition Description -->
-                <TextBlock Text="{Binding WeatherConditionText, FallbackValue='Checking forecast...'}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" />
+                <TextBlock Text="{Binding WeatherConditionText, FallbackValue='Checking forecast...'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
             </StackPanel>
 
             <!-- Right Side: Refresh Button -->
@@ -58,8 +65,8 @@
                         Click="Refresh_Click"
                         ToolTip="Refresh current weather data">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="↻ " FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
-                        <TextBlock Text="Refresh" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock Text="↻ " Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" />
+                        <TextBlock Text="Refresh" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -79,16 +86,16 @@
                             <DataTemplate>
                                 <Border Background="{DynamicResource IslandSurfaceBrush}" CornerRadius="6" Padding="6,6" Margin="0,0,6,0" Width="52">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding DisplayTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayTime}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" />
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="16" Height="16" Margin="0,3,0,3" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{Binding DisplayTemp}" Foreground="{DynamicResource IslandInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayTemp}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-                <TextBlock Text="Hourly forecast unavailable — check connection or city"
+                <TextBlock Text="Loading forecast…"
                            Foreground="{DynamicResource IslandMutedInkBrush}"
                            FontSize="11.5"
                            HorizontalAlignment="Center"
@@ -99,45 +106,64 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding WeatherInfo}" Value="{x:Null}">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsWeatherLoading}" Value="True" />
+                                        <Condition Binding="{Binding WeatherInfo}" Value="{x:Null}" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding WeatherInfo.HourlyList.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
+                <TextBlock Text="Hourly forecast unavailable — check connection or city"
+                           Foreground="{DynamicResource IslandMutedInkBrush}"
+                           FontSize="11.5"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="8,14"
+                           IsHitTestVisible="False"
+                           Visibility="{Binding IsWeatherHourlyUnavailable, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
         </Border>
 
         <!-- ROW 2: 3-Day Forecast Cards -->
-        <ItemsControl Grid.Row="2" ItemsSource="{Binding WeatherInfo.DailyList}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid Columns="3" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="3,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+        <Grid Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding WeatherInfo.DailyList}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="3,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding DayName}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
-                                <TextBlock Text="{Binding TempRange}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" Margin="0,2,0,0" />
-                            </StackPanel>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DayName}" Style="{StaticResource CardCaptionText}" />
+                                    <TextBlock Text="{Binding TempRange}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
 
-                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                                <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,12" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1"
+                    Visibility="{Binding IsWeatherDailyUnavailable, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="3-day forecast unavailable — check connection or city"
+                           Foreground="{DynamicResource IslandMutedInkBrush}"
+                           FontSize="11.5"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

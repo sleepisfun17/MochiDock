@@ -79,10 +79,16 @@ public partial class MainViewModel
 
     private void SetReminderCalendar(CalendarFeedService service)
     {
-        if (CalendarFeed is { } previous) previous.Changed -= OnReminderCalendarChanged;
+        if (CalendarFeed is { } previous)
+        {
+            previous.Changed -= OnReminderCalendarChanged;
+            previous.Changed -= OnCountdownCalendarChanged;
+        }
         CalendarFeed = service;
         service.Changed += OnReminderCalendarChanged;
+        service.Changed += OnCountdownCalendarChanged;
         RefreshMeetingReminderJoinLink();
+        RefreshCountdowns();
     }
 
     private void OnReminderCalendarChanged() => App.BeginOnUI(RefreshMeetingReminderJoinLink);
@@ -100,7 +106,11 @@ public partial class MainViewModel
     private void StopAgendaReminders()
     {
         _reminderTimer?.Stop();
-        if (CalendarFeed is { } calendar) calendar.Changed -= OnReminderCalendarChanged;
+        if (CalendarFeed is { } calendar)
+        {
+            calendar.Changed -= OnReminderCalendarChanged;
+            calendar.Changed -= OnCountdownCalendarChanged;
+        }
         _noticeMeeting = null;
         HasMeetingReminderJoinLink = false;
     }

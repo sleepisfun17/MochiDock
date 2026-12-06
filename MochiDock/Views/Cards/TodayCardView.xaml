@@ -100,8 +100,24 @@
                             <ItemsControl x:Name="TaskList" FontFamily="{DynamicResource IslandUiFont}" FontSize="12" Focusable="False" Grid.IsSharedSizeScope="True">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="5" Padding="3,2" Margin="0,1,0,1" Background="{Binding RowBackground}" ToolTip="{Binding RowToolTip}"
-                                                MouseLeftButtonDown="AgendaRow_LeftClick" MouseRightButtonUp="AgendaRow_RightClick">
+                                        <Border CornerRadius="5" Padding="3,2" Margin="0,1,0,1" BorderThickness="1" ToolTip="{Binding RowToolTip}"
+                                                Focusable="True" KeyboardNavigation.IsTabStop="True"
+                                                MouseLeftButtonDown="AgendaRow_LeftClick" MouseRightButtonUp="AgendaRow_RightClick" KeyDown="AgendaRow_KeyDown"
+                                                AutomationProperties.Name="{Binding Title}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{Binding RowBackground}"/>
+                                                    <Setter Property="BorderBrush" Value="Transparent"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
                                             <Grid Background="Transparent">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" SharedSizeGroup="AgendaTime"/>
@@ -110,7 +126,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
                                                     <Ellipse Width="6" Height="6" Fill="{Binding CalendarDotBrush}" Visibility="{Binding CalendarDotVisibility}" VerticalAlignment="Top" Margin="0,4,5,0"/>
-                                                    <CheckBox IsChecked="{Binding IsDone, Mode=OneWay}" Click="TaskCheck_Click" Visibility="{Binding TaskVisibility}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Top" Margin="0,0,5,0" ToolTip="Mark done"/>
+                                                    <CheckBox IsChecked="{Binding IsDone, Mode=OneWay}" Click="TaskCheck_Click" Visibility="{Binding TaskVisibility}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Top" Margin="0,0,5,0" ToolTip="Mark done" AutomationProperties.Name="{Binding Title, StringFormat='Mark {0} done'}"/>
                                                     <TextBlock Text="{Binding TimeText}" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Top" Margin="0,1,8,0"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
@@ -150,7 +166,25 @@
                 </Border>
 
                 <!-- Row 3: Calendar feed status (click opens Settings when not connected) -->
-                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" Margin="2,0,2,6" MouseLeftButtonUp="CalendarStatus_Click"/>
+                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" FontSize="11" TextTrimming="CharacterEllipsis" Margin="2,0,2,6"
+                           Cursor="Hand" Focusable="True" KeyboardNavigation.IsTabStop="True"
+                           MouseLeftButtonUp="CalendarStatus_Click" KeyDown="CalendarStatus_KeyDown">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                            <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/>
+                                    <Setter Property="TextDecorations" Value="Underline"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource IslandAccentBrush}"/>
+                                    <Setter Property="TextDecorations" Value="Underline"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
 
                 <!-- Row 4: Quick add (or inline edit) and time chips -->
                 <StackPanel Grid.Row="4">
@@ -168,9 +202,9 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <TextBox x:Name="TaskInputBox" KeyDown="TaskInputBox_KeyDown" AutomationProperties.Name="New task" VerticalAlignment="Center" controls:TextBoxHint.Text="New task, or 'Review in 30m'..."/>
+                            <TextBox x:Name="TaskInputBox" TextChanged="TaskInputBox_TextChanged" KeyDown="TaskInputBox_KeyDown" AutomationProperties.Name="New task" VerticalAlignment="Center" controls:TextBoxHint.Text="New task, or 'Review in 30m'..."/>
                         </Grid>
-                        <Button x:Name="TaskSubmitButton" Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+ Add" Click="AddTask_Click" Margin="8,0,0,0"/>
+                        <Button x:Name="TaskSubmitButton" Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+ Add" IsEnabled="False" Click="AddTask_Click" Margin="8,0,0,0"/>
                     </Grid>
                 </StackPanel>
             </Grid>

@@ -232,7 +232,17 @@ public partial class MainViewModel
                             });
                         }
                     }
-                    catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
+                    catch (System.Exception logEx)
+                    {
+                        MochiDock.Services.AppLog.Warn("ViewModel", logEx);
+                        App.BeginOnUI(() =>
+                        {
+                            if (lyricToken.IsCancellationRequested || !_lyricRequests.IsCurrent(lyricGeneration)) return;
+                            _lyricsLoading = false;
+                            _lyricLookupFailed = true;
+                            RefreshLyricsStatus();
+                        });
+                    }
                 });
             }
             if (info.IsPlaying)

@@ -14,7 +14,7 @@ public sealed class Countdown
     public string Date { get; set; } = "";
     /// <summary>Comes back every year on the same month and day (a birthday, an anniversary).</summary>
     public bool RepeatsYearly { get; set; }
-    /// <summary>May show in the resting capsule when it is close (<see cref="CountdownPolicy.CapsuleDays"/>).</summary>
+    /// <summary>No longer read (countdowns show only in their tab); kept with the rest of an old saved entry.</summary>
     public bool ShowInCapsule { get; set; } = true;
 }
 
@@ -27,17 +27,19 @@ public sealed class HabitDefinition
 
 /// <summary>One countdown on its next date.</summary>
 /// <param name="Country">For an automatic holiday: "jp" or "id", so the card can draw the flag; otherwise null.</param>
-public sealed record UpcomingCountdown(string Id, string Title, DateTime Date, int DaysLeft, bool ShowInCapsule, bool IsAutomatic, string? Country = null);
+/// <param name="CalendarName">For a calendar event: the linked calendar it came from; otherwise null.</param>
+/// <param name="CalendarColor">For a calendar event: that calendar's colour key; otherwise null.</param>
+public sealed record UpcomingCountdown(string Id, string Title, DateTime Date, int DaysLeft, bool IsAutomatic, string? Country = null,
+    string? CalendarName = null, string? CalendarColor = null);
 
 /// <summary>
 /// Countdown dates and wording: the next occurrence (a yearly one rolls to next year once passed; 29 February falls on the
-/// 28th in other years), days left, the order shown, and the capsule line. Pure so the rules can be tested.
+/// 28th in other years), days left and the order shown. Pure so the rules can be tested.
 /// </summary>
 public static class CountdownPolicy
 {
-    /// <summary>A countdown flagged for the capsule shows there from this many days before.</summary>
-    public const int CapsuleDays = 7;
-    public const int MaxTitleLength = 24;
+    /// <summary>A countdown this many days away or fewer counts as soon: the card gives its days left the accent colour.</summary>
+    public const int SoonDays = 7;
 
     public static DateTime? ParseDate(string? text) =>
         DateTime.TryParseExact((text ?? "").Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.Date : null;
@@ -57,31 +59,40 @@ public static class CountdownPolicy
     static DateTime OnYear(DateTime date, int year) =>
         new(year, date.Month, Math.Min(date.Day, DateTime.DaysInMonth(year, date.Month)));
 
-    /// <summary>The countdowns still ahead, nearest first.</summary>
-    public static IReadOnlyList<UpcomingCountdown> Upcoming(IEnumerable<Countdown> countdowns, DateTime today) =>
-        countdowns
-            .Select(c => (c, next: Next(c, today)))
-            .Where(x => x.next is not null && !string.IsNullOrWhiteSpace(x.c.Title))
-            .Select(x => new UpcomingCountdown(x.c.Id, x.c.Title.Trim(), x.next!.Value, (x.next!.Value - today.Date).Days, x.c.ShowInCapsule, false))
-            .OrderBy(u => u.Date).ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-
-    /// <summary>"Trip · 12d", "Trip · tomorrow", "Trip · today"; a long title is shortened.</summary>
-    public static string CapsuleText(string title, int daysLeft)
+    /// <summary>
+    /// Countdowns to the linked calendars' all-day events that start from today up to <paramref name="days"/> days ahead, nearest
+    /// first. Timed events and events already under way are left out; the same title on the same date counts once.
+    /// </summary>
+    public static IReadOnlyList<UpcomingCountdown> FromCalendar(IEnumerable<AgendaEvent>? events, DateTime today, int days = 60)
     {
-        string t = (title ?? "").Trim();
-        if (t.Length > MaxTitleLength) t = t[..(MaxTitleLength - 1)].TrimEnd() + "…";
-        string when = daysLeft <= 0 ? "today" : daysLeft == 1 ? "tomorrow" : $"{daysLeft}d";
-        return $"{t} · {when}";
+        today = today.Date;
+        var last = today.AddDays(days);
+        return Ordered((events ?? Enumerable.Empty<AgendaEvent>())
+            .Where(e => e.AllDay && e.Start.Date >= today && e.Start.Date <= last && !string.IsNullOrWhiteSpace(e.Title))
+            .Select(e => new UpcomingCountdown($"cal-{e.Uid}-{e.Start:yyyyMMdd}", e.Title.Trim(), e.Start.Date, (e.Start.Date - today).Days,
+                IsAutomatic: true, Country: null, CalendarName: e.CalendarName, CalendarColor: e.CalendarColor))
+            .DistinctBy(u => (u.Date, u.Title.ToUpperInvariant())));
     }
+
+    /// <summary>
+    /// The automatic entries (holidays, birthday) and the calendar entries as one list, nearest first. A calendar entry with the same
+    /// date and title as an automatic one is dropped (a linked holiday calendar), so the row with the flag stays.
+    /// </summary>
+    public static IReadOnlyList<UpcomingCountdown> Merge(IEnumerable<UpcomingCountdown> automatic, IEnumerable<UpcomingCountdown> calendar)
+    {
+        var own = automatic.ToList();
+        var taken = own.Select(u => (u.Date.Date, ComparableTitle(u))).ToHashSet();
+        return Ordered(own.Concat(calendar.Where(u => !taken.Contains((u.Date.Date, ComparableTitle(u))))));
+    }
+
+    static string ComparableTitle(UpcomingCountdown u) => u.Title.Trim().ToUpperInvariant();
+
+    static IReadOnlyList<UpcomingCountdown> Ordered(IEnumerable<UpcomingCountdown> list) =>
+        list.OrderBy(u => u.Date).ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>"Today", "Tomorrow", "In 12 days" for the card.</summary>
     public static string DaysLeftText(int daysLeft) =>
         daysLeft <= 0 ? "Today" : daysLeft == 1 ? "Tomorrow" : $"In {daysLeft} days";
-
-    /// <summary>The countdown the capsule shows: the nearest one flagged for it, within <see cref="CapsuleDays"/>.</summary>
-    public static UpcomingCountdown? ForCapsule(IEnumerable<UpcomingCountdown> upcoming) =>
-        upcoming.Where(u => u.ShowInCapsule && u.DaysLeft <= CapsuleDays).OrderBy(u => u.Date).FirstOrDefault();
 }
 
 /// <summary>Habit streaks: consecutive days ticked, ending today (or yesterday while today is still open). Pure.</summary>

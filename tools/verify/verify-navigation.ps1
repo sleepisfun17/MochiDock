@@ -18,7 +18,7 @@ if($Baseline){$app.Shutdown();exit 0}
 Add-Type 'public static class NavigationFixtureSink { public static int Writes; public static void Save(object settings) { Writes++; } }'
 $saveType=[Action`1].MakeGenericType($assembly.GetType('MochiDock.Models.AppSettings'))
 $save=[NavigationFixtureSink].GetMethod('Save').CreateDelegate($saveType)
-foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style"]')){
+foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style" or local-name()="DataTemplate"]')){
  $key=$style.GetAttribute('Key','http://schemas.microsoft.com/winfx/2006/xaml');$parsed=[Windows.Markup.XamlReader]::Parse($style.OuterXml,$context)
  if($key){$app.Resources[$key]=$parsed}else{$app.Resources[$parsed.TargetType]=$parsed}
 }
@@ -29,6 +29,7 @@ function Assert-Selected($panel,$key){$panel.Settle();$panel.UpdateLayout();$vis
 [xml]$hardwareSource=Get-Content (Join-Path $repo 'MochiDock/Views/Cards/HardwareCardView.xaml') -Raw
 $hardwareMarkup=$hardwareSource.OuterXml -replace '\s+x:Class="[^"]*"',''
 $hardwareMarkup=$hardwareMarkup.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
+$hardwareMarkup=$hardwareMarkup.Replace('clr-namespace:MochiDock.Views.Cards.Hardware"','clr-namespace:MochiDock.Views.Cards.Hardware;assembly=MochiDock"')
 $hardwareMarkup=$hardwareMarkup -replace '<local:BatteryModuleView[^>]*/>','<Border Tag="Battery" Visibility="Collapsed"><TextBlock Text="Battery navigation fixture"/></Border>'
 $hardwareMarkup=$hardwareMarkup -replace '\s+(Click|MouseLeftButtonUp|MouseLeftButtonDown)="[^"]*"',''
 foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){

@@ -78,7 +78,7 @@ $context.XmlnsDictionary.Add("","http://schemas.microsoft.com/winfx/2006/xaml/pr
 $context.XmlnsDictionary.Add("x","http://schemas.microsoft.com/winfx/2006/xaml")
 $context.XmlnsDictionary.Add("views","clr-namespace:MochiDock.Views;assembly=MochiDock")
 $context.XmlnsDictionary.Add("controls","clr-namespace:MochiDock.Controls;assembly=MochiDock")
-foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style"]')) {
+foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style" or local-name()="DataTemplate"]')) {
  $key=$style.GetAttribute("Key","http://schemas.microsoft.com/winfx/2006/xaml")
  $parsedStyle=[Windows.Markup.XamlReader]::Parse($style.OuterXml,$context)
  if($key){$application.Resources[$key]=$parsedStyle}else{$application.Resources[$parsedStyle.TargetType]=$parsedStyle}
@@ -98,7 +98,8 @@ function Assert-Contrast($foreground,$background,$label){
  if($ratio -lt 4.5){throw "Insufficient text contrast for $label : $ratio"}
 }
 [xml]$hardwareSource=Get-Content (Join-Path $repo "MochiDock/Views/Cards/HardwareCardView.xaml") -Raw
-$pingNode=$hardwareSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding HardwareStats.PingText}"]')
+[xml]$networkSource=Get-Content (Join-Path $repo "MochiDock/Views/Cards/Hardware/NetworkModuleView.xaml") -Raw
+$pingNode=$networkSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding HardwareStats.PingText}"]')
 $pingMarkup=$pingNode.ParentNode.ParentNode.ParentNode.OuterXml
 $gamesNode=$hardwareSource.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding GamesChipText}"]')
 $hoverKey=[Windows.UIElement].GetField("IsMouseOverPropertyKey",[Reflection.BindingFlags]"NonPublic,Static").GetValue($null)
@@ -368,8 +369,9 @@ foreach($case in $cases){
    # A tile's value, label and symbols must fit their slot: nothing clipped by a long pair.
    # Labels may end in an ellipsis only for the extreme LongPairs case (the symbol chip and value still name the currencies).
    $parts=if($case.Name -eq "LongPairs"){@("Value","Symbols")}else{@("Value","Label","Symbols")}
-   foreach($n in 1..3){foreach($part in $parts){
-    $text=$view.FindName("Pair$n$part");$probe=[Windows.Controls.TextBlock]::new();$probe.Text=$text.Text;$probe.FontFamily=$text.FontFamily;$probe.FontSize=$text.FontSize;$probe.FontWeight=$text.FontWeight
+   function Find-NamedChild($root,$childName){if($root -is [Windows.FrameworkElement] -and $root.Name -eq $childName){return $root};for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($root);$i++){$found=Find-NamedChild ([Windows.Media.VisualTreeHelper]::GetChild($root,$i)) $childName;if($null -ne $found){return $found}};return $null}
+   foreach($n in 1..3){$tile=$view.FindName("Pair$n");foreach($part in $parts){
+    $text=Find-NamedChild $tile "Tile$part";$probe=[Windows.Controls.TextBlock]::new();$probe.Text=$text.Text;$probe.FontFamily=$text.FontFamily;$probe.FontSize=$text.FontSize;$probe.FontWeight=$text.FontWeight
     $probe.Measure([Windows.Size]::new([double]::PositiveInfinity,[double]::PositiveInfinity))
     if($probe.DesiredSize.Width -gt $text.ActualWidth+0.5){throw "FX text clipped: $($case.Name) Pair$n$part '$($text.Text)' needs $($probe.DesiredSize.Width) has $($text.ActualWidth) ($theme $scale)"}
    }}
@@ -444,6 +446,7 @@ foreach($styleName in @("TabLabelBaseStyle","ActivityTabButton")){
 }
 $headerNode=$window.SelectSingleNode('//*[local-name()="OverflowTabPanel" and @*[local-name()="Name"]="HeaderTabsPanel"]')
 $headerMarkup=($headerNode.ParentNode.OuterXml -replace 'clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"') -replace '\s+(Click|PreviewMouseWheel|SizeChanged)="[^"]*"',''
+$expectedOverflowByKey=@{}
 foreach($active in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Weather","Pomodoro","Prayer","FileShelf","Clipboard","Today","AiUsage","Script","Downloads","FxRates")){foreach($notifications in @($false,$true)){foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
  $native=$null
  if(!$notifications -and $active -in @("WhatsApp","Email","Discord","Apps")){continue}
@@ -462,21 +465,38 @@ foreach($active in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Wea
  [Windows.Media.TextOptions]::SetTextRenderingMode($surface,[Windows.Media.TextRenderingMode]::Grayscale)
  [Windows.Media.TextOptions]::SetTextFormattingMode($surface,[Windows.Media.TextFormattingMode]::Ideal)
  $surface.Measure([Windows.Size]::new(340,40));$surface.Arrange([Windows.Rect]::new(0,0,340,40));$surface.UpdateLayout()
- $selected=$panel.Children|Where-Object{$_.Tag -eq "Active"}|Select-Object -First 1
+ $selected=@($panel.Tabs)|Where-Object{$_.Tag -eq "Active"}|Select-Object -First 1
  $surface.UpdateLayout();[Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
  # Every visible tab is reachable: drawn whole inside the strip, or listed in the More menu, which is then drawn whole too.
  $overflow=@($panel.OverflowTabs)
+ $overflowNames=(@($overflow|ForEach-Object{$_.GetValue([Windows.Automation.AutomationProperties]::NameProperty)}) -join ",")
+ $stabilityKey="$notifications|$theme|$scale"
+ if($expectedOverflowByKey.ContainsKey($stabilityKey)){
+  if($expectedOverflowByKey[$stabilityKey] -ne $overflowNames){throw "Overflow tabs changed when switching to '$active' ($stabilityKey): expected [$($expectedOverflowByKey[$stabilityKey])], got [$overflowNames]"}
+ } else {
+  $expectedOverflowByKey[$stabilityKey]=$overflowNames
+ }
  foreach($tab in @($panel.Tabs)){
   if($panel.IsShown($tab)){$p=$tab.TranslatePoint([Windows.Point]::new(0,0),$viewport);if($p.X -lt -1 -or $p.X+$tab.ActualWidth -gt 341){throw "Header tab cut off instead of moved to More: $($tab.GetValue([Windows.Automation.AutomationProperties]::NameProperty)) ($active / $notifications / $scale)"}}
   elseif($overflow -notcontains $tab){throw "Header tab neither shown nor in the More menu: $($tab.GetValue([Windows.Automation.AutomationProperties]::NameProperty))"}
  }
  $more=$layer.FindName("HeaderMoreButton")
  if($overflow.Count -gt 0){$m=$more.TranslatePoint([Windows.Point]::new(0,0),$viewport);if($m.X -lt -1 -or $m.X+$more.ActualWidth -gt 341){throw "The More button is cut off ($active / $scale)"}}
- if($overflow -contains $selected){throw "The selected tab went into the More menu: $active"}
- $label=$selected.Content.Children|Where-Object{$_ -is [Windows.Controls.TextBlock]}|Select-Object -First 1
- if(!$label.FontFamily.Source.Contains("Quicksand")){throw "Incorrect selected header font for $theme"}
- $position=$selected.TranslatePoint([Windows.Point]::new(0,0),$viewport)
- if($position.X -lt -1 -or $position.X+$selected.ActualWidth -gt 341){throw "Selected header tab clipped: $active / $notifications"}
+ if($overflow -contains $selected){
+  if($more.Tag -ne "Active"){throw "HeaderMoreButton not marked Active when overflow tab selected: $active"}
+  $moreLabel=$layer.FindName("HeaderMoreActiveLabel")
+  $expectedName=$selected.GetValue([Windows.Automation.AutomationProperties]::NameProperty)
+  if($moreLabel.Visibility -ne [Windows.Visibility]::Visible -or $moreLabel.Text -ne $expectedName){throw "HeaderMoreActiveLabel mismatch for $active : '$($moreLabel.Text)'"}
+  if(!$moreLabel.FontFamily.Source.Contains("Quicksand")){throw "Incorrect More pill header font for $theme"}
+  $pillTarget=$more
+ } else {
+  if($more.Tag -eq "Active"){throw "HeaderMoreButton unexpectedly Active when strip tab selected: $active"}
+  $label=$selected.Content.Children|Where-Object{$_ -is [Windows.Controls.TextBlock]}|Select-Object -First 1
+  if(!$label.FontFamily.Source.Contains("Quicksand")){throw "Incorrect selected header font for $theme"}
+  $pillTarget=$selected
+ }
+ $position=$pillTarget.TranslatePoint([Windows.Point]::new(0,0),$viewport)
+ if($position.X -lt -1 -or $position.X+$pillTarget.ActualWidth -gt 341){throw "Selected header pill clipped: $active / $notifications"}
  if($active -eq "Hardware" -and $notifications){
   $parameters=[Windows.Interop.HwndSourceParameters]::new("Isolated combined header");$parameters.WindowStyle=-2147483648;$parameters.PositionX=-32000;$parameters.PositionY=-32000;$parameters.Width=340;$parameters.Height=40
   $native=[Windows.Interop.HwndSource]::new($parameters);$native.RootVisual=$surface
@@ -490,18 +510,19 @@ foreach($active in @("Media","WhatsApp","Email","Discord","Apps","Hardware","Wea
     if([double]::IsNaN($pill.Width)){throw "Invalid width during rapid header selection"}
    }
    $frame=[Windows.Threading.DispatcherFrame]::new();$timer=[Windows.Threading.DispatcherTimer]::new();$timer.Interval=[TimeSpan]::FromMilliseconds(240);$timer.Tag=$frame;$timer.Add_Tick({param($sender,$eventArgs)$sender.Stop();$sender.Tag.Continue=$false});$timer.Start();[Windows.Threading.Dispatcher]::PushFrame($frame)
-   $surface.UpdateLayout();$selected=$panel.Children|Where-Object{$_.Tag -eq "Active"}|Select-Object -First 1
-   $point=$selected.TranslatePoint([Windows.Point]::new(0,0),$overlay)
-   if([Math]::Abs([Windows.Controls.Canvas]::GetLeft($pill)-$point.X)*$scale -gt 1 -or [Math]::Abs($pill.ActualWidth-$selected.ActualWidth)*$scale -gt 1){throw "Animated pill failed to settle on Stats"}
+   $surface.UpdateLayout();$selected=@($panel.Tabs)|Where-Object{$_.Tag -eq "Active"}|Select-Object -First 1
+   $settleTarget=if(@($panel.OverflowTabs) -contains $selected){$more}else{$selected}
+   $point=$settleTarget.TranslatePoint([Windows.Point]::new(0,0),$overlay)
+   if([Math]::Abs([Windows.Controls.Canvas]::GetLeft($pill)-$point.X)*$scale -gt 1 -or [Math]::Abs($pill.ActualWidth-$settleTarget.ActualWidth)*$scale -gt 1){throw "Animated pill failed to settle on Stats"}
    $overlay.IsSelectionEnabled=$false;$surface.UpdateLayout();if($pill.Opacity -ne 0){throw "Collapse did not hide the pill"};$overlay.IsSelectionEnabled=$true
    $surface.UpdateLayout();$overlay.Refresh($false)
   } catch {$native.Dispose();throw}
  }
  $surface.Measure([Windows.Size]::new(340,40));$surface.Arrange([Windows.Rect]::new(0,0,340,40));$surface.UpdateLayout();$overlay.Refresh($false);$surface.UpdateLayout()
- $buttonPoint=$selected.TranslatePoint([Windows.Point]::new(0,0),$overlay)
+ $buttonPoint=$pillTarget.TranslatePoint([Windows.Point]::new(0,0),$overlay)
  if($pill.ActualWidth -lt 28 -or $pill.ActualHeight -lt 27){throw "Degenerate header fixture bounds"}
  if($pill.Opacity -ne 1){throw "Selection pill is not visible"}
- if([Math]::Abs([Windows.Controls.Canvas]::GetLeft($pill)-$buttonPoint.X)*$scale -gt 1 -or [Math]::Abs($pill.ActualWidth-$selected.ActualWidth)*$scale -gt 1 -or [Math]::Abs([Windows.Controls.Canvas]::GetTop($pill)-$buttonPoint.Y)*$scale -gt 1 -or [Math]::Abs($pill.ActualHeight-$selected.ActualHeight)*$scale -gt 1){throw "Header pill bounds mismatch: $active / $theme / $scale"}
+ if([Math]::Abs([Windows.Controls.Canvas]::GetLeft($pill)-$buttonPoint.X)*$scale -gt 1 -or [Math]::Abs($pill.ActualWidth-$pillTarget.ActualWidth)*$scale -gt 1 -or [Math]::Abs([Windows.Controls.Canvas]::GetTop($pill)-$buttonPoint.Y)*$scale -gt 1 -or [Math]::Abs($pill.ActualHeight-$pillTarget.ActualHeight)*$scale -gt 1){throw "Header pill bounds mismatch: $active / $theme / $scale"}
  $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new([int](340*$scale),[int](40*$scale),96*$scale,96*$scale,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($surface)
  $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap));$path=Join-Path $output "Header-$active-$notifications-$theme-$scale.png";$stream=[IO.File]::Create($path);try{$encoder.Save($stream)}finally{$stream.Dispose();if($native){$native.Dispose()}}
 }}}}

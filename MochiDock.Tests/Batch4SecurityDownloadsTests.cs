@@ -119,9 +119,11 @@ public class Batch4SecurityDownloadsTests
 
         string vmSource = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "ViewModels", "MainViewModel.cs"));
         string downloadsCs = File.ReadAllText(Path.Combine(dir.FullName, "MochiDock", "Views", "Cards", "DownloadsCardView.xaml.cs"));
+        string downloadServiceCs = File.ReadAllText(Path.Combine(dir.FullName, "MochiDock", "Services", "MediaDownloadService.cs"));
         Assert.Contains("UpdateDownloadNotice", vmSource);
         Assert.Contains("CompleteDownloadNotice", vmSource);
-        Assert.Contains("LaunchDeElevatedWithOutput", downloadsCs);
+        Assert.Contains("MediaDownloadService.DownloadAsync", downloadsCs);
+        Assert.Contains("LaunchDeElevatedWithOutput", downloadServiceCs);
         Assert.Contains("CompleteDownloadNotice", downloadsCs);
     }
 }

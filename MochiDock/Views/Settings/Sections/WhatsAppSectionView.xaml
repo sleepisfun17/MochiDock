@@ -86,9 +86,9 @@
                         </ItemsControl>
                     </ScrollViewer>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Style="{StaticResource ActionButton}" Content="Tick all shown" Click="PickerTickAll_Click" Margin="0"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Clear all shown" Click="PickerClearAll_Click" Margin="8,0,0,0"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Reload" Click="PickerReload_Click" Margin="8,0,0,0"/>
+                        <Button x:Name="PickerTickAllBtn" Style="{StaticResource ActionButton}" Content="Tick all shown" Click="PickerTickAll_Click" Margin="0"/>
+                        <Button x:Name="PickerClearAllBtn" Style="{StaticResource ActionButton}" Content="Clear all shown" Click="PickerClearAll_Click" Margin="8,0,0,0"/>
+                        <Button x:Name="PickerReloadBtn" Style="{StaticResource ActionButton}" Content="Reload" Click="PickerReload_Click" Margin="8,0,0,0"/>
                         <Button Style="{StaticResource ActionButton}" Content="Close" Click="PickerClose_Click" Margin="8,0,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -155,7 +155,7 @@
                     <s:SettingRow x:Name="ReadSyncRow" Label="Read-sync address" Description="Give this address to the GOWA server (--webhook) so messages you read elsewhere clear here. It contains a secret; do not share it.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="ReadSyncUrlBox" Style="{StaticResource ModernDarkTextBox}" Width="260" IsReadOnly="True"/>
-                            <Button Style="{StaticResource ActionButton}" Content="Copy" Click="CopyReadSync_Click" Margin="8,0,0,0"/>
+                            <Button x:Name="CopyReadSyncBtn" Style="{StaticResource ActionButton}" Content="Copy" Click="CopyReadSync_Click" Margin="8,0,0,0"/>
                             <Button Style="{StaticResource ActionButton}" Content="New secret" Click="RegenerateToken_Click" Margin="8,0,0,0"/>
                         </StackPanel>
                     </s:SettingRow>

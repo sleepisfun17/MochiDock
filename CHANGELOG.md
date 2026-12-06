@@ -4,19 +4,23 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
-### Added
-
-- **Join from a meeting reminder**. Click **Join** on the timed capsule reminder to open the displayed meeting's conferencing link. Clicking the reminder text still opens **Today**.
+## [0.6.0-beta]
 
 ### Added
 
-- **Countdowns tab**: count down to dates (a trip, a release, Eid), with each chosen country's next public holiday (with its flag) and your birthday added for you (switch these in Settings > Calendar and Settings > Mascot), and tick off daily habits with streaks. The nearest countdown can show in the capsule in its last week (Settings > Capsule).
+- **Countdowns tab**: count down to dates (a trip, a release, Eid), with each chosen country's next public holiday (with its flag) and your birthday added for you (switch these in Settings > Calendar and Settings > Mascot), and tick off daily habits with streaks.
 - **Week tab**: a week in review with focus time, tasks done, meetings, game time and messages against the week before, focus per day, the face your mascot wore most and your best day. A capsule notice says when last week's review is ready (Settings > Notifications).
 - **Room tab**: your mascot's room with pets today, today's faces and a daily care streak (pet it or tick a habit). Streaks of 3, 7, 14 and 30 days unlock a bow, a flower clip, a beanie and a tiny crown to wear; unlocked items stay unlocked.
+- **Join from a meeting reminder**: click **Join** on the timed capsule reminder to open the displayed meeting's conferencing link. Clicking the reminder text still opens **Today**.
 
 ### Changed
 
-- **Tabs that don't fit go into a "⋯" menu**: with many tabs on, the ones that don't fit the header are listed in a More menu at its end instead of being cut off. The selected tab always stays in view.
+- **Countdowns from your calendar**: the Countdowns tab now lists the all-day events from your linked calendars for the next 60 days, next to holidays and your birthday. Countdowns can no longer be added by hand.
+- **Habits take less room**: daily habits are a row of tick chips under the countdowns; right-click a chip to delete it.
+- **Countdowns stay in their tab**: countdowns no longer take over the capsule, so the clock and weather stay there.
+- **Tabs that don't fit go into a stable "⋯" menu**: with many tabs on, the strip keeps a fixed cutoff so tabs never jump in or out on click. Selecting a tab from the menu highlights the **⋯** button with that tab's icon and label and marks it in the menu.
+- **Stats module strip**: all seven module chips share equal width, with **Battery / Power** grouped before **Games** (`CPU · GPU · Memory · Drives · Network · Battery · Games`).
+- **Timed "All tasks done" celebration**: finishing the last task due today plays a 5-second cheer followed by a 30-second **Proud** checkmark celebration before returning to the normal resting rotation.
 - **One name per feature**: the timer is Focus everywhere (it was also Pomodoro, Focus Session and Studying), and the system tab is Stats everywhere (it was also Performance). Other names were made consistent too: Media, Clipboard, File shelf and Phone Drop, AI usage, FX rates and Desktop companion.
 - **Pengu redesigned**: Pengu now has small flippers at his sides and a feather tuft on top, so he no longer has Mochi's plain squircle shape. A smaller heart-shaped face mask shows more of his dark hood. His look is now frost: an ice-blue rim and glow, and a red scarf whose loose end sways now and then and flicks when he is petted. On the Snowy face he keeps his own scarf instead of getting a second one. His beak now sits between his eyes. With **Mascot mouth** turned off for Pengu he keeps a small closed beak instead of none.
 - **Email and Discord card code**. Dedicated view models now own the message histories, selection and actions. The main view model handles notification rotation, quiet rules and dock navigation.
@@ -47,6 +51,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Updates & Data out of date**: the "Check for updates automatically" box now follows an import or reload.
 - **Tray menu's Start with Windows check**: it now updates as soon as Windows reports the logon task.
 - **Settings saved from an old copy**: "Start with Windows" (from the tray or the startup check), the FX chart span and the save on exit now go through the same settings path as everything else. Before, they could save a copy of the settings held from before an import, and the tray's Start with Windows did not update an open Settings page.
+- **Care streak after a missed day**: the Room no longer shows 0 on the morning after one missed day.
+- **Long countdown titles cut mid-word**: long countdown names now end with an ellipsis and show the full title on hover.
+- **Dock closing after the Countdowns tab**: the dock no longer stays open after deleting or adding a habit.
+- **Activity cards resetting every minute**: background face tracking no longer rebuilds open activity cards or saves the activity log every minute.
+- **Unticking an earlier task**: unticking a task completed on an earlier day now removes it from that day's count instead of today's.
+- **Week in review notice shown twice**: changing when the week starts mid-week no longer shows that week's review notice a second time.
+- **UI/UX consistency, accessibility and mixed-DPI polish**: unified primary/secondary button and Room accessory chip sizing, Matcha contrast and live theme redraws, PerMonitorV2 mixed-DPI window scaling, keyboard focus and activation across cards and controls, declarative Media per-app volume mixer, Weather loading/unavailable states and `Change city` alignment, WhatsApp send safety, and Downloads error and cancel feedback.
 
 ## [0.5.19-beta]
 

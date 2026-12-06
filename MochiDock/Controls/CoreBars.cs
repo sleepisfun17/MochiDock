@@ -23,10 +23,22 @@ public sealed class CoreBars : FrameworkElement
     public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(nameof(TrackBrush), typeof(Brush), typeof(CoreBars),
         new FrameworkPropertyMetadata(Brushes.DimGray, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty PCoreBrushProperty = DependencyProperty.Register(nameof(PCoreBrush), typeof(Brush), typeof(CoreBars),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ECoreBrushProperty = DependencyProperty.Register(nameof(ECoreBrush), typeof(Brush), typeof(CoreBars),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty AnyCoreBrushProperty = DependencyProperty.Register(nameof(AnyCoreBrush), typeof(Brush), typeof(CoreBars),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     /// <summary>The cores (<see cref="CoreUsageItem"/>): their load and their colour.</summary>
     public IEnumerable? Items { get => (IEnumerable?)GetValue(ItemsProperty); set => SetValue(ItemsProperty, value); }
 
     public Brush TrackBrush { get => (Brush)GetValue(TrackBrushProperty); set => SetValue(TrackBrushProperty, value); }
+    public Brush? PCoreBrush { get => (Brush?)GetValue(PCoreBrushProperty); set => SetValue(PCoreBrushProperty, value); }
+    public Brush? ECoreBrush { get => (Brush?)GetValue(ECoreBrushProperty); set => SetValue(ECoreBrushProperty, value); }
+    public Brush? AnyCoreBrush { get => (Brush?)GetValue(AnyCoreBrushProperty); set => SetValue(AnyCoreBrushProperty, value); }
 
     /// <summary>The preferred gap between cells in DIPs (whole device pixels after scaling).</summary>
     public double Gap { get; set; } = 3;
@@ -38,8 +50,12 @@ public sealed class CoreBars : FrameworkElement
     public CoreBars()
     {
         SetResourceReference(TrackBrushProperty, "IslandTrackBrush");
+        SetResourceReference(PCoreBrushProperty, "IslandPCoreBrush");
+        SetResourceReference(ECoreBrushProperty, "IslandECoreBrush");
+        SetResourceReference(AnyCoreBrushProperty, "IslandCoreAnyBrush");
         SnapsToDevicePixels = true;
         LayoutUpdated += (_, _) => { if (IsVisible && DeviceScale() != _drawnScale) InvalidateVisual(); };
+        ThemeService.RedrawOnThemeChange(this, InvalidateVisual);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) => InvalidateVisual();
@@ -91,10 +107,16 @@ public sealed class CoreBars : FrameworkElement
             // The load rises from the cell's bottom in whole device pixels, at least one so an idle thread still shows its colour.
             int fillPixels = Math.Clamp((int)Math.Round(Math.Clamp(cores[i].Usage, 0, 100) / 100 * grid.CellHeight), 1, grid.CellHeight);
             double fill = fillPixels / sy, fillRadius = Math.Min(radius, fill / 2);
+            Brush coreBrush = cores[i].CoreKind switch
+            {
+                "Performance" => PCoreBrush ?? cores[i].CoreBrush,
+                "Efficiency" => ECoreBrush ?? cores[i].CoreBrush,
+                _ => AnyCoreBrush ?? cores[i].CoreBrush
+            };
             // Guidelines snap every edge to device pixels, so at fractional scales (125 %) no cell picks up an anti-aliased extra pixel.
             dc.PushGuidelineSet(new GuidelineSet(new[] { x, x + cellWidth }, new[] { top, bottom - fill, bottom }));
             dc.DrawRoundedRectangle(TrackBrush, null, new Rect(x, top, cellWidth, cellHeight), radius, radius);
-            dc.DrawRoundedRectangle(cores[i].CoreBrush, null, new Rect(x, bottom - fill, cellWidth, fill), fillRadius, fillRadius);
+            dc.DrawRoundedRectangle(coreBrush, null, new Rect(x, bottom - fill, cellWidth, fill), fillRadius, fillRadius);
             dc.Pop();
         }
     }

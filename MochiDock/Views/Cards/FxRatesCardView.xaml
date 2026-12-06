@@ -59,6 +59,23 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <DataTemplate x:Key="FxPairTileTemplate">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border Margin="0,0,5,0" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
+                        <TextBlock x:Name="TileSymbols" Text="{Binding Symbols}" FontFamily="Segoe UI" FontSize="9.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
+                    </Border>
+                    <TextBlock x:Name="TileLabel" Grid.Column="1" Text="{Binding Label}" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
+                    <Border Grid.Column="2" CornerRadius="4" Padding="5,1" Background="{Binding BadgeBackground}">
+                        <TextBlock Text="{Binding ChangeText}" Foreground="{Binding ChangeForeground}" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
+                    </Border>
+                </Grid>
+                <TextBlock x:Name="TileValue" Grid.Row="1" Text="{Binding ValueText}" ToolTip="{Binding ValueToolTip}" Margin="0,5,0,0" FontSize="17" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -73,6 +90,7 @@
                 <TextBlock x:Name="HeaderTrend" Text="— (24h)" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
             </Border>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Segoe UI is used intentionally on the currency symbol badges below for ¥/$/Rp glyph coverage -->
                 <Border Width="17" Height="13" Margin="0,0,6,0" CornerRadius="2" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
                     <TextBlock Text="¥" FontFamily="Segoe UI" FontSize="9" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
                 </Border>
@@ -81,55 +99,20 @@
         </DockPanel>
 
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,6">
-            <RadioButton x:Name="Pair1" Tag="USD/JPY" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" Margin="0,0,3,0" ToolTip="Select the USD/JPY trajectory">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Margin="0,0,5,0" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
-                            <TextBlock x:Name="Pair1Symbols" Text="" FontFamily="Segoe UI" FontSize="9.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
-                        </Border>
-                        <TextBlock x:Name="Pair1Label" Grid.Column="1" Text="USD / JPY" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
-                        <Border x:Name="Pair1Badge" Grid.Column="2" CornerRadius="4" Padding="5,1" Background="{DynamicResource IslandChipBackgroundBrush}"><TextBlock x:Name="Pair1Change" Text="—" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/></Border>
-                    </Grid>
-                    <TextBlock x:Name="Pair1Value" Grid.Row="1" Text="—" Margin="0,5,0,0" FontSize="17" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
-                </Grid>
-            </RadioButton>
-            <RadioButton x:Name="Pair2" Tag="USD/IDR" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" Margin="3,0" ToolTip="Select the USD/IDR trajectory">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Margin="0,0,5,0" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
-                            <TextBlock x:Name="Pair2Symbols" Text="" FontFamily="Segoe UI" FontSize="9.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
-                        </Border>
-                        <TextBlock x:Name="Pair2Label" Grid.Column="1" Text="USD / IDR" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
-                        <Border x:Name="Pair2Badge" Grid.Column="2" CornerRadius="4" Padding="5,1" Background="{DynamicResource IslandChipBackgroundBrush}"><TextBlock x:Name="Pair2Change" Text="—" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/></Border>
-                    </Grid>
-                    <TextBlock x:Name="Pair2Value" Grid.Row="1" Text="—" Margin="0,5,0,0" FontSize="17" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
-                </Grid>
-            </RadioButton>
-            <RadioButton x:Name="Pair3" Tag="JPY/IDR" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" Margin="3,0,0,0" ToolTip="Select the JPY/IDR trajectory">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Margin="0,0,5,0" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
-                            <TextBlock x:Name="Pair3Symbols" Text="" FontFamily="Segoe UI" FontSize="9.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
-                        </Border>
-                        <TextBlock x:Name="Pair3Label" Grid.Column="1" Text="JPY / IDR" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
-                        <Border x:Name="Pair3Badge" Grid.Column="2" CornerRadius="4" Padding="5,1" Background="{DynamicResource IslandChipBackgroundBrush}"><TextBlock x:Name="Pair3Change" Text="—" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/></Border>
-                    </Grid>
-                    <TextBlock x:Name="Pair3Value" Grid.Row="1" Text="—" Margin="0,5,0,0" FontSize="17" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
-                </Grid>
-            </RadioButton>
+            <RadioButton x:Name="Pair1" Tag="USD/JPY" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" ContentTemplate="{StaticResource FxPairTileTemplate}" Margin="0,0,3,0" ToolTip="Select the USD/JPY trajectory"/>
+            <RadioButton x:Name="Pair2" Tag="USD/IDR" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" ContentTemplate="{StaticResource FxPairTileTemplate}" Margin="3,0" ToolTip="Select the USD/IDR trajectory"/>
+            <RadioButton x:Name="Pair3" Tag="JPY/IDR" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" ContentTemplate="{StaticResource FxPairTileTemplate}" Margin="3,0,0,0" ToolTip="Select the JPY/IDR trajectory"/>
         </UniformGrid>
 
         <Border Grid.Row="2" CornerRadius="10" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" Background="{DynamicResource IslandSurfaceBrush}" Padding="10,7" Margin="2,0">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="ChartTitle" Text="7-Day Trajectory: JPY / IDR" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
                         <Border Margin="10,0,0,0" Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
                             <StackPanel Orientation="Horizontal">
@@ -139,7 +122,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <TextBlock x:Name="ChartRange" Text="Low: —  ·  Avg: —  ·  High: —" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource IslandAccentBrush}"/>
+                    <TextBlock x:Name="ChartRange" Grid.Column="1" Text="Low: —  ·  Avg: —  ·  High: —" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource IslandAccentBrush}"/>
                 </Grid>
                 <Grid Grid.Row="1" Margin="0,5,0,0">
                     <Canvas x:Name="ChartReferenceLayer" IsHitTestVisible="False" ClipToBounds="True">

@@ -5,7 +5,6 @@ using FontFamily = System.Windows.Media.FontFamily;
 using Orientation = System.Windows.Controls.Orientation;
 using System.Windows;
 using System.Windows.Threading;
-using System.Runtime.InteropServices;
 using Microsoft.Win32;
 namespace MochiDock.Views.Cards;
 public partial class BatteryModuleView : System.Windows.Controls.UserControl {
@@ -122,8 +121,6 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
   ApplySession();
   return panel;
  }
- [StructLayout(LayoutKind.Sequential)] struct Power {public byte AC,Flag,Percent,Saver;public uint Life,Full;}
- [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Power value);
  public BatteryModuleView(){InitializeComponent();DataContextChanged+=(_,_)=>{Attach();if(IsVisible)Rebuild();};Loaded+=Start;Unloaded+=Stop;IsVisibleChanged+=(_,_)=>{if(IsVisible)Start(this,new RoutedEventArgs());else Stop(this,new RoutedEventArgs());};timer.Tick+=(_,_)=>Refresh();MochiDock.Services.ThemeService.RedrawOnThemeChange(this,Rebuild);}
  void Start(object s,RoutedEventArgs e){Stop(s,e);if(!IsVisible)return;SystemEvents.PowerModeChanged+=Changed;var window=Window.GetWindow(this);if(window!=null){notifications=new(new System.Windows.Interop.WindowInteropHelper(window).Handle);notifications.PowerChanged+=Notify;}if(IsVisible){Refresh();timer.Start();if(vm!=null){vm.PowerSampled-=PowerSampled;vm.PowerSampled+=PowerSampled;}PowerSampled();}}
  void Stop(object s,RoutedEventArgs e){timer.Stop();if(vm!=null)vm.PowerSampled-=PowerSampled;SystemEvents.PowerModeChanged-=Changed;if(notifications!=null){notifications.PowerChanged-=Notify;notifications.Dispose();notifications=null;}}
@@ -137,9 +134,8 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
 
  MochiDock.ViewModels.BatteryViewModel? vm;
  System.Collections.Specialized.INotifyCollectionChanged? watched;
- Power last;
- bool haveStatus;
- void Refresh(){haveStatus=GetSystemPowerStatus(out last);Rebuild();}
+ MochiDock.Services.DetailedPowerStatus? last;
+ void Refresh(){last=MochiDock.Services.BatteryStatus.ReadDetailed();Rebuild();}
  void Attach(){Detach();vm=(DataContext as MochiDock.ViewModels.MainViewModel)?.Battery;if(vm!=null){vm.SettingsChanged+=SettingsChanged;if(IsVisible)vm.PowerSampled+=PowerSampled;}if(vm?.Devices is {} devices){watched=devices;devices.CollectionChanged+=DevicesChanged;}}
  void SettingsChanged(){Dispatcher.BeginInvoke(()=>{if(IsVisible)Rebuild();});}
  void Detach(){if(vm!=null){vm.SettingsChanged-=SettingsChanged;vm.PowerSampled-=PowerSampled;}if(watched!=null)watched.CollectionChanged-=DevicesChanged;watched=null;}
@@ -197,15 +193,14 @@ public partial class BatteryModuleView : System.Windows.Controls.UserControl {
  void Rebuild()
  {
   CardsPanel.Children.Clear();
-  var laptop=haveStatus&&(last.Flag&128)==0&&last.Flag!=255&&last.Percent<=100;
+  var laptop=last is { HasBattery: true };
   powerLaptop=laptop;
-  if(laptop)
+  if(last is { HasBattery: true } status)
   {
-   var charging=(last.Flag&8)!=0;var onAc=last.AC==1;
-   var state=charging?"Charging":onAc?"On AC power":"On battery";
-   string caption=onAc||charging?"Plugged in":(last.Life!=0xFFFFFFFF?$"{(int)TimeSpan.FromSeconds(last.Life).TotalHours}h {TimeSpan.FromSeconds(last.Life).Minutes:00}m left":"Running on battery");
-   if(last.Saver==1)caption+=" · Battery saver on";
-   PowerPanelHost.Child=BuildPowerPanel(state,charging?"IslandPositiveBrush":"IslandMutedInkBrush",new BatteryGauge{Percent=last.Percent,Charging=charging,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},last.Percent+"%",caption);
+   var state=status.Charging?"Charging":status.OnAc?"On AC power":"On battery";
+   string caption=status.OnAc||status.Charging?"Plugged in":(status.LifeTimeSeconds!=0xFFFFFFFF?$"{(int)TimeSpan.FromSeconds(status.LifeTimeSeconds).TotalHours}h {TimeSpan.FromSeconds(status.LifeTimeSeconds).Minutes:00}m left":"Running on battery");
+   if(status.BatterySaver)caption+=" · Battery saver on";
+   PowerPanelHost.Child=BuildPowerPanel(state,status.Charging?"IslandPositiveBrush":"IslandMutedInkBrush",new BatteryGauge{Percent=status.Percent,Charging=status.Charging,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},status.Percent+"%",caption);
   }
   else
    PowerPanelHost.Child=BuildPowerPanel("Wall power","IslandPositiveBrush",new BatteryGauge{IsPsu=true,HorizontalAlignment=System.Windows.HorizontalAlignment.Left},"","Estimated from CPU + GPU");

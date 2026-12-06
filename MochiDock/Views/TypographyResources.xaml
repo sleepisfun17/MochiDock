@@ -14,5 +14,6 @@
 <Style x:Key="CardCaptionText" TargetType="TextBlock" BasedOn="{StaticResource CardBodyText}"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource IslandSecondaryInkBrush}"/></Style>
 <Style x:Key="CardHeadingText" TargetType="TextBlock" BasedOn="{StaticResource CardBodyText}"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="{DynamicResource IslandPrimaryReadingWeight}"/></Style>
 <Style x:Key="CardSectionLabel" TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}"><Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/></Style>
+<Style x:Key="CardBadgeText" TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}"><Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/></Style>
 <Style TargetType="TextBlock" BasedOn="{StaticResource CardBodyText}"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="TextOptions.TextRenderingMode" Value="Grayscale"/><Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/></Style>
 </ResourceDictionary>

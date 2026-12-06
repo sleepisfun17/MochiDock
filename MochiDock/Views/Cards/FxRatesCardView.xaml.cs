@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,7 +21,36 @@ namespace MochiDock.Views.Cards;
 
 public partial class FxRatesCardView : UserControl
 {
+    private sealed class FxPairTileModel : INotifyPropertyChanged
+    {
+        private string _symbols = "";
+        private string _label = "";
+        private string _changeText = "—";
+        private string _valueText = "—";
+        private string? _valueToolTip;
+        private MediaBrush? _changeForeground;
+        private MediaBrush? _badgeBackground;
+
+        public string Symbols { get => _symbols; set => Set(ref _symbols, value, nameof(Symbols)); }
+        public string Label { get => _label; set => Set(ref _label, value, nameof(Label)); }
+        public string ChangeText { get => _changeText; set => Set(ref _changeText, value, nameof(ChangeText)); }
+        public string ValueText { get => _valueText; set => Set(ref _valueText, value, nameof(ValueText)); }
+        public string? ValueToolTip { get => _valueToolTip; set => Set(ref _valueToolTip, value, nameof(ValueToolTip)); }
+        public MediaBrush? ChangeForeground { get => _changeForeground; set => Set(ref _changeForeground, value, nameof(ChangeForeground)); }
+        public MediaBrush? BadgeBackground { get => _badgeBackground; set => Set(ref _badgeBackground, value, nameof(BadgeBackground)); }
+
+        private void Set<T>(ref T field, T value, string name)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value)) return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
     string[] pairs = FxPairPolicy.Normalize(null);
+    readonly FxPairTileModel[] _tileModels = [new(), new(), new()];
     RadioButton[] Tiles => [Pair1, Pair2, Pair3];
     FxRatesService? owner;
     string pair = FxPairPolicy.Defaults[2];
@@ -33,6 +63,7 @@ public partial class FxRatesCardView : UserControl
     public FxRatesCardView()
     {
         InitializeComponent();
+        for (int i = 0; i < Tiles.Length; i++) Tiles[i].Content = _tileModels[i];
         ApplyPairs(FxPairPolicy.Defaults);
         Pair3.IsChecked = true;
         Loaded += (_, _) => Attach();
@@ -66,18 +97,12 @@ public partial class FxRatesCardView : UserControl
         {
             tiles[i].Tag = pairs[i];
             tiles[i].ToolTip = $"Select the {pairs[i]} trajectory";
-            var (symbols, label) = TileParts(i);
             FxPairPolicy.TryParse(pairs[i], out var baseCode, out var quoteCode);
-            symbols.Text = FxPairPolicy.Direction(pairs[i]);
-            label.Text = $"{baseCode} / {quoteCode}";
+            _tileModels[i].Symbols = FxPairPolicy.Direction(pairs[i]);
+            _tileModels[i].Label = $"{baseCode} / {quoteCode}";
         }
         if (!pairs.Contains(pair)) pair = pairs[2];
     }
-
-    (TextBlock Symbols, TextBlock Label) TileParts(int index) => index switch
-    {
-        0 => (Pair1Symbols, Pair1Label), 1 => (Pair2Symbols, Pair2Label), _ => (Pair3Symbols, Pair3Label)
-    };
 
     void Attach()
     {
@@ -183,9 +208,8 @@ public partial class FxRatesCardView : UserControl
         if (Pair1 is null) return;
         UpdateSpanRadios();
         var markets = CurrentMarkets();
-        UpdateTile(pairs[0], Pair1Value, Pair1Badge, Pair1Change, markets);
-        UpdateTile(pairs[1], Pair2Value, Pair2Badge, Pair2Change, markets);
-        UpdateTile(pairs[2], Pair3Value, Pair3Badge, Pair3Change, markets);
+        for (int i = 0; i < _tileModels.Length; i++)
+            UpdateTile(pairs[i], _tileModels[i], markets);
 
         markets.TryGetValue(pair, out var selected);
         var headerChange = selected != null ? Calculate24hDelta(selected.Value, pair, markets) : null;
@@ -196,22 +220,36 @@ public partial class FxRatesCardView : UserControl
         DrawFooter(markets, selected);
     }
 
-    void UpdateTile(string name, TextBlock valueText, Border badge, TextBlock changeText,
-        IReadOnlyDictionary<string, MarketQuote> markets)
+    void UpdateTile(string name, FxPairTileModel tile, IReadOnlyDictionary<string, MarketQuote> markets)
     {
         if (markets.TryGetValue(name, out var quote))
         {
-            valueText.Text = FxPairPolicy.Format(quote.Value, name);
+            tile.ValueText = FxPairPolicy.Format(quote.Value, name);
             var change = Calculate24hDelta(quote.Value, name, markets);
-            ApplyChange(badge, changeText, change, false);
-            valueText.ToolTip = $"1 {name[..3]} = {quote.Value.ToString(CultureInfo.InvariantCulture)} {name[4..]} · {quote.Provider}";
+            var (fgKey, bgKey) = ChangeBrushKeys(change);
+            tile.ChangeText = change.HasValue
+                ? change.Value.ToString("+0.0'%';-0.0'%';0.0'%'", CultureInfo.InvariantCulture)
+                : "—";
+            tile.ChangeForeground = TryFindResource(fgKey) as MediaBrush;
+            tile.BadgeBackground = TryFindResource(bgKey) as MediaBrush;
+            tile.ValueToolTip = $"1 {name[..3]} = {quote.Value.ToString(CultureInfo.InvariantCulture)} {name[4..]} · {quote.Provider}";
         }
         else
         {
-            valueText.Text = FxPairPolicy.Placeholder(name);
-            ApplyChange(badge, changeText, null, false);
-            valueText.ToolTip = "Rate unavailable";
+            tile.ValueText = FxPairPolicy.Placeholder(name);
+            tile.ChangeText = "—";
+            tile.ChangeForeground = TryFindResource("IslandMutedInkBrush") as MediaBrush;
+            tile.BadgeBackground = TryFindResource("IslandChipBackgroundBrush") as MediaBrush;
+            tile.ValueToolTip = "Rate unavailable";
         }
+    }
+
+    static (string ForegroundKey, string BackgroundKey) ChangeBrushKeys(decimal? percent)
+    {
+        if (!percent.HasValue) return ("IslandMutedInkBrush", "IslandChipBackgroundBrush");
+        if (percent.Value > 0) return ("IslandPositiveBrush", "IslandPositiveSubtleBrush");
+        if (percent.Value < 0) return ("IslandNegativeBrush", "IslandNegativeSubtleBrush");
+        return ("IslandSecondaryInkBrush", "IslandChipBackgroundBrush");
     }
 
     static decimal? Calculate24hDelta(decimal currentValue, string pairName, IReadOnlyDictionary<string, MarketQuote> markets) =>

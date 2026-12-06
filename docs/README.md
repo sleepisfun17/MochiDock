@@ -108,7 +108,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | FX rates | Implemented | Yahoo with keyless fallbacks; indicative prices only |
 | AI usage | Implemented | Parsers unit-tested; sign-in states need a human check |
 | Header tabs with the "⋯" More menu | Not runtime-verified | `TabOverflowLayout` unit-tested; every tab checked reachable by `verify-typography.ps1` |
-| Countdowns and habits, Week in review, Room and accessories | Not runtime-verified | Core rules unit-tested; accessories checked by `verify-mascot.ps1`; the cards rendered empty only (no view model in the harness) |
+| Countdowns and habits, Week in review, Room and accessories | Not runtime-verified | Countdowns are the linked calendars' all-day events (60 days) plus holidays and the birthday, with duplicates of holidays dropped; no manual countdowns (old ones are kept in settings, not read); habits are chips under the list. Core rules unit-tested; accessories checked by `verify-mascot.ps1`; the cards rendered with fixture data by `verify-card-design.ps1` |
 | Focus, Clipboard, Script, Downloads | Implemented | Downloads use `yt-dlp` (`ffmpeg` is required only for MP3 extraction); Clipboard collection is opt-in when its tab is enabled |
 | Update check and one-click update (GitHub Releases) | Not runtime-verified | Feed, asset checks, download and SHA-256 verification unit-tested with fakes; the silent install and restart need a real newer release to verify; the repo must be public for the live check |
 | Phone drop (File Shelf) | Implemented | Loopback tests only; real phone and firewall checks are manual |

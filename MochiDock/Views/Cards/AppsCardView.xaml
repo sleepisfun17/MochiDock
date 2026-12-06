@@ -13,7 +13,11 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,6">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                 <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource IslandChipBackgroundBrush}" Margin="0,0,8,0" VerticalAlignment="Center">
                     <Grid>
                         <Image Source="{Binding CurrentApp.Icon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"
@@ -22,12 +26,12 @@
                                         Visibility="{Binding CurrentApp.HasIcon, Converter={StaticResource InverseBoolToVisibility}}" />
                     </Grid>
                 </Border>
-                <TextBlock Text="{Binding CurrentApp.AppName}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding CurrentApp.AppName}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" Margin="0,0,6,0" MaxWidth="110" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding CurrentApp.Title}" ToolTip="{Binding CurrentApp.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" MaxWidth="250" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding CurrentApp.FormattedTime, StringFormat=' · {0}'}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Text="{Binding CurrentApp.FormattedTime, StringFormat=' · {0}'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
             </StackPanel>
-            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3">
-                <TextBlock Text="{Binding RecentAppMessages.Count, StringFormat='{}{0} notifications'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+            <Border Grid.Column="1" Style="{StaticResource NotificationCounterBadgeStyle}">
+                <TextBlock Text="{Binding RecentAppMessages.Count, StringFormat='{}{0} notifications'}" Style="{StaticResource CardCaptionText}" />
             </Border>
         </Grid>
 
@@ -37,21 +41,9 @@
                 <ItemsControl ItemsSource="{Binding RecentAppMessages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="ItemBorder" CornerRadius="6" BorderThickness="1"
-                                    Margin="0,0,0,4" Padding="0" Cursor="Hand" MouseLeftButtonDown="HistoryItem_Click"
-                                    RenderTransformOrigin="0.5,0.5">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+                            <Border x:Name="ItemBorder" Style="{StaticResource NotificationItemBorderStyle}"
+                                    MouseLeftButtonDown="HistoryItem_Click" KeyDown="HistoryItem_KeyDown"
+                                    AutomationProperties.Name="{Binding Title}">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="1" ScaleY="1" />
                                 </Border.RenderTransform>
@@ -78,8 +70,7 @@
                                                 <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" />
                                                 <Border x:Name="SelectedBadge" Visibility="Collapsed" Background="{DynamicResource IslandAccentFillBrush}"
                                                         CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="Selected" Foreground="{DynamicResource IslandAccentButtonInkBrush}" FontSize="9.5"
-                                                               FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                                    <TextBlock Text="Selected" Style="{StaticResource CardBadgeText}" Foreground="{DynamicResource IslandAccentButtonInkBrush}" />
                                                 </Border>
                                             </StackPanel>
                                             <TextBlock controls:Emoji.Text="{Binding Message}" Foreground="{DynamicResource IslandInkBrush}" FontSize="12" LineHeight="16" TextWrapping="Wrap" />

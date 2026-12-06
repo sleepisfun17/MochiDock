@@ -31,12 +31,18 @@ public sealed class WhatsAppViewModelTests(WpfFixture wpf)
         public List<(string Jid, string Text, string Device)> Sent { get; } = new();
         public List<string> Muted { get; } = new();
         public bool SendSucceeds { get; set; } = true;
+        public TaskCompletionSource<bool>? PendingSend { get; set; }
         public IReadOnlyList<GowaAccount> Accounts { get; } = Array.Empty<GowaAccount>();
         public string MuteKeyFor(string chatJid, string? deviceId) => chatJid;
         public void AddMutedChat(string entry) => Muted.Add(entry);
         public void AddAllowedGroup(string entry) { }
         public Task<List<WhatsAppNotification>> FetchRecentChatHistoryAsync(string chatJid, int limit = 10, string deviceId = "") => Task.FromResult(new List<WhatsAppNotification>());
-        public Task<bool> SendReplyAsync(string toJid, string message, string deviceId = "") { if (SendSucceeds) Sent.Add((toJid, message, deviceId)); return Task.FromResult(SendSucceeds); }
+        public Task<bool> SendReplyAsync(string toJid, string message, string deviceId = "")
+        {
+            if (PendingSend != null) return PendingSend.Task;
+            if (SendSucceeds) Sent.Add((toJid, message, deviceId));
+            return Task.FromResult(SendSucceeds);
+        }
         public Task MarkChatReadAsync(string chatJid, IEnumerable<string> remoteIds, string deviceId = "") => Task.CompletedTask;
         public void OpenDashboard() { }
     }
@@ -183,5 +189,62 @@ public sealed class WhatsAppViewModelTests(WpfFixture wpf)
         Assert.Equal(Ana, vm.Current!.FromJid);
         Assert.Equal(new[] { true }, host.SilentChanges);
         Assert.Equal("Reply to Ana…", vm.ReplyHint);
+    });
+
+    [Fact]
+    public void AFailedSendSetsAnInlineErrorAndClearsOnNextEdit() => wpf.Run(() =>
+    {
+        var (vm, _, client) = Create();
+        vm.Receive(Message(Ana, "hi", "Ana"), shown: true);
+        vm.ReplyText = "hello";
+        client.SendSucceeds = false;
+
+        Send(vm);
+
+        Assert.True(vm.HasSendError);
+        Assert.NotEmpty(vm.SendErrorText);
+        vm.ReplyText = "hello again";
+        Assert.False(vm.HasSendError);
+    });
+
+    [Fact]
+    public void AFailedQuickReactionPreservesChatAndDraft() => wpf.Run(() =>
+    {
+        var (vm, host, client) = Create();
+        vm.Receive(Message(Ana, "hi", "Ana"), shown: true);
+        vm.ReplyText = "unsent draft";
+        client.SendSucceeds = false;
+
+        vm.SendQuickReactionAsync("👍").GetAwaiter().GetResult();
+
+        Assert.NotNull(vm.Current);
+        Assert.Single(vm.Messages);
+        Assert.Equal("unsent draft", vm.ReplyText);
+        Assert.Equal(0, host.Cleared);
+        Assert.True(vm.HasSendError);
+        Assert.Empty(client.Sent);
+    });
+
+    [Fact]
+    public void ConcurrentSendIsBlockedWhileSending() => wpf.Run(() =>
+    {
+        var (vm, _, client) = Create();
+        vm.Receive(Message(Ana, "hi", "Ana"), shown: true);
+        var tcs = new TaskCompletionSource<bool>();
+        client.PendingSend = tcs;
+
+        vm.ReplyText = "first";
+        var first = vm.SendReplyAsync();
+        Assert.True(vm.IsSendingReply);
+        Assert.False(vm.CanSendReply);
+
+        var second = vm.SendQuickReactionAsync("👍");
+        Assert.True(second.IsCompleted);
+
+        client.PendingSend = null;
+        tcs.SetResult(true);
+        first.GetAwaiter().GetResult();
+        Assert.False(vm.IsSendingReply);
+        Assert.True(vm.CanSendReply);
     });
 }

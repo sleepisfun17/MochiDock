@@ -66,6 +66,9 @@ public sealed class ActivityLedger
     /// <summary>The "yyyy-MM-dd" start of the week whose review notice was last shown.</summary>
     public string? WeekNoticeShownFor { get; set; }
 
+    /// <summary>The "yyyy-MM-dd" local date when the week-in-review notice was last shown.</summary>
+    public string? WeekNoticeShownOn { get; set; }
+
     public static string Key(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static DateTime? ParseKey(string key) =>

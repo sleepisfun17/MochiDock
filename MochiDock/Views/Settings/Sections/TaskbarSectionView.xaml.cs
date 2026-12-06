@@ -104,21 +104,9 @@ public partial class TaskbarSectionView : SettingsSectionBase
         PlaceTrayRadio.IsChecked = vm.Taskbar.CurrentPlacement == TaskbarPlacementMode.LeftOfTray;
         PlaceTaskButtonsRadio.IsChecked = vm.Taskbar.CurrentPlacement == TaskbarPlacementMode.AfterTaskButtons;
 
-        if (!LeftOffsetBox.IsKeyboardFocusWithin)
-        {
-            LeftOffsetBox.Text = vm.Taskbar.LeftOffsetPx.ToString(CultureInfo.InvariantCulture);
-            LeftOffsetRow.Validation = "";
-        }
-        if (!OffsetBox.IsKeyboardFocusWithin)
-        {
-            OffsetBox.Text = vm.Taskbar.OffsetPx.ToString(CultureInfo.InvariantCulture);
-            OffsetRow.Validation = "";
-        }
-        if (!VerticalOffsetBox.IsKeyboardFocusWithin)
-        {
-            VerticalOffsetBox.Text = vm.Taskbar.VerticalOffsetPx.ToString(CultureInfo.InvariantCulture);
-            VerticalOffsetRow.Validation = "";
-        }
+        LeftOffsetStepper.SyncIfNotFocused(vm.Taskbar.LeftOffsetPx);
+        RightOffsetStepper.SyncIfNotFocused(vm.Taskbar.OffsetPx);
+        VerticalOffsetStepper.SyncIfNotFocused(vm.Taskbar.VerticalOffsetPx);
 
         SelectFontFamily(vm.Taskbar.FontFamily);
         SelectFontSize(vm.Taskbar.FontSize);
@@ -564,47 +552,12 @@ public partial class TaskbarSectionView : SettingsSectionBase
         ViewModel.Taskbar.Placement = PlaceTaskButtonsRadio.IsChecked == true ? "AfterTaskButtons" : "LeftOfTray";
     }
 
-    private void LeftOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx -= 4, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx += 4, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.LeftOffsetPx = 0, () => ViewModel!.Taskbar.LeftOffsetPx, LeftOffsetBox, LeftOffsetRow);
-    private void LeftOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(LeftOffsetBox, LeftOffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.Taskbar.LeftOffsetPx, v => ViewModel!.Taskbar.LeftOffsetPx = v);
-    private void LeftOffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { LeftOffsetBox_LostFocus(sender, e); e.Handled = true; } }
-
-    private void OffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx -= 4, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
-    private void OffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx += 4, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
-    private void OffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.OffsetPx = 0, () => ViewModel!.Taskbar.OffsetPx, OffsetBox, OffsetRow);
-    private void OffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(OffsetBox, OffsetRow, TaskbarStyle.MinOffsetPx, TaskbarStyle.MaxOffsetPx, () => ViewModel!.Taskbar.OffsetPx, v => ViewModel!.Taskbar.OffsetPx = v);
-    private void OffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { OffsetBox_LostFocus(sender, e); e.Handled = true; } }
-
-    private void VerticalOffsetMinus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx -= 2, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetPlus_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx += 2, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetReset_Click(object sender, RoutedEventArgs e) => NudgeInt(() => ViewModel!.Taskbar.VerticalOffsetPx = 0, () => ViewModel!.Taskbar.VerticalOffsetPx, VerticalOffsetBox, VerticalOffsetRow);
-    private void VerticalOffsetBox_LostFocus(object sender, RoutedEventArgs e) => CommitInt(VerticalOffsetBox, VerticalOffsetRow, TaskbarStyle.MinVerticalOffsetPx, TaskbarStyle.MaxVerticalOffsetPx, () => ViewModel!.Taskbar.VerticalOffsetPx, v => ViewModel!.Taskbar.VerticalOffsetPx = v);
-    private void VerticalOffsetBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) { VerticalOffsetBox_LostFocus(sender, e); e.Handled = true; } }
-
-    private void NudgeInt(Action apply, Func<int> read, TextBox box, SettingRow row)
-    {
-        if (ViewModel == null) return;
-        apply();
-        box.Text = read().ToString(CultureInfo.InvariantCulture);
-        row.Validation = "";
-    }
-
-    private void CommitInt(TextBox box, SettingRow row, int min, int max, Func<int> read, Action<int> write)
-    {
-        if (Loading || ViewModel == null) return;
-        if (int.TryParse(box.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int px))
-        {
-            write(px);
-            box.Text = read().ToString(CultureInfo.InvariantCulture);
-            row.Validation = "";
-        }
-        else
-        {
-            row.Validation = $"Enter a whole number between {min} and {max}.";
-            box.Text = read().ToString(CultureInfo.InvariantCulture);
-        }
-    }
+    private void LeftOffset_Changed(int value) { if (!Loading && ViewModel != null) ViewModel.Taskbar.LeftOffsetPx = value; }
+    private void LeftOffset_ValidationChanged(string msg) => LeftOffsetRow.Validation = msg;
+    private void RightOffset_Changed(int value) { if (!Loading && ViewModel != null) ViewModel.Taskbar.OffsetPx = value; }
+    private void RightOffset_ValidationChanged(string msg) => OffsetRow.Validation = msg;
+    private void VerticalOffset_Changed(int value) { if (!Loading && ViewModel != null) ViewModel.Taskbar.VerticalOffsetPx = value; }
+    private void VerticalOffset_ValidationChanged(string msg) => VerticalOffsetRow.Validation = msg;
 
     // ---- Appearance & formatting -----------------------------------------------------------------------------------------------------------
 

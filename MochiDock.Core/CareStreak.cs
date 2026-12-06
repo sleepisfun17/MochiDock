@@ -20,7 +20,8 @@ public static class CareStreak
         today = today.Date;
 
         int current = 0, missed = 0;
-        for (var day = today; missed < 2 && cared.Count > 0; day = day.AddDays(-1))
+        var startDay = cared.Contains(today) ? today : today.AddDays(-1);
+        for (var day = startDay; missed < 2 && cared.Count > 0; day = day.AddDays(-1))
         {
             if (cared.Contains(day)) { current++; missed = 0; }
             else missed++;

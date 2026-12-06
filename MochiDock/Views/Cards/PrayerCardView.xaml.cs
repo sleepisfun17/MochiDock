@@ -280,6 +280,12 @@ public partial class PrayerCardView : UserControl
         MochiDock.Services.ShellLauncher.OpenUri("https://quran.com");
     }
 
+    private async void RetryPrayer_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null) return;
+        await ViewModel.UpdatePrayerScheduleAsync();
+    }
+
     private void SoundTone_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel != null)
@@ -317,9 +323,7 @@ public partial class PrayerCardView : UserControl
         foreach (var button in new[] { SoundToneBtn, SoundSilentBtn })
         {
             bool active = ReferenceEquals(button, activeBtn);
-            button.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, active ? "IslandAccentFillBrush" : "IslandControlBackgroundBrush");
-            button.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, active ? "IslandAccentButtonInkBrush" : "IslandMutedInkBrush");
-            button.SetResourceReference(System.Windows.Controls.Control.FontWeightProperty, active ? "IslandSmallLabelWeight" : "IslandBodyWeight");
+            button.Tag = active ? "Selected" : null;
             System.Windows.Automation.AutomationProperties.SetHelpText(button, active ? "Selected" : "");
         }
     }

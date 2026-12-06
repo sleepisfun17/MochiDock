@@ -142,6 +142,13 @@ public static class MascotTriggers
         return (month, day);
     }
 
+    /// <summary>How long Mochi wears the Proud checkmark face after finishing the last task due today (following the 5-second cheer).</summary>
+    public static readonly TimeSpan ProudDuration = TimeSpan.FromSeconds(30);
+
+    /// <summary>True only while every task due today is done and the timed Proud celebration window has not expired.</summary>
+    public static bool IsProudActive(bool allTasksDone, DateTime? proudUntil, DateTime now) =>
+        allTasksDone && proudUntil is { } until && now < until;
+
     /// <summary>
     /// True when at least one task is due today, every task due today is done, and no earlier task is still open (overdue).
     /// Tasks without a due time are not counted: a someday list never blocks the face.

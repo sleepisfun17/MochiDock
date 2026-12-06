@@ -22,6 +22,7 @@ public partial class WeekCardView : UserControl
         Loaded += (_, _) => Attach(DataContext as MainViewModel);
         Unloaded += (_, _) => Attach(null);
         IsVisibleChanged += (_, _) => { if (IsVisible) Rebuild(); };
+        MochiDock.Services.ThemeService.RedrawOnThemeChange(this, Rebuild);
     }
 
     private void Attach(MainViewModel? vm)
@@ -107,7 +108,7 @@ public partial class WeekCardView : UserControl
             Background = (Brush)FindResource("IslandSubCardBackgroundBrush"),
             BorderBrush = (Brush)FindResource("IslandSubCardBorderBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10, 8, 8, 8),
             Margin = new Thickness(0, 0, 6, 0),
             Child = panel,

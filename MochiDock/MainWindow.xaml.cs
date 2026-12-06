@@ -164,7 +164,7 @@ public partial class MainWindow : Window
             isConfirmingUpdate: _viewModel.Updates.IsConfirming,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
-            hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false),
+            hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false) || (_cardMenu?.IsOpen ?? false),
             isEditingInDock: _viewModel.IsEditingInDock,
             isWindowActive: IsActive,
             isEditableTextFocused: IsEditableTextInputFocused(),
@@ -185,6 +185,10 @@ public partial class MainWindow : Window
 
         _shrinkGraceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _shrinkGraceTimer.Tick += (_, _) => ShrinkGraceTick();
+        // A card's right-click menu (habit chips) sits outside the dock: keep the dock open while it is up. The menu itself is
+        // remembered and asked for IsOpen, because ContextMenuClosing never arrives when the action removed the menu's owner
+        // ("Delete habit" redraws the strip).
+        ExpandedBorder.ContextMenuOpening += (_, e) => { if (!e.Handled) _cardMenu = ContextMenuAt(e.OriginalSource as DependencyObject); };
         ExpandedBorder.SizeChanged += (_, e) =>
         {
             if (e.HeightChanged && e.NewSize.Height < e.PreviousSize.Height - 1) _lastShrinkUtc = DateTime.UtcNow;
@@ -472,7 +476,7 @@ public partial class MainWindow : Window
     }
 
     // Unscaled size of the dock window (it must hold the largest card, the compact pill and its companion bubble). The real window is this times the interface scale.
-    private const double BaseWindowWidth = 680, BaseWindowHeight = 450;
+    private const double BaseWindowWidth = 680, BaseWindowHeight = 470;
     private MochiDock.Core.InterfaceScaleResult _interfaceScale = new(MochiDock.Core.InterfaceScale.Default, 1.0, false);
 
     /// <summary>
@@ -760,7 +764,6 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.WeatherTemperatureBadge) ||
                  e.PropertyName == nameof(MainViewModel.CurrentPrayerSchedule) ||
                  e.PropertyName == nameof(MainViewModel.IsPomodoroInMainPill) ||
-                 e.PropertyName == nameof(MainViewModel.IsCountdownInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsBothPomodoroAndWeatherInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsNotificationInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.HasMeetingReminderJoinLink) ||
@@ -780,14 +783,16 @@ public partial class MainWindow : Window
         bool isNotch = string.Equals(_settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
         ApplyDockStyle(isNotch);
 
-        double normalTop = isNotch ? (targetScreen.Bounds.Top / dpiY) : MultiMonitorHelper.GetTopY(this, targetScreen, topMargin: _settings.TopMargin);
+        // Window.Left / Top are interpreted in the window's current DPI; convert physical bounds with that DPI.
+        var (winDpiX, winDpiY) = MultiMonitorHelper.GetDpiScale(this);
+        double normalTop = isNotch ? (targetScreen.Bounds.Top / winDpiY) : ((targetScreen.WorkingArea.Top / winDpiY) + _settings.TopMargin);
         double offset = isNotch ? 0 : _settings.EffectiveGamingTopOffset;
-        double targetTop = MultiMonitorHelper.RoundToDevicePixel(isGaming ? (normalTop + offset) : normalTop, dpiY);
+        double targetTop = MultiMonitorHelper.RoundToDevicePixel(isGaming ? (normalTop + offset) : normalTop, winDpiY);
 
-        double screenLeftDip = targetScreen.WorkingArea.Left / dpiX;
-        double screenWidthDip = targetScreen.WorkingArea.Width / dpiX;
+        double screenLeftDip = targetScreen.WorkingArea.Left / winDpiX;
+        double screenWidthDip = targetScreen.WorkingArea.Width / winDpiX;
         double targetLeft = MochiDock.Core.SpotPolicy.ComputeWindowLeftDip(screenLeftDip, screenWidthDip, this.Width, _settings.IslandHorizontalRatio);
-        this.Left = MultiMonitorHelper.RoundToDevicePixel(targetLeft, dpiX);
+        this.Left = MultiMonitorHelper.RoundToDevicePixel(targetLeft, winDpiX);
 
         // Reset any internal translate or prior Top animation so window coordinates dictate the real position
         this.BeginAnimation(Window.TopProperty, null);
@@ -1177,7 +1182,7 @@ public partial class MainWindow : Window
         // Monitor icon (14 DIPs) + right margin (8 DIPs) = 22 DIPs
         // Symmetrical left and right pill edge padding (18 DIPs each side) = 36 DIPs
         double requiredWidth = Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 22 + 36);
-        return Math.Max(160, requiredWidth);
+        return Math.Clamp(requiredWidth, 160, 560);
     }
 
     private static readonly System.Windows.Media.Geometry MonitorNoticeGeometry = FreezeNoticeGeometry(
@@ -1264,7 +1269,7 @@ public partial class MainWindow : Window
         var formatted = new System.Windows.Media.FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
             typeface, CapsulePowerText.FontSize > 0 ? CapsulePowerText.FontSize : 11.5, System.Windows.Media.Brushes.Black, System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip);
         // Icon (14) + gap (8) + symmetrical pill padding (18 each side).
-        _lastPowerNoticeWidth = Math.Max(160, Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 22 + 36));
+        _lastPowerNoticeWidth = Math.Clamp(Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + 22 + 36), 160, 560);
 
         CapsulePowerOverlay.Visibility = Visibility.Visible;
         UpdateCompactPillDimensions();
@@ -1642,10 +1647,23 @@ public partial class MainWindow : Window
         if (_viewModel.IsHardwareNoticeVisible) { _viewModel.OpenHardwareNotice(); return; }
         // The meeting countdown opens Today, where the meeting's Join button is.
         if (_viewModel.IsMeetingInMainPill && !_viewModel.IsExpanded) { _viewModel.ShowToday(rememberSelection: false); return; }
-        // The countdown opens the Countdowns tab.
-        if (_viewModel.IsCountdownInMainPill && !_viewModel.IsExpanded) { _viewModel.ShowCountdowns(rememberSelection: false); return; }
         if (!_viewModel.IsExpanded) _viewModel.PrepareHoverExpand();
         _viewModel.IsExpanded = true;
+    }
+
+    // The right-click menu a card opened last (a habit chip's); its IsOpen says whether it is still up.
+    private ContextMenu? _cardMenu;
+
+    /// <summary>The menu a right-click on <paramref name="node"/> opens: the nearest one up the tree (the click lands on a child
+    /// of the owner, such as a chip's text).</summary>
+    private static ContextMenu? ContextMenuAt(DependencyObject? node)
+    {
+        while (node != null)
+        {
+            if (node is FrameworkElement { ContextMenu: { } menu }) return menu;
+            node = (node is Visual ? VisualTreeHelper.GetParent(node) : null) ?? LogicalTreeHelper.GetParent(node);
+        }
+        return null;
     }
 
     private void CompanionBubble_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -1975,9 +1993,12 @@ public partial class MainWindow : Window
 
     private void HeaderTabs_OverflowChanged(object? sender, EventArgs e)
     {
-        // Only a More button that is in the strip can take keyboard focus.
-        bool hasOverflow = HeaderTabsPanel.OverflowTabs.Count > 0;
+        // Only a More button and tabs that are on the strip can take keyboard focus.
+        var overflow = HeaderTabsPanel.OverflowTabs;
+        bool hasOverflow = overflow.Count > 0;
         HeaderMoreButton.IsTabStop = HeaderMoreButton.Focusable = hasOverflow;
+        foreach (var tab in HeaderTabsPanel.Tabs.OfType<System.Windows.Controls.Button>())
+            tab.IsTabStop = !overflow.Contains(tab);
         if (!hasOverflow && _headerMoreMenu != null) _headerMoreMenu.IsOpen = false;
         HeaderTabsPanel_SizeChanged(HeaderTabsPanel, null);
     }
@@ -1995,7 +2016,12 @@ public partial class MainWindow : Window
         {
             // The tab's own icon, drawn by a VisualBrush (the icon element itself stays in the hidden tab), and its full name.
             var icon = (tab.Content as System.Windows.Controls.Panel)?.Children.OfType<ContentControl>().FirstOrDefault();
-            var item = new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(tab), Style = itemStyle };
+            var item = new MenuItem
+            {
+                Header = System.Windows.Automation.AutomationProperties.GetName(tab),
+                Style = itemStyle,
+                IsChecked = Equals(tab.Tag, "Active"),
+            };
             if (icon != null)
                 item.Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Fill = new System.Windows.Media.VisualBrush(icon) { Stretch = System.Windows.Media.Stretch.Uniform } };
             var target = tab;

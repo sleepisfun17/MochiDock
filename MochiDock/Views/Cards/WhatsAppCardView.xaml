@@ -66,15 +66,15 @@
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="4"
                            Text="{Binding WhatsApp.Current.FormattedTime, StringFormat=' · {0}'}"
-                           Foreground="{DynamicResource IslandMutedInkBrush}" 
-                           FontSize="11" 
+                           Style="{StaticResource CardCaptionText}"
+                           Foreground="{DynamicResource IslandMutedInkBrush}"
                            VerticalAlignment="Center" />
             </Grid>
 
             <!-- Message Counter Badge (Dynamic 'XX+ msgs') -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
-                <Border Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3" Margin="0,0,4,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding WhatsApp.SelectedConversation.CounterBadgeText, FallbackValue='1 msg'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                <Border Style="{StaticResource NotificationCounterBadgeStyle}" Margin="0,0,4,0">
+                    <TextBlock Text="{Binding WhatsApp.SelectedConversation.CounterBadgeText, FallbackValue='1 msg'}" Style="{StaticResource CardCaptionText}" />
                 </Border>
             </StackPanel>
         </Grid>
@@ -97,25 +97,20 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="ItemBorder" CornerRadius="6" BorderThickness="1"
-                                    Padding="0" Cursor="Hand" Focusable="True" KeyboardNavigation.IsTabStop="True"
+                            <Border x:Name="ItemBorder"
+                                    Focusable="True" KeyboardNavigation.IsTabStop="True"
                                     MouseLeftButtonDown="HistoryItem_Click" KeyDown="HistoryItem_KeyDown"
-                                    AutomationProperties.Name="{Binding SenderName}"
-                                    RenderTransformOrigin="0.5,0.5">
+                                    AutomationProperties.Name="{Binding SenderName}">
                                 <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
-                                        <Setter Property="Margin" Value="0,0,0,4" />
+                                    <Style TargetType="Border" BasedOn="{StaticResource NotificationItemBorderStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsFromMe}" Value="True">
                                                 <Setter Property="Margin" Value="24,0,0,4" />
                                                 <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
                                                 <Setter Property="BorderBrush" Value="{DynamicResource IslandWhatsAppBrush}" />
                                             </DataTrigger>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandWhatsAppBrush}" />
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
@@ -159,8 +154,7 @@
                                             <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Right" />
                                             <Border x:Name="SelectedBadge" Visibility="Collapsed" Background="{DynamicResource IslandWhatsAppBrush}"
                                                     CornerRadius="4" Padding="5,1" Margin="0,4,0,0" HorizontalAlignment="Right">
-                                                <TextBlock Text="Replying" Foreground="{DynamicResource IslandWhatsAppInkBrush}" FontSize="9.5"
-                                                           FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                                <TextBlock Text="Replying" Style="{StaticResource CardBadgeText}" Foreground="{DynamicResource IslandWhatsAppInkBrush}" />
                                             </Border>
                                         </StackPanel>
                                     </Grid>
@@ -239,23 +233,23 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
             <TextBlock Text="React: " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />
             <!-- Like / Thumbs Up -->
-            <Button Style="{StaticResource ReactionChipButton}" Click="Reaction_Click" Tag="👍" ToolTip="Like" AutomationProperties.Name="React Like">
+            <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="👍" ToolTip="Like" AutomationProperties.Name="React Like">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/like.png" RenderOptions.BitmapScalingMode="HighQuality" />
             </Button>
             <!-- Heart -->
-            <Button Style="{StaticResource ReactionChipButton}" Click="Reaction_Click" Tag="❤️" ToolTip="Love" AutomationProperties.Name="React Love">
+            <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="❤️" ToolTip="Love" AutomationProperties.Name="React Love">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/heart.png" RenderOptions.BitmapScalingMode="HighQuality" />
             </Button>
             <!-- Laughing -->
-            <Button Style="{StaticResource ReactionChipButton}" Click="Reaction_Click" Tag="😂" ToolTip="Haha" AutomationProperties.Name="React Haha">
+            <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="😂" ToolTip="Haha" AutomationProperties.Name="React Haha">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/haha.png" RenderOptions.BitmapScalingMode="HighQuality" />
             </Button>
             <!-- Fire -->
-            <Button Style="{StaticResource ReactionChipButton}" Click="Reaction_Click" Tag="🔥" ToolTip="Fire" AutomationProperties.Name="React Fire">
+            <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="🔥" ToolTip="Fire" AutomationProperties.Name="React Fire">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/fire.png" RenderOptions.BitmapScalingMode="HighQuality" />
             </Button>
             <!-- Pray / Thanks -->
-            <Button Style="{StaticResource ReactionChipButton}" Click="Reaction_Click" Tag="🙏" ToolTip="Thanks" AutomationProperties.Name="React Thanks">
+            <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="🙏" ToolTip="Thanks" AutomationProperties.Name="React Thanks">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/pray.png" RenderOptions.BitmapScalingMode="HighQuality" />
             </Button>
         </StackPanel>
@@ -266,6 +260,11 @@
                        Visibility="{Binding WhatsApp.IsReplyGraceActive, Converter={StaticResource BoolToVisibility}}"
                        Foreground="{DynamicResource IslandWhatsAppBrush}"
                        FontSize="10.5"
+                       Margin="2,0,0,3" />
+            <TextBlock Text="{Binding WhatsApp.SendErrorText}"
+                       Visibility="{Binding WhatsApp.HasSendError, Converter={StaticResource BoolToVisibility}}"
+                       Foreground="{DynamicResource IslandNegativeBrush}"
+                       Style="{StaticResource CardCaptionText}"
                        Margin="2,0,0,3" />
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -289,6 +288,7 @@
                 <Button Grid.Column="1"
                         Style="{StaticResource IslandPrimaryButtonStyle}"
                         Height="30"
+                        IsEnabled="{Binding WhatsApp.CanSendReply}"
                         Click="SendWhatsApp_Click"
                         Background="{DynamicResource IslandWhatsAppBrush}"
                         Foreground="{DynamicResource IslandWhatsAppInkBrush}"

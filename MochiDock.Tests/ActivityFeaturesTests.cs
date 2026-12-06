@@ -73,6 +73,31 @@ public class ActivityLedgerTests
         back.AddMessage(Day1, ActivitySource.Email);
         back.SetHabitDone(Day1, "x", true);
         Assert.Equal(1, back.Find(Day1)!.MessageCount(ActivitySource.Email));
+        Assert.Null(back.WeekNoticeShownOn);
+    }
+
+    [Fact]
+    public void RemoveTaskDoneSubtractsFromItsOwnDay()
+    {
+        var l = new ActivityLedger();
+        var yesterday = Day1.AddDays(-1);
+        l.AddTaskDone(yesterday);
+        l.AddTaskDone(yesterday);
+        l.AddTaskDone(Day1);
+
+        l.RemoveTaskDone(yesterday);
+
+        Assert.Equal(1, l.Find(yesterday)!.TasksDone);
+        Assert.Equal(1, l.Find(Day1)!.TasksDone);
+    }
+
+    [Fact]
+    public void WeekNoticeShownOnSurvivesJsonRoundTrip()
+    {
+        var l = new ActivityLedger { WeekNoticeShownFor = "2026-12-07", WeekNoticeShownOn = "2026-12-08" };
+        var back = JsonSerializer.Deserialize<ActivityLedger>(JsonSerializer.Serialize(l))!;
+        Assert.Equal("2026-12-07", back.WeekNoticeShownFor);
+        Assert.Equal("2026-12-08", back.WeekNoticeShownOn);
     }
 }
 
@@ -86,6 +111,9 @@ public class CareStreakTests
     [Fact] public void ConsecutiveDaysCount() => Assert.Equal(3, CareStreak.Compute(Days(0, 1, 2), Today).Current);
 
     [Fact] public void TodayStillOpenIsOnlyAPause() => Assert.Equal(2, CareStreak.Compute(Days(1, 2), Today).Current);
+
+    [Fact] public void TodayStillOpenAfterAMissedDayKeepsTheStreak() =>
+        Assert.Equal(2, CareStreak.Compute(Days(2, 3), Today).Current);   // yesterday missed (a pause), today still open
 
     [Fact] public void OneMissedDayPausesTheStreak() => Assert.Equal(4, CareStreak.Compute(Days(0, 1, 3, 4), Today).Current);
 
@@ -139,42 +167,81 @@ public class CountdownPolicyTests
         Assert.Equal(new DateTime(2027, 2, 28), CountdownPolicy.Next(new Countdown { Date = "2024-02-29", RepeatsYearly = true }, Today));
     }
 
+    static AgendaEvent AllDay(string title, int daysAhead, int length = 1, string uid = "u", string calendar = "Personal", string color = "Blue") =>
+        new(uid, title, Today.AddDays(daysAhead), Today.AddDays(daysAhead + length), true, "", null, calendar, color);
+
+    static UpcomingCountdown Entry(string title, int daysAhead, string id = "x") =>
+        new(id, title, Today.AddDays(daysAhead), daysAhead, true);
+
     [Fact]
-    public void UpcomingIsNearestFirstAndSkipsBlankTitles()
+    public void OnlyAllDayEventsCountDown()
     {
-        var list = CountdownPolicy.Upcoming(new[]
-        {
-            new Countdown { Title = "Trip", Date = "2027-01-10" },
-            new Countdown { Title = "Eid", Date = "2026-12-22" },
-            new Countdown { Title = " ", Date = "2026-12-21" },
-            new Countdown { Title = "Old", Date = "2026-01-01" },
-        }, Today);
-        Assert.Equal(new[] { "Eid", "Trip" }, list.Select(u => u.Title));
-        Assert.Equal(2, list[0].DaysLeft);
+        var timed = new AgendaEvent("t", "Standup", Today.AddDays(1).AddHours(9), Today.AddDays(1).AddHours(10), false, "", null);
+        var list = CountdownPolicy.FromCalendar(new[] { timed, AllDay("Trip", 1) }, Today.AddHours(15));
+        Assert.Equal("Trip", Assert.Single(list).Title);
+        Assert.Equal(1, list[0].DaysLeft);
+        Assert.True(list[0].IsAutomatic);
+        Assert.Equal("cal-u-20261221", list[0].Id);
+        Assert.Empty(CountdownPolicy.FromCalendar(null, Today));
     }
 
     [Fact]
-    public void TheCapsuleTakesTheNearestFlaggedOneWithinAWeek()
+    public void TheCalendarWindowRunsFromTodayToSixtyDaysAhead()
     {
-        var list = CountdownPolicy.Upcoming(new[]
+        var list = CountdownPolicy.FromCalendar(new[]
         {
-            new Countdown { Title = "Quiet", Date = "2026-12-21", ShowInCapsule = false },
-            new Countdown { Title = "Trip", Date = "2026-12-25" },
-            new Countdown { Title = "Far", Date = "2027-02-01" },
+            AllDay("Yesterday", -1), AllDay("Now", 0), AllDay("Edge", 60), AllDay("Beyond", 61), AllDay("  ", 2),
         }, Today);
-        Assert.Equal("Trip", CountdownPolicy.ForCapsule(list)!.Title);
-        Assert.Null(CountdownPolicy.ForCapsule(list.Where(u => u.Title == "Far")));
+        Assert.Equal(new[] { "Now", "Edge" }, list.Select(u => u.Title));
+        Assert.Equal(new[] { 0, 60 }, list.Select(u => u.DaysLeft));
     }
 
-    [Theory]
-    [InlineData(0, "Trip · today")]
-    [InlineData(1, "Trip · tomorrow")]
-    [InlineData(12, "Trip · 12d")]
-    public void CapsuleWording(int days, string expected) => Assert.Equal(expected, CountdownPolicy.CapsuleText("Trip", days));
+    [Fact]
+    public void AnEventUnderWayIsNotUpcoming() => Assert.Empty(CountdownPolicy.FromCalendar(new[] { AllDay("Holiday trip", -1, length: 5) }, Today));
 
     [Fact]
-    public void LongTitlesAreShortened() =>
-        Assert.Equal("A very long countdown t… · 3d", CountdownPolicy.CapsuleText("A very long countdown title here", 3));
+    public void TheSameEventFromTwoCalendarsCountsOnce()
+    {
+        var list = CountdownPolicy.FromCalendar(new[]
+        {
+            AllDay("Eid", 3, uid: "a", calendar: "Personal"), AllDay(" eid ", 3, uid: "b", calendar: "Work"),
+        }, Today);
+        Assert.Equal(("Eid", "Personal"), (Assert.Single(list).Title, list[0].CalendarName));
+    }
+
+    [Fact]
+    public void MergeDropsACalendarCopyOfAnAutomaticEntry()
+    {
+        var automatic = new[] { Entry("Christmas Day", 5, id: "auto-holiday-id"), Entry("Birthday", 8, id: "auto-birthday") };
+        var calendar = CountdownPolicy.FromCalendar(new[] { AllDay("christmas day", 5), AllDay("Family dinner", 5), AllDay("birthday", 8) }, Today);
+        var list = CountdownPolicy.Merge(automatic, calendar);
+        Assert.Equal(new[] { "Christmas Day", "Family dinner", "Birthday" }, list.Select(u => u.Title));
+        Assert.Equal("auto-holiday-id", list[0].Id);
+        Assert.Equal("auto-birthday", list[2].Id);
+    }
+
+    [Fact]
+    public void CountdownsAreSortedByDateThenTitle()
+    {
+        var list = CountdownPolicy.Merge(new[] { Entry("Zoo", 2), Entry("Later", 9) },
+            CountdownPolicy.FromCalendar(new[] { AllDay("beta", 2), AllDay("Alpha", 2), AllDay("First", 1) }, Today));
+        Assert.Equal(new[] { "First", "Alpha", "beta", "Zoo", "Later" }, list.Select(u => u.Title));
+    }
+
+    [Fact]
+    public void TheCalendarNameAndColourAreCarriedOver()
+    {
+        var entry = Assert.Single(CountdownPolicy.FromCalendar(new[] { AllDay("Launch", 4, calendar: "Work", color: "Orange") }, Today));
+        Assert.Equal(("Work", "Orange"), (entry.CalendarName, entry.CalendarColor));
+    }
+
+    [Fact]
+    public void OldSettingsWithTheRemovedCapsuleCountdownKeysStillLoad()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<MochiDock.Models.AppSettings>(
+            """{"ShowCountdownInCapsule":true,"CountdownsHiddenFromCapsule":["x"],"ShowCountdownsTab":true}""")!;
+        Assert.True(settings.ShowCountdownsTab);
+    }
 }
 
 public class HabitStreakTests

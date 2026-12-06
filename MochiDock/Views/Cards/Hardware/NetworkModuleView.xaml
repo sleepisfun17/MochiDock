@@ -1,0 +1,182 @@
+<Grid x:Class="MochiDock.Views.Cards.Hardware.NetworkModuleView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="clr-namespace:MochiDock.Controls"
+      Tag="Network"
+      Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="182" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="172" />
+    </Grid.ColumnDefinitions>
+
+    <!-- COL 0: download/upload rates and network details -->
+    <controls:FillLastPanel Grid.Column="0">
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                <TextBlock FontSize="18" FontWeight="{DynamicResource IslandSmallLabelWeight}" Text="{Binding HardwareStats.FormattedDownloadSpeed}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Download" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                <TextBlock FontSize="18" FontWeight="{DynamicResource IslandSmallLabelWeight}" Text="{Binding HardwareStats.FormattedUploadSpeed}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandRedBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Upload" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="DETAILS" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Interface" ToolTip="Details describe one active adapter; traffic combines all active adapters. Virtual link speed is not measured internet speed." Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetInterfaceName}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" MaxWidth="105" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Status" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetStatusText}" Foreground="{DynamicResource IslandGreenBrush}" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Address" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetIpAddress}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="MAC" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetMacAddress}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Link Speed" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetLinkSpeedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </controls:FillLastPanel>
+
+    <!-- COL 1: Center Network Mirrored History (Downloads up, Uploads down) -->
+    <StackPanel Grid.Column="2">
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="USAGE HISTORY" ToolTip="All active adapters" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Height="152" Margin="0,0,0,8" ClipToBounds="True">
+            <Grid>
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.NetChartScaleText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="6,3,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Top" Margin="4,38,4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridStrongBrush}" VerticalAlignment="Center" Margin="4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Bottom" Margin="4,0,4,38" />
+
+                <Polygon Points="{Binding HardwareStats.NetHistoryFillPoints}" Fill="{DynamicResource IslandBlueBrush}" Opacity="0.15" />
+                <Polyline Points="{Binding HardwareStats.NetHistoryPoints}" Stroke="{DynamicResource IslandBlueBrush}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                <Polygon Points="{Binding HardwareStats.NetUploadHistoryFillPoints}" Fill="{DynamicResource IslandRedBrush}" Opacity="0.15" />
+                <Polyline Points="{Binding HardwareStats.NetUploadHistoryPoints}" Stroke="{DynamicResource IslandRedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+            </Grid>
+        </Border>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,6">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Ping" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.PingText}" ToolTip="Round-trip probe to 1.1.1.1; — means no successful response." Foreground="{DynamicResource IslandStatusBrush}" Margin="6,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+
+    <!-- COL 2: lifetime and peak stats -->
+    <controls:FillLastPanel Grid.Column="4">
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="SINCE STARTUP" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" Height="85" Margin="0,0,0,8">
+            <StackPanel>
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Received" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetSessionReceivedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandRedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Sent" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetSessionSentText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="LAST MINUTE" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" MinHeight="85">
+            <StackPanel>
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Peak down" ToolTip="Peak download" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetPeakDownloadText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandRedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Peak up" ToolTip="Peak upload" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetPeakUploadText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </controls:FillLastPanel>
+</Grid>

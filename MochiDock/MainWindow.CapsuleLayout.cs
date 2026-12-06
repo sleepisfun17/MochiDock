@@ -35,6 +35,8 @@ public partial class MainWindow
             _ => (620, 200)
         };
         h += BannerAllowance();
+        double scale = _interfaceScale.Scale > 0 ? _interfaceScale.Scale : 1.0;
+        if (Height > 0) h = Math.Min(h, Math.Max(160, (Height / scale) - 4));
         return (w, h);
     }
 
@@ -115,7 +117,7 @@ public partial class MainWindow
         // Mascot (26 DIPs) + overlay badge margin (14 DIPs) = 40 DIPs
         // CapsulePrayerArrivalOverlay left margin (14 DIPs) + right corner-safe margin (24 DIPs) = 38 DIPs
         // Total chrome padding = 78 DIPs
-        return Math.Max(180, Math.Ceiling(textWidth + 78));
+        return Math.Clamp(Math.Ceiling(textWidth + 78), 180, 560);
     }
 
     private double GetCurrentCompactTargetHeight()
@@ -171,8 +173,6 @@ public partial class MainWindow
 
         if (_viewModel.HasCompactLyricRomaji) return 380; // Two-line lyric with its romaji
         if (_viewModel.CurrentMedia.IsPlaying) return 340; // Generous width for song titles & smooth marquee
-        // Countdown: Mochi + "Trip · 12d" between the two 48-wide side columns, at most as wide as a notification.
-        if (_viewModel.IsCountdownInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(48, 48, MeasureCapsuleText(_viewModel.CompactCapsuleText), TickerChrome, max: 340);
         if (MeasureClockWeatherLayout() is { } clockWeather) return clockWeather.PillWidth;
         // Focus + weather: Mochi, the timer, then the tomato and the weather. Both side columns are 102 wide in this state
         // (PillCol0/PillCol2 in MainWindow.xaml), so the width is measured: a fixed 195 left the timer's column no room at all.

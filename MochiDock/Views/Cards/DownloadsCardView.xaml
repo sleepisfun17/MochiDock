@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.DownloadsCardView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:MochiDock.Controls"
     FontFamily="{DynamicResource IslandUiFont}">
     <Grid>
         <Grid.RowDefinitions>
@@ -42,6 +43,8 @@
                              BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
                              BorderThickness="1"
                              CaretBrush="{DynamicResource IslandInkBrush}"
+                             controls:TextBoxHint.Text="Paste a YouTube, X, or video URL…"
+                             AutomationProperties.Name="Media URL"
                              VerticalAlignment="Center"/>
 
                     <Button Grid.Column="1" Style="{DynamicResource IslandChipButtonStyle}" Margin="6,0,0,0" Click="PasteUrl_Click" ToolTip="Paste from clipboard">
@@ -62,13 +65,16 @@
                         <RadioButton x:Name="FormatAudioRadio" Content="Audio (MP3)" Checked="Format_Changed" VerticalAlignment="Center"/>
                     </StackPanel>
 
-                    <Button x:Name="DownloadButton" Grid.Column="2" Style="{DynamicResource IslandPrimaryButtonStyle}" Padding="14,6" Click="StartDownload_Click">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <!-- The implicit TextBlock style forces IslandInkBrush, so take the button's own foreground explicitly. -->
-                            <Image Source="{StaticResource IconDownload}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <TextBlock Text="Download" FontSize="12" FontWeight="{DynamicResource IslandHeadingWeight}"/>
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="CancelButton" Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelDownload_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
+                        <Button x:Name="DownloadButton" Style="{DynamicResource IslandPrimaryButtonStyle}" Padding="14,6" Click="StartDownload_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- The implicit TextBlock style forces IslandInkBrush, so take the button's own foreground explicitly. -->
+                                <Image Source="{StaticResource IconDownload}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="Download" FontSize="12" FontWeight="{DynamicResource IslandHeadingWeight}"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Grid>
         </Border>
@@ -85,13 +91,13 @@
 
                 <Grid Grid.Row="0" Margin="0,0,0,6">
                     <TextBlock x:Name="StatusTitleText" Text="Ready for download" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
-                    <TextBlock x:Name="StatusPercentText" Text="" FontSize="11" Foreground="{DynamicResource IslandPositiveBrush}" HorizontalAlignment="Right"/>
+                    <TextBlock x:Name="StatusPercentText" Text="" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandPositiveBrush}" HorizontalAlignment="Right"/>
                 </Grid>
 
-                <ProgressBar x:Name="DownloadProgressBar" Grid.Row="1" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,6" Background="{DynamicResource IslandSurfaceBrush}" Foreground="{DynamicResource IslandPositiveBrush}" BorderThickness="0"/>
+                <ProgressBar x:Name="DownloadProgressBar" Grid.Row="1" Height="6" Minimum="0" Maximum="100" Value="0" Visibility="Collapsed" Margin="0,0,0,6" Background="{DynamicResource IslandSurfaceBrush}" Foreground="{DynamicResource IslandPositiveBrush}" BorderThickness="0"/>
 
                 <ScrollViewer Grid.Row="2" Style="{DynamicResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <TextBlock x:Name="StatusLogText" Text="Enter a video or audio link and click Download. Completed files go to the File shelf (the PairedDrop folder)." FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="StatusLogText" Text="Enter a video or audio link and click Download. Completed files go to the File shelf (the PairedDrop folder)." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap"/>
                 </ScrollViewer>
 
                 <!-- Follow-up actions: shown after a download finishes or fails -->

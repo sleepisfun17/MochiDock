@@ -10,7 +10,7 @@
                 <TextBlock Text="{Binding Updates.InstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
                            Visibility="{Binding Updates.HasInstallHint, Converter={StaticResource BoolToVisibility}}"/>
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" Margin="0"/>
+                    <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding Updates.IsChipInteractive}" Margin="0"/>
                     <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
                             Visibility="{Binding Updates.HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
                     <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"

@@ -101,12 +101,10 @@ public partial class DataSectionView : SettingsSectionBase
     {
         ReloadRow.Validation = "";
         if (ViewModel == null || sender is not System.Windows.Controls.Button button) return;
-        try { await MochiDock.Controls.RefreshFeedback.RunAsync(button, async () => await ViewModel.ReloadSettingsAsync()); }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Settings", ex);
-            ReloadRow.Validation = "Not reloaded: " + ex.Message;
-        }
+        await MochiDock.Controls.RefreshFeedback.RunAsync(
+            button,
+            async () => await ViewModel.ReloadSettingsAsync(),
+            onError: ex => ReloadRow.Validation = "Not reloaded: " + ex.Message);
     }
 
     private void ShowSettingsFile_Click(object sender, RoutedEventArgs e) => Reveal(SettingsService.SettingsFilePath);

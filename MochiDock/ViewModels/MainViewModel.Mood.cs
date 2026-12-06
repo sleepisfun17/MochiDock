@@ -37,11 +37,44 @@ public partial class MainViewModel
     private CalendarActivityKind _activeCalendarActivity;
     private bool _mascotWorkBreak;
     private MascotMood? _mascotDay;
+    private DateTime? _proudUntil;
+    private DispatcherTimer? _proudTimer;
     private DateTime _dayFaceCheckedAt;
     private DateTime _birthdayGreetedOn;
 
     private bool TodaysTasksDone() =>
         MascotTriggers.AllTasksDone(_tasksService.Tasks.Select(t => (t.DueTime, t.IsCompleted)), DateTime.Now);
+
+    private bool IsProudCelebrationActive(DateTime now)
+    {
+        bool active = MascotTriggers.IsProudActive(TodaysTasksDone(), _proudUntil, now);
+        if (!active && _proudUntil.HasValue)
+        {
+            _proudUntil = null;
+            _proudTimer?.Stop();
+        }
+        return active;
+    }
+
+    private void StartProudCelebration(TimeSpan leadIn)
+    {
+        var now = DateTime.Now;
+        var duration = leadIn + MascotTriggers.ProudDuration;
+        _proudUntil = now + duration;
+        _proudTimer ??= new DispatcherTimer();
+        _proudTimer.Tick -= EndProudCelebration;
+        _proudTimer.Tick += EndProudCelebration;
+        _proudTimer.Stop();
+        _proudTimer.Interval = duration + TimeSpan.FromMilliseconds(50);
+        _proudTimer.Start();
+    }
+
+    private void EndProudCelebration(object? sender, EventArgs e)
+    {
+        _proudTimer?.Stop();
+        _proudUntil = null;
+        UpdateDayFace(force: true);
+    }
 
     public CalendarActivityRules GetCalendarActivityRules() =>
         CalendarActivityRules.Parse(_settings?.CalendarTitleActivities, _settings?.CalendarFeedActivities);
@@ -96,7 +129,7 @@ public partial class MainViewModel
             _mascotWorkBreak = false;
         }
         string birthday = _settings?.BirthdayMonthDay ?? "";
-        var face = MascotTriggers.DayFace(now, birthday, TodaysTasksDone(), calendarActivity, _mascotWorkBreak);
+        var face = MascotTriggers.DayFace(now, birthday, IsProudCelebrationActive(now), calendarActivity, _mascotWorkBreak);
         if (face == MascotMood.Birthday && _birthdayGreetedOn != now.Date)
         {
             _birthdayGreetedOn = now.Date;
@@ -214,7 +247,7 @@ public partial class MainViewModel
                 if (_mascotWorkBreak)
                 {
                     _mascotWorkBreak = false;
-                    _mascotDay = MascotTriggers.DayFace(DateTime.Now, _settings?.BirthdayMonthDay ?? "", TodaysTasksDone(), _activeCalendarActivity, false);
+                    _mascotDay = MascotTriggers.DayFace(DateTime.Now, _settings?.BirthdayMonthDay ?? "", IsProudCelebrationActive(DateTime.Now), _activeCalendarActivity, false);
                 }
                 if (_baseMood != MascotMood.Sleeping)
                 {
@@ -234,7 +267,7 @@ public partial class MainViewModel
             {
                 _mascotWorkBreak = onBreak;
                 if (onBreak) CurrentIdleThought = "time for a quick coffee break...";
-                _mascotDay = MascotTriggers.DayFace(DateTime.Now, _settings?.BirthdayMonthDay ?? "", TodaysTasksDone(), _activeCalendarActivity, _mascotWorkBreak);
+                _mascotDay = MascotTriggers.DayFace(DateTime.Now, _settings?.BirthdayMonthDay ?? "", IsProudCelebrationActive(DateTime.Now), _activeCalendarActivity, _mascotWorkBreak);
                 RefreshMascotMood();
             }
             return;

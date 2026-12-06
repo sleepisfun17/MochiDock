@@ -7,60 +7,46 @@ public class TabOverflowLayoutTests
     [Fact]
     public void EverythingFitsWithoutAMoreButton()
     {
-        var r = TabOverflowLayout.Fit(Five, 150, 30, 0);
+        // 5 * 30 + 60 active reserve = 210 <= 210: all tabs fit with no More button.
+        var r = TabOverflowLayout.Fit(Five, 60, 210, 30);
         Assert.Equal(new[] { 0, 1, 2, 3, 4 }, r.Shown);
         Assert.Empty(r.Overflow);
         Assert.False(r.HasOverflow);
     }
 
     [Fact]
-    public void OverflowKeepsRoomForTheMoreButton()
+    public void OverflowKeepsRoomForMoreButtonAndActiveReserve()
     {
-        // 140 wide: all five (150) do not fit; with 30 kept for More, three tabs (90) fit and two go into the menu.
-        var r = TabOverflowLayout.Fit(Five, 140, 30, 0);
+        // 200 wide: 150 + 60 > 200, so reserve 30 for More + 60 for active label => 110 budget => 3 tabs (90) fit, 2 overflow.
+        var r = TabOverflowLayout.Fit(Five, 60, 200, 30);
         Assert.Equal(new[] { 0, 1, 2 }, r.Shown);
         Assert.Equal(new[] { 3, 4 }, r.Overflow);
         Assert.True(r.HasOverflow);
     }
 
     [Fact]
-    public void TheSelectedTabIsShownEvenAtTheEnd()
+    public void CutoffIsContiguousPrefixAndSuffixRegardlessOfOrder()
     {
-        var r = TabOverflowLayout.Fit(Five, 140, 30, 4);
-        Assert.Equal(new[] { 0, 1, 4 }, r.Shown);
-        Assert.Equal(new[] { 2, 3 }, r.Overflow);
-    }
-
-    [Fact]
-    public void AWideSelectedTabPushesOutAsManyTabsAsNeeded()
-    {
-        // The selected tab shows its label (90 wide). 160 wide leaves 130 beside More: four tabs (120) fit, but the selected one
-        // needs 90, so the last three that fit make room for it.
-        var widths = new double[] { 30, 30, 30, 30, 90 };
-        var r = TabOverflowLayout.Fit(widths, 160, 30, 4);
-        Assert.Equal(new[] { 0, 4 }, r.Shown);
-        Assert.Equal(new[] { 1, 2, 3 }, r.Overflow);
-    }
-
-    [Fact]
-    public void ASelectedTabThatAlreadyFitsChangesNothing()
-    {
-        var r = TabOverflowLayout.Fit(Five, 140, 30, 1);
+        var widths = new double[] { 28, 32, 28, 30, 34 };
+        var r = TabOverflowLayout.Fit(widths, 70, 190, 28);
+        // Budget = 190 - 28 - 70 = 92 => 28 + 32 + 28 = 88 <= 92 (3 tabs), +30 = 118 > 92.
         Assert.Equal(new[] { 0, 1, 2 }, r.Shown);
+        Assert.Equal(new[] { 3, 4 }, r.Overflow);
     }
 
     [Fact]
-    public void WhenNothingFitsTheSelectedTabStillShows()
+    public void WhenBudgetFitsNoTabsAllGoToOverflow()
     {
-        var r = TabOverflowLayout.Fit(Five, 20, 30, 2);
-        Assert.Equal(new[] { 2 }, r.Shown);
-        Assert.Equal(new[] { 0, 1, 3, 4 }, r.Overflow);
+        var r = TabOverflowLayout.Fit(Five, 60, 80, 30);
+        Assert.Empty(r.Shown);
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, r.Overflow);
+        Assert.True(r.HasOverflow);
     }
 
     [Fact]
     public void NoTabsAndUnboundedWidth()
     {
-        Assert.Empty(TabOverflowLayout.Fit(Array.Empty<double>(), 100, 30, 0).Shown);
-        Assert.Equal(5, TabOverflowLayout.Fit(Five, double.PositiveInfinity, 30, -1).Shown.Count);
+        Assert.Empty(TabOverflowLayout.Fit(Array.Empty<double>(), 60, 100, 30).Shown);
+        Assert.Equal(5, TabOverflowLayout.Fit(Five, 60, double.PositiveInfinity, 30).Shown.Count);
     }
 }

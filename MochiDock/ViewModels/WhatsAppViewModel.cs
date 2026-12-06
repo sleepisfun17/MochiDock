@@ -44,6 +44,8 @@ public sealed class WhatsAppViewModel : INotifyPropertyChanged
     private WhatsAppConversation? _selectedConversation;
     private string _replyText = "";
     private bool _loadingDraft;
+    private bool _isSendingReply;
+    private string _sendErrorText = "";
 
     private string? _replyGraceJid;
     private string? _replyGraceDeviceId;
@@ -87,9 +89,34 @@ public sealed class WhatsAppViewModel : INotifyPropertyChanged
         {
             if (_replyText == value) return;
             _replyText = value;
+            if (!_loadingDraft && !string.IsNullOrEmpty(_sendErrorText)) SetSendError("");
             if (!_loadingDraft && _current != null) _drafts.Set(_current.DeviceId, _current.FromJid, value);
             OnPropertyChanged();
         }
+    }
+
+    public bool IsSendingReply
+    {
+        get => _isSendingReply;
+        private set
+        {
+            if (_isSendingReply == value) return;
+            _isSendingReply = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanSendReply));
+        }
+    }
+    public bool CanSendReply => !_isSendingReply;
+
+    public string SendErrorText => _sendErrorText;
+    public bool HasSendError => !string.IsNullOrEmpty(_sendErrorText);
+
+    private void SetSendError(string message)
+    {
+        if (_sendErrorText == message) return;
+        _sendErrorText = message;
+        OnPropertyChanged(nameof(SendErrorText));
+        OnPropertyChanged(nameof(HasSendError));
     }
 
     public bool IsReplyGraceActive => !string.IsNullOrEmpty(_replyGraceJid);
@@ -234,17 +261,28 @@ public sealed class WhatsAppViewModel : INotifyPropertyChanged
 
     public async Task SendReplyAsync()
     {
-        if (_current == null || string.IsNullOrWhiteSpace(ReplyText)) return;
+        if (_isSendingReply || _current == null || string.IsNullOrWhiteSpace(ReplyText)) return;
         var target = _current;
         string jid = target.FromJid, device = target.DeviceId;
         string sentText = ReplyText.Trim();
+        SetSendError("");
+        IsSendingReply = true;
         _drafts.Clear(device, jid);
         SetReplyTextQuietly("");
         _replyGraceJid = jid;
         _replyGraceDeviceId = device;
         _replyGraceDeadlineUtc = DateTimeOffset.UtcNow + WhatsAppReplyGracePolicy.DefaultGraceDuration;
 
-        bool success = await _client.SendReplyAsync(jid, sentText, device);
+        bool success = false;
+        try
+        {
+            success = await _client.SendReplyAsync(jid, sentText, device);
+        }
+        finally
+        {
+            IsSendingReply = false;
+        }
+
         if (success)
         {
             await MarkChatReadAsync(jid, device);
@@ -278,17 +316,36 @@ public sealed class WhatsAppViewModel : INotifyPropertyChanged
             _drafts.Set(device, jid, sentText);
             if (_current != null && IsChat(_current, jid, device) && string.IsNullOrWhiteSpace(ReplyText))
                 ReplyText = sentText;
+            SetSendError("Could not send reply — check WhatsApp connection.");
         }
     }
 
     public async Task SendQuickReactionAsync(string emoji)
     {
-        if (_current == null) return;
+        if (_isSendingReply || _current == null) return;
         string jid = _current.FromJid, device = _current.DeviceId;
-        bool sent = await _client.SendReplyAsync(jid, emoji, device);
-        if (sent) await MarkChatReadAsync(jid, device);
-        _drafts.Clear(device, jid);
-        PurgeChat(jid, device);
+        SetSendError("");
+        IsSendingReply = true;
+        bool sent = false;
+        try
+        {
+            sent = await _client.SendReplyAsync(jid, emoji, device);
+        }
+        finally
+        {
+            IsSendingReply = false;
+        }
+
+        if (sent)
+        {
+            await MarkChatReadAsync(jid, device);
+            _drafts.Clear(device, jid);
+            PurgeChat(jid, device);
+        }
+        else
+        {
+            SetSendError("Could not send reaction — check WhatsApp connection.");
+        }
     }
 
     /// <summary>The reply box gained or lost focus, or the pointer entered or left the card; either keeps the "Sent" grace open.</summary>
@@ -360,6 +417,7 @@ public sealed class WhatsAppViewModel : INotifyPropertyChanged
     // draft (or nothing) is loaded, so a draft never follows the box to another chat.
     private void SwitchTarget(WhatsAppNotification? next)
     {
+        SetSendError("");
         if (_current != null && !_loadingDraft) _drafts.Set(_current.DeviceId, _current.FromJid, _replyText);
         SetCurrent(next);
         if (next != null)

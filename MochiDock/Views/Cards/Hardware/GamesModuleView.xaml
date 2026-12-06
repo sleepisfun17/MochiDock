@@ -1,0 +1,197 @@
+<Grid x:Class="MochiDock.Views.Cards.Hardware.GamesModuleView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Tag="Games"
+      Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="182" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="172" />
+    </Grid.ColumnDefinitions>
+
+    <!-- COL 0: readout pin, playtime and FPS status -->
+    <ScrollViewer Grid.Column="0" Style="{DynamicResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Grid Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="GAME READOUT" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </Grid>
+
+            <Grid Margin="0,2,0,4">
+                <TextBlock Style="{StaticResource HardwareBody}" Text="Pin readout" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Center" />
+                <CheckBox HorizontalAlignment="Right" IsChecked="{Binding IsStatsPinnedToCapsule}" Style="{StaticResource ModernDarkCheckBox}" Margin="0" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Style="{StaticResource HardwareBody}" Text="Auto in games; pin to keep visible." ToolTip="FPS mode appears automatically when a game is detected. Pin keeps the readout visible outside games." Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,0,0,6" LineHeight="13" />
+
+            <StackPanel Visibility="{Binding HasPlaytime, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding PlaytimeTooltip}" Background="Transparent">
+                <Grid Margin="0,6,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="PLAYTIME" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="Today" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding PlaytimeTodayText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="This week" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding PlaytimeWeekText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+            </StackPanel>
+
+            <Grid Margin="0,8,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="FPS" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource HardwareBody}" Text="Ready · Windows ETW capture (no game injection)." ToolTip="Counted from Windows' own log of each frame; nothing loads into the game." Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" LineHeight="13" />
+        </StackPanel>
+    </ScrollViewer>
+
+    <!-- COL 1: FRAMES PER SECOND & FRAME TIME -->
+    <StackPanel Grid.Column="2">
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="FRAMES PER SECOND" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="1,1" Height="80" ClipToBounds="True">
+            <Grid>
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.FpsCeilingText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="6,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Typography.NumeralAlignment="Tabular" />
+                <Polygon Points="{Binding HardwareStats.FpsHistoryFillPoints}" Fill="{DynamicResource IslandBlueBrush}" Opacity="0.35" />
+                <Polyline Points="{Binding HardwareStats.FpsHistoryPoints}" Stroke="{DynamicResource IslandBlueBrush}" StrokeThickness="1.5" />
+            </Grid>
+        </Border>
+
+        <Grid Margin="0,10,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="FRAME TIME" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="1,1" Height="44" ClipToBounds="True" Margin="0,0,0,4"
+                Visibility="{Binding HardwareStats.HasFrameTimeChart, Converter={StaticResource BoolToVisibility}}">
+            <Grid>
+                <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.FrameTimeCeilingText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="6,2,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Typography.NumeralAlignment="Tabular" />
+                <Canvas Width="220" Height="40" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Rectangle Canvas.Top="{Binding HardwareStats.FrameTimeGuideY}" Width="220" Height="1" Fill="{DynamicResource IslandChartGridStrongBrush}" />
+                    <Polyline Points="{Binding HardwareStats.FrameTimePoints}" Stroke="{DynamicResource IslandStatusBrush}" StrokeThickness="1.3" StrokeLineJoin="Round" />
+                </Canvas>
+            </Grid>
+        </Border>
+
+        <Grid Margin="0,2">
+            <TextBlock Style="{StaticResource HardwareBody}" Text="Average" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+            <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.AverageFrameTimeText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+        </Grid>
+        <Grid Margin="0,2">
+            <TextBlock Style="{StaticResource HardwareBody}" Text="Slowest in the last second" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+            <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.SlowestFrameTimeText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+        </Grid>
+    </StackPanel>
+
+    <!-- COL 2: IN FRONT game telemetry and recent sessions -->
+    <ScrollViewer Grid.Column="4" Style="{DynamicResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="IN FRONT" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DisplayGameTitle}" Foreground="{DynamicResource IslandInkBrush}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareSection}" Text="FPS" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CurrentFps}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareSection}" Text="GPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareBody}" Text="GPU temperature" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuTempText}" ToolTip="{Binding HardwareStats.GpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareBody}" Text="Video memory" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.VramUsedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareSection}" Text="CPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,2">
+                <TextBlock Style="{StaticResource HardwareBody}" Text="CPU temperature" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuTempText}" ToolTip="{Binding HardwareStats.CpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+
+            <Grid Margin="0,6,0,4" Visibility="{Binding HasRecentGameSessions, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="RECENT SESSIONS" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding RecentGameSessions}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding Game}" ToolTip="{Binding Game}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                            <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="1" ToolTip="{Binding RowToolTip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular">
+                                <Run Text="{Binding AverageFps, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text=" / "/><Run Text="{Binding Low1Fps, Mode=OneWay, StringFormat={}{0:0}}"/>
+                            </TextBlock>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</Grid>

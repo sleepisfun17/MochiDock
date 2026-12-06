@@ -29,6 +29,15 @@ public partial class AppsCardView : UserControl
         if (sender is FrameworkElement elem && elem.DataContext is AppNotification notif) ViewModel?.SelectAppMessage(notif);
     }
 
+    private void HistoryItem_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space && sender is FrameworkElement elem && elem.DataContext is AppNotification notif)
+        {
+            ViewModel?.SelectAppMessage(notif);
+            e.Handled = true;
+        }
+    }
+
     private void DismissItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement elem && elem.DataContext is AppNotification notif)

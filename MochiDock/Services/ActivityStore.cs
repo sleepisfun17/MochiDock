@@ -15,6 +15,7 @@ public sealed class ActivityStore
 {
     private readonly string _path;
     private readonly QueuedJsonWriter _writer = new();
+    private bool _dirty;
 
     public ActivityLedger Ledger { get; }
     public event Action<string>? PersistenceError;
@@ -33,8 +34,29 @@ public sealed class ActivityStore
     {
         change(Ledger);
         Ledger.Prune(DateTime.Now);
+        _dirty = false;
         _writer.Enqueue(_path, Ledger, msg => PersistenceError?.Invoke(msg));
     }
 
-    public Task FlushAsync() => _writer.FlushAsync();
+    /// <summary>Changes the ledger without queuing a save yet; <see cref="SaveIfDirty"/> or <see cref="FlushAsync"/> writes it later.</summary>
+    public void ChangeQuietly(Action<ActivityLedger> change)
+    {
+        change(Ledger);
+        Ledger.Prune(DateTime.Now);
+        _dirty = true;
+    }
+
+    /// <summary>Queues a save if there are unqueued quiet changes.</summary>
+    public void SaveIfDirty()
+    {
+        if (!_dirty) return;
+        _dirty = false;
+        _writer.Enqueue(_path, Ledger, msg => PersistenceError?.Invoke(msg));
+    }
+
+    public Task FlushAsync()
+    {
+        SaveIfDirty();
+        return _writer.FlushAsync();
+    }
 }

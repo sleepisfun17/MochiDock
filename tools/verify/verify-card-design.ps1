@@ -84,7 +84,7 @@ $context.XmlnsDictionary.Add("x","http://schemas.microsoft.com/winfx/2006/xaml")
 $context.XmlnsDictionary.Add("views","clr-namespace:MochiDock.Views;assembly=MochiDock")
 # The text box template reads an attached property of MochiDock.Controls, so its prefix must be mapped before styles are parsed.
 $context.XmlnsDictionary.Add("controls","clr-namespace:MochiDock.Controls;assembly=MochiDock")
-foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style"]')) {
+foreach($style in $source.SelectNodes('//*[local-name()="ResourceDictionary"]/*[local-name()="Style" or local-name()="DataTemplate"]')) {
  $key=$style.GetAttribute("Key","http://schemas.microsoft.com/winfx/2006/xaml")
  $parsedStyle=[Windows.Markup.XamlReader]::Parse($style.OuterXml,$context)
  if($key){$application.Resources[$key]=$parsedStyle}else{$application.Resources[$parsedStyle.TargetType]=$parsedStyle}
@@ -230,14 +230,14 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    if($name -eq "Countdowns"){
     $up=$core.GetType('MochiDock.Core.UpcomingCountdown')
     $items=@(
-     [Activator]::CreateInstance($up,@('a','Trip to Kyoto',$today.AddDays(3),3,$true,$false,$null)),
-     [Activator]::CreateInstance($up,@('auto-holiday-id','Christmas Day',$today.AddDays(20),20,$false,$true,'id')),
-     [Activator]::CreateInstance($up,@('auto-holiday-jp',"New Year's Day",$today.AddDays(27),27,$false,$true,'jp')),
-     [Activator]::CreateInstance($up,@('b','Release of the very long named project milestone',$today.AddDays(45),45,$false,$false,$null)),
-     [Activator]::CreateInstance($up,@('auto-birthday','Birthday',$today.AddDays(45),45,$true,$true,$null)))
+     [Activator]::CreateInstance($up,@('cal-1-20261208','Trip to Kyoto',$today.AddDays(3),3,$true,$null,'Personal','Blue')),
+     [Activator]::CreateInstance($up,@('auto-holiday-id','Christmas Day',$today.AddDays(20),20,$true,'id',$null,$null)),
+     [Activator]::CreateInstance($up,@('auto-holiday-jp',"New Year's Day",$today.AddDays(27),27,$true,'jp',$null,$null)),
+     [Activator]::CreateInstance($up,@('cal-2-20270119','Release of the very long named project milestone',$today.AddDays(45),45,$true,$null,'Work','Orange')),
+     [Activator]::CreateInstance($up,@('auto-birthday','Birthday',$today.AddDays(45),45,$true,$null,$null,$null)))
     $hr=$assembly.GetType('MochiDock.Views.Cards.HabitRow')
-    $habits=@([Activator]::CreateInstance($hr,@('w','Drink water',$true,4,9)),[Activator]::CreateInstance($hr,@('s','Stretch for five minutes',$false,0,3)),[Activator]::CreateInstance($hr,@('r','Read',$true,12,12)))
-    $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.CountdownsModel'),@((New-List $up $items),(New-List $hr $habits)))
+    $habits=@([Activator]::CreateInstance($hr,@('w','Drink water',$true,4,9)),[Activator]::CreateInstance($hr,@('s','Stretch for five minutes',$false,0,3)),[Activator]::CreateInstance($hr,@('r','Read',$true,12,12)),[Activator]::CreateInstance($hr,@('o','Walk outside for at least half an hour',$false,0,2)),[Activator]::CreateInstance($hr,@('j','Journal',$false,0,0)))
+    $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.CountdownsModel'),@((New-List $up $items),(New-List $hr $habits),$true))
    }elseif($name -eq "Week"){
     $ledger=[Activator]::CreateInstance($core.GetType('MochiDock.Core.ActivityLedger'))
     $start=[datetime]::new(2026,11,30)
@@ -346,7 +346,11 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    foreach($caption in @($visuals | Where-Object {$_ -is [Windows.Controls.TextBlock] -and $_.IsVisible -and $_.Text -in @("24 h ago","now","Peak 86 °C at 21:40","24 H")})){if($caption.DesiredSize.Width -gt $caption.ActualWidth+0.5 -or $caption.DesiredSize.Height -gt $caption.ActualHeight+0.5){throw "Caption clipped: $($caption.Text), $theme, $scale"}}
    if(@($visuals | Where-Object {$_ -is [Windows.Controls.TextBlock] -and $_.IsVisible -and $_.Text -eq "24 H"}).Count -lt 1){throw "The 2 min / 24 h switch is missing"}
    $strip=$view.FindName("HardwareModuleStrip")
-   $chips=@($strip.Children | Where-Object {$_ -is [Windows.Controls.Border] -and [Windows.Controls.Grid]::GetColumn($_) -lt 12}) # column 12 is the optional Battery chip
+   $allChips=@($strip.Children | Where-Object {$_ -is [Windows.Controls.Border]})
+   if($allChips.Count -ne 7){throw "Expected seven hardware chips"}
+   $firstW=$allChips[0].ActualWidth
+   foreach($c in $allChips){if([Math]::Abs($c.ActualWidth-$firstW) -gt 1){throw "Hardware chip width mismatch: $($c.Tag) ($($c.ActualWidth) vs $firstW)"}}
+   $chips=@($allChips | Where-Object {$_.Tag -ne "Battery"})
    if($chips.Count -ne 6){throw "Expected six hardware chips"}
    foreach($chip in $chips){
     $grid=$chip.Child

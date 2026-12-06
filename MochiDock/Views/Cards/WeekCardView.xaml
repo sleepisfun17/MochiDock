@@ -22,7 +22,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <UniformGrid x:Name="Tiles" Rows="1" Columns="5"/>
-            <Border Grid.Row="1" Margin="0,8,0,0" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8">
+            <Border Grid.Row="1" Margin="0,8,0,0" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,8">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="Focus minutes per day" Style="{StaticResource CardSectionLabel}" Margin="0,0,0,4"/>
                     <UniformGrid x:Name="DayBars" Rows="1" Columns="7"/>

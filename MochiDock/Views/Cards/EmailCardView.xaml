@@ -18,17 +18,21 @@
 
         <!-- Sender & Account Info Header + Counter Badge -->
         <Grid Grid.Row="0" Margin="0,0,0,6">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                 <Border Background="{DynamicResource IslandEmailBadgeBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Email.Current.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <TextBlock Text="{Binding Email.Current.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" MaxWidth="110" TextTrimming="CharacterEllipsis" />
                 </Border>
                 <TextBlock Text="{Binding Email.Current.Sender}" ToolTip="{Binding Email.Current.Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Email.Current.FormattedTime, StringFormat=' · {0}'}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Text="{Binding Email.Current.FormattedTime, StringFormat=' · {0}'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
             </StackPanel>
 
             <!-- Unread Email Counter Badge -->
-            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3">
-                <TextBlock Text="{Binding Email.Messages.Count, StringFormat='{}{0} unread'}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+            <Border Grid.Column="1" Style="{StaticResource NotificationCounterBadgeStyle}">
+                <TextBlock Text="{Binding Email.Messages.Count, StringFormat='{}{0} unread'}" Style="{StaticResource CardCaptionText}" />
             </Border>
         </Grid>
 
@@ -47,21 +51,9 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="ItemBorder" CornerRadius="6" BorderThickness="1"
-                                    Margin="0,0,0,4" Padding="0" Cursor="Hand" MouseLeftButtonDown="HistoryItem_Click"
-                                    RenderTransformOrigin="0.5,0.5">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+                            <Border x:Name="ItemBorder" Style="{StaticResource NotificationItemBorderStyle}"
+                                    MouseLeftButtonDown="HistoryItem_Click" KeyDown="HistoryItem_KeyDown"
+                                    AutomationProperties.Name="{Binding Subject}">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="1" ScaleY="1" />
                                 </Border.RenderTransform>
@@ -89,12 +81,11 @@
                                                 <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" />
                                                 <Border x:Name="SelectedBadge" Visibility="Collapsed" Background="{DynamicResource IslandAccentFillBrush}"
                                                         CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="Selected" Foreground="{DynamicResource IslandAccentButtonInkBrush}" FontSize="9.5"
-                                                               FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                                    <TextBlock Text="Selected" Style="{StaticResource CardBadgeText}" Foreground="{DynamicResource IslandAccentButtonInkBrush}" />
                                                 </Border>
                                             </StackPanel>
                                             <TextBlock controls:Emoji.Text="{Binding Subject}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,0,0,2" />
-                                            <TextBlock controls:Emoji.Text="{Binding BodyPreview}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" LineHeight="16" TextWrapping="Wrap" MaxHeight="45" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock controls:Emoji.Text="{Binding BodyPreview}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" LineHeight="16" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
 
                                         <!-- Dismiss Single Email Button -->
@@ -177,10 +168,26 @@
         <!-- Row 2: 2FA / OTP Verification Code Quick Copy Pill -->
         <Border Grid.Row="2" x:Name="CopyCodeBanner"
                 Visibility="{Binding Email.Current.HasVerificationCode, Converter={StaticResource BoolToVisibility}}"
-                Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand"
-                MouseLeftButtonDown="CopyCode_Click"
+                Focusable="True" KeyboardNavigation.IsTabStop="True"
+                MouseLeftButtonDown="CopyCode_Click" KeyDown="CopyCode_KeyDown"
+                AutomationProperties.Name="Copy verification code"
                 ToolTip="Click to copy verification code">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource IslandChipBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Style.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter Property="BorderThickness" Value="1.5" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="{StaticResource IconClipboard}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,5,0"/>

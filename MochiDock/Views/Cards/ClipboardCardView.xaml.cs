@@ -86,7 +86,29 @@ public partial class ClipboardCardView : UserControl
         bool nothingShown = _view == null || _view.Count == 0;
         string text = ClipboardFilter.EmptyText(total, SearchBox.Text, SelectedKind);
         EmptyText.Text = text;
+        bool hasFilter = !string.IsNullOrEmpty(SearchBox.Text) || SelectedKind != ClipboardFilterKind.All;
+        ClearFilterButton.Visibility = nothingShown && hasFilter ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.IsHitTestVisible = ClearFilterButton.Visibility == Visibility.Visible;
         EmptyState.Visibility = nothingShown && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearUnpinnedButton.IsEnabled = _source != null && _source.Any(x => !x.IsPinned);
+    }
+
+    private void ClearFilter_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Clear();
+        KindCombo.SelectedIndex = 0;
+        ApplyFilter();
+    }
+
+    private void ItemBorder_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (e.OriginalSource is DependencyObject src && IsInsideInteractiveChild(src)) return;
+        if (sender is FrameworkElement { DataContext: ClipboardHistoryItem item })
+        {
+            ViewModel?.RecallClipboard(item);
+            e.Handled = true;
+        }
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();

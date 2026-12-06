@@ -87,16 +87,20 @@
                 <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Notifications" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" Margin="6,0,0,0"
                                         Click="OpenNotificationsSettings_Click" ToolTip="Open Notifications in Settings" />
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Reminders ›" Margin="4,0,0,0"
                                         Click="OpenCalendarSettings_Click" ToolTip="Open Calendar in Settings, where reminders are set" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Style="{StaticResource ActionButton}" Content="Snooze 1h" Click="Snooze_Click" Margin="0"/>
-                                <Button Style="{StaticResource ActionButton}" Content="Snooze 8h" Click="SnoozeLong_Click" Margin="8,0,0,0" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Snooze 1h" Click="Snooze_Click" Margin="0"/>
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Snooze 8h" Click="SnoozeLong_Click" Margin="8,0,0,0" />
                                 <Button x:Name="ClearSnoozeBtn" Style="{StaticResource IslandSecondaryButtonStyle}" Content="✕ Clear" Click="ClearSnooze_Click" Foreground="{DynamicResource IslandNegativeBrush}" Margin="8,0,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Grid>
@@ -209,7 +213,7 @@
                                 <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,18,2" Content="Exclude from screen capture" IsChecked="{Binding ExcludeFromScreenCapture, Mode=TwoWay}" ToolTip="Keep the dock out of screenshots, recordings and screen sharing." />
                                 <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,14,2" Content="Hide in full-screen apps" IsChecked="{Binding HideInFullscreen, Mode=TwoWay}" ToolTip="Hide the dock while a full-screen app or game is in front." />
                             </WrapPanel>
-                            <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Privacy screen" Click="PrivacyScreen_Click" Margin="0" VerticalAlignment="Center" ToolTip="Black out every monitor now, without locking Windows." />
+                            <Button Grid.Column="1" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Privacy screen" Click="PrivacyScreen_Click" Margin="0" VerticalAlignment="Center" ToolTip="Black out every monitor now, without locking Windows." />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -296,7 +300,7 @@
 
                 <!-- Left: Subtle Auto-save indicator -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="✓ Saved automatically" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock Text="✓ Saved automatically" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <!-- Right: all settings, Back -->

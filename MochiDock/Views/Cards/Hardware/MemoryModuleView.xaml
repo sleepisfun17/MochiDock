@@ -1,0 +1,191 @@
+<Grid x:Class="MochiDock.Views.Cards.Hardware.MemoryModuleView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="clr-namespace:MochiDock.Controls"
+      Tag="Memory"
+      Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="182" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="172" />
+    </Grid.ColumnDefinitions>
+
+    <!-- COL 0: Left Gauge & Memory Breakdown -->
+    <controls:FillLastPanel Grid.Column="0">
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid Width="42" Height="40">
+                    <controls:CircularProgressRing Width="40" Height="40" Progress="{Binding HardwareStats.FreeRamPercent}" StrokeThickness="3.2" TrackBrush="{DynamicResource IslandGaugeTrackBrush}" ProgressBrush="{DynamicResource IslandGreenBrush}" />
+                    <TextBlock Style="{StaticResource HardwareGaugeValue}" Text="{Binding HardwareStats.FreeRamPercent, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandGreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="Free" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0">
+                <Grid Width="54" Height="54">
+                    <controls:CircularProgressRing Width="52" Height="52" Progress="{Binding HardwareStats.RamUsagePercent}" StrokeThickness="4.5" TrackBrush="{DynamicResource IslandGaugeTrackBrush}" ProgressBrush="{DynamicResource IslandPurpleBrush}" />
+                    <TextBlock Style="{StaticResource HardwareGaugeValue}" Text="{Binding HardwareStats.RamUsagePercent, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="Memory" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid Width="42" Height="40">
+                    <controls:CircularProgressRing Width="40" Height="40" Progress="{Binding HardwareStats.RamUsagePercent}" StrokeThickness="3.2" TrackBrush="{DynamicResource IslandGaugeTrackBrush}" ProgressBrush="{DynamicResource IslandStatusBrush}" />
+                    <TextBlock FontSize="10.5" Style="{StaticResource HardwareGaugeValue}" Text="{Binding HardwareStats.RamPressureText}" ToolTip="{Binding HardwareStats.RamPressureTooltip}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="Pressure" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="DETAILS" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="App" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.RamUsedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+
+                <Grid Margin="0,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandGreenBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Free" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.RamAvailableGbText}" Foreground="{DynamicResource IslandGreenBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2" ToolTip="Installed memory Windows can use">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandMutedInkBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Total" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.RamTotalText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2" ToolTip="Committed: memory promised to programs (RAM plus page file), out of the limit">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandPurpleBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Committed" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.RamCommittedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Margin="0,2" ToolTip="Cached: recently used files Windows keeps in RAM; given back when programs need it">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandOrangeBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HardwareBody}" Text="Cached" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.RamCachedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </controls:FillLastPanel>
+
+    <!-- COL 1: Center Memory History & Allocation Meter -->
+    <controls:FillLastPanel Grid.Column="2">
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="USAGE HISTORY" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Style="{StaticResource ChartSpanChipStyle}"
+                    ToolTip="{Binding StatsChartSpanTooltip}" MouseLeftButtonUp="ChartSpan_Click" KeyDown="ChartSpan_KeyDown"
+                    AutomationProperties.Name="Toggle usage history span">
+                <TextBlock Style="{StaticResource HardwareSection}" Text="{Binding StatsChartSpanLabel}" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+            </Border>
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" Height="100" Margin="0,0,0,10" ClipToBounds="True">
+            <Grid>
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Top" Margin="4,25,4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridStrongBrush}" VerticalAlignment="Top" Margin="4,50,4,0" />
+                <Rectangle Height="1" Fill="{DynamicResource IslandChartGridBrush}" VerticalAlignment="Top" Margin="4,75,4,0" />
+
+                <Polygon Points="{Binding HardwareStats.RamHistoryFillPoints}" Fill="{DynamicResource IslandPurpleBrush}" Opacity="0.06" Visibility="{Binding IsStatsChart24h, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Polyline Points="{Binding HardwareStats.RamHistoryPoints}" Stroke="{DynamicResource IslandPurpleBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Visibility="{Binding IsStatsChart24h, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Path Data="{Binding Ram24Geometry}" Stroke="{DynamicResource IslandPurpleBrush}" StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Visibility="{Binding IsStatsChart24h, Converter={StaticResource BoolToVisibility}}" />
+                <Grid Visibility="{Binding IsStatsChart24h, Converter={StaticResource BoolToVisibility}}" Margin="6,3,6,2" IsHitTestVisible="False">
+                    <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="{Binding RamPeak24Text}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="24 h ago" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+                    <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="now" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    <TextBlock Style="{StaticResource HardwareCollectingText}" Visibility="{Binding HasStatsHistory, Converter={StaticResource InverseBoolToVisibility}}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="USED" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Border Style="{StaticResource HardwareSubCardStyle}" MinHeight="55" Padding="10,6">
+            <StackPanel VerticalAlignment="Center">
+                <Grid Margin="0,0,0,4">
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="{Binding HardwareStats.RamUsedText}" Foreground="{DynamicResource IslandInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.TotalRamGb, StringFormat={}of {0:0.0} GB}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                </Grid>
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding HardwareStats.RamUsagePercent, Mode=OneWay}" Height="6" Foreground="{DynamicResource IslandPurpleBrush}" />
+            </StackPanel>
+        </Border>
+    </controls:FillLastPanel>
+
+    <!-- COL 2: Top Memory Apps -->
+    <controls:FillLastPanel Grid.Column="4">
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="TOP PROCESSES" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </Grid>
+
+        <Grid>
+            <ItemsControl ItemsSource="{Binding HardwareStats.TopMemoryProcesses}" ItemTemplate="{StaticResource HardwareProcessRow}" ClipToBounds="True" />
+            <TextBlock Text="Sampling…" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource HardwareGaugeCaption}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HardwareStats.TopMemoryProcesses.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </controls:FillLastPanel>
+</Grid>

@@ -65,6 +65,7 @@ public partial class LocationSectionView : SettingsSectionBase
         }
         if (ViewModel == null) return;
         int request = ++_checkRequest;
+        CheckCityBtn.IsEnabled = false;
         Show($"Searching for '{query}'…", "IslandStatusBrush");
         try
         {
@@ -81,6 +82,10 @@ public partial class LocationSectionView : SettingsSectionBase
         catch (Exception ex)
         {
             if (request == _checkRequest) Show($"Could not check the city: {ex.Message}", "IslandNegativeBrush");
+        }
+        finally
+        {
+            if (request == _checkRequest) CheckCityBtn.IsEnabled = true;
         }
     }
 

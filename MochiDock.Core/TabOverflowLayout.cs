@@ -12,49 +12,37 @@ public sealed record TabOverflowResult(IReadOnlyList<int> Shown, IReadOnlyList<i
 }
 
 /// <summary>
-/// Fits the dock's header tabs into the width the strip has. Tabs fill left to right; when they do not all fit, room is kept for
-/// the More button and the rest go into its menu. The selected tab is always shown: if it would land in the menu, it takes the
-/// place of the last tabs that fit. Pure so the rule can be tested; <c>Controls.OverflowTabPanel</c> uses it.
+/// Fits the dock's header tabs into the width the strip has. Tabs fill left to right using their icon-only base widths while
+/// reserving room for one active tab's expanded label (or the active overflow indicator on the More button). Because the reserve is
+/// fixed for the widest label, switching tabs never shifts which tabs live in the strip vs. the More menu. Pure so the rule can be
+/// tested; <c>Controls.OverflowTabPanel</c> uses it.
 /// </summary>
 public static class TabOverflowLayout
 {
-    public static TabOverflowResult Fit(IReadOnlyList<double> widths, double available, double moreWidth, int selected)
+    public static TabOverflowResult Fit(IReadOnlyList<double> baseWidths, double activeExtraReserve, double available, double moreWidth)
     {
-        int n = widths.Count;
+        int n = baseWidths.Count;
         if (n == 0) return new TabOverflowResult(Array.Empty<int>(), Array.Empty<int>());
-        double total = 0;
-        foreach (var w in widths) total += Math.Max(0, w);
+
+        double reserve = Math.Max(0, activeExtraReserve);
+        double total = reserve;
+        foreach (var w in baseWidths) total += Math.Max(0, w);
         if (double.IsInfinity(available) || double.IsNaN(available) || total <= available + 0.5)
             return new TabOverflowResult(Range(n), Array.Empty<int>());
 
-        double budget = Math.Max(0, available - Math.Max(0, moreWidth));
+        double budget = Math.Max(0, available - Math.Max(0, moreWidth) - reserve);
         var shown = new List<int>();
         double used = 0;
         for (int i = 0; i < n; i++)
         {
-            double w = Math.Max(0, widths[i]);
+            double w = Math.Max(0, baseWidths[i]);
             if (used + w > budget + 0.5) break;
             shown.Add(i);
             used += w;
         }
 
-        bool hasSelected = selected >= 0 && selected < n;
-        if (hasSelected && !shown.Contains(selected))
-        {
-            double sw = Math.Max(0, widths[selected]);
-            // Drop tabs from the end of the shown run until the selected one fits after them.
-            while (shown.Count > 0 && used + sw > budget + 0.5)
-            {
-                used -= Math.Max(0, widths[shown[^1]]);
-                shown.RemoveAt(shown.Count - 1);
-            }
-            shown.Add(selected);   // the selected tab is shown even when it alone is wider than the strip
-        }
-
-        var shownSet = new HashSet<int>(shown);
-        var overflow = new List<int>();
-        for (int i = 0; i < n; i++) if (!shownSet.Contains(i)) overflow.Add(i);
-        shown.Sort();
+        var overflow = new List<int>(n - shown.Count);
+        for (int i = shown.Count; i < n; i++) overflow.Add(i);
         return new TabOverflowResult(shown, overflow);
     }
 

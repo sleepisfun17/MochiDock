@@ -49,6 +49,16 @@ public class MascotDayFaceTests
     }
 
     [Fact]
+    public void IsProudActiveRequiresAllTasksDoneAndUnexpiredWindow()
+    {
+        Assert.True(MascotTriggers.IsProudActive(true, Noon.AddSeconds(30), Noon));
+        Assert.False(MascotTriggers.IsProudActive(true, Noon, Noon));
+        Assert.False(MascotTriggers.IsProudActive(true, Noon.AddSeconds(-1), Noon));
+        Assert.False(MascotTriggers.IsProudActive(false, Noon.AddSeconds(30), Noon));
+        Assert.False(MascotTriggers.IsProudActive(true, null, Noon));
+    }
+
+    [Fact]
     public void TheDayFaceOnlyReplacesARestingFace()
     {
         MascotInputs With(MascotMood requested, MascotMood? activity = null) =>

@@ -5,9 +5,9 @@ using MochiDock.Core;
 
 namespace MochiDock.ViewModels;
 
-// The Countdowns tab (countdowns and daily habits), the Week in review tab and the Room tab: their state and actions. The countdown and
-// habit lists live in the settings (they export with them); habit ticks, the week's numbers and the Room's unlocks are in the activity
-// ledger (MainViewModel.Activity.cs).
+// The Countdowns tab (countdowns and daily habits), the Week in review tab and the Room tab: their state and actions. Countdowns come
+// from the linked calendars, holidays and the birthday; the habit list lives in the settings (it exports with them); habit ticks, the
+// week's numbers and the Room's unlocks are in the activity ledger (MainViewModel.Activity.cs).
 public partial class MainViewModel
 {
     private DateTime _countdownsDay;
@@ -15,31 +15,16 @@ public partial class MainViewModel
 
     // ---- Countdowns ----
 
-    /// <summary>The countdowns still ahead, nearest first, with the next holiday and the birthday added when those options are on.</summary>
+    /// <summary>
+    /// The linked calendars' all-day events ahead, nearest first, with the next holiday and the birthday added when those options are on.
+    /// </summary>
     public IReadOnlyList<UpcomingCountdown> UpcomingCountdowns => _upcomingCountdowns;
 
+    public bool HasCalendar => CalendarFeed?.IsConnected ?? false;
+
+    private void OnCountdownCalendarChanged() => App.BeginOnUI(RefreshCountdowns);
+
     public IReadOnlyList<HabitDefinition> Habits => _settings.Habits;
-
-    /// <summary>The capsule line for the nearest flagged countdown within a week ("Trip · 12d"), or empty.</summary>
-    public string CountdownCapsuleText =>
-        ShowCountdownsTab && (_settings?.ShowCountdownInCapsule ?? false) && CountdownPolicy.ForCapsule(_upcomingCountdowns) is { } c
-            ? CountdownPolicy.CapsuleText(c.Title, c.DaysLeft)
-            : "";
-
-    /// <summary>
-    /// The resting capsule shows the nearest countdown: below media, notifications, game and pinned-stats readouts, prayer notices, the
-    /// meeting countdown and the focus timer; above the weather clock and the prayer badge.
-    /// </summary>
-    public bool IsCountdownInMainPill =>
-        !IsMinimalDotActive && !_wasGaming && !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill &&
-        !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsHardwareNoticeVisible && !IsMeetingInMainPill && !IsPomodoroInMainPill &&
-        CountdownCapsuleText.Length > 0;
-
-    public bool ShowCountdownInCapsule
-    {
-        get => _settings.ShowCountdownInCapsule;
-        set { UpdateSettings(x => x.ShowCountdownInCapsule = value); OnPropertyChanged(); RefreshCountdowns(); }
-    }
 
     public bool CountdownNextHoliday
     {
@@ -53,57 +38,28 @@ public partial class MainViewModel
         set { UpdateSettings(x => x.CountdownBirthday = value); OnPropertyChanged(); RefreshCountdowns(); }
     }
 
-    /// <summary>Recomputes the upcoming list (on a new day and after any change) and the capsule line.</summary>
+    /// <summary>Recomputes the upcoming list (on a new day and after any change).</summary>
     public void RefreshCountdowns()
     {
         if (_settings == null) return;
         var today = DateTime.Today;
         _countdownsDay = today;
-        var list = CountdownPolicy.Upcoming(_settings.Countdowns, today).ToList();
+        var list = new List<UpcomingCountdown>();
         if (_settings.CountdownBirthday && MascotTriggers.ParseMonthDay(_settings.BirthdayMonthDay) is { } md)
         {
-            var birthday = new Countdown { Id = "auto-birthday", Title = "Birthday", RepeatsYearly = true, ShowInCapsule = true,
+            var birthday = new Countdown { Id = "auto-birthday", Title = "Birthday", RepeatsYearly = true,
                 Date = CountdownPolicy.FormatDate(new DateTime(2000, md.Month, md.Day)) };
             if (CountdownPolicy.Next(birthday, today) is { } next)
-                list.Add(new UpcomingCountdown(birthday.Id, "🎂 Birthday", next, (next - today).Days, true, true));
+                list.Add(new UpcomingCountdown(birthday.Id, birthday.Title, next, (next - today).Days, true));
         }
         if (_settings.CountdownNextHoliday)
         {
             // Each enabled country's next holiday (Settings > Calendar), with its flag in the card.
             foreach (var (date, holiday) in HolidayEngine.NextPerCountry(today, _settings.ShowJapanHolidays, _settings.ShowIndonesiaHolidays))
-                list.Add(new UpcomingCountdown($"auto-holiday-{holiday.Country}", holiday.NameEn, date, (date - today).Days, false, true, holiday.Country));
+                list.Add(new UpcomingCountdown($"auto-holiday-{holiday.Country}", holiday.NameEn, date, (date - today).Days, true, holiday.Country));
         }
-        _upcomingCountdowns = list.OrderBy(u => u.Date).ThenBy(u => u.IsAutomatic).ToList();
+        _upcomingCountdowns = CountdownPolicy.Merge(list, CountdownPolicy.FromCalendar(CalendarFeed?.Events, today));
         OnPropertyChanged(nameof(UpcomingCountdowns));
-        OnPropertyChanged(nameof(CountdownCapsuleText));
-        RaiseCapsuleStateChanged();
-    }
-
-    public Countdown? FindCountdown(string id) => _settings.Countdowns.FirstOrDefault(c => c.Id == id);
-
-    /// <summary>Adds or updates a countdown. False (and nothing saved) when the title is empty or the date unreadable.</summary>
-    public bool SaveCountdown(string? id, string title, DateTime date, bool repeatsYearly, bool showInCapsule)
-    {
-        title = (title ?? "").Trim();
-        if (title.Length == 0) return false;
-        UpdateSettings(x =>
-        {
-            var existing = id == null ? null : x.Countdowns.FirstOrDefault(c => c.Id == id);
-            var target = existing ?? new Countdown();
-            target.Title = title;
-            target.Date = CountdownPolicy.FormatDate(date);
-            target.RepeatsYearly = repeatsYearly;
-            target.ShowInCapsule = showInCapsule;
-            if (existing == null) x.Countdowns.Add(target);
-        });
-        RefreshCountdowns();
-        return true;
-    }
-
-    public void DeleteCountdown(string id)
-    {
-        UpdateSettings(x => x.Countdowns.RemoveAll(c => c.Id == id));
-        RefreshCountdowns();
     }
 
     // ---- Habits ----

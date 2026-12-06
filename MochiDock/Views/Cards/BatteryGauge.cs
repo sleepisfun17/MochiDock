@@ -56,6 +56,7 @@ public sealed class BatteryGauge : Grid
         IsVisibleChanged += (_, _) => { if (IsVisible) Update(); else StopAnimations(); };
         // Nothing keeps running on a page that is no longer shown.
         Unloaded += (_, _) => StopAnimations();
+        MochiDock.Services.ThemeService.RedrawOnThemeChange(this, Update);
         Update();
     }
 

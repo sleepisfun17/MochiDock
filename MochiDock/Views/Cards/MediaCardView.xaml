@@ -62,9 +62,9 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="Auto" MinWidth="34" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="Auto" MinWidth="34" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Current Position -->
@@ -110,13 +110,13 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Previous Track -->
-                    <Button Grid.Column="0" Style="{StaticResource IslandIconButton}" Width="30" Height="28" Margin="0,0,4,0" Click="PrevButton_Click" ToolTip="Previous Track" AutomationProperties.Name="Previous track">
+                    <Button Grid.Column="0" Style="{StaticResource IslandIconButton}" IsEnabled="{Binding CanClearMedia, FallbackValue=True}" Width="30" Height="28" Margin="0,0,4,0" Click="PrevButton_Click" ToolTip="Previous Track" AutomationProperties.Name="Previous track">
                         <Path Width="11" Height="11" Stretch="Uniform" Fill="{DynamicResource IslandInkBrush}" 
                               Data="M2,3 L4.5,3 L4.5,13 L2,13 Z M14,3 L5.5,8 L14,13 Z" />
                     </Button>
 
                     <!-- Play / Pause Button with Dynamic Vector Icon -->
-                    <Button Grid.Column="1" Style="{StaticResource IslandIconButton}" Width="36" Height="28" Margin="0,0,4,0" Background="{DynamicResource IslandAccentFillBrush}" Click="PlayPauseButton_Click" ToolTip="Play / Pause" AutomationProperties.Name="Play or pause">
+                    <Button Grid.Column="1" Style="{StaticResource IslandAccentIconButton}" IsEnabled="{Binding CanClearMedia, FallbackValue=True}" Width="36" Height="28" Margin="0,0,4,0" Click="PlayPauseButton_Click" ToolTip="Play / Pause" AutomationProperties.Name="Play or pause">
                         <Grid Width="13" Height="13">
                             <!-- Pause Icon (Shown when playing) -->
                             <Path Stretch="Uniform" Fill="{DynamicResource IslandMediaGlyphBrush}"
@@ -130,15 +130,14 @@
                     </Button>
 
                     <!-- Next Track -->
-                    <Button Grid.Column="2" Style="{StaticResource IslandIconButton}" Width="30" Height="28" Margin="0,0,6,0" Click="NextButton_Click" ToolTip="Next Track" AutomationProperties.Name="Next track">
+                    <Button Grid.Column="2" Style="{StaticResource IslandIconButton}" IsEnabled="{Binding CanClearMedia, FallbackValue=True}" Width="30" Height="28" Margin="0,0,6,0" Click="NextButton_Click" ToolTip="Next Track" AutomationProperties.Name="Next track">
                         <Path Width="11" Height="11" Stretch="Uniform" Fill="{DynamicResource IslandInkBrush}" 
                               Data="M2,3 L10.5,8 L2,13 Z M11.5,3 L14,3 L14,13 L11.5,13 Z" />
                     </Button>
 
                     <!-- Audio Output Switcher Chip -->
                     <Button Grid.Column="3"
-                            Style="{StaticResource ActionButton}" 
-                            Background="{DynamicResource IslandSubCardBackgroundBrush}"
+                            Style="{StaticResource IslandSubCardActionButton}"
                             Padding="7,4"
                             Margin="0"
                             HorizontalAlignment="Stretch"
@@ -177,7 +176,12 @@
         <!-- COL 2: synced lyrics or per-app volume mixer -->
         <Grid Grid.Column="2">
         <Grid x:Name="LyricsPanel">
-        <Grid VerticalAlignment="Center" Margin="6,0,4,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="0" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="6,0,4,0">
+        <Grid VerticalAlignment="Center">
             <!-- When Lyrics are Synced -->
             <StackPanel VerticalAlignment="Center" Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVisibility}}">
                 
@@ -237,15 +241,16 @@
             </StackPanel>
 
             <!-- When No Synced Lyrics Available -->
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding HasLyrics, Converter={StaticResource InverseBoolToVisibility}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch" Visibility="{Binding HasLyrics, Converter={StaticResource InverseBoolToVisibility}}">
                 <Image Source="{StaticResource IconNote}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="22" Height="22" HorizontalAlignment="Center" Opacity="0.55" Margin="0,0,0,5"/>
                 <TextBlock Text="{Binding LyricsStatusText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" />
-                <TextBlock Text="{Binding PlainLyrics}" TextWrapping="Wrap" MaxHeight="90" Width="190" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                <TextBlock Text="{Binding PlainLyrics}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Stretch" Margin="4,3,4,0" />
             <Button Content="Retry lyrics" Click="RetryLyrics_Click" Visibility="{Binding CanRetryLyrics, Converter={StaticResource BoolToVisibility}}" HorizontalAlignment="Center" Margin="0,8,0,0" Style="{StaticResource ActionButton}"/></StackPanel>
         </Grid>
+        </ScrollViewer>
 
             <!-- Lyric timing nudge: small, bottom-right, dim until hovered so it never moves the lyric lines. Positive = earlier. -->
-            <StackPanel x:Name="LyricsOffsetPanel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,0"
+            <StackPanel x:Name="LyricsOffsetPanel" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,4,4,0"
                         Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVisibility}}" ToolTip="Lyric timing: + shows lines earlier, − later (click the value to reset)">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
@@ -254,7 +259,7 @@
                     </Style>
                 </StackPanel.Style>
                 <Button Content="−" Click="LyricsOffsetLater_Click" Style="{StaticResource IslandIconButton}" Margin="0" ToolTip="Show lyrics later" AutomationProperties.Name="Show lyrics later"/>
-                <TextBlock Text="{Binding LyricsOffsetText}" MouseLeftButtonUp="LyricsOffsetReset_Click" Cursor="Hand" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" TextAlignment="Center" MinWidth="64" Margin="2,0"/>
+                <Button Content="{Binding LyricsOffsetText}" Click="LyricsOffsetReset_Click" Style="{StaticResource IslandIconButton}" Width="Auto" Height="Auto" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" Padding="6,2" MinWidth="64" Margin="2,0" ToolTip="Reset lyric timing offset" AutomationProperties.Name="Reset lyric timing offset"/>
                 <Button Content="+" Click="LyricsOffsetEarlier_Click" Style="{StaticResource IslandIconButton}" Margin="0" ToolTip="Show lyrics earlier" AutomationProperties.Name="Show lyrics earlier"/>
             </StackPanel>
         </Grid>
@@ -278,7 +283,86 @@
             </Grid>
             <ScrollViewer Grid.Row="1" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <StackPanel x:Name="MixerRowsPanel" />
+                    <ItemsControl x:Name="MixerRowsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2,2,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="86" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="32" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Width="24" Height="22" Padding="0" Margin="0,0,6,0"
+                                            Style="{StaticResource IslandIconButton}"
+                                            Click="MixerMute_Click"
+                                            ToolTip="{Binding MuteToolTip}"
+                                            AutomationProperties.Name="{Binding MuteAutomationName}">
+                                        <Viewbox Width="13" Height="13" Stretch="Uniform">
+                                            <Canvas Width="16" Height="14">
+                                                <Path Data="{Binding SpeakerGeometry}"
+                                                      Stretch="None"
+                                                      StrokeThickness="1.45"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Stroke" Value="{DynamicResource IslandInkBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                    <Setter Property="Stroke" Value="{DynamicResource IslandRedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DisplayName}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource IslandInkBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               ToolTip="{Binding DisplayName}"
+                                               Margin="0,0,6,0" />
+                                    <Slider Grid.Column="2"
+                                            Minimum="0" Maximum="100"
+                                            Value="{Binding VolumePercent, Mode=TwoWay}"
+                                            IsSnapToTickEnabled="True"
+                                            IsMoveToPointEnabled="True"
+                                            TickFrequency="1"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,4,0"
+                                            PreviewMouseLeftButtonDown="MixerSlider_PreviewMouseLeftButtonDown"
+                                            PreviewMouseLeftButtonUp="MixerSlider_PreviewMouseLeftButtonUp"
+                                            LostMouseCapture="MixerSlider_LostMouseCapture"
+                                            PreviewMouseWheel="MixerSlider_PreviewMouseWheel"
+                                            ValueChanged="MixerSlider_ValueChanged">
+                                        <Slider.Style>
+                                            <Style TargetType="Slider" BasedOn="{StaticResource ModernDarkSlider}">
+                                                <Setter Property="Opacity" Value="1.0" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Slider.Style>
+                                    </Slider>
+                                    <TextBlock Grid.Column="3"
+                                               Text="{Binding VolumeText}"
+                                               Style="{StaticResource CardCaptionText}"
+                                               Foreground="{DynamicResource IslandMutedInkBrush}"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock x:Name="MixerEmptyText"
                                Text="No active app audio sessions"
                                FontSize="11.5"

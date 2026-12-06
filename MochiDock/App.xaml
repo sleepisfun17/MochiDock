@@ -78,6 +78,9 @@
             <SolidColorBrush x:Key="IslandOrangeBrush" Color="#FF9F0A" />
             <SolidColorBrush x:Key="IslandRedBrush" Color="#FF453A" />
             <SolidColorBrush x:Key="IslandBlueBrush" Color="#0A84FF" />
+            <SolidColorBrush x:Key="IslandPCoreBrush" Color="#5E5CE6" />
+            <SolidColorBrush x:Key="IslandECoreBrush" Color="#64D2FF" />
+            <SolidColorBrush x:Key="IslandCoreAnyBrush" Color="#0A84FF" />
             <SolidColorBrush x:Key="IslandInfoBrush" Color="#64B5F6" />
             <SolidColorBrush x:Key="IslandWhatsAppInkBrush" Color="#062B14" />
             <SolidColorBrush x:Key="IslandWhatsAppBrush" Color="#25D366" />
@@ -260,7 +263,8 @@
             <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandAccentButtonInkBrush}"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/>
-            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentFillBrush}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <!-- Keep the accent fill: the inherited ActionButton hover would otherwise paint the dark hover grey under dark button text. -->
@@ -329,6 +333,55 @@
             </Setter>
         </Style>
 
+        <!-- Ticked habit / active chip: keeps IslandChipButtonStyle geometry with accent fill and hover/press feedback -->
+        <Style x:Key="IslandChipDoneButtonStyle" TargetType="Button" BasedOn="{StaticResource IslandChipButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentFillBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource IslandAccentButtonInkBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+                    <Setter Property="Opacity" Value="0.9"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+                    <Setter Property="Opacity" Value="0.75"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Accent-filled icon button (e.g. Media Play/Pause) that preserves hover/press feedback -->
+        <Style x:Key="IslandAccentIconButton" TargetType="Button" BasedOn="{StaticResource IslandIconButton}">
+            <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+                    <Setter Property="Opacity" Value="0.9"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}"/>
+                    <Setter Property="Opacity" Value="0.75"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Sub-card surface ActionButton (e.g. Media audio output switcher) that preserves hover/press feedback -->
+        <Style x:Key="IslandSubCardActionButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="{DynamicResource IslandSubCardBackgroundBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandActionButtonHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandActionButtonPressedBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Modern Dark CheckBox Style -->
         <Style x:Key="ModernDarkCheckBox" TargetType="CheckBox">
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandCheckFocusVisual}"/>
@@ -358,6 +411,9 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Box" Property="Opacity" Value="0.82" />
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Box" Property="Background" Value="{DynamicResource IslandAccentFillBrush}" />
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource IslandAccentFillBrush}" />
@@ -365,6 +421,7 @@
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -401,8 +458,12 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Track" Property="Opacity" Value="0.85" />
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.72" />
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -442,8 +503,12 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="RadioOuter" Property="Stroke" Value="{DynamicResource IslandAccentBrush}" />
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="RadioOuter" Property="Opacity" Value="0.82" />
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -498,12 +563,25 @@
                             <Trigger Property="Text" Value="">
                                 <Setter TargetName="Hint" Property="Visibility" Value="Visible" />
                             </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsReadOnly" Value="False" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition Property="IsReadOnly" Value="False" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource IslandSubCardBackgroundBrush}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsReadOnly" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource IslandSubCardBackgroundBrush}" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource IslandSubCardBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IslandSecondaryInkBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="border" Property="Opacity" Value="0.45" />
@@ -575,7 +653,7 @@
                                     <RepeatButton Command="{x:Static Slider.DecreaseLarge}">
                                         <RepeatButton.Template>
                                             <ControlTemplate>
-                                                <Grid Height="16" Background="Transparent" Cursor="Hand">
+                                                <Grid Height="16" Background="Transparent" Cursor="{Binding Cursor, RelativeSource={RelativeSource AncestorType=Slider}}">
                                                     <Border Height="4" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </ControlTemplate>
@@ -586,16 +664,28 @@
                                     <RepeatButton Command="{x:Static Slider.IncreaseLarge}">
                                         <RepeatButton.Template>
                                             <ControlTemplate>
-                                                <Border Height="16" Background="Transparent" Cursor="Hand" />
+                                                <Border Height="16" Background="Transparent" Cursor="{Binding Cursor, RelativeSource={RelativeSource AncestorType=Slider}}" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb>
+                                    <Thumb Cursor="{Binding Cursor, RelativeSource={RelativeSource AncestorType=Slider}}">
                                         <Thumb.Template>
-                                            <ControlTemplate>
-                                                <Ellipse Width="12" Height="12" Fill="{DynamicResource IslandSliderThumbBrush}" Stroke="{DynamicResource IslandAccentBrush}" StrokeThickness="2" Cursor="Hand" />
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse x:Name="ThumbEllipse" Width="12" Height="12" Fill="{DynamicResource IslandSliderThumbBrush}" Stroke="{DynamicResource IslandAccentBrush}" StrokeThickness="2" RenderTransformOrigin="0.5,0.5" />
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbEllipse" Property="RenderTransform">
+                                                            <Setter.Value><ScaleTransform ScaleX="1.15" ScaleY="1.15"/></Setter.Value>
+                                                        </Setter>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbEllipse" Property="RenderTransform">
+                                                            <Setter.Value><ScaleTransform ScaleX="1.22" ScaleY="1.22"/></Setter.Value>
+                                                        </Setter>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -605,9 +695,11 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Setter Property="Cursor" Value="Hand" />
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.45"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -830,11 +922,15 @@
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandChipActiveBrush}"/>
+                            </Trigger>
                             <Trigger Property="IsHighlighted" Value="True">
                                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandTabHoverBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandChipActiveBrush}"/>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5"/>
@@ -856,10 +952,35 @@
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid x:Name="TemplateRoot" SnapsToDevicePixels="True">
                             <Border Background="{TemplateBinding Background}" CornerRadius="3"/>
-                            <Border x:Name="PART_Track">
-                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                            <Border x:Name="PART_Track" ClipToBounds="True" CornerRadius="3">
+                                <Grid>
+                                    <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                                    <Border x:Name="IndeterminateBar" Width="80" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3" Visibility="Collapsed" Opacity="0.85">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="IndeterminateTranslate" X="-80"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
                             </Border>
                         </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard x:Name="IndeterminateStoryboard">
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="IndeterminateTranslate"
+                                                             Storyboard.TargetProperty="X"
+                                                             From="-80" To="620" Duration="0:0:1.25"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -868,6 +989,88 @@
         <!-- Rounded RadioButton, Slider and thin ScrollBar everywhere, not only where a style is set by hand -->
         <Style TargetType="RadioButton" BasedOn="{StaticResource ModernDarkRadioButton}"/>
         <Style TargetType="Slider" BasedOn="{StaticResource ModernDarkSlider}"/>
+
+        <!-- Shared Hardware Dashboard Resources -->
+        <DataTemplate x:Key="HardwareProcessRow">
+            <Grid Height="21" ToolTip="{Binding Description}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="16"/><ColumnDefinition Width="7"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Image Width="16" Height="16" Source="{Binding Icon}" VerticalAlignment="Center"/>
+                <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="2" Text="{Binding DisplayName}" VerticalAlignment="Center" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="4" Text="{Binding ValueText}" VerticalAlignment="Center" Foreground="{DynamicResource IslandSecondaryInkBrush}" Typography.NumeralAlignment="Tabular"/>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="HardwareSubCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource IslandSubCardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandSubCardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+
+        <Style x:Key="HardwareCollectingText" TargetType="TextBlock" BasedOn="{StaticResource HardwareGaugeCaption}">
+            <Setter Property="Text" Value="Collecting... the 24-hour view fills in as you use the PC"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="MaxWidth" Value="170"/>
+            <Setter Property="Foreground" Value="{DynamicResource IslandSecondaryInkBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="ChartSpanChipStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Background" Value="{DynamicResource IslandChipBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="KeyboardNavigation.IsTabStop" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Shared Notification Card Counter Badge & Feed Item Border -->
+        <Style x:Key="NotificationCounterBadgeStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource IslandChipBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="NotificationItemBorderStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="KeyboardNavigation.IsTabStop" Value="True" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IslandChipActiveBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="ScrollViewer" BasedOn="{StaticResource ModernCardScrollViewer}"/>
 </ResourceDictionary>
     </Application.Resources>

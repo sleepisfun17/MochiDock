@@ -123,6 +123,9 @@ public static class ThemeService
             app.Resources["IslandRedBrush"] = FrozenBrush(MediaColor.FromRgb(179, 38, 30));
             app.Resources["IslandBlueBrush"] = FrozenBrush(MediaColor.FromRgb(26, 95, 180));
             app.Resources["IslandInfoBrush"] = FrozenBrush(MediaColor.FromRgb(31, 95, 153));
+            SetBrushes(app, "#4F46E5", "IslandPCoreBrush");
+            SetBrushes(app, "#0E7490", "IslandECoreBrush");
+            SetBrushes(app, "#1D4ED8", "IslandCoreAnyBrush");
             app.Resources["IslandWhatsAppInkBrush"] = FrozenBrush(MediaColor.FromRgb(245, 240, 223));
             app.Resources["IslandWhatsAppBrush"] = FrozenBrush(MediaColor.FromRgb(24, 107, 56));
             app.Resources["IslandWhatsAppSubtleBrush"] = FrozenBrush(MediaColor.FromArgb(34, 37, 160, 80));
@@ -198,6 +201,9 @@ public static class ThemeService
             app.Resources["IslandOrangeBrush"] = FrozenBrush(MediaColor.FromRgb(255, 159, 10));
             app.Resources["IslandRedBrush"] = FrozenBrush(MediaColor.FromRgb(255, 69, 58));
             app.Resources["IslandBlueBrush"] = FrozenBrush(MediaColor.FromRgb(10, 132, 255));
+            SetBrushes(app, "#5E5CE6", "IslandPCoreBrush");
+            SetBrushes(app, "#64D2FF", "IslandECoreBrush");
+            SetBrushes(app, "#0A84FF", "IslandCoreAnyBrush");
             app.Resources["IslandInfoBrush"] = FrozenBrush(MediaColor.FromRgb(100, 181, 246));
             app.Resources["IslandWhatsAppInkBrush"] = FrozenBrush(MediaColor.FromRgb(6, 43, 20));
             app.Resources["IslandWhatsAppBrush"] = FrozenBrush(MediaColor.FromRgb(37, 211, 102));

@@ -32,8 +32,8 @@ public partial class MainViewModel
     private void RecordFocusFinished(TimeSpan length) =>
         RecordActivity(l => l.AddFocus(DateTime.Now, (int)Math.Round(length.TotalMinutes)));
 
-    private void RecordTaskToggled(bool nowDone) =>
-        RecordActivity(l => { if (nowDone) l.AddTaskDone(DateTime.Now); else l.RemoveTaskDone(DateTime.Now); });
+    private void RecordTaskToggled(bool nowDone, DateTime? wasCompletedAt) =>
+        RecordActivity(l => { if (nowDone) l.AddTaskDone(DateTime.Now); else l.RemoveTaskDone(wasCompletedAt ?? DateTime.Now); });
 
     /// <summary>A message arrived (shown or not), for the week's message counts.</summary>
     private void RecordMessage(string source) => RecordActivity(l => l.AddMessage(DateTime.Now, source));
@@ -49,7 +49,12 @@ public partial class MainViewModel
         _lastMoodMinute = minute;
         if (_isWorkstationLocked || !_displayAwake) return;
         var mood = MascotMood;
-        RecordActivity(l => l.AddMoodMinute(now, mood));
+        try
+        {
+            _activity.ChangeQuietly(l => l.AddMoodMinute(now, mood));
+            if (now.Minute % 10 == 0) _activity.SaveIfDirty();
+        }
+        catch (Exception ex) { AppLog.Warn("Activity", ex); }
         MaybeShowWeekNotice();
     }
 
@@ -63,9 +68,19 @@ public partial class MainViewModel
         var start = ThisWeekStart;
         string key = ActivityLedger.Key(start);
         if (Activity.WeekNoticeShownFor == key) return;
+        if (Activity.WeekNoticeShownOn is { } shownOn && ActivityLedger.ParseKey(shownOn) is { } shownDate
+            && (DateTime.Today - shownDate).TotalDays is >= 0 and < 6) return;
         if (IsNotificationInMainPill || IsHardwareNoticeVisible || IsPrayerReminderVisible || IsPrayerArrivalVisible || _wasGaming) return;   // try again next minute
         bool lastWeekHadAnything = !BuildWeekReview(start.AddDays(-7)).This.IsEmpty;
-        try { _activity.Change(l => l.WeekNoticeShownFor = key); } catch (Exception ex) { AppLog.Warn("Activity", ex); return; }
+        try
+        {
+            _activity.Change(l =>
+            {
+                l.WeekNoticeShownFor = key;
+                l.WeekNoticeShownOn = ActivityLedger.Key(DateTime.Today);
+            });
+        }
+        catch (Exception ex) { AppLog.Warn("Activity", ex); return; }
         if (!lastWeekHadAnything) return;
         ShowCapsuleNotice(CapsuleNoticeKind.WeekReview, "Last week in review is ready · Click to see", 12);
         NotifyHardwareNotice();

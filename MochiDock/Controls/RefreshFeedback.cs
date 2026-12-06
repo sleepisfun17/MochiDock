@@ -122,22 +122,25 @@ public static class RefreshFeedback
     /// Runs <paramref name="work"/> with the button busy. Afterwards writes "Updated HH:mm" (or "Could not refresh: ...") into
     /// <paramref name="status"/>, or into the button's tooltip when there is no status text. A second click while busy is ignored.
     /// </summary>
-    public static async Task RunAsync(Button button, Func<Task> work, TextBlock? status = null)
+    public static async Task RunAsync(Button button, Func<Task> work, TextBlock? status = null, Action<Exception>? onError = null)
     {
         if (GetIsBusy(button)) return;
         if (button.GetValue(BaseToolTipProperty) is null) button.SetValue(BaseToolTipProperty, button.ToolTip ?? "");
         var clock = Stopwatch.StartNew();
         SetIsBusy(button, true);
+        Exception? caught = null;
         string? error = null;
         try { await work().ConfigureAwait(true); }
         catch (Exception ex)
         {
+            caught = ex;
             error = ex.Message;
             AppLog.Warn("Refresh", ex);
         }
         var remaining = MinimumBusy - clock.Elapsed;
         if (remaining > TimeSpan.Zero) await Task.Delay(remaining).ConfigureAwait(true);
         SetIsBusy(button, false);
+        if (caught != null) onError?.Invoke(caught);
 
         var result = error is null ? $"Updated {DateTime.Now:HH:mm}" : "Could not refresh: " + error;
         if (status is not null) status.Text = result;
