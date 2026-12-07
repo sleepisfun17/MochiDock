@@ -1,16 +1,170 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace MochiDock.Core;
 
+public enum PrivacyScreenSize { Small, Medium, Large }
+
+public enum PrivacyScreenNotificationDetail { CountsOnly, SenderAndTitle, FullPreview }
+
+public sealed record PrivacyScreenScaleMetrics(
+    double MascotWidth,
+    double MascotHeight,
+    double ClockFontSize,
+    double DateFontSize,
+    double InfoFontSize,
+    double CardWidth,
+    double CardFontSize,
+    double CardMetaFontSize,
+    double BadgeFontSize);
+
+public sealed record PrivacyNotificationInput(
+    string Source,
+    string AppLabel,
+    string SenderOrTitle,
+    string Preview,
+    DateTime Timestamp,
+    string AccentHex);
+
+public sealed record PrivacyScreenBadgeCount(string Source, string Label, int Count, string AccentHex)
+{
+    public string DisplayText => $"{Label} · {Count}";
+}
+
+public sealed record PrivacyScreenNotificationCard(
+    string Source,
+    string AppLabel,
+    string SenderOrTitle,
+    string Preview,
+    string TimeText,
+    string AccentHex)
+{
+    public bool HasPreview => !string.IsNullOrWhiteSpace(Preview);
+}
+
+public sealed record PrivacyScreenNotificationProjection(
+    IReadOnlyList<PrivacyScreenBadgeCount> Badges,
+    IReadOnlyList<PrivacyScreenNotificationCard> Cards,
+    int OverflowCount)
+{
+    public bool HasAny => Badges.Count > 0;
+    public string OverflowText => OverflowCount > 0 ? $"+{OverflowCount} more" : "";
+}
+
 /// <summary>
-/// Pure rules for Privacy Screen (soft lock): hotkey default, salted SHA-256 PIN hashing/verification, and OLED burn-in drift.
+/// Pure rules for Privacy Screen (soft lock): hotkey default, salted SHA-256 PIN hashing/verification,
+/// OLED burn-in drift, scale metrics, and lock-screen notification projection.
 /// </summary>
 public static class PrivacyScreenPolicy
 {
     public const string DefaultHotkey = "Ctrl+Alt+L";
     public const int MinPinLength = 4;
     public const int MaxPinLength = 8;
+
+    private static readonly string[] SourceOrder = { "WhatsApp", "Email", "Discord", "Apps" };
+
+    public static PrivacyScreenSize ParseSize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return PrivacyScreenSize.Medium;
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "small" => PrivacyScreenSize.Small,
+            "large" => PrivacyScreenSize.Large,
+            _ => PrivacyScreenSize.Medium,
+        };
+    }
+
+    public static string NormalizeSize(string? value) => ParseSize(value).ToString();
+
+    public static PrivacyScreenScaleMetrics MetricsFor(PrivacyScreenSize size) => size switch
+    {
+        PrivacyScreenSize.Small => new(48, 41, 34, 12, 11.5, 280, 11.5, 10, 11),
+        PrivacyScreenSize.Large => new(82, 70, 58, 15.5, 14, 410, 13.5, 12, 12.5),
+        _ => new(64, 55, 44, 13.5, 12.5, 340, 12.5, 11, 11.5),
+    };
+
+    public static PrivacyScreenNotificationDetail ParseNotificationDetail(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return PrivacyScreenNotificationDetail.CountsOnly;
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "senderandtitle" or "sender" => PrivacyScreenNotificationDetail.SenderAndTitle,
+            "fullpreview" or "full" => PrivacyScreenNotificationDetail.FullPreview,
+            _ => PrivacyScreenNotificationDetail.CountsOnly,
+        };
+    }
+
+    public static string NormalizeNotificationDetail(string? value) => ParseNotificationDetail(value).ToString();
+
+    public static PrivacyScreenNotificationProjection BuildNotifications(
+        IEnumerable<PrivacyNotificationInput> items,
+        PrivacyScreenNotificationDetail detail,
+        int maxCards = 4)
+    {
+        var list = items?.Where(i => i != null).ToList() ?? new List<PrivacyNotificationInput>();
+        if (list.Count == 0)
+            return new(Array.Empty<PrivacyScreenBadgeCount>(), Array.Empty<PrivacyScreenNotificationCard>(), 0);
+
+        var grouped = list
+            .GroupBy(i => string.IsNullOrWhiteSpace(i.Source) ? "Apps" : i.Source, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var badges = new List<PrivacyScreenBadgeCount>();
+        foreach (string src in SourceOrder)
+        {
+            if (!grouped.TryGetValue(src, out var group) || group.Count == 0) continue;
+            string label = src;
+            string accent = group[0].AccentHex;
+            badges.Add(new(src, label, group.Count, accent));
+            grouped.Remove(src);
+        }
+        foreach (var kv in grouped)
+        {
+            if (kv.Value.Count == 0) continue;
+            badges.Add(new(kv.Key, kv.Key, kv.Value.Count, kv.Value[0].AccentHex));
+        }
+
+        if (detail == PrivacyScreenNotificationDetail.CountsOnly || maxCards <= 0)
+            return new(badges, Array.Empty<PrivacyScreenNotificationCard>(), 0);
+
+        var cards = list
+            .OrderByDescending(i => i.Timestamp)
+            .Take(maxCards)
+            .Select(i => new PrivacyScreenNotificationCard(
+                Source: string.IsNullOrWhiteSpace(i.Source) ? "Apps" : i.Source,
+                AppLabel: string.IsNullOrWhiteSpace(i.AppLabel) ? i.Source : i.AppLabel,
+                SenderOrTitle: string.IsNullOrWhiteSpace(i.SenderOrTitle) ? i.AppLabel : i.SenderOrTitle.Trim(),
+                Preview: detail == PrivacyScreenNotificationDetail.FullPreview ? TruncatePreview(i.Preview, 90) : "",
+                TimeText: i.Timestamp == default ? "" : i.Timestamp.ToString("HH:mm", CultureInfo.InvariantCulture),
+                AccentHex: i.AccentHex))
+            .ToList();
+
+        int overflow = Math.Max(0, list.Count - cards.Count);
+        return new(badges, cards, overflow);
+    }
+
+    private static string TruncatePreview(string? text, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var sb = new StringBuilder(Math.Min(text.Length, maxLength + 4));
+        bool prevSpace = true;
+        foreach (char ch in text)
+        {
+            if (char.IsWhiteSpace(ch))
+            {
+                if (!prevSpace) { sb.Append(' '); prevSpace = true; }
+            }
+            else
+            {
+                sb.Append(ch);
+                prevSpace = false;
+            }
+        }
+        string clean = sb.ToString().Trim();
+        if (clean.Length <= maxLength) return clean;
+        return clean[..(maxLength - 1)].TrimEnd() + "…";
+    }
 
     public static bool IsValidPin(string? pin)
     {

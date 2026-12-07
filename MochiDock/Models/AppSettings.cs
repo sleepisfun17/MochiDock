@@ -161,6 +161,16 @@ public class AppSettings
     public string PrivacyScreenHotkey { get; set; } = MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey;
     public bool PrivacyScreenPureBlack { get; set; } = false;
     public string PrivacyScreenPinHash { get; set; } = "";
+    public string PrivacyScreenSize { get; set; } = "Medium";
+    public string PrivacyScreenNotificationDetail { get; set; } = "CountsOnly";
+    public bool PrivacyScreenShowWhatsApp { get; set; } = true;
+    public bool PrivacyScreenShowEmail { get; set; } = true;
+    public bool PrivacyScreenShowDiscord { get; set; } = true;
+    public bool PrivacyScreenShowApps { get; set; } = true;
+    public bool PrivacyScreenShowMedia { get; set; } = true;
+    public bool PrivacyScreenShowWeather { get; set; } = true;
+    public bool PrivacyScreenShowNextPrayer { get; set; } = true;
+    public bool PrivacyScreenShowNextMeeting { get; set; } = true;
 
     // Audio Output Hotkey
     public bool EnableAudioSwitchHotkey { get; set; } = false;
@@ -508,6 +518,8 @@ public class AppSettings
         HiddenReminderFallback = string.IsNullOrWhiteSpace(HiddenReminderFallback) ? "SoundAndNotification" : HiddenReminderFallback;
         PrivacyScreenHotkey = string.IsNullOrWhiteSpace(PrivacyScreenHotkey) ? MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey : PrivacyScreenHotkey;
         PrivacyScreenPinHash ??= "";
+        PrivacyScreenSize = MochiDock.Core.PrivacyScreenPolicy.NormalizeSize(PrivacyScreenSize);
+        PrivacyScreenNotificationDetail = MochiDock.Core.PrivacyScreenPolicy.NormalizeNotificationDetail(PrivacyScreenNotificationDetail);
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
         QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey : QuickAddTaskHotkey;
         LastAnnouncedUpdate ??= "";

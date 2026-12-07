@@ -19,9 +19,13 @@
         <StackPanel x:Name="ScreensaverStack"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Opacity="0.46"
+                    Opacity="0.62"
                     Visibility="Collapsed"
                     IsHitTestVisible="False">
+            <StackPanel.Resources>
+                <!-- Keep nav icons crisp on the pure-black curtain even when the active dock theme is light (Matcha). -->
+                <SolidColorBrush x:Key="IslandInkBrush" Color="#D8D8E4" />
+            </StackPanel.Resources>
             <StackPanel.RenderTransform>
                 <TranslateTransform x:Name="DriftTransform" X="0" Y="0" />
             </StackPanel.RenderTransform>
@@ -33,21 +37,175 @@
                                     PetOnClick="False"
                                     ShowCornerBadge="False"
                                     HorizontalAlignment="Center"
-                                    Margin="0,0,0,14" />
+                                    Margin="0,0,0,12" />
             <TextBlock x:Name="ClockText"
                        FontSize="44"
                        FontWeight="Light"
-                       Foreground="#D8D8E0"
+                       Foreground="#E2E2EA"
                        HorizontalAlignment="Center"
                        Typography.NumeralAlignment="Tabular" />
             <TextBlock x:Name="DateText"
                        FontSize="13.5"
-                       Foreground="#888896"
+                       Foreground="#9A9AA8"
                        HorizontalAlignment="Center"
-                       Margin="0,2,0,14" />
+                       Margin="0,2,0,8" />
+            <WrapPanel x:Name="SummaryRow"
+                       Orientation="Horizontal"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,10"
+                       Visibility="Collapsed">
+                <StackPanel x:Name="WeatherSummaryItem" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ContentControl x:Name="WeatherIconHost"
+                                    ContentTemplate="{StaticResource WeatherVectorIconTemplate}"
+                                    Width="16" Height="16"
+                                    Margin="0,0,5,0"
+                                    Focusable="False" IsTabStop="False"
+                                    VerticalAlignment="Center" />
+                    <TextBlock x:Name="WeatherSummaryText" Foreground="#B4B4C4" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="SummarySep1" Text="·" Foreground="#5A5A6A" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                <StackPanel x:Name="PrayerSummaryItem" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ContentControl x:Name="PrayerIconHost"
+                                    Content="{StaticResource NavMoon}"
+                                    Width="13" Height="13"
+                                    Margin="0,0,5,0"
+                                    Focusable="False" IsTabStop="False"
+                                    VerticalAlignment="Center" />
+                    <TextBlock x:Name="PrayerSummaryText" Foreground="#B4B4C4" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="SummarySep2" Text="·" Foreground="#5A5A6A" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                <StackPanel x:Name="MeetingSummaryItem" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ContentControl x:Name="MeetingIconHost"
+                                    Content="{StaticResource NavCalendar}"
+                                    Width="13" Height="13"
+                                    Margin="0,0,5,0"
+                                    Focusable="False" IsTabStop="False"
+                                    VerticalAlignment="Center" />
+                    <TextBlock x:Name="MeetingSummaryText" Foreground="#B4B4C4" VerticalAlignment="Center" />
+                </StackPanel>
+            </WrapPanel>
+            <Border x:Name="MediaPill"
+                    Background="#14141A"
+                    BorderBrush="#2A2A36"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="12,5"
+                    HorizontalAlignment="Center"
+                    Margin="0,0,0,12"
+                    Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ContentControl x:Name="MediaIconHost"
+                                    Content="{StaticResource NavMusic}"
+                                    Width="13" Height="13"
+                                    Margin="0,0,6,0"
+                                    Focusable="False" IsTabStop="False"
+                                    VerticalAlignment="Center" />
+                    <TextBlock x:Name="MediaTextBlock"
+                               Foreground="#DCDCE6"
+                               FontSize="12"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+            <StackPanel x:Name="NotificationsPanel"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,12"
+                        Visibility="Collapsed">
+                <ItemsControl x:Name="NotificationBadgesList" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#14141A"
+                                    BorderBrush="#2A2A36"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="10,4"
+                                    Margin="4,3">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ContentControl Content="{Binding Icon}"
+                                                    Width="{Binding IconSize}" Height="{Binding IconSize}"
+                                                    Margin="0,0,6,0"
+                                                    Focusable="False" IsTabStop="False"
+                                                    VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding DisplayText}"
+                                               Foreground="#E2E2EC"
+                                               FontSize="{Binding FontSize}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl x:Name="NotificationCardsList" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="{Binding CardWidth}"
+                                    Background="#121218"
+                                    BorderBrush="#262632"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="12,8"
+                                    Margin="0,0,0,6">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ContentControl Content="{Binding Icon}"
+                                                            Width="{Binding IconSize}" Height="{Binding IconSize}"
+                                                            Margin="0,0,6,0"
+                                                            Focusable="False" IsTabStop="False"
+                                                            VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding AppLabel}"
+                                                       Foreground="#9E9EAE"
+                                                       FontSize="{Binding MetaFontSize}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding TimeText}"
+                                                   Foreground="#7E7E8E"
+                                                   FontSize="{Binding MetaFontSize}"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding SenderOrTitle}"
+                                               Foreground="#EAEAF4"
+                                               FontSize="{Binding FontSize}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding Preview}"
+                                               Foreground="#A4A4B4"
+                                               FontSize="{Binding MetaFontSize}"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap"
+                                               MaxHeight="34"
+                                               Margin="0,2,0,0"
+                                               Visibility="{Binding PreviewVisibility}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="OverflowCountText"
+                           FontSize="11.5"
+                           Foreground="#888898"
+                           HorizontalAlignment="Center"
+                           Margin="0,2,0,0"
+                           Visibility="Collapsed" />
+            </StackPanel>
             <TextBlock x:Name="HintText"
                        FontSize="11.5"
-                       Foreground="#666674"
+                       Foreground="#727282"
                        HorizontalAlignment="Center" />
         </StackPanel>
 

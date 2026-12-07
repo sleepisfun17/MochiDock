@@ -35,6 +35,7 @@ public sealed class PrivacyScreenController : IDisposable
         var settings = viewModel.Settings;
         string storedHash = settings.PrivacyScreenPinHash;
         _hasPin = PrivacyScreenPolicy.HasPin(storedHash);
+        var overlaySize = PrivacyScreenPolicy.ParseSize(settings.PrivacyScreenSize);
 
         var monitors = MultiMonitorHelper.GetAllMonitors();
         if (monitors.Count == 0) return;
@@ -59,7 +60,9 @@ public sealed class PrivacyScreenController : IDisposable
                     else Dismiss();
                 },
                 verifyPin: candidate => PrivacyScreenPolicy.VerifyPin(candidate, storedHash),
-                onUnlocked: Dismiss);
+                onUnlocked: Dismiss,
+                size: overlaySize,
+                snapshotProvider: isPrimary && !settings.PrivacyScreenPureBlack ? () => BuildSnapshot(viewModel) : null);
 
             _windows.Add(win);
             if (isPrimary) _primaryWindow = win;
@@ -86,4 +89,69 @@ public sealed class PrivacyScreenController : IDisposable
     }
 
     public void Dispose() => Dismiss();
+
+    private static PrivacyScreenSnapshot BuildSnapshot(MainViewModel vm)
+    {
+        var s = vm.Settings;
+
+        MochiDock.Models.WeatherInfo? weatherInfo = s.PrivacyScreenShowWeather ? vm.WeatherInfo : null;
+        string weatherText = "";
+        if (s.PrivacyScreenShowWeather && !string.IsNullOrWhiteSpace(vm.WeatherDisplayText) &&
+            !vm.WeatherDisplayText.StartsWith("Loading", StringComparison.OrdinalIgnoreCase) &&
+            !vm.WeatherDisplayText.StartsWith("--", StringComparison.Ordinal))
+        {
+            string cond = !string.IsNullOrWhiteSpace(vm.WeatherConditionText) &&
+                          !vm.WeatherConditionText.StartsWith("Checking", StringComparison.OrdinalIgnoreCase)
+                ? $" · {vm.WeatherConditionText}"
+                : "";
+            weatherText = $"{vm.WeatherDisplayText}{cond}";
+        }
+        string prayerText = s.PrivacyScreenShowNextPrayer && s.EnablePrayerTimes && !string.IsNullOrWhiteSpace(vm.PrayerBadgeText)
+            ? vm.PrayerBadgeText
+            : "";
+        string meetingText = s.PrivacyScreenShowNextMeeting && !string.IsNullOrWhiteSpace(vm.MeetingCountdownText)
+            ? vm.MeetingCountdownText
+            : "";
+
+        string mediaText = "";
+        if (s.PrivacyScreenShowMedia && vm.CurrentMedia is { IsPlaying: true } media && !string.IsNullOrWhiteSpace(media.Title))
+            mediaText = string.IsNullOrWhiteSpace(media.Artist) ? media.Title : $"{media.Title} — {media.Artist}";
+
+        var inputs = new List<PrivacyNotificationInput>();
+        if (s.PrivacyScreenShowWhatsApp)
+        {
+            foreach (var m in vm.WhatsApp.Messages)
+            {
+                if (m.IsFromMe) continue;
+                string sender = string.IsNullOrWhiteSpace(m.SenderName) ? m.Sender : m.SenderName;
+                inputs.Add(new PrivacyNotificationInput("WhatsApp", "WhatsApp", sender, m.Message, m.Timestamp, "#25D366"));
+            }
+        }
+        if (s.PrivacyScreenShowEmail)
+        {
+            foreach (var m in vm.Email.Messages)
+            {
+                string title = string.IsNullOrWhiteSpace(m.Subject) ? m.Sender : $"{m.Sender} — {m.Subject}";
+                inputs.Add(new PrivacyNotificationInput("Email", "Email", title, m.BodyPreview, m.ReceivedTime, "#4DA3FF"));
+            }
+        }
+        if (s.PrivacyScreenShowDiscord)
+        {
+            foreach (var m in vm.Discord.Messages)
+                inputs.Add(new PrivacyNotificationInput("Discord", "Discord", m.Sender, m.Message, m.Timestamp, "#7289DA"));
+        }
+        if (s.PrivacyScreenShowApps)
+        {
+            foreach (var m in vm.RecentAppMessages)
+            {
+                string app = string.IsNullOrWhiteSpace(m.AppName) ? "App" : m.AppName;
+                string title = string.IsNullOrWhiteSpace(m.Title) ? app : m.Title;
+                inputs.Add(new PrivacyNotificationInput("Apps", app, title, m.Message, m.Timestamp, "#F5A623"));
+            }
+        }
+
+        var detail = PrivacyScreenPolicy.ParseNotificationDetail(s.PrivacyScreenNotificationDetail);
+        var projection = PrivacyScreenPolicy.BuildNotifications(inputs, detail, maxCards: 4);
+        return new PrivacyScreenSnapshot(weatherInfo, weatherText, prayerText, meetingText, mediaText, projection, detail);
+    }
 }

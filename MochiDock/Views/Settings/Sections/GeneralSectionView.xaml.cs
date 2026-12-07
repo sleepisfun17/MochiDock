@@ -28,6 +28,26 @@ public partial class GeneralSectionView : SettingsSectionBase
             var s = ViewModel.Settings;
             PrivacyStyleBlackRadio.IsChecked = s.PrivacyScreenPureBlack;
             PrivacyStyleClockRadio.IsChecked = !s.PrivacyScreenPureBlack;
+            PrivacyOverlayOptionsPanel.IsEnabled = !s.PrivacyScreenPureBlack;
+
+            var size = PrivacyScreenPolicy.ParseSize(s.PrivacyScreenSize);
+            PrivacySizeSmallRadio.IsChecked = size == PrivacyScreenSize.Small;
+            PrivacySizeMediumRadio.IsChecked = size == PrivacyScreenSize.Medium;
+            PrivacySizeLargeRadio.IsChecked = size == PrivacyScreenSize.Large;
+
+            string detailTag = PrivacyScreenPolicy.NormalizeNotificationDetail(s.PrivacyScreenNotificationDetail);
+            PrivacyNotifDetailCombo.SelectedItem = PrivacyNotifDetailCombo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Tag as string, detailTag, StringComparison.OrdinalIgnoreCase));
+
+            PrivacyShowWhatsAppCheck.IsChecked = s.PrivacyScreenShowWhatsApp;
+            PrivacyShowEmailCheck.IsChecked = s.PrivacyScreenShowEmail;
+            PrivacyShowDiscordCheck.IsChecked = s.PrivacyScreenShowDiscord;
+            PrivacyShowAppsCheck.IsChecked = s.PrivacyScreenShowApps;
+            PrivacyShowMediaCheck.IsChecked = s.PrivacyScreenShowMedia;
+            PrivacyShowWeatherCheck.IsChecked = s.PrivacyScreenShowWeather;
+            PrivacyShowPrayerCheck.IsChecked = s.PrivacyScreenShowNextPrayer;
+            PrivacyShowMeetingCheck.IsChecked = s.PrivacyScreenShowNextMeeting;
+
             UpdatePinStatus();
         }
     }
@@ -45,7 +65,38 @@ public partial class GeneralSectionView : SettingsSectionBase
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
         bool pureBlack = PrivacyStyleBlackRadio.IsChecked == true;
+        PrivacyOverlayOptionsPanel.IsEnabled = !pureBlack;
         ViewModel.UpdateSettings(x => x.PrivacyScreenPureBlack = pureBlack);
+    }
+
+    private void PrivacySize_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (sender is System.Windows.Controls.RadioButton { Tag: string size })
+            ViewModel.UpdateSettings(x => x.PrivacyScreenSize = size);
+    }
+
+    private void PrivacyNotifDetail_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrivacyNotifDetailCombo.SelectedItem is ComboBoxItem { Tag: string detail })
+            ViewModel.UpdateSettings(x => x.PrivacyScreenNotificationDetail = detail);
+    }
+
+    private void PrivacyContent_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        ViewModel.UpdateSettings(x =>
+        {
+            x.PrivacyScreenShowWhatsApp = PrivacyShowWhatsAppCheck.IsChecked == true;
+            x.PrivacyScreenShowEmail = PrivacyShowEmailCheck.IsChecked == true;
+            x.PrivacyScreenShowDiscord = PrivacyShowDiscordCheck.IsChecked == true;
+            x.PrivacyScreenShowApps = PrivacyShowAppsCheck.IsChecked == true;
+            x.PrivacyScreenShowMedia = PrivacyShowMediaCheck.IsChecked == true;
+            x.PrivacyScreenShowWeather = PrivacyShowWeatherCheck.IsChecked == true;
+            x.PrivacyScreenShowNextPrayer = PrivacyShowPrayerCheck.IsChecked == true;
+            x.PrivacyScreenShowNextMeeting = PrivacyShowMeetingCheck.IsChecked == true;
+        });
     }
 
     private void SetPin_Click(object sender, RoutedEventArgs e)

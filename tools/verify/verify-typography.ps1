@@ -134,7 +134,7 @@ $chipStyle=$hardwareSource.SelectSingleNode('//*[local-name()="Style" and @*[loc
 $application.Resources["ModuleChipStyle"]=[Windows.Markup.XamlReader]::Parse($chipStyle.OuterXml,$context)
 $stripNode=$hardwareSource.SelectSingleNode('//*[@*[local-name()="Name"]="HardwareModuleStrip"]')
 $stripMarkup=$stripNode.OuterXml -replace '\s+(Click|MouseLeftButtonUp|MouseLeftButtonDown)="[^"]*"',''
-$moduleFlags=@("Cpu","Gpu","Memory","Drives","Network","Games","Battery")
+$moduleFlags=@("Cpu","Gpu","Memory","Drives","Network","Battery","Games")
 foreach($theme in @("Dark","Matcha")){foreach($scale in @(1,1.25,1.5,2)){
  $hostWindow=[Windows.Window]::new();$assembly.GetType("MochiDock.Services.ThemeService").GetMethod("ApplyTheme").Invoke($null,@($hostWindow,$theme))
  foreach($moduleIndex in 0..6){

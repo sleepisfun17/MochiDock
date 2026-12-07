@@ -41,7 +41,7 @@ public static class SettingsSections
     public static IReadOnlyList<SettingsSection> All { get; } = new SettingsSection[]
     {
         new(General, "General", "Startup, full-screen behaviour, screen capture, the privacy screen and date format.", GroupDock,
-            "startup start with windows boot sign in elevated scheduled task fullscreen full-screen hide screenshot screen capture exclude recording sharing privacy screen blackout black out curtain screensaver soft lock pin unlock clock sleeping try date format regional automatic apps display style"),
+            "startup start with windows boot sign in elevated scheduled task fullscreen full-screen hide screenshot screen capture exclude recording sharing privacy screen blackout black out curtain screensaver soft lock pin unlock clock sleeping try date format regional automatic apps display style overlay notifications lock screen preview counts sources now playing weather size"),
         new(Shortcuts, "Shortcuts", "Every keyboard shortcut: privacy screen, quick-add task, audio output, resolution and window sizes.", GroupDock,
             "shortcut shortcuts hotkey hotkeys keys keyboard global press record reset privacy screen quick add task todo audio output cycle speakers headset resolution toggle native gaming window size sizes resize centre center flip portrait landscape autohotkey ctrl alt win"),
         new(Appearance, "Appearance & Dock", "Theme, dock style and visibility, interface size, monitor and position.", GroupDock,

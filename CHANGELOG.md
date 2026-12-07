@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.1-beta]
+
+### Added
+
+- **Privacy screen lock-screen notifications and glanceable info**: the Privacy Screen now live-displays active dock notifications (WhatsApp, Email, Discord, Other apps) with three privacy detail levels (**Icons & counts only**, **Sender & title**, or **Full preview**), plus optional **Now playing**, **Weather**, **Next prayer**, and **Next meeting** readouts using MochiDock's native vector icons and a **Small / Medium / Large** overlay size setting (**Settings → General → Privacy screen**).
+
+### Fixed
+
+- **Header "⋯" menu staying visible after disabling tabs**: the overflow cutoff no longer charges the extra active "⋯" pill width when all enabled tabs fit without a More button, and wide strip labels no longer inflate the reserve for shorter overflow tabs.
+
 ## [0.6.0-beta]
 
 ### Added

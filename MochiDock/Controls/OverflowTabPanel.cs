@@ -65,19 +65,18 @@ public sealed class OverflowTabPanel : Panel
 
         var tabs = Tabs.ToList();
         var baseWidths = new double[tabs.Count];
+        var stripExtras = new double[tabs.Count];
+        var overflowExtras = new double[tabs.Count];
         double maxStripLabelExtra = 0;
-        double maxOverflowMoreExtra = 0;
         for (int i = 0; i < tabs.Count; i++)
         {
-            (baseWidths[i], double stripExtra, double moreExtra) = MeasureTabMetrics(tabs[i]);
-            maxStripLabelExtra = Math.Max(maxStripLabelExtra, stripExtra);
-            maxOverflowMoreExtra = Math.Max(maxOverflowMoreExtra, moreExtra);
+            (baseWidths[i], stripExtras[i], overflowExtras[i]) = MeasureTabMetrics(tabs[i]);
+            maxStripLabelExtra = Math.Max(maxStripLabelExtra, stripExtras[i]);
         }
 
         double moreBaseWidth = MeasureMoreBaseWidth(MoreButton);
         NaturalWidth = baseWidths.Sum() + maxStripLabelExtra;
-        double activeReserve = Math.Max(maxStripLabelExtra, maxOverflowMoreExtra);
-        var fit = MochiDock.Core.TabOverflowLayout.Fit(baseWidths, activeReserve, availableSize.Width, moreBaseWidth);
+        var fit = MochiDock.Core.TabOverflowLayout.Fit(baseWidths, stripExtras, overflowExtras, availableSize.Width, moreBaseWidth);
 
         var shown = fit.Shown.Select(i => tabs[i]).ToList();
         var overflow = fit.Overflow.Select(i => tabs[i]).ToList();

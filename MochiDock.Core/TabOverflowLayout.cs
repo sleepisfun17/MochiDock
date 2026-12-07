@@ -19,30 +19,52 @@ public sealed record TabOverflowResult(IReadOnlyList<int> Shown, IReadOnlyList<i
 /// </summary>
 public static class TabOverflowLayout
 {
-    public static TabOverflowResult Fit(IReadOnlyList<double> baseWidths, double activeExtraReserve, double available, double moreWidth)
+    public static TabOverflowResult Fit(
+        IReadOnlyList<double> baseWidths,
+        IReadOnlyList<double> stripExtras,
+        IReadOnlyList<double> overflowExtras,
+        double available,
+        double moreWidth)
     {
         int n = baseWidths.Count;
         if (n == 0) return new TabOverflowResult(Array.Empty<int>(), Array.Empty<int>());
 
-        double reserve = Math.Max(0, activeExtraReserve);
-        double total = reserve;
-        foreach (var w in baseWidths) total += Math.Max(0, w);
-        if (double.IsInfinity(available) || double.IsNaN(available) || total <= available + 0.5)
-            return new TabOverflowResult(Range(n), Array.Empty<int>());
-
-        double budget = Math.Max(0, available - Math.Max(0, moreWidth) - reserve);
-        var shown = new List<int>();
-        double used = 0;
+        double totalBase = 0;
+        double maxAllStrip = 0;
         for (int i = 0; i < n; i++)
         {
-            double w = Math.Max(0, baseWidths[i]);
-            if (used + w > budget + 0.5) break;
-            shown.Add(i);
-            used += w;
+            totalBase += Math.Max(0, baseWidths[i]);
+            if (i < stripExtras.Count) maxAllStrip = Math.Max(maxAllStrip, Math.Max(0, stripExtras[i]));
         }
 
-        var overflow = new List<int>(n - shown.Count);
-        for (int i = shown.Count; i < n; i++) overflow.Add(i);
+        // When all tabs fit with the widest strip label alone, no More button is needed.
+        if (double.IsInfinity(available) || double.IsNaN(available) || totalBase + maxAllStrip <= available + 0.5)
+            return new TabOverflowResult(Range(n), Array.Empty<int>());
+
+        // Suffix max of overflowExtras[k..n-1] gives the exact worst-case More-pill reserve for any cutoff k.
+        var suffixOverflowMax = new double[n + 1];
+        for (int i = n - 1; i >= 0; i--)
+        {
+            double ovfExtra = i < overflowExtras.Count ? Math.Max(0, overflowExtras[i]) : 0;
+            suffixOverflowMax[i] = Math.Max(suffixOverflowMax[i + 1], ovfExtra);
+        }
+
+        double more = Math.Max(0, moreWidth);
+        int bestK = 0;
+        double prefixBase = 0;
+        double prefixStripMax = 0;
+        for (int k = 1; k < n; k++)
+        {
+            prefixBase += Math.Max(0, baseWidths[k - 1]);
+            if (k - 1 < stripExtras.Count) prefixStripMax = Math.Max(prefixStripMax, Math.Max(0, stripExtras[k - 1]));
+            double needed = prefixBase + more + Math.Max(prefixStripMax, suffixOverflowMax[k]);
+            if (needed <= available + 0.5) bestK = k;
+        }
+
+        var shown = new int[bestK];
+        for (int i = 0; i < bestK; i++) shown[i] = i;
+        var overflow = new int[n - bestK];
+        for (int i = bestK; i < n; i++) overflow[i - bestK] = i;
         return new TabOverflowResult(shown, overflow);
     }
 

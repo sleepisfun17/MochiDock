@@ -22,6 +22,38 @@
                 <RadioButton x:Name="PrivacyStyleBlackRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Pure black" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked"/>
             </WrapPanel>
         </s:SettingRow>
+        <StackPanel x:Name="PrivacyOverlayOptionsPanel">
+            <s:SettingRow Label="Overlay size" Description="Scale the sleeping mascot, clock, and notification cards on the privacy screen.">
+                <WrapPanel Orientation="Horizontal">
+                    <RadioButton x:Name="PrivacySizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
+                    <RadioButton x:Name="PrivacySizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
+                    <RadioButton x:Name="PrivacySizeLargeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Large" Tag="Large" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked"/>
+                </WrapPanel>
+            </s:SettingRow>
+            <s:SettingRow Label="Lock screen notifications" Description="How active notifications appear on the privacy screen.">
+                <ComboBox x:Name="PrivacyNotifDetailCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="PrivacyNotifDetail_Changed" AutomationProperties.Name="Privacy screen notification detail">
+                    <ComboBoxItem Content="Icons &amp; counts only" Tag="CountsOnly"/>
+                    <ComboBoxItem Content="Sender &amp; title" Tag="SenderAndTitle"/>
+                    <ComboBoxItem Content="Full preview" Tag="FullPreview"/>
+                </ComboBox>
+            </s:SettingRow>
+            <s:SettingRow Label="Notification sources" Description="Choose which unread or active dock notifications appear on the privacy screen.">
+                <WrapPanel Orientation="Horizontal">
+                    <CheckBox x:Name="PrivacyShowWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Content="WhatsApp" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Email" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Discord" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Other apps" Margin="0,2,0,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                </WrapPanel>
+            </s:SettingRow>
+            <s:SettingRow Label="Show on privacy screen" Description="Extra glanceable info shown under the clock when available.">
+                <WrapPanel Orientation="Horizontal">
+                    <CheckBox x:Name="PrivacyShowMediaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Now playing" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowWeatherCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Weather" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowPrayerCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Next prayer" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                    <CheckBox x:Name="PrivacyShowMeetingCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Next meeting" Margin="0,2,0,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                </WrapPanel>
+            </s:SettingRow>
+        </StackPanel>
         <s:SettingRow x:Name="PrivacyPinRow" Label="Unlock PIN (optional)" Description="4–8 digits required to dismiss the privacy screen. Visual privacy curtain only — not a replacement for Windows Win+L security.">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
