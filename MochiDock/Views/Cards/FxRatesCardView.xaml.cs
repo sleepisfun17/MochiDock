@@ -439,7 +439,7 @@ public partial class FxRatesCardView : UserControl
                 ShadowDepth = 0,
                 Opacity = 0.85
             },
-            ToolTip = $"{bars[^1].At:yyyy-MM-dd HH:mm zzz} · {FxPairPolicy.Format(bars[^1].Value, pair)} · Yahoo Finance"
+            ToolTip = $"{FxFreshness.LocalAndUtc(bars[^1].At, TimeZoneInfo.Local)} · {FxPairPolicy.Format(bars[^1].Value, pair)} · Yahoo Finance"
         };
         Canvas.SetLeft(dot, finalPoint.X - 3.5);
         Canvas.SetTop(dot, finalPoint.Y - 3.5);
@@ -553,13 +553,21 @@ public partial class FxRatesCardView : UserControl
         var provider = selected?.Provider ?? "Waiting for rates";
         var chartSource = history is { Provider: "Yahoo Finance" } && selected?.Provider != "Yahoo Finance"
             ? " · chart Yahoo Finance" : "";
-        var staleAfter = selected?.Provider == "Yahoo Finance" ? TimeSpan.FromHours(2) : TimeSpan.FromHours(48);
-        var stale = selected is not null && DateTimeOffset.UtcNow - selected.SourceAt > staleAfter;
-        var checkedText = checkedAt.HasValue
-            ? MochiDock.Core.DateDisplay.Short(checkedAt.Value.UtcDateTime) + checkedAt.Value.UtcDateTime.ToString(" HH:mm 'UTC'", CultureInfo.InvariantCulture) : "—";
-        SourceText.Text = $"{provider}{chartSource} · checked {checkedText}" + (stale ? " · stale" : "") +
+        var now = DateTimeOffset.UtcNow;
+        var zone = TimeZoneInfo.Local;
+        var age = selected is null ? default : FxFreshness.Judge(selected.SourceAt, selected.FetchedAt, now, selected.Provider);
+        var checkedText = checkedAt.HasValue ? FxFreshness.ShortTime(checkedAt.Value, zone, true) : "—";
+        var rateText = "";
+        if (selected is not null && age.ShowRateTime)
+        {
+            var otherDay = TimeZoneInfo.ConvertTime(selected.SourceAt, zone).Date != TimeZoneInfo.ConvertTime(now, zone).Date;
+            rateText = " · rate " + FxFreshness.ShortTime(selected.SourceAt, zone, otherDay);
+        }
+        SourceText.Text = $"{provider}{chartSource} · checked {checkedText}{rateText}" + (age.Stale ? " · stale" : "") +
             (status is "Ready" or "Fixture" ? "" : $" · {status}");
         SourceText.ToolTip = selected is null ? "Automatic keyless FX rates" :
-            $"Source timestamp: {selected.SourceAt.ToUniversalTime():yyyy-MM-dd HH:mm:ss} UTC\nIndicative rates; bank and remittance spreads may differ.";
+            $"Rate time: {FxFreshness.LocalAndUtc(selected.SourceAt, zone)}\n" +
+            (checkedAt.HasValue ? $"Checked: {FxFreshness.LocalAndUtc(checkedAt.Value, zone)}\n" : "") +
+            "Indicative rates; bank and remittance spreads may differ.";
     }
 }

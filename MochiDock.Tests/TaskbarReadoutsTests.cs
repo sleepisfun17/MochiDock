@@ -56,6 +56,18 @@ public class TaskbarReadoutsTests
     }
 
     [Fact]
+    public void MoveBlockToMovesBothWaysAndClamps()
+    {
+        var order = TaskbarReadouts.DefaultOrder;
+        Assert.Equal(TaskbarBlockKind.System, TaskbarReadouts.MoveBlockTo(order, TaskbarBlockKind.System, 3)[3]);
+        Assert.Equal(TaskbarBlockKind.Batteries, TaskbarReadouts.MoveBlockTo(order, TaskbarBlockKind.Batteries, 1)[1]);
+        Assert.Equal(TaskbarBlockKind.Network, TaskbarReadouts.MoveBlockTo(order, TaskbarBlockKind.Network, -5)[0]);
+        Assert.Equal(TaskbarBlockKind.Network, TaskbarReadouts.MoveBlockTo(order, TaskbarBlockKind.Network, 99)[^1]);
+        Assert.Equal(order, TaskbarReadouts.MoveBlockTo(order, TaskbarBlockKind.Network, 2));
+        Assert.Equal(order, TaskbarReadouts.MoveBlockTo(order, (TaskbarBlockKind)99, 0));
+    }
+
+    [Fact]
     public void TheExampleReadsLikeTheDesign()
     {
         var blocks = TaskbarReadouts.Build(Full(), All());

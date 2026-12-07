@@ -382,6 +382,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion);
         ApplyReminderSettings();
         ApplyAutoQuietSettings();
+        OnPropertyChanged(nameof(HeaderTabOrder));
+        OnPropertyChanged(nameof(IsCustomHeaderTabOrder));
         OnPropertyChanged(nameof(ShowStatsTab));
         OnPropertyChanged(nameof(ShowWeatherTab));
         OnPropertyChanged(nameof(ShowPomodoroTab));
@@ -1172,7 +1174,32 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     public ClipboardService ClipboardServiceInstance => _clipboardService;
 
-    // ───────────── Feature tab visibility toggles ─────────────
+    // ───────────── Feature tab order & visibility toggles ─────────────
+    public IReadOnlyList<MochiDock.Core.HeaderTabId> HeaderTabOrder =>
+        MochiDock.Core.HeaderTabOrder.NormalizeOrder(_settings?.HeaderTabOrder);
+
+    public bool IsCustomHeaderTabOrder =>
+        !MochiDock.Core.HeaderTabOrder.IsDefaultOrder(HeaderTabOrder);
+
+    public void MoveHeaderTab(MochiDock.Core.HeaderTabId tab, int delta) =>
+        ApplyHeaderTabOrder(MochiDock.Core.HeaderTabOrder.Move(HeaderTabOrder, tab, delta));
+
+    public void MoveHeaderTabTo(MochiDock.Core.HeaderTabId tab, int targetIndex) =>
+        ApplyHeaderTabOrder(MochiDock.Core.HeaderTabOrder.MoveTo(HeaderTabOrder, tab, targetIndex));
+
+    public void ResetHeaderTabOrder() =>
+        ApplyHeaderTabOrder(MochiDock.Core.HeaderTabOrder.DefaultOrder);
+
+    private void ApplyHeaderTabOrder(IReadOnlyList<MochiDock.Core.HeaderTabId> next)
+    {
+        if (_settings == null) return;
+        var current = HeaderTabOrder;
+        if (next.SequenceEqual(current)) return;
+        UpdateSettings(x => x.HeaderTabOrder = next.Select(t => t.ToString()).ToList());
+        OnPropertyChanged(nameof(HeaderTabOrder));
+        OnPropertyChanged(nameof(IsCustomHeaderTabOrder));
+    }
+
     public bool ShowStatsTab
     {
         get => _settings?.ShowStatsTab ?? true;

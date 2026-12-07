@@ -8,14 +8,17 @@ public sealed record MarketBar(DateTimeOffset At, decimal Value);
 public sealed record MarketQuote(string Pair, string Provider, decimal Value, DateTimeOffset SourceAt,
     DateTimeOffset FetchedAt, MarketBar[] Bars, string Interval, decimal? PreviousClose = null,
     decimal? ChangePercent = null);
+/// <summary>No request was sent: the provider is still backing off after an earlier failure.</summary>
+public sealed class FxCoolingDownException() : HttpRequestException("Provider cooling down.");
 public sealed class KeylessFxProvider(HttpClient http, Func<DateTimeOffset>? clock = null)
 {
     readonly Dictionary<string, (int Failures, DateTimeOffset Until)> failures = new();
+    readonly FxLogThrottle log = new();
     DateTimeOffset Now => clock?.Invoke() ?? DateTimeOffset.UtcNow;
     public static string Symbol(string pair) => FxPairPolicy.YahooSymbol(pair);
     async Task<JsonDocument> Get(string provider, string url, CancellationToken token)
     {
-        if (failures.TryGetValue(provider, out var prior) && Now < prior.Until) throw new HttpRequestException("Provider cooling down.");
+        if (failures.TryGetValue(provider, out var prior) && Now < prior.Until) throw new FxCoolingDownException();
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -172,10 +175,16 @@ public sealed class KeylessFxProvider(HttpClient http, Func<DateTimeOffset>? clo
                     if (FxPairPolicy.CrossFromUsd(table, pair) is { } value)
                         quotes.Add(new MarketQuote(pair, provider, value, source, Now, [], "daily fallback"));
                 if (quotes.Count == 0) continue;
+                log.Clear(provider);
                 return quotes.ToArray();
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch { }
+            catch (Exception e)
+            {
+                var what = FxLogThrottle.Describe(e);
+                if (e is not FxCoolingDownException && log.ShouldLog(provider, what, Now))
+                    AppLog.Warn("FX", $"{string.Join(", ", wanted)}: {provider} failed ({what})");
+            }
         }
         throw new HttpRequestException("All FX sources unavailable.");
     }

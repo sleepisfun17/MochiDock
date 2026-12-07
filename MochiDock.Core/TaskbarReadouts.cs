@@ -197,6 +197,19 @@ public static class TaskbarReadouts
         return list;
     }
 
+    /// <summary>Moves <paramref name="kind"/> to <paramref name="targetIndex"/>, clamped to bounds.</summary>
+    public static IReadOnlyList<TaskbarBlockKind> MoveBlockTo(IReadOnlyList<TaskbarBlockKind> order, TaskbarBlockKind kind, int targetIndex)
+    {
+        var list = NormalizeOrder(order).ToList();
+        int idx = list.IndexOf(kind);
+        if (idx < 0) return list;
+        int target = Math.Clamp(targetIndex, 0, list.Count - 1);
+        if (target == idx) return list;
+        list.RemoveAt(idx);
+        list.Insert(target, kind);
+        return list;
+    }
+
     public static TaskbarZone ZoneOf(IReadOnlyDictionary<TaskbarBlockKind, TaskbarZone>? zones, TaskbarBlockKind kind) =>
         zones != null && zones.TryGetValue(kind, out var z) ? z : TaskbarZone.Right;
 

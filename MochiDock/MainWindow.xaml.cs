@@ -112,6 +112,7 @@ public partial class MainWindow : Window
         HeaderTabsPanel.OverflowChanged += HeaderTabs_OverflowChanged;
         _viewModel = viewModel;
         DataContext = _viewModel;
+        ApplyHeaderTabOrder();
 
         _settings = _viewModel.Settings;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -677,6 +678,8 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.HeaderTabOrder))
+            ApplyHeaderTabOrder();
         if (e.PropertyName == nameof(MainViewModel.CapsuleTheme))
         {
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
@@ -2032,5 +2035,48 @@ public partial class MainWindow : Window
         menu.Closed += (_, _) => { if (ReferenceEquals(_headerMoreMenu, menu)) _headerMoreMenu = null; };
         _headerMoreMenu = menu;
         menu.IsOpen = true;
+    }
+
+    private void ApplyHeaderTabOrder()
+    {
+        if (HeaderTabsPanel == null) return;
+        var current = HeaderTabsPanel.Children.Cast<UIElement>().ToList();
+        if (current.Count == 0) return;
+
+        UIElement? moreButton = null;
+        var pinned = new List<UIElement>();
+        var featureById = new Dictionary<MochiDock.Core.HeaderTabId, UIElement>();
+
+        foreach (var child in current)
+        {
+            if (Controls.OverflowTabPanel.GetIsMoreButton(child))
+            {
+                moreButton = child;
+                continue;
+            }
+            var name = System.Windows.Automation.AutomationProperties.GetName(child);
+            if (MochiDock.Core.HeaderTabOrder.TryParse(name, out var id) && !featureById.ContainsKey(id))
+                featureById[id] = child;
+            else
+                pinned.Add(child);
+        }
+
+        var desired = new List<UIElement>(current.Count);
+        desired.AddRange(pinned);
+        foreach (var id in _viewModel.HeaderTabOrder)
+        {
+            if (featureById.TryGetValue(id, out var el))
+                desired.Add(el);
+        }
+        if (moreButton != null)
+            desired.Add(moreButton);
+
+        if (desired.SequenceEqual(current)) return;
+
+        HeaderTabsPanel.Children.Clear();
+        foreach (var child in desired)
+            HeaderTabsPanel.Children.Add(child);
+        HeaderTabsPanel.InvalidateMeasure();
+        QueueHeaderSelectionReveal();
     }
 }

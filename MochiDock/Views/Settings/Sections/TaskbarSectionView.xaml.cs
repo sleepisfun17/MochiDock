@@ -55,6 +55,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         },
     };
 
+    private readonly ReorderableCardList<TaskbarBlockKind> _reorder;
     private bool _listsPopulated;
     private bool _previewDark = true;
     private MainViewModel? _previewVm;
@@ -62,6 +63,12 @@ public partial class TaskbarSectionView : SettingsSectionBase
     public TaskbarSectionView()
     {
         InitializeComponent();
+        _reorder = new(this, BlockOrderList, "MochiDock.TaskbarBlockKind", (kind, index) =>
+        {
+            if (ViewModel is not { } vm) return;
+            vm.Taskbar.MoveBlockTo(kind, index);
+            BuildBlockOrderList(vm);
+        });
         Loaded += (_, _) => HookPreviewEvents();
         Unloaded += (_, _) => UnhookPreviewEvents();
     }
@@ -373,6 +380,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
 
     private void BuildBlockOrderList(MainViewModel vm)
     {
+        _reorder.CaptureLayout();
         BlockOrderList.Children.Clear();
         var order = vm.Taskbar.BlockOrder;
         for (int i = 0; i < order.Count; i++)
@@ -380,6 +388,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
             var kind = order[i];
             BlockOrderList.Children.Add(BuildBlockCard(vm, kind, i == 0, i == order.Count - 1));
         }
+        _reorder.AnimateFromCaptured();
     }
 
     private Border BuildBlockCard(MainViewModel vm, TaskbarBlockKind kind, bool isFirst, bool isLast)
@@ -395,8 +404,21 @@ public partial class TaskbarSectionView : SettingsSectionBase
         card.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
 
         var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var grip = new TextBlock
+        {
+            Text = "⋮⋮",
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0),
+            Cursor = System.Windows.Input.Cursors.SizeAll,
+            ToolTip = "Drag to reorder",
+        };
+        grip.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
+        grid.Children.Add(grip);
 
         var left = new StackPanel();
         var title = new TextBlock { Text = BlockTitle(kind), FontSize = 13 };
@@ -436,7 +458,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
                 break;
         }
         left.Children.Add(items);
-        Grid.SetColumn(left, 0);
+        Grid.SetColumn(left, 1);
         grid.Children.Add(left);
 
         var zone = vm.Taskbar.GetBlockZone(kind);
@@ -497,10 +519,11 @@ public partial class TaskbarSectionView : SettingsSectionBase
         controls.Children.Add(rightBtn);
         controls.Children.Add(up);
         controls.Children.Add(down);
-        Grid.SetColumn(controls, 1);
+        Grid.SetColumn(controls, 2);
         grid.Children.Add(controls);
 
         card.Child = grid;
+        _reorder.Attach(card, kind);
         return card;
     }
 

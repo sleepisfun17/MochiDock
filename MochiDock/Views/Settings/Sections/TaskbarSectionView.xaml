@@ -68,7 +68,7 @@
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,18,0,2"/>
         <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
+                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and drag or use arrows to reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
         <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Typography and layout" Margin="0,18,0,2"/>

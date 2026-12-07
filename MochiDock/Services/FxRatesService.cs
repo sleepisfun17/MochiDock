@@ -30,6 +30,7 @@ public sealed class FxRatesService : IDisposable
     readonly SemaphoreSlim gate = new(1, 1);
     readonly object configurationLock = new();
     readonly CancellationTokenSource lifetime = new();
+    readonly FxLogThrottle log = new();
     CancellationTokenSource configuration = new();
     readonly List<CancellationTokenSource> retired = new();
     readonly System.Threading.Timer timer;
@@ -219,6 +220,7 @@ public sealed class FxRatesService : IDisposable
             {
                 cache.NextCheck = now + (visible ? TimeSpan.FromMinutes(5) : TimeSpan.FromMinutes(30));
                 var shown = pairs;
+                var unfetched = new List<string>();
                 foreach (var pair in shown)
                 {
                     try
@@ -226,27 +228,34 @@ public sealed class FxRatesService : IDisposable
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(requestTimeout);
                         var quote = await keyless.Yahoo(pair, span, timeout.Token);
                         if (!Current()) return;
-                        if (!cache.Markets.TryGetValue(pair, out var prior) || quote.SourceAt >= prior.SourceAt) cache.Markets[pair] = quote;
+                        log.Clear(pair);
+                        // An older answer never replaces a newer rate, but it still counts as a successful check.
+                        cache.Markets[pair] = !cache.Markets.TryGetValue(pair, out var prior) || quote.SourceAt >= prior.SourceAt
+                            ? quote : prior with { FetchedAt = quote.FetchedAt };
                         cache.Markets[pair + ":" + span] = quote;
                         if (span is "7D" or "1M") cache.Markets[pair + ":1h"] = quote;   // both are hourly: the 24-hour change reads this
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                    catch { failed = true; }
+                    catch (Exception e) { failed = true; unfetched.Add(pair); LogFailure(pair, e); }
                 }
-                if (failed)
+                if (unfetched.Count > 0)
                 {
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(24));
                     try
                     {
-                        foreach (var quote in await keyless.Fallback(shown, timeout.Token))
+                        foreach (var quote in await keyless.Fallback(unfetched, timeout.Token))
                         {
                             if (!Current()) return;
-                            if (!cache.Markets.TryGetValue(quote.Pair, out var old) || (old.Provider == "Yahoo Finance" ? now - old.SourceAt > TimeSpan.FromHours(2) : quote.SourceAt >= old.SourceAt))
+                            if (!cache.Markets.TryGetValue(quote.Pair, out var old) || FxFreshness.FallbackReplaces(old.SourceAt, old.Provider, quote.SourceAt, quote.Provider))
                                 cache.Markets[quote.Pair] = quote;
                         }
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                    catch { }
+                    catch (Exception e)
+                    {
+                        if (log.ShouldLog("fallback", FxLogThrottle.Describe(e), clock()))
+                            AppLog.Warn("FX", $"{string.Join(", ", unfetched)}: daily fallback failed ({FxLogThrottle.Describe(e)})");
+                    }
                 }
                 cache.LastChecked = now;
             }
@@ -263,7 +272,7 @@ public sealed class FxRatesService : IDisposable
                     if (span is "7D" or "1M") cache.Markets[pair + ":1h"] = quote;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                catch { failed = true; }
+                catch (Exception e) { failed = true; LogFailure(pair, e); }
             }
             if (!Current()) return;
             await Save(token);
@@ -272,6 +281,13 @@ public sealed class FxRatesService : IDisposable
         catch (OperationCanceledException) { }
         catch { if (Current()) Publish("FX unavailable — cached data retained."); }
         finally { gate.Release(); }
+    }
+
+    void LogFailure(string pair, Exception error)
+    {
+        if (error is FxCoolingDownException) return;   // no request was made; the failure that started it is logged
+        var what = FxLogThrottle.Describe(error);
+        if (log.ShouldLog(pair, what, clock())) AppLog.Warn("FX", $"{pair}: Yahoo Finance failed ({what})");
     }
 
     public Task StopAsync()

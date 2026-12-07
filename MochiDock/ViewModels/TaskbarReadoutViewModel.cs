@@ -452,9 +452,12 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         BatteryLayout = TaskbarStyle.ParseBatteryLayout(S.TaskbarBatteryLayout),
     };
 
-    public void MoveBlock(TaskbarBlockKind kind, int delta)
+    public void MoveBlock(TaskbarBlockKind kind, int delta) => SaveBlockOrder(TaskbarReadouts.MoveBlock(BlockOrder, kind, delta));
+
+    public void MoveBlockTo(TaskbarBlockKind kind, int targetIndex) => SaveBlockOrder(TaskbarReadouts.MoveBlockTo(BlockOrder, kind, targetIndex));
+
+    private void SaveBlockOrder(IReadOnlyList<TaskbarBlockKind> next)
     {
-        var next = TaskbarReadouts.MoveBlock(BlockOrder, kind, delta);
         if (next.SequenceEqual(BlockOrder)) return;
         _host.UpdateSettings(x => x.TaskbarBlockOrder = next.Select(k => k.ToString()).ToList());
         OnPropertyChanged(nameof(BlockOrder));

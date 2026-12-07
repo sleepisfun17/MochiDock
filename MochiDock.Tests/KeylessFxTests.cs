@@ -80,6 +80,37 @@ public class KeylessFxTests
         }
         finally {await service.StopAsync();if(Directory.Exists(directory))Directory.Delete(directory,true);}
     }
+    // Yahoo answers for USD/JPY only; the daily table fills the pairs whose Yahoo fetch failed, and nothing else.
+    sealed class OnePairHandler(DateTimeOffset now) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var url = request.RequestUri!.ToString();
+            var body = url.Contains("USDJPY")
+                ? $$$"""{"chart":{"result":[{"meta":{"symbol":"USDJPY=X","regularMarketPrice":151,"regularMarketTime":{{{now.AddHours(-3).ToUnixTimeSeconds()}}}}}]}}"""
+                : request.RequestUri.Host == "open.er-api.com"
+                    ? $$$"""{"result":"success","base_code":"USD","time_last_update_unix":{{{now.AddHours(-1).ToUnixTimeSeconds()}}},"rates":{"JPY":150,"IDR":15000}}"""
+                    : null;
+            return Task.FromResult(body is null ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        }
+    }
+
+    [Fact] public async Task DailyFallbackOnlyFillsPairsWhoseYahooFetchFailed()
+    {
+        var now = DateTimeOffset.Parse("2026-11-06T12:00:00Z");
+        using var http = new HttpClient(new OnePairHandler(now));
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var service = new FxRatesService(new KeylessFxProvider(http, () => now), directory, () => now);
+        try
+        {
+            await service.StartAsync(true, false); await service.RefreshAsync();
+            // The daily rate is newer than Yahoo's, but Yahoo answered for this pair.
+            Assert.Equal("Yahoo Finance", service.Markets["USD/JPY"].Provider);
+            Assert.Equal("ExchangeRate-API", service.Markets["USD/IDR"].Provider);
+        }
+        finally { await service.StopAsync(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
     [Fact] public async Task ManualRefreshCooldownDoesNotSendAnotherRequest()
     {
         var handler=new Handler();using var http=new HttpClient(handler);

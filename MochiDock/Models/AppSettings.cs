@@ -307,7 +307,8 @@ public class AppSettings
     /// <summary>How dates are shown: "Automatic" (Windows region), "YearFirst" (2026/11/19 木), "DayFirst", "MonthFirst" or "Iso". See <see cref="MochiDock.Core.DateDisplay"/>.</summary>
     public string DateFormat { get; set; } = "Automatic";
 
-    // Feature Tabs Visibility (Header Bar)
+    // Feature Tabs Visibility & Order (Header Bar)
+    public List<string> HeaderTabOrder { get; set; } = new(MochiDock.Core.HeaderTabOrder.DefaultOrderNames);
     public bool ShowStatsTab { get; set; } = true;
     public bool ShowWeatherTab { get; set; } = true;
     public bool ShowPomodoroTab { get; set; } = false;
@@ -429,6 +430,7 @@ public class AppSettings
 
         TaskbarBlockOrder ??= new(MochiDock.Core.TaskbarReadouts.DefaultOrderNames);
         TaskbarBlockOrder.RemoveAll(string.IsNullOrWhiteSpace);
+        HeaderTabOrder = MochiDock.Core.HeaderTabOrder.NormalizeOrder(HeaderTabOrder).Select(t => t.ToString()).ToList();
         TaskbarBlockZones = TaskbarBlockZones is null
             ? new(StringComparer.OrdinalIgnoreCase)
             : new(TaskbarBlockZones.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
