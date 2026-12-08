@@ -4,6 +4,24 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.2-beta]
+
+### Added
+
+- **Set the order of the dock's tabs**: choose which tabs appear and drag them (or use the arrows) into the order you want in **Settings → Tabs & Modules**. Earlier tabs stay on the dock strip and later ones move into ⋯ when space is tight. **Reset order** goes back to the default.
+- **Drag to reorder taskbar blocks**: blocks in **Settings → Taskbar → Blocks, side and order** can now be dragged as well as moved with the arrows. Each block keeps its Left or Right side.
+- **Clearer dragging**: the card you hold fades, a copy follows the cursor, a line shows where it will land, and rows slide into place when they move. Turning off Windows animation effects turns the slide off.
+
+### Changed
+
+- **FX times in your time zone**: the FX card shows when rates were checked in your PC's local time. The tooltip gives both local time and UTC.
+
+### Fixed
+
+- **FX rates marked "stale" while working**: "stale" now appears only when checks are failing. A pair whose market publishes slowly (such as IDR in the Jakarta afternoon, or any pair at the weekend) shows the time its rate is from instead.
+- **An older daily rate replacing a newer one**: the daily backup rates now fill in only pairs that Yahoo Finance could not fetch, and never replace a newer rate. Failed FX checks are written to the log.
+- **Tab names sitting above their descriptions** in Settings → Tabs & Modules.
+
 ## [0.6.1-beta]
 
 ### Added
