@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.3-beta]
+
 ### Fixed
 
 - **Settings reset after a Windows shutdown**: if Windows ended MochiDock while it was saving, `settings.json` could be left missing and MochiDock started with default settings. Saves now swap the file in one step, settings are saved as soon as Windows announces shutdown, and a missing or damaged file is restored from the newest good copy.
