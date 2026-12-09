@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.5-beta]
+
 ### Fixed
 
 - **Network speed read too high**: the dock and taskbar added up every adapter, so Tailscale, Hyper-V and other virtual adapters counted traffic twice, and a speed test on a gigabit line showed about four times the real rate. Speeds now come from the one physical adapter in use, the time is taken right after the counters are read, and a sample faster than the adapter's link speed is dropped and logged in the diagnostic log.
