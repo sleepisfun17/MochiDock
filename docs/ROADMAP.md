@@ -38,6 +38,12 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 10. **Keyboard and Narrator (MD-14):** reach and use the dock, every card and the Settings window with the keyboard alone, and with Narrator on. Tray activation must give the dock keyboard focus, the WhatsApp recipient rows must be selectable with the keyboard, and the Today calendar must keep focus when it redraws.
 
+11. **Countdowns tab:** with a Google (.ics) calendar linked, in Default and Matcha:
+    - All-day events in the next 60 days are listed with the calendar's colour dot, holidays with flags and the birthday with the drawn purple cake. A calendar entry on a holiday's date with the same title is not repeated.
+    - The capsule never shows a countdown.
+    - Tick and untick a habit chip, delete one from its right-click menu, and add one with "+" (finish with Enter, and once with Esc). Each time, moving the mouse away must collapse the dock.
+    - Ticked chips, open chips, the "+" chip and the "New habit" box are all the same height, and ticked chips still react to hover.
+
 ### Broader checks (not blocking a release)
 
 Left over from the 2026 codebase audit. None of them blocks a release; do them when there is a chance, and record the results in the human runtime checklist in [docs/README.md](README.md).
@@ -54,6 +60,11 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 3. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
 4. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
 5. **Translations** (large): Japanese and Indonesian.
+6. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
+   - About 200 `FontSize` literals in `MochiDock/Views` bypass the styles in `Views/TypographyResources.xaml`. Some badges are 9 to 10.5 pt ("Selected" in Apps, Discord and Email, "Replying" in WhatsApp, FX labels, mascot tile captions). Add a shared badge text style and move the literals to the shared styles.
+   - Copy-pasted blocks that should be templates: the three FX currency rows (`FxRatesCardView.xaml`), the 10 mascot tiles (`MascotSectionView.xaml`), and the six Hardware pages' column layout and "Collecting…" placeholder (`HardwareCardView.xaml`).
+   - `TaskbarSectionView.xaml.cs` fills combo boxes and saves through event handlers instead of binding, and repeats the offset −/+/reset handlers three times; a shared stepper control would remove them.
+   - Fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and fixed-height clipped chart boxes in Hardware (100 and 152 px) only work at the dock's fixed width and text size.
 
 ## Done, awaiting runtime verification
 
@@ -66,6 +77,8 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 - **Notification access is one Windows permission for every app.** While Windows denies it, Discord and other apps stay silent. MochiDock asks only at startup, so after allowing it, restart MochiDock.
 - **CPU temperature without PawnIO is an estimate** and is never used for alerts.
 - **Outlook support is Classic Outlook only**, read through the non-elevated helper.
+- **Countdowns come only from linked .ics calendars** (for example Google). There is no Outlook or Windows calendar source, and manual countdowns were removed (old entries stay in settings JSON but are not read). A repeating all-day event, such as a daily WFH, shows one row per day.
+- **WPF draws emoji in monochrome**, so coloured markers (the birthday cake, holiday flags) are drawn as vector shapes, not emoji.
 
 ## Prompts for agents
 
