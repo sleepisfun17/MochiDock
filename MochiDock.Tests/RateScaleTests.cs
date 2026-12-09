@@ -49,4 +49,38 @@ public class RateScaleTests
         for (double peak = 1; peak < 2e9; peak *= 1.37)
             Assert.True(RateScale.NiceCeiling(peak) >= peak);
     }
+
+    // Peaks in bytes per second; the expected ceiling is in bits per second (decimal, round).
+    [Theory]
+    [InlineData(0, 1_000)]
+    [InlineData(double.NaN, 1_000)]
+    [InlineData(100, 1_000)]
+    [InlineData(200, 2_000)]               // 1,600 b/s
+    [InlineData(51_000, 500_000)]          // 408 Kb/s
+    [InlineData(1_000_000, 10_000_000)]    // exactly 8 Mb/s -> 10 Mb/s
+    [InlineData(1_200_000, 10_000_000)]    // 9.6 Mb/s
+    [InlineData(2_500_000, 20_000_000)]    // exactly 20 Mb/s stays
+    [InlineData(12_500_000, 100_000_000)]  // exactly 100 Mb/s stays
+    [InlineData(150_000_000, 1_500_000_000)] // 1.2 Gb/s
+    public void BitsCeilingIsRoundInBits(double peakBytes, double expectedBits) =>
+        Assert.Equal(expectedBits, RateScale.NiceCeilingBits(peakBytes) * 8, 3);
+
+    [Fact]
+    public void BitsCeilingNeverSitsBelowThePeak()
+    {
+        for (double peak = 1; peak < 2e9; peak *= 1.37)
+            Assert.True(RateScale.NiceCeilingBits(peak) >= peak);
+    }
+
+    [Fact]
+    public void BitsCeilingLabelReadsRound()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            Assert.Equal("20.0 Mb/s",TaskbarReadouts.RateBits(RateScale.NiceCeilingBits(2_100_000)));
+        }
+        finally { CultureInfo.CurrentCulture = previous; }
+    }
 }

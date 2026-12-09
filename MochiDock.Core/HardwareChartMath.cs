@@ -62,11 +62,13 @@ public static class HardwareChartMath
     }
 
     public static (IReadOnlyList<ChartPoint> UpLine, IReadOnlyList<ChartPoint> UpFill, IReadOnlyList<ChartPoint> DownLine, IReadOnlyList<ChartPoint> DownFill, double NiceCeiling) BuildMirroredSeries(
-        IReadOnlyCollection<double> upSamples, IReadOnlyCollection<double> downSamples, double width, double height, int capacity = DefaultHistoryCapacity)
+        IReadOnlyCollection<double> upSamples, IReadOnlyCollection<double> downSamples, double width, double height, int capacity = DefaultHistoryCapacity, bool bits = false)
     {
         double maxUp = upSamples.Count > 0 ? upSamples.Max() : 0.0;
         double maxDown = downSamples.Count > 0 ? downSamples.Max() : 0.0;
-        double niceCeil = RateScale.NiceCeiling(Math.Max(maxUp, maxDown));
+        double peak = Math.Max(maxUp, maxDown);
+        // In bits the ceiling is round in Kb/Mb/Gb so the chart's scale label reads "20 Mb/s", not "16.8 Mb/s".
+        double niceCeil = bits ? RateScale.NiceCeilingBits(peak) : RateScale.NiceCeiling(peak);
 
         int count = Math.Max(upSamples.Count, downSamples.Count);
         if (count == 0)

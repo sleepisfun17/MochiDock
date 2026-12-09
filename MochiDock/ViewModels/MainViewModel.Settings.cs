@@ -132,6 +132,7 @@ public partial class MainViewModel
         PruneSuppressedNotifications();
         RefreshMascotMood();
         _hardwareService.PingHost = MochiDock.Core.SettingsValidation.TryNormalizePingHost(_settings.PingHost, out var pingHost) ? pingHost : "1.1.1.1";
+        _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
 
         if (effects.HasFlag(SettingsApply.Theme)) ApplyCapsuleTheme(_settings.CapsuleTheme);
         if (effects.HasFlag(SettingsApply.OutlookFolders)) ApplyOutlookFolders(_settings.OutlookTrackedFolders ?? new());

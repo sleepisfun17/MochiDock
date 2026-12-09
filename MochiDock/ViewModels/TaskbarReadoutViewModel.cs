@@ -825,8 +825,9 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             {
                 var hs = _host.HardwareStats;
                 rows.Add(new TaskbarHoverRow(string.IsNullOrWhiteSpace(hs.NetInterfaceName) ? "NETWORK" : hs.NetInterfaceName.Trim(), "", TaskbarHoverRowKind.Section));
-                string down = _sample.NetDownBytesPerSecond is { } d ? HardwareStats.FormatRate(d) : hs.FormattedDownloadSpeed;
-                string up = _sample.NetUpBytesPerSecond is { } u ? HardwareStats.FormatRate(u) : hs.FormattedUploadSpeed;
+                var unit = TaskbarStyle.ParseNetworkUnit(S.TaskbarNetworkUnit);
+                string down = TaskbarReadouts.Rate(_sample.NetDownBytesPerSecond ?? hs.NetDownloadBytesPerSec, unit);
+                string up = TaskbarReadouts.Rate(_sample.NetUpBytesPerSecond ?? hs.NetUploadBytesPerSec, unit);
                 rows.Add(new TaskbarHoverRow("Download", $"{down} (Peak {hs.NetPeakDownloadText})"));
                 rows.Add(new TaskbarHoverRow("Upload", $"{up} (Peak {hs.NetPeakUploadText})"));
                 rows.Add(new TaskbarHoverRow("Session", $"↓ {hs.NetSessionReceivedText} · ↑ {hs.NetSessionSentText}"));

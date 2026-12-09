@@ -168,8 +168,10 @@ public class HardwareStats
     public double UploadSpeedMbps { get; set; }
     public double NetDownloadBytesPerSec { get; set; }
     public double NetUploadBytesPerSec { get; set; }
-    public string FormattedDownloadSpeed => FormatRate(NetDownloadBytesPerSec > 0 ? NetDownloadBytesPerSec : DownloadSpeedMbps * 1024 * 1024);
-    public string FormattedUploadSpeed => FormatRate(NetUploadBytesPerSec > 0 ? NetUploadBytesPerSec : UploadSpeedMbps * 1024 * 1024);
+    /// <summary>Bytes or bits for network speeds, from the taskbar's network unit setting. Disk rates and session totals stay in bytes.</summary>
+    public MochiDock.Core.TaskbarNetworkUnit NetworkUnit { get; set; } = MochiDock.Core.TaskbarNetworkUnit.Bytes;
+    public string FormattedDownloadSpeed => FormatNetRate(NetDownloadBytesPerSec > 0 ? NetDownloadBytesPerSec : DownloadSpeedMbps * 1024 * 1024);
+    public string FormattedUploadSpeed => FormatNetRate(NetUploadBytesPerSec > 0 ? NetUploadBytesPerSec : UploadSpeedMbps * 1024 * 1024);
     public string NetChartScaleText { get; set; } = "200 KB/s";
     public string NetInterfaceName { get; set; } = "Ethernet / Wi-Fi";
     public string NetStatusText { get; set; } = "Connected";
@@ -182,6 +184,9 @@ public class HardwareStats
     public string NetPeakUploadText { get; set; } = "0 KB/s";
 
     public static string FormatRate(double bytesPerSec) => MochiDock.Core.RateScale.Format(bytesPerSec);
+
+    /// <summary>A network speed in this sample's <see cref="NetworkUnit"/> ("1.2 MB/s" or "9.6 Mb/s").</summary>
+    public string FormatNetRate(double bytesPerSec) => MochiDock.Core.TaskbarReadouts.Rate(bytesPerSec, NetworkUnit);
 
     // Games
     public int CurrentFps { get; set; } = 0;

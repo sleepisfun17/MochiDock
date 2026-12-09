@@ -140,7 +140,7 @@
                         </RadioButton>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow Label="Network speed unit" Description="Show network throughput in bytes per second (KB/s, MB/s) or bits per second (Kb/s, Mb/s).">
+                <s:SettingRow Label="Network speed unit" Description="Show network throughput in bytes per second (KB/s, MB/s) or bits per second (Kb/s, Mb/s), as internet speeds are usually quoted. Applies to the taskbar readout and the Stats card's network speeds.">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="UnitBytesRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bytes (KB/s, MB/s)" GroupName="TaskbarNetUnit" Checked="NetUnit_Checked" Margin="0,0,14,0"/>
                         <RadioButton x:Name="UnitBitsRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bits (Kb/s, Mb/s)" GroupName="TaskbarNetUnit" Checked="NetUnit_Checked"/>

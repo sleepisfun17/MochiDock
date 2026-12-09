@@ -75,6 +75,16 @@ public class HardwareChartMathTests
     }
 
     [Fact]
+    public void BuildMirroredSeries_BitsCeilingIsRoundInBits()
+    {
+        var bytes = HardwareChartMath.BuildMirroredSeries(new[] { 1_200_000.0 }, new[] { 0.0 }, 100.0, 152.0, capacity: 2);
+        var bits = HardwareChartMath.BuildMirroredSeries(new[] { 1_200_000.0 }, new[] { 0.0 }, 100.0, 152.0, capacity: 2, bits: true);
+
+        Assert.Equal(RateScale.NiceCeiling(1_200_000), bytes.NiceCeiling);
+        Assert.Equal(10_000_000.0, bits.NiceCeiling * 8, 3);
+    }
+
+    [Fact]
     public void BuildMirroredSeries_MirrorsUpAndDownAroundMidline()
     {
         var result = HardwareChartMath.BuildMirroredSeries(new[] { 0.0, 50.0 }, new[] { 0.0, 50.0 }, 100.0, 152.0, capacity: 2);

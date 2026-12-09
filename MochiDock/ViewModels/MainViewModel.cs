@@ -351,6 +351,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
         _settings = settings;
         SyncWatchedApps();
+        _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
         ImapMail?.Configure(_settings.ImapAccounts);
         _aiUsageService.HiddenProviders = _settings.HiddenAiProviders ??= new();
         _aiUsageService.AlertsEnabled = _settings.EnableAiUsageAlerts;
@@ -698,6 +699,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _isPinned = _settings.IsExpandedPinned;
         _hardwareService.IsGamingMode = _settings.IsHardwareGamingMode;
         _hardwareService.PingHost = MochiDock.Core.SettingsValidation.TryNormalizePingHost(_settings.PingHost, out var startupPingHost) ? startupPingHost : "1.1.1.1";
+        _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
 
         _settings.LastActiveCardType = ValidManualCard();
         _settings.ActiveSystemModule = MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);

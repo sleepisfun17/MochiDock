@@ -596,6 +596,8 @@ public class HardwareMonitorService : IDisposable
     private bool _capturing;
     /// <summary>The host pinged for the network readout and the game session ping numbers.</summary>
     public string PingHost { get; set; } = "1.1.1.1";
+    /// <summary>Bytes or bits for the Stats card's network speeds; follows the taskbar's network unit setting.</summary>
+    public MochiDock.Core.TaskbarNetworkUnit NetworkUnit { get; set; } = MochiDock.Core.TaskbarNetworkUnit.Bytes;
     private readonly object _captureGate = new();
     private MochiDock.Core.GameSessionHardware _sessionHardware = new();
     /// <summary>Raised when a capture ends with usable statistics; the view model stores and shows the session.</summary>
@@ -1639,8 +1641,9 @@ private float _lastGpuUsage;
         stats.NetLinkSpeedText = _detectedNicSpeed;
         stats.NetSessionReceivedText = _lastBytesReceived >= 1024L * 1024 * 1024 ? $"{(_lastBytesReceived / (1024.0 * 1024 * 1024)):0.0} GB" : $"{(_lastBytesReceived / (1024.0 * 1024)):0.#} MB";
         stats.NetSessionSentText = _lastBytesSent >= 1024L * 1024 * 1024 ? $"{(_lastBytesSent / (1024.0 * 1024 * 1024)):0.0} GB" : $"{(_lastBytesSent / (1024.0 * 1024)):0.#} MB";
-        stats.NetPeakDownloadText = HardwareStats.FormatRate(_peakDownloadMbps * 1024.0 * 1024.0);
-        stats.NetPeakUploadText = HardwareStats.FormatRate(_peakUploadMbps * 1024.0 * 1024.0);
+        stats.NetworkUnit = NetworkUnit;
+        stats.NetPeakDownloadText = stats.FormatNetRate(_peakDownloadMbps * 1024.0 * 1024.0);
+        stats.NetPeakUploadText = stats.FormatNetRate(_peakUploadMbps * 1024.0 * 1024.0);
 
         if ((!stats.IsGamingActive || _capturing) && (DateTime.UtcNow - _lastPingTime).TotalSeconds >= 3.0)
         {
@@ -1737,12 +1740,13 @@ private float _lastGpuUsage;
         stats.DiskWriteHistoryFillPoints = ToPointCollection(disk.DownFill);
         stats.DiskChartScaleText = HardwareStats.FormatRate(disk.NiceCeiling);
 
-        var net = MochiDock.Core.HardwareChartMath.BuildMirroredSeries(_netDownHistoryQueue, _netUpHistoryQueue, 220.0, 152.0);
+        var net = MochiDock.Core.HardwareChartMath.BuildMirroredSeries(_netDownHistoryQueue, _netUpHistoryQueue, 220.0, 152.0,
+            bits: stats.NetworkUnit == MochiDock.Core.TaskbarNetworkUnit.Bits);
         stats.NetHistoryPoints = ToPointCollection(net.UpLine);
         stats.NetHistoryFillPoints = ToPointCollection(net.UpFill);
         stats.NetUploadHistoryPoints = ToPointCollection(net.DownLine);
         stats.NetUploadHistoryFillPoints = ToPointCollection(net.DownFill);
-        stats.NetChartScaleText = HardwareStats.FormatRate(net.NiceCeiling);
+        stats.NetChartScaleText = stats.FormatNetRate(net.NiceCeiling);
 
         double peakFps = _fpsHistoryQueue.Count > 0 ? _fpsHistoryQueue.Max() : 60.0;
         float pickedCeiling = MochiDock.Core.HardwareChartMath.PickFpsCeiling(peakFps);

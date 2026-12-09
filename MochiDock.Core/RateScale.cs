@@ -39,4 +39,21 @@ public static class RateScale
         }
         return 10 * magnitude * unit;
     }
+
+    /// <summary>
+    /// The top of a rate chart labelled in bits: a value in bytes per second whose bit rate (x 8) is round in decimal units
+    /// (1, 1.5, 2, 3, 5, 7.5 x 10^n bits per second), at or above <paramref name="peakBytesPerSecond"/>, at least 1 Kb/s.
+    /// </summary>
+    public static double NiceCeilingBits(double peakBytesPerSecond)
+    {
+        double bits = double.IsFinite(peakBytesPerSecond) ? peakBytesPerSecond * 8.0 : 0;
+        if (bits < 1000) bits = 1000;
+        double magnitude = Math.Pow(10, Math.Floor(Math.Log10(bits)));
+        foreach (double m in Mantissas)
+        {
+            double candidate = m * magnitude;
+            if (bits <= candidate * (1 + 1e-9)) return candidate / 8.0;
+        }
+        return 10 * magnitude / 8.0;
+    }
 }
