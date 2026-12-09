@@ -180,6 +180,14 @@ public class HardwareStats
     public string NetLinkSpeedText { get; set; } = "1.0 Gbps";
     public string NetSessionReceivedText { get; set; } = "0 MB";
     public string NetSessionSentText { get; set; } = "0 MB";
+    public string NetSessionText => $"↓ {NetSessionReceivedText} · ↑ {NetSessionSentText}";
+    /// <summary>Usage totals as "↓ received · ↑ sent" (from the usage ledger; empty until it is configured).</summary>
+    public string NetUsageTodayText { get; set; } = "";
+    public string NetUsageMonthText { get; set; } = "";
+    public string NetUsageYearText { get; set; } = "";
+    public string NetUsageAllTimeText { get; set; } = "";
+    /// <summary>"Since 9 Dec 2026", or empty when nothing was recorded yet.</summary>
+    public string NetUsageSinceText { get; set; } = "";
     public string NetPeakDownloadText { get; set; } = "0 KB/s";
     public string NetPeakUploadText { get; set; } = "0 KB/s";
 

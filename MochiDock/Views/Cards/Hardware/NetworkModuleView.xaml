@@ -9,7 +9,7 @@
         <ColumnDefinition Width="16" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="16" />
-        <ColumnDefinition Width="172" />
+        <ColumnDefinition Width="196" />
     </Grid.ColumnDefinitions>
 
     <!-- COL 0: download/upload rates and network details -->
@@ -126,25 +126,31 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="SINCE STARTUP" Foreground="{DynamicResource IslandMutedInkBrush}" />
+            <TextBlock Style="{StaticResource HardwareSection}" Grid.Column="1" Text="USAGE" Foreground="{DynamicResource IslandMutedInkBrush}" />
             <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
         </Grid>
 
-        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" Height="85" Margin="0,0,0,8">
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" Margin="0,0,0,8">
             <StackPanel>
                 <Grid Margin="0,2">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandBlueBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock Style="{StaticResource HardwareBody}" Text="Received" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetSessionReceivedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="Session" ToolTip="Received and sent since MochiDock started" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetSessionText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" MaxWidth="140" />
                 </Grid>
                 <Grid Margin="0,2">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                        <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandRedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock Style="{StaticResource HardwareBody}" Text="Sent" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetSessionSentText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="Today" ToolTip="Counted from the primary adapter while MochiDock runs" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetUsageTodayText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="Month" ToolTip="This calendar month" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetUsageMonthText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="Year" ToolTip="This calendar year" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetUsageYearText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+                </Grid>
+                <Grid Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Left" Text="All time" ToolTip="{Binding HardwareStats.NetUsageSinceText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetUsageAllTimeText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" MaxWidth="140" />
                 </Grid>
             </StackPanel>
         </Border>

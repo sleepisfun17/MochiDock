@@ -20,6 +20,16 @@ public partial class MainViewModel
     private bool _mascotSustainedHot;
 
     public StatsHistoryService? StatsHistory => _statsHistory;
+    private NetworkUsageService? _networkUsage;
+    public NetworkUsageService? NetworkUsage => _networkUsage;
+
+    /// <summary>Gives the Stats sampler the network usage totals to feed (month, year and all-time traffic).</summary>
+    public void ConfigureNetworkUsage(NetworkUsageService usage)
+    {
+        _networkUsage = usage;
+        _hardwareService.NetworkUsage = usage;
+    }
+
 
     public void ConfigureStatsHistory(StatsHistoryService history)
     {

@@ -47,18 +47,19 @@ public partial class App : System.Windows.Application
     private DeviceBatteryService? _deviceBatteries;
     private PowerLogService? _powerLog;
     private StatsHistoryService? _statsHistory;
+    private NetworkUsageService? _networkUsage;
     private CalendarFeedService? _calendarFeed;
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
     {
-        if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { try { _powerLog?.Checkpoint(); _statsHistory?.FlushAsync(); (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); } }
+        if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { try { _powerLog?.Checkpoint(); _statsHistory?.FlushAsync(); _networkUsage?.FlushAsync(); (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); } }
     }
 
     // Windows shutdown, restart or sign-out: close and write the power session and finish pending settings and task saves now,
     // because the process may be ended soon after.
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        try { Task.WhenAll(_powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask).Wait(TimeSpan.FromSeconds(2)); }
+        try { Task.WhenAll(_powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, _networkUsage?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask).Wait(TimeSpan.FromSeconds(2)); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         base.OnSessionEnding(e);
     }
@@ -169,6 +170,7 @@ public partial class App : System.Windows.Application
             _deviceBatteries = new DeviceBatteryService();viewModel.Battery.ConfigureDevices(_deviceBatteries);
             _powerLog = new PowerLogService();_powerLog.PersistenceError += message => MochiDock.Services.AppLog.Warn("PowerLog", message);viewModel.ConfigurePowerLog(_powerLog);
             _statsHistory = new StatsHistoryService();_statsHistory.PersistenceError += message => MochiDock.Services.AppLog.Warn("StatsHistory", message);viewModel.ConfigureStatsHistory(_statsHistory);
+            _networkUsage = new NetworkUsageService();_networkUsage.PersistenceError += message => MochiDock.Services.AppLog.Warn("NetworkUsage", message);viewModel.ConfigureNetworkUsage(_networkUsage);
             // A suspend leaves a gap the log ignores; save what we have first in case the PC never comes back (battery runs out).
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
             _calendarFeed = new CalendarFeedService(new DpapiProtector());viewModel.ConfigureCalendar(_calendarFeed);
@@ -225,7 +227,7 @@ public partial class App : System.Windows.Application
         {
             var flushGameSessions = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushGameSessionsAsync() ?? Task.CompletedTask;
             var flushActivity = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync() ?? Task.CompletedTask;
-            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask, flushGameSessions, flushActivity).Wait(TimeSpan.FromSeconds(5));
+            Task.WhenAll(_fxRates?.StopAsync() ?? Task.CompletedTask, _deviceBatteries?.StopAsync() ?? Task.CompletedTask, _powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, _networkUsage?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask, _fileShelfService?.StopServerAsync() ?? Task.CompletedTask, flushGameSessions, flushActivity).Wait(TimeSpan.FromSeconds(5));
         }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         _fxRates?.Dispose();_fxHttp?.Dispose();_deviceBatteries?.Dispose();

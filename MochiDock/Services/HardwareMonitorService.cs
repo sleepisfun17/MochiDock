@@ -74,8 +74,7 @@ public class HardwareMonitorService : IDisposable
     private readonly List<double> _taskbarPdhValues = new();
     private long _taskbarTempsTicks;
     private double? _taskbarCpuTemp, _taskbarGpuTemp;
-    private System.Net.NetworkInformation.NetworkInterface[] _taskbarNics = Array.Empty<System.Net.NetworkInformation.NetworkInterface>();
-    private long _taskbarNicsTicks;
+    private string? _taskbarNetAdapterId;
     private static readonly long TwoSeconds = 2 * Stopwatch.Frequency, TenSeconds = 10 * Stopwatch.Frequency;
 
     /// <summary>
@@ -148,20 +147,22 @@ public class HardwareMonitorService : IDisposable
 
         if (needs.HasFlag(MochiDock.Core.TaskbarNeeds.Network))
         {
-            long received = 0, sent = 0;
             try
             {
-                RefreshTaskbarNics(now);
-                foreach (var nic in _taskbarNics)
+                if (TryReadPrimaryCounters(out var primary, out long received, out long sent, out long stamp))
                 {
-                    try { var stats = nic.GetIPv4Statistics(); received += stats.BytesReceived; sent += stats.BytesSent; }
-                    catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or InvalidOperationException) { }
+                    if (!string.Equals(_taskbarNetAdapterId, primary.Id, StringComparison.Ordinal)) { _taskbarNet.Reset(); _taskbarNetAdapterId = primary.Id; }   // the primary adapter changed: no spike
+                    if (_taskbarNet.Update(stamp / (double)Stopwatch.Frequency, received, sent) is { } rate)
+                    {
+                        if (MochiDock.Core.NetworkRateGuard.Exceeds(rate.Down, rate.Up, MochiDock.Core.NetworkRateGuard.MaxBytesPerSecond(primary.Speed)))
+                            WarnImpossibleNetworkRate("taskbar", primary, _taskbarNet.LastReceivedDelta, _taskbarNet.LastSentDelta, _taskbarNet.LastInterval, rate.Down, rate.Up);
+                        else { down = rate.Down; up = rate.Up; }
+                    }
                 }
-                if (_taskbarNet.Update(now / (double)Stopwatch.Frequency, received, sent) is { } rate) { down = rate.Down; up = rate.Up; }
+                else { _taskbarNet.Reset(); _taskbarNetAdapterId = null; }
             }
             catch (Exception ex) { AppLog.Warn("Hardware", ex); }
         }
-
         return new MochiDock.Core.TaskbarSample
         {
             CpuPercent = cpu, CpuTempC = cpuTemp, CpuTempMeasured = cpuTempMeasured, GpuPercent = gpu, GpuTempC = gpuTemp,
@@ -170,7 +171,7 @@ public class HardwareMonitorService : IDisposable
     }
 
     /// <summary>Forget the taskbar sampler's last readings (after the PC was locked or the display off), so the first rates are not averaged over the pause.</summary>
-    public void ResetTaskbarSampling() { _taskbarCpu.Reset(); _taskbarNet.Reset(); _taskbarTempsTicks = 0; _taskbarPdhGpuPrimed = false; }
+    public void ResetTaskbarSampling() { _taskbarCpu.Reset(); _taskbarNet.Reset(); _taskbarNetAdapterId = null; _taskbarTempsTicks = 0; _taskbarPdhGpuPrimed = false; }
 
     private double? ReadTaskbarPdhGpuLoad()
     {
@@ -283,20 +284,127 @@ public class HardwareMonitorService : IDisposable
         }
     }
 
-    private void RefreshTaskbarNics(long now)
+    // ---- The primary network adapter -----------------------------------------------------------------------------------------------------
+    // Both the Stats path (UpdateNetworkBandwidth) and the taskbar path (SampleTaskbar) read ONE adapter: the one NetworkPolicy.SelectPrimaryId picks
+    // (gateway, physical MAC, not a known virtual adapter). Summing every adapter double-counted traffic that crosses a virtual adapter
+    // (Tailscale, Hyper-V vEthernet) and the physical one. The pick is cached, refreshed every 10 s and when Windows reports an address change.
+    private readonly record struct PrimaryNic(System.Net.NetworkInformation.NetworkInterface Nic, string Id, string Name, System.Net.NetworkInformation.NetworkInterfaceType Type, long Speed);
+    private readonly object _primaryGate = new();
+    private PrimaryNic? _primary;
+    private long _primaryTicks;
+    private volatile bool _primaryStale = true;
+    private bool _primarySubscribed;
+    private long _lastNetworkWarnTicks;
+
+    /// <summary>The usage totals the Stats sampler feeds with the primary adapter's counters (null until configured).</summary>
+    public NetworkUsageService? NetworkUsage { get; set; }
+
+    private void OnNetworkChanged(object? sender, EventArgs e) => _primaryStale = true;
+    private void OnNetworkAvailabilityChanged(object? sender, System.Net.NetworkInformation.NetworkAvailabilityEventArgs e) => _primaryStale = true;
+
+    private PrimaryNic? ResolvePrimaryNic(long nowTicks)
     {
-        if (_taskbarNicsTicks != 0 && now - _taskbarNicsTicks < TenSeconds) return;
-        _taskbarNicsTicks = now;
-        var active = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
-            .Where(nic => nic.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
-                          nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback &&
-                          nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Tunnel)
-            .ToArray();
-        if (!active.Select(n => n.Id).OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(_taskbarNics.Select(n => n.Id).OrderBy(i => i, StringComparer.Ordinal), StringComparer.Ordinal))
-            _taskbarNet.Reset();   // an adapter came or went: its whole byte count must not become one huge rate
-        _taskbarNics = active;
+        lock (_primaryGate)
+        {
+            if (!_primarySubscribed)
+            {
+                _primarySubscribed = true;
+                System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+                System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
+            }
+            if (!_primaryStale && _primaryTicks != 0 && nowTicks - _primaryTicks < TenSeconds) return _primary;
+            _primaryTicks = nowTicks;
+            _primaryStale = false;
+            _primary = PickPrimaryNic();
+            return _primary;
+        }
     }
 
+    /// <summary>Lists the adapters that are Up (no loopback or tunnel), picks the primary one and refreshes the details the Network card shows (name, address, MAC, link speed, online state).</summary>
+    private PrimaryNic? PickPrimaryNic()
+    {
+        try
+        {
+            var activeNics = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(nic => nic.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
+                              nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback &&
+                              nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Tunnel)
+                .ToList();
+
+            _isNicOnline = activeNics.Count > 0;
+            if (activeNics.Count == 0) return null;
+
+            var candidates = activeNics.Select(nic =>
+            {
+                bool hasGw = false;
+                try
+                {
+                    var gw = nic.GetIPProperties()?.GatewayAddresses;
+                    if (gw != null && gw.Any(g => g.Address != null && g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any)))
+                        hasGw = true;
+                }
+                catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
+
+                bool hasMac = false;
+                try
+                {
+                    var bytes = nic.GetPhysicalAddress()?.GetAddressBytes();
+                    hasMac = bytes != null && bytes.Length > 0 && bytes.Any(b => b != 0);
+                }
+                catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
+
+                return new MochiDock.Core.NetworkAdapterCandidate(nic.Id, nic.Name, nic.Description, nic.NetworkInterfaceType, nic.Speed, hasGw, hasMac);
+            }).ToList();
+
+            var primaryId = MochiDock.Core.NetworkPolicy.SelectPrimaryId(candidates);
+            var primary = activeNics.FirstOrDefault(n => n.Id == primaryId) ?? activeNics.OrderByDescending(n => n.Speed).FirstOrDefault();
+            if (primary == null) return null;
+
+            _detectedNicName = primary.Name;
+            _detectedNicSpeed = primary.Speed > 0 ? $"{(primary.Speed / 1_000_000_000.0 >= 1.0 ? primary.Speed / 1_000_000_000.0 : primary.Speed / 1_000_000.0):0.#} {(primary.Speed >= 1_000_000_000 ? "Gbps" : "Mbps")}" : "Auto";
+            var phys = primary.GetPhysicalAddress().ToString();
+            if (!string.IsNullOrEmpty(phys) && phys.Length >= 12)
+                _detectedNicMac = string.Join(":", Enumerable.Range(0, 6).Select(i => phys.Substring(i * 2, 2)));
+            var unicast = primary.GetIPProperties().UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            if (unicast != null) _detectedNicIp = unicast.Address.ToString();
+            return new PrimaryNic(primary, primary.Id, primary.Name, primary.NetworkInterfaceType, primary.Speed);
+        }
+        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); return null; }
+    }
+
+    /// <summary>
+    /// Reads the primary adapter's IPv4 byte counters. <paramref name="stamp"/> is the Stopwatch time taken immediately after the read, so the
+    /// interval between two readings is the interval between the two counter reads (not the adapter lookup in between).
+    /// </summary>
+    private bool TryReadPrimaryCounters(out PrimaryNic primary, out long received, out long sent, out long stamp)
+    {
+        primary = default; received = sent = stamp = 0;
+        if (ResolvePrimaryNic(Stopwatch.GetTimestamp()) is not { } nic) return false;
+        try
+        {
+            var stats = nic.Nic.GetIPv4Statistics();
+            received = stats.BytesReceived;
+            sent = stats.BytesSent;
+            stamp = Stopwatch.GetTimestamp();
+            primary = nic;
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or InvalidOperationException)
+        {
+            _primaryStale = true;   // the adapter went away between the pick and the read
+            return false;
+        }
+    }
+
+    /// <summary>One throttled log line (at most every 30 s) for a sample faster than the link can carry; adapter id, name and type only (no addresses).</summary>
+    private void WarnImpossibleNetworkRate(string source, PrimaryNic primary, long receivedDelta, long sentDelta, double interval, double down, double up)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (_lastNetworkWarnTicks != 0 && now - _lastNetworkWarnTicks < 30 * Stopwatch.Frequency) return;
+        _lastNetworkWarnTicks = now;
+        AppLog.Warn("Network", $"Dropped a {source} sample faster than the link: adapter {primary.Id} \"{primary.Name}\" ({primary.Type}), link {primary.Speed / 1_000_000.0:0} Mbps, " +
+            $"delta rx {receivedDelta} B / tx {sentDelta} B over {interval:0.000} s = {down:0} B/s down / {up:0} B/s up.");
+    }
     /// <summary>
     /// Light power sample for the Battery page: CPU package and memory power from the sensor reader (or Windows' Energy Meter counters when that has none) plus GPU board power (NVML first, sensors as fallback).
     /// Does not touch the hardware-card sampling state. Values are null when no measured reading exists.
@@ -1641,6 +1749,7 @@ private float _lastGpuUsage;
         stats.NetLinkSpeedText = _detectedNicSpeed;
         stats.NetSessionReceivedText = _lastBytesReceived >= 1024L * 1024 * 1024 ? $"{(_lastBytesReceived / (1024.0 * 1024 * 1024)):0.0} GB" : $"{(_lastBytesReceived / (1024.0 * 1024)):0.#} MB";
         stats.NetSessionSentText = _lastBytesSent >= 1024L * 1024 * 1024 ? $"{(_lastBytesSent / (1024.0 * 1024 * 1024)):0.0} GB" : $"{(_lastBytesSent / (1024.0 * 1024)):0.#} MB";
+        FillNetworkUsage(stats);
         stats.NetworkUnit = NetworkUnit;
         stats.NetPeakDownloadText = stats.FormatNetRate(_peakDownloadMbps * 1024.0 * 1024.0);
         stats.NetPeakUploadText = stats.FormatNetRate(_peakUploadMbps * 1024.0 * 1024.0);
@@ -1659,6 +1768,18 @@ private float _lastGpuUsage;
         stats.NetworkPingMs = _cachedPing;
     }
 
+    /// <summary>Today, this month, this year and all-time totals for the Network module (empty text when no usage store is configured).</summary>
+    private void FillNetworkUsage(HardwareStats stats)
+    {
+        if (NetworkUsage is not { } usage) return;
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var (day, month, year, all, since) = usage.Read(l => (l.Today(today), l.Month(today), l.Year(today), l.AllTime(), l.Since));
+        stats.NetUsageTodayText = MochiDock.Core.NetworkUsageFormat.Pair(day);
+        stats.NetUsageMonthText = MochiDock.Core.NetworkUsageFormat.Pair(month);
+        stats.NetUsageYearText = MochiDock.Core.NetworkUsageFormat.Pair(year);
+        stats.NetUsageAllTimeText = MochiDock.Core.NetworkUsageFormat.Pair(all);
+        stats.NetUsageSinceText = since is { } d ? "Since " + d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture) : "";
+    }
     private void SampleGamingFps(HardwareStats stats)
     {
         _lastGpuUsage = stats.GpuUsage;
@@ -1963,124 +2084,42 @@ private float _lastGpuUsage;
         try
         {
             var now = DateTime.UtcNow;
-            if (_lastNetworkSampleTime == DateTime.MinValue)
+            if (_lastNetworkSampleTime != DateTime.MinValue && (now - _lastNetworkSampleTime).TotalSeconds < 0.75) return;
+
+            if (TryReadPrimaryCounters(out var primary, out long received, out long sent, out long stamp))
             {
-                _lastNetworkSampleTime = now;
-                GetTotalNetworkBytes(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces(), out _, out _);
-                _lastBytesReceived=_networkHistory.Received;_lastBytesSent=_networkHistory.Sent;
-                return;
+                double? max = MochiDock.Core.NetworkRateGuard.MaxBytesPerSecond(primary.Speed);
+                var result = _networkHistory.Update(stamp / (double)Stopwatch.Frequency, new[] { new MochiDock.Core.AdapterCounter(primary.Id, received, sent) }, max);
+                if (result.Rejected) WarnImpossibleNetworkRate("stats", primary, result.Received, result.Sent, result.Interval, result.DownRate, result.UpRate);
+                NetworkUsage?.Observe(primary.Id, received, sent, max ?? 0);
+            }
+            else
+            {
+                _networkHistory.Update(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency, Array.Empty<MochiDock.Core.AdapterCounter>());
+                NetworkUsage?.ResetBaseline();
             }
 
-            double elapsedSec = (now - _lastNetworkSampleTime).TotalSeconds;
-            if (elapsedSec >= 0.75)
-            {
-                var allNics = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces();
-                var counters = new List<MochiDock.Core.AdapterCounter>();
-                foreach (var nic in allNics) {
-                    if(nic.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up || nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback || nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
-                    try { var c=nic.GetIPv4Statistics(); counters.Add(new(nic.Id,c.BytesReceived,c.BytesSent)); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-                }
-                GetTotalNetworkBytes(allNics, out _, out _);
-                _networkHistory.Update(Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency,counters);
-                _cachedNetDownloadBytesPerSec = _networkHistory.Down;
-                _cachedNetUploadBytesPerSec = _networkHistory.Up;
-                _cachedDownloadSpeedMbps = _networkHistory.Down/(1024*1024);
-                _cachedUploadSpeedMbps = _networkHistory.Up/(1024*1024);
-                _peakDownloadMbps = _networkHistory.PeakDown/(1024*1024);
-                _peakUploadMbps = _networkHistory.PeakUp/(1024*1024);
-                _lastBytesReceived = _networkHistory.Received;
-                _lastBytesSent = _networkHistory.Sent;
-                _lastNetworkSampleTime = now;
-            }
+            _cachedNetDownloadBytesPerSec = _networkHistory.Down;
+            _cachedNetUploadBytesPerSec = _networkHistory.Up;
+            _cachedDownloadSpeedMbps = _networkHistory.Down / (1024 * 1024);
+            _cachedUploadSpeedMbps = _networkHistory.Up / (1024 * 1024);
+            _peakDownloadMbps = _networkHistory.PeakDown / (1024 * 1024);
+            _peakUploadMbps = _networkHistory.PeakUp / (1024 * 1024);
+            _lastBytesReceived = _networkHistory.Received;
+            _lastBytesSent = _networkHistory.Sent;
+            _lastNetworkSampleTime = now;
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
     }
-
-    private void GetTotalNetworkBytes(System.Net.NetworkInformation.NetworkInterface[] allNics, out long bytesReceived, out long bytesSent)
-    {
-        bytesReceived = 0;
-        bytesSent = 0;
-        try
-        {
-            var activeNics = allNics
-                .Where(nic => nic.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
-                              nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback &&
-                              nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Tunnel)
-                .ToList();
-
-            _isNicOnline = activeNics.Count > 0;
-            if (activeNics.Count > 0)
-            {
-                var candidates = activeNics.Select(nic =>
-                {
-                    bool hasGw = false;
-                    try
-                    {
-                        var gw = nic.GetIPProperties()?.GatewayAddresses;
-                        if (gw != null && gw.Any(g => g.Address != null && g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any)))
-                        {
-                            hasGw = true;
-                        }
-                    }
-                    catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-
-                    bool hasMac = false;
-                    try
-                    {
-                        var bytes = nic.GetPhysicalAddress()?.GetAddressBytes();
-                        hasMac = bytes != null && bytes.Length > 0 && bytes.Any(b => b != 0);
-                    }
-                    catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-
-                    return new MochiDock.Core.NetworkAdapterCandidate(
-                        nic.Id,
-                        nic.Name,
-                        nic.Description,
-                        nic.NetworkInterfaceType,
-                        nic.Speed,
-                        hasGw,
-                        hasMac
-                    );
-                }).ToList();
-
-                var primaryId = MochiDock.Core.NetworkPolicy.SelectPrimaryId(candidates);
-                var primary = activeNics.FirstOrDefault(n => n.Id == primaryId) ?? activeNics.OrderByDescending(n => n.Speed).FirstOrDefault();
-                if (primary != null)
-                {
-                    _detectedNicName = primary.Name;
-                    _detectedNicSpeed = primary.Speed > 0 ? $"{(primary.Speed / 1_000_000_000.0 >= 1.0 ? primary.Speed / 1_000_000_000.0 : primary.Speed / 1_000_000.0):0.#} {(primary.Speed >= 1_000_000_000 ? "Gbps" : "Mbps")}" : "Auto";
-                    var phys = primary.GetPhysicalAddress().ToString();
-                    if (!string.IsNullOrEmpty(phys) && phys.Length >= 12)
-                    {
-                        _detectedNicMac = string.Join(":", Enumerable.Range(0, 6).Select(i => phys.Substring(i * 2, 2)));
-                    }
-                    var ipProp = primary.GetIPProperties();
-                    var unicast = ipProp.UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
-                    if (unicast != null)
-                    {
-                        _detectedNicIp = unicast.Address.ToString();
-                    }
-                }
-            }
-
-            foreach (var nic in activeNics)
-            {
-                try
-                {
-                    var stats = nic.GetIPv4Statistics();
-                    bytesReceived += stats.BytesReceived;
-                    bytesSent += stats.BytesSent;
-                }
-                catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-            }
-        }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-    }
-
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        if (_primarySubscribed)
+        {
+            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
+        }
         try { _fpsService.Dispose(); } catch { }
         StopCpuTelemetry();
         try { _cpuCounter?.Dispose(); } catch { }

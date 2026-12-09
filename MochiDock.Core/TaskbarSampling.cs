@@ -58,6 +58,11 @@ public sealed class ByteRateDelta
 {
     private (double Seconds, long Received, long Sent)? _previous;
 
+    /// <summary>The byte differences and seconds of the last successful <see cref="Update"/> (for diagnostics).</summary>
+    public long LastReceivedDelta { get; private set; }
+    public long LastSentDelta { get; private set; }
+    public double LastInterval { get; private set; }
+
     /// <summary>
     /// Feed one reading (a monotonic time in seconds and the received and sent byte totals); returns the rates since the last one, or null for
     /// the first, for a counter that went down (an adapter came or went) or for a time that did not advance.
@@ -68,6 +73,7 @@ public sealed class ByteRateDelta
         if (_previous is { } p && seconds > p.Seconds && received >= p.Received && sent >= p.Sent)
         {
             double elapsed = seconds - p.Seconds;
+            LastReceivedDelta = received - p.Received; LastSentDelta = sent - p.Sent; LastInterval = elapsed;
             rate = ((received - p.Received) / elapsed, (sent - p.Sent) / elapsed);
         }
         _previous = (seconds, received, sent);

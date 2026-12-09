@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Network speed read too high**: the dock and taskbar added up every adapter, so Tailscale, Hyper-V and other virtual adapters counted traffic twice, and a speed test on a gigabit line showed about four times the real rate. Speeds now come from the one physical adapter in use, the time is taken right after the counters are read, and a sample faster than the adapter's link speed is dropped and logged in the diagnostic log.
+
+### Added
+
+- **Network usage totals**: the Stats Network page shows what you downloaded and uploaded today, this month, this year and in total (with the date it started), kept as one small row per day. Traffic while MochiDock is not running is not counted. **Settings → Updates & Data → Reset usage totals** starts them over.
+
 ## [0.6.4-beta]
 
 ### Changed

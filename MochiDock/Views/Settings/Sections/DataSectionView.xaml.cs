@@ -109,6 +109,16 @@ public partial class DataSectionView : SettingsSectionBase
 
     private void ShowSettingsFile_Click(object sender, RoutedEventArgs e) => Reveal(SettingsService.SettingsFilePath);
 
+    private void ResetUsage_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.NetworkUsage is not { } usage) return;
+        var answer = System.Windows.MessageBox.Show("Reset the Today, Month, Year and All time network totals to zero? This cannot be undone.", "MochiDock network usage",
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        usage.Clear();
+        UsageRow.Validation = "";
+        UsageRow.Note = "Usage totals reset.";
+    }
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e) =>
         Reveal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"));
 

@@ -12,33 +12,39 @@ Status as of 2026-12-04. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-1. **Settings window:**
+1. **Network speed and usage totals** (needs the admin app on a real PC):
+   - Run an Ookla speed test while recording the adapter counters (as before). The dock's and taskbar's peak should match the recorder, about the Ookla Mbps divided by 8, in MiB/s.
+   - If it still reads high, the `Network` warning in `%LocalAppData%\MochiDock\logs\mochidock.log` names the adapter and byte delta behind it.
+   - Stats > Network, USAGE box: Today / Month / Year / All time grow; lock the PC for a few minutes while downloading, unlock, and the totals include the download.
+   - Restart MochiDock: the totals stay, and nothing is added for the time it was closed. Settings > Updates & Data > Reset usage totals asks first and then zeroes them.
+   - Check the USAGE rows fit in the 196-wide column in both themes (nothing clipped, the card no taller than before).
+2. **Settings window:**
    - Click through all 19 sections in Default and Matcha.
    - Record each shortcut in Settings > Shortcuts by pressing keys, and check that each one fires.
    - Search for "discord", "charger" and "do not disturb", and check that the matching row is scrolled to and blinks.
-2. **Tray icon menu:**
+3. **Tray icon menu:**
    - Check the groups: Open, Dock, Notifications, Privacy, Display (Monitor and Resolution), Settings.
    - Check that the Start with Windows check follows the logon task.
    - Check that Settings… keeps an open window on its section.
    - Check that the Privacy screen and Toggle resolution labels hide their key while that shortcut is off.
-3. **Quick settings card:**
+4. **Quick settings card:**
    - Check the five groups.
    - Check that Pin dock open, Pin stats to capsule and the Privacy screen button work.
    - Check that the mascot dropdown changes the mascot.
    - Check that every "›" link opens its section.
-4. **WhatsApp:** type a reply without sending it, then mute that chat. The card must move to the next chat with an empty reply box. Normal replies, reactions and read sync must still work.
-5. **Discord:** opening a message in Discord must remove its dock item within about a second.
+5. **WhatsApp:** type a reply without sending it, then mute that chat. The card must move to the next chat with an empty reply box. Normal replies, reactions and read sync must still work.
+6. **Discord:** opening a message in Discord must remove its dock item within about a second.
    - This needs Windows notification access. Check that Health shows it as allowed first.
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
-6. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
-7. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
-8. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
+7. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
+8. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
+9. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
    - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
-9. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
+10. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
 
-10. **Keyboard and Narrator (MD-14):** reach and use the dock, every card and the Settings window with the keyboard alone, and with Narrator on. Tray activation must give the dock keyboard focus, the WhatsApp recipient rows must be selectable with the keyboard, and the Today calendar must keep focus when it redraws.
+11. **Keyboard and Narrator (MD-14):** reach and use the dock, every card and the Settings window with the keyboard alone, and with Narrator on. Tray activation must give the dock keyboard focus, the WhatsApp recipient rows must be selectable with the keyboard, and the Today calendar must keep focus when it redraws.
 
-11. **Countdowns tab:** with a Google (.ics) calendar linked, in Default and Matcha:
+12. **Countdowns tab:** with a Google (.ics) calendar linked, in Default and Matcha:
     - All-day events in the next 60 days are listed with the calendar's colour dot, holidays with flags and the birthday with the drawn purple cake. A calendar entry on a holiday's date with the same title is not repeated.
     - The capsule never shows a countdown.
     - Tick and untick a habit chip, delete one from its right-click menu, and add one with "+" (finish with Enter, and once with Esc). Each time, moving the mouse away must collapse the dock.
