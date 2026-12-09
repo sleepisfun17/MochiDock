@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.4-beta]
+
 ### Changed
 
 - **Network speed unit in the Stats card**: the Stats card's network speeds, peaks and chart scale now follow **Settings → Taskbar → Network speed unit**, so choosing Bits shows Mb/s (as internet speeds are quoted) on both the taskbar and the Stats card. Disk speeds and data totals stay in bytes.
