@@ -158,7 +158,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 
 ## Storage and ports
 
-- `%AppData%\MochiDock`: `settings.json`, `tasks.json` (atomic saves with a `.bak` backup; invalid files are kept as `.corrupt-<id>`).
+- `%AppData%\MochiDock`: `settings.json`, `tasks.json` (atomic saves: the previous file is copied to `.bak`, then the new one is renamed into place in one step, so the file never goes missing if Windows ends the app mid-save; invalid files are kept as `.corrupt-<id>`; a missing or invalid file is recovered from the newest valid `.bak` or leftover `.tmp-*` copy).
 - `%LocalAppData%\MochiDock`: GOWA session (`GOWA\storages`), `PairedDrop`, `FxRates\rates.json`, `Lyrics`, `Calendar\events.json`, `prayer-cache.json`, `logs\`.
 - Ports: GOWA `3099`, webhook `47823`, phone drop `47824`.
 

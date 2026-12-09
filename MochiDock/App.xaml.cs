@@ -54,10 +54,11 @@ public partial class App : System.Windows.Application
         if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { try { _powerLog?.Checkpoint(); _statsHistory?.FlushAsync(); (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushActivityAsync(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); } }
     }
 
-    // Windows shutdown, restart or sign-out: close and write the power session now, because the process may be ended soon after.
+    // Windows shutdown, restart or sign-out: close and write the power session and finish pending settings and task saves now,
+    // because the process may be ended soon after.
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        try { Task.WhenAll(_powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask).Wait(TimeSpan.FromSeconds(2)); }
+        try { Task.WhenAll(_powerLog?.StopAsync() ?? Task.CompletedTask, _statsHistory?.FlushAsync() ?? Task.CompletedTask, SettingsService.FlushAsync(), _tasksService?.FlushAsync() ?? Task.CompletedTask).Wait(TimeSpan.FromSeconds(2)); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         base.OnSessionEnding(e);
     }

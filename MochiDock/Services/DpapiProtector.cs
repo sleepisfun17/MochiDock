@@ -9,7 +9,7 @@ public sealed class DpapiProtector : ISecretProtector
     public byte[] Protect(byte[] plain) => ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser);
     public byte[] Unprotect(byte[] sealedBytes) => ProtectedData.Unprotect(sealedBytes, null, DataProtectionScope.CurrentUser);
 
-    /// <summary>Writes sealed credential bytes via a flushed temp file and atomic replace.</summary>
+    /// <summary>Writes sealed credential bytes via a flushed temp file and a single replacing rename.</summary>
     internal static void WriteAtomicBytes(string path, byte[] data)
     {
         string fullPath = Path.GetFullPath(path);
@@ -22,8 +22,8 @@ public sealed class DpapiProtector : ISecretProtector
                 file.Write(data, 0, data.Length);
                 file.Flush(true);
             }
-            if (File.Exists(fullPath)) File.Replace(temp, fullPath, destinationBackupFileName: null);
-            else File.Move(temp, fullPath);
+            // One replacing rename: the path is never missing, even if the process is ended mid-save.
+            File.Move(temp, fullPath, overwrite: true);
         }
         finally
         {

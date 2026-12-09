@@ -67,6 +67,47 @@ public sealed class PersistenceTests : IDisposable
                 File.Delete(f);
         }
     }
+    [Fact] public void SaveKeepsPreviousVersionAsBackupAndLeavesNoTemp()
+    {
+        AtomicJsonStore.Save(FilePath, new Example(1));
+        AtomicJsonStore.Save(FilePath, new Example(2));
+        Assert.Equal(2, AtomicJsonStore.Load(FilePath, () => new Example(0)).Value.Value);
+        Assert.Contains("1", File.ReadAllText(FilePath + ".bak"));
+        Assert.Empty(Directory.GetFiles(root, "*.tmp-*"));
+    }
+    // A shutdown that ended the process between "old file renamed to .bak" and "temp renamed into place" left no file.
+    [Fact] public void MissingFileRecoversNewestValidLeftover()
+    {
+        Directory.CreateDirectory(root);
+        File.WriteAllText(FilePath + ".bak", """{"Value":1}""");
+        File.SetLastWriteTimeUtc(FilePath + ".bak", DateTime.UtcNow.AddMinutes(-5));
+        string leftover = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
+        File.WriteAllText(leftover, """{"Value":2}""");
+        string torn = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
+        File.WriteAllText(torn, """{"Valu""");   // newest, but cut off mid-write
+        var result = AtomicJsonStore.Load(FilePath, () => new Example(0));
+        Assert.Equal(JsonLoadStatus.Recovered, result.Status);
+        Assert.Equal(2, result.Value.Value);
+    }
+    [Fact] public void MissingFileRecoversBackupWithoutLeftover()
+    {
+        Directory.CreateDirectory(root);
+        File.WriteAllText(FilePath + ".bak", """{"Value":5}""");
+        var result = AtomicJsonStore.Load(FilePath, () => new Example(0));
+        Assert.Equal(JsonLoadStatus.Recovered, result.Status);
+        Assert.Equal(5, result.Value.Value);
+    }
+    [Fact] public void LoadedFileClearsOnlyOldLeftovers()
+    {
+        AtomicJsonStore.Save(FilePath, new Example(3));
+        string old = FilePath + ".tmp-old", recent = FilePath + ".tmp-recent";
+        File.WriteAllText(old, """{"Value":1}""");
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddHours(-1));
+        File.WriteAllText(recent, """{"Value":2}""");
+        Assert.Equal(JsonLoadStatus.Loaded, AtomicJsonStore.Load(FilePath, () => new Example(0)).Status);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(recent));
+    }
     [Fact] public void LockedFileBlocksAutomaticOverwrite()
     {
         AtomicJsonStore.Save(FilePath, new Example(3));
