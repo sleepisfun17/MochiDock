@@ -49,6 +49,10 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - The capsule never shows a countdown.
     - Tick and untick a habit chip, delete one from its right-click menu, and add one with "+" (finish with Enter, and once with Esc). Each time, moving the mouse away must collapse the dock.
     - Ticked chips, open chips, the "+" chip and the "New habit" box are all the same height, and ticked chips still react to hover.
+13. **WigiDash pipe** (`\\.\pipe\MochiDock.WigiDash`), with the admin app running, from a normal (non-elevated) PowerShell:
+    - `pwsh -NoProfile -File tools/wigidash/Test-WigiDashPipe.ps1` connects and prints a snapshot at once with the playing track, album art length, CPU, GPU, RAM, volume and capsule text.
+    - Send `{"cmd":"play_pause"}`, `next_track`, `prev_track`, `toggle_mute`, `{"cmd":"set_volume","value":25}` and `{"cmd":"custom_action","actionId":"show:Weather"}` with `-Command`; each acks `ok` and acts like the dock's own controls (the volume bar shows).
+    - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
 
 ### Broader checks (not blocking a release)
 

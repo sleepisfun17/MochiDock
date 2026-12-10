@@ -1,0 +1,227 @@
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json;
+using MochiDock.Core;
+using MochiDock.Services;
+
+namespace MochiDock.Tests;
+
+public class WigiDashProtocolTests
+{
+    static WigiDashState Sample(string? thumb = "AAAA") => new(
+        new WigiDashMedia(true, "Song \"one\"\nlive", "Artist", "Album", 12.3, 200, thumb),
+        new WigiDashSystem(12.5, null, 7.9, 31.8, 40, false),
+        new WigiDashStatus("Media", 2, "Song one"));
+
+    [Fact]
+    public void StateIsOneCamelCaseLineWithTheContractFields()
+    {
+        string line = WigiDashProtocol.Serialize(Sample());
+        Assert.DoesNotContain('\n', line);
+        using var doc = JsonDocument.Parse(line);
+        var root = doc.RootElement;
+        Assert.Equal("state", root.GetProperty("type").GetString());
+        var media = root.GetProperty("media");
+        foreach (var name in new[] { "isPlaying", "title", "artist", "album", "positionSec", "durationSec", "thumbnailBase64" })
+            Assert.True(media.TryGetProperty(name, out _), name);
+        Assert.Equal("Song \"one\"\nlive", media.GetProperty("title").GetString());
+        var system = root.GetProperty("system");
+        foreach (var name in new[] { "cpuPercent", "gpuPercent", "ramUsedGb", "ramTotalGb", "volumePercent", "isMuted" })
+            Assert.True(system.TryGetProperty(name, out _), name);
+        Assert.Equal(JsonValueKind.Null, system.GetProperty("gpuPercent").ValueKind);
+        var status = root.GetProperty("status");
+        Assert.Equal("Media", status.GetProperty("activeMode").GetString());
+        Assert.Equal(2, status.GetProperty("notificationCount").GetInt32());
+        Assert.Equal("Song one", status.GetProperty("headlineText").GetString());
+    }
+
+    [Fact]
+    public void EqualStatesCompareEqualSoUnchangedStateIsNotResent()
+    {
+        Assert.Equal(Sample(), Sample());
+        Assert.NotEqual(Sample(), Sample(thumb: null));
+    }
+
+    [Theory]
+    [InlineData("{\"cmd\":\"play_pause\"}", WigiDashCommandKind.PlayPause)]
+    [InlineData("{\"cmd\":\"next_track\"}", WigiDashCommandKind.NextTrack)]
+    [InlineData("{\"cmd\":\"prev_track\"}", WigiDashCommandKind.PrevTrack)]
+    [InlineData("{\"type\":\"toggle_mute\"}", WigiDashCommandKind.ToggleMute)]
+    [InlineData("{\"cmd\":\"PLAY_PAUSE\"}", WigiDashCommandKind.PlayPause)]
+    public void ParsesSimpleCommands(string line, WigiDashCommandKind kind)
+    {
+        Assert.True(WigiDashProtocol.TryParseCommand(line, out var command, out _));
+        Assert.Equal(kind, command!.Kind);
+    }
+
+    [Theory]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":42}", 42)]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":42.6}", 43)]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":\"55\"}", 55)]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":150}", 100)]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":-3}", 0)]
+    public void SetVolumeIsClampedAndRounded(string line, int expected)
+    {
+        Assert.True(WigiDashProtocol.TryParseCommand(line, out var command, out _));
+        Assert.Equal(WigiDashCommandKind.SetVolume, command!.Kind);
+        Assert.Equal(expected, command.Value);
+    }
+
+    [Fact]
+    public void CustomActionCarriesItsId()
+    {
+        Assert.True(WigiDashProtocol.TryParseCommand("{\"cmd\":\"custom_action\",\"actionId\":\"show:Weather\"}", out var command, out _));
+        Assert.Equal("show:Weather", command!.ActionId);
+        Assert.Equal("Weather", WigiDashProtocol.ShowCardTarget(command.ActionId!));
+        Assert.Null(WigiDashProtocol.ShowCardTarget("clear_media"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[1,2]")]
+    [InlineData("{\"cmd\":\"format_disk\"}")]
+    [InlineData("{\"value\":3}")]
+    [InlineData("{\"cmd\":\"set_volume\"}")]
+    [InlineData("{\"cmd\":\"set_volume\",\"value\":\"loud\"}")]
+    [InlineData("{\"cmd\":\"custom_action\"}")]
+    public void RejectsBadLines(string line)
+    {
+        Assert.False(WigiDashProtocol.TryParseCommand(line, out var command, out var error));
+        Assert.Null(command);
+        Assert.NotEmpty(error);
+    }
+
+    [Fact]
+    public void RoundingKeepsBadNumbersOut()
+    {
+        Assert.Equal(0, WigiDashProtocol.RoundSeconds(double.NaN));
+        Assert.Equal(0, WigiDashProtocol.RoundSeconds(-4));
+        Assert.Equal(12.3, WigiDashProtocol.RoundSeconds(12.34));
+        Assert.Null(WigiDashProtocol.RoundOne(double.PositiveInfinity));
+        Assert.Null(WigiDashProtocol.RoundOne(null));
+    }
+}
+
+public class WigiDashPipeServerTests
+{
+    static string UniqueName() => "MochiDock.WigiDash.Test." + Guid.NewGuid().ToString("N");
+
+    static async Task<NamedPipeClientStream> ConnectAsync(string name)
+    {
+        var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await client.ConnectAsync(5000);
+        return client;
+    }
+
+    static async Task<string?> ReadLineAsync(StreamReader reader) =>
+        await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+    [Fact]
+    public async Task NewClientGetsTheSnapshotThenPublishedStates()
+    {
+        string name = UniqueName();
+        using var server = new WigiDashPipeServer(name) { SnapshotOnConnect = _ => Task.FromResult<string?>("{\"type\":\"state\",\"n\":0}") };
+        server.Start();
+        using var pipe = await ConnectAsync(name);
+        using var reader = new StreamReader(pipe, Encoding.UTF8);
+        Assert.Equal("{\"type\":\"state\",\"n\":0}", await ReadLineAsync(reader));
+        server.Publish("{\"type\":\"state\",\"n\":1}");
+        Assert.Equal("{\"type\":\"state\",\"n\":1}", await ReadLineAsync(reader));
+    }
+
+    [Fact]
+    public async Task CommandsReachTheHandlerAndAreAcked()
+    {
+        string name = UniqueName();
+        var received = new List<WigiDashCommand>();
+        using var server = new WigiDashPipeServer(name)
+        {
+            CommandHandler = c => { lock (received) received.Add(c); return Task.FromResult<string?>(c.Kind == WigiDashCommandKind.CustomAction ? "unknown actionId" : null); },
+        };
+        server.Start();
+        using var pipe = await ConnectAsync(name);
+        using var reader = new StreamReader(pipe, Encoding.UTF8);
+        using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+
+        await writer.WriteLineAsync("{\"cmd\":\"set_volume\",\"value\":30}");
+        using (var ack = JsonDocument.Parse((await ReadLineAsync(reader))!))
+        {
+            Assert.Equal("ack", ack.RootElement.GetProperty("type").GetString());
+            Assert.Equal("set_volume", ack.RootElement.GetProperty("command").GetString());
+            Assert.True(ack.RootElement.GetProperty("ok").GetBoolean());
+        }
+        await writer.WriteLineAsync("{\"cmd\":\"custom_action\",\"actionId\":\"nope\"}");
+        using (var ack = JsonDocument.Parse((await ReadLineAsync(reader))!))
+        {
+            Assert.False(ack.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal("unknown actionId", ack.RootElement.GetProperty("error").GetString());
+        }
+        await writer.WriteLineAsync("garbage");
+        using (var ack = JsonDocument.Parse((await ReadLineAsync(reader))!))
+            Assert.False(ack.RootElement.GetProperty("ok").GetBoolean());
+
+        lock (received)
+        {
+            Assert.Equal(2, received.Count);
+            Assert.Equal(30, received[0].Value);
+        }
+    }
+
+    [Fact]
+    public async Task AClientCanReconnectAfterDisconnecting()
+    {
+        string name = UniqueName();
+        using var server = new WigiDashPipeServer(name, maxClients: 1);
+        server.Start();
+        server.Publish("{\"n\":1}");
+        for (int round = 0; round < 3; round++)
+        {
+            using var pipe = await ConnectAsync(name);
+            using var reader = new StreamReader(pipe, Encoding.UTF8);
+            Assert.Equal("{\"n\":1}", await ReadLineAsync(reader));   // the last published state stands in for the snapshot
+        }
+        // Single slot: the next connect only succeeds once the server has noticed the previous client left.
+        await WaitUntil(() => server.ClientCount == 0);
+    }
+
+    [Fact]
+    public async Task OverLongLineDisconnectsTheClient()
+    {
+        string name = UniqueName();
+        using var server = new WigiDashPipeServer(name);
+        server.Start();
+        using var pipe = await ConnectAsync(name);
+        await WaitUntil(() => server.ClientCount == 1);
+        var junk = Encoding.ASCII.GetBytes(new string('x', WigiDashProtocol.MaxCommandLineBytes + 10));
+        try { await pipe.WriteAsync(junk); } catch (IOException) { }
+        await WaitUntil(() => server.ClientCount == 0);
+    }
+
+    [Fact]
+    public async Task StopClosesConnectedClients()
+    {
+        string name = UniqueName();
+        var server = new WigiDashPipeServer(name);
+        server.Start();
+        using var pipe = await ConnectAsync(name);
+        await WaitUntil(() => server.ClientCount == 1);
+        server.Stop(TimeSpan.FromSeconds(2));
+        var buffer = new byte[16];
+        int read;
+        try { read = await pipe.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(5)); } catch (IOException) { read = 0; }
+        Assert.Equal(0, read);
+        server.Publish("{\"ignored\":true}");   // no throw after stop
+    }
+
+    static async Task WaitUntil(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline) Assert.Fail("Timed out waiting for the pipe server.");
+            await Task.Delay(20);
+        }
+    }
+}

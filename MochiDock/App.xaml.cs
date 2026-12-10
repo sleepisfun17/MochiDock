@@ -48,6 +48,7 @@ public partial class App : System.Windows.Application
     private PowerLogService? _powerLog;
     private StatsHistoryService? _statsHistory;
     private NetworkUsageService? _networkUsage;
+    private WigiDashBridge? _wigiDash;
     private CalendarFeedService? _calendarFeed;
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
@@ -177,6 +178,9 @@ public partial class App : System.Windows.Application
             _mainWindow = new MainWindow(viewModel);
             _settingsWindows = new SettingsWindowService(_mainWindow, viewModel);
             _mainWindow.Show();
+            // Local dashboard pipe (\\.\pipe\MochiDock.WigiDash); idle until a client connects.
+            try { _wigiDash = new WigiDashBridge(viewModel, viewModel.AudioService, Dispatcher); _wigiDash.Start(); }
+            catch (Exception ex) { MochiDock.Services.AppLog.Warn("WigiDash", ex); }
             viewModel.Updates.Start();
 
             _ = Task.Run(async () =>
@@ -223,6 +227,8 @@ public partial class App : System.Windows.Application
         _mailService?.Stop();
         _gowaService?.Stop();
         _discordService?.Stop();
+        try { _wigiDash?.Dispose(); } catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
+        _wigiDash = null;
         try
         {
             var flushGameSessions = (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.FlushGameSessionsAsync() ?? Task.CompletedTask;
