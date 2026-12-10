@@ -764,7 +764,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             bool statsVisible = _isExpanded && _activeCardType == IslandCardType.Hardware;
             bool pinned = IsStatsShownInCapsule;
             bool gamingMode = _settings.IsHardwareGamingMode;
-            // A connected dashboard (the WigiDash pipe) also needs readings, as the hardware alerts do.
+            // A connected dashboard client (the local dashboard pipe) also needs readings, as the hardware alerts do.
             bool alerts = EnableHardwareAlerts || HasExternalStatsConsumer;
             bool sessionSummary = _settings.EnableGameSessionSummary;
 
@@ -1388,7 +1388,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     public bool IsGamingSessionActive => _wasGaming;
 
-    /// <summary>Set by WigiDashBridge while a dashboard client is connected, so hardware readings keep coming with the Stats card closed.</summary>
+    /// <summary>Set by DashboardBridge while a dashboard client is connected, so hardware readings keep coming with the Stats card closed.</summary>
     public bool HasExternalStatsConsumer { get; set; }
     public bool IsCompactMarqueeEnabled => HasActiveMedia || IsNotificationInMainPill;
 

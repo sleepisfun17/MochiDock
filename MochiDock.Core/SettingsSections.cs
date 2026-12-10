@@ -77,7 +77,7 @@ public static class SettingsSections
         new(Health, "Health", "Each integration's state with a fix button, and a diagnostics report to copy.", GroupSystem,
             "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working check again"),
         new(Data, "Updates & Data", "Updates, backup, reload, files and logs.", GroupSystem,
-            "updates update version release check automatically whats new download export import backup restore reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year"),
+            "updates update version release check automatically whats new download export import backup restore reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
     /// <summary>Deep-link names other parts of the app may use, mapped to a section id.</summary>

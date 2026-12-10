@@ -4,30 +4,30 @@ using System.Text.Json.Serialization;
 
 namespace MochiDock.Core;
 
-// The WigiDash bridge protocol: newline-delimited UTF-8 JSON over the local named pipe \\.\pipe\MochiDock.WigiDash.
+// The local dashboard protocol (for WigiDash, Stream Deck, Rainmeter or a script): newline-delimited UTF-8 JSON over the local named pipe \\.\pipe\MochiDock.Dashboard.
 // Outbound, MochiDock sends one "state" object per line; inbound, the client sends one command object per line and gets an "ack".
 // Pure code (no pipes, no WPF), so the wire format is unit-tested in MochiDock.Tests.
 
-public sealed record WigiDashMedia(bool IsPlaying, string Title, string Artist, string Album, double PositionSec, double DurationSec, string? ThumbnailBase64);
+public sealed record DashboardMedia(bool IsPlaying, string Title, string Artist, string Album, double PositionSec, double DurationSec, string? ThumbnailBase64);
 
 /// <summary>Null values mean "no reading", never zero: GPU load is null without a GPU counter, RAM is null before the first sample.</summary>
-public sealed record WigiDashSystem(double? CpuPercent, double? GpuPercent, double? RamUsedGb, double? RamTotalGb, int? VolumePercent, bool? IsMuted);
+public sealed record DashboardSystem(double? CpuPercent, double? GpuPercent, double? RamUsedGb, double? RamTotalGb, int? VolumePercent, bool? IsMuted);
 
-public sealed record WigiDashStatus(string ActiveMode, int NotificationCount, string HeadlineText);
+public sealed record DashboardStatus(string ActiveMode, int NotificationCount, string HeadlineText);
 
-public sealed record WigiDashState(WigiDashMedia Media, WigiDashSystem System, WigiDashStatus Status)
+public sealed record DashboardState(DashboardMedia Media, DashboardSystem System, DashboardStatus Status)
 {
     [JsonPropertyOrder(-1)]
     public string Type => "state";
 }
 
-public enum WigiDashCommandKind { PlayPause, NextTrack, PrevTrack, ToggleMute, SetVolume, CustomAction }
+public enum DashboardCommandKind { PlayPause, NextTrack, PrevTrack, ToggleMute, SetVolume, CustomAction }
 
-public sealed record WigiDashCommand(WigiDashCommandKind Kind, int? Value = null, string? ActionId = null);
+public sealed record DashboardCommand(DashboardCommandKind Kind, int? Value = null, string? ActionId = null);
 
-public static class WigiDashProtocol
+public static class DashboardProtocol
 {
-    public const string PipeName = "MochiDock.WigiDash";
+    public const string PipeName = "MochiDock.Dashboard";
 
     /// <summary>Longest inbound line accepted; a client that sends more without a newline is disconnected.</summary>
     public const int MaxCommandLineBytes = 4096;
@@ -46,7 +46,7 @@ public static class WigiDashProtocol
     };
 
     /// <summary>One line of JSON, without the trailing newline. System.Text.Json escapes control characters, so the line never contains '\n'.</summary>
-    public static string Serialize(WigiDashState state) => JsonSerializer.Serialize(state, Json);
+    public static string Serialize(DashboardState state) => JsonSerializer.Serialize(state, Json);
 
     public static string Ack(string command, bool ok, string? error = null) =>
         JsonSerializer.Serialize(new { type = "ack", command, ok, error }, Json);
@@ -60,7 +60,7 @@ public static class WigiDashProtocol
     /// Parses one inbound line. Accepted: {"cmd":"play_pause"}, "next_track", "prev_track", "toggle_mute",
     /// {"cmd":"set_volume","value":0-100} and {"cmd":"custom_action","actionId":"..."}. "type" is accepted as an alias of "cmd".
     /// </summary>
-    public static bool TryParseCommand(string? line, out WigiDashCommand? command, out string error)
+    public static bool TryParseCommand(string? line, out DashboardCommand? command, out string error)
     {
         command = null;
         error = "";
@@ -74,18 +74,18 @@ public static class WigiDashProtocol
             string? name = ReadString(root, "cmd") ?? ReadString(root, "type");
             switch (name?.Trim().ToLowerInvariant())
             {
-                case "play_pause": command = new(WigiDashCommandKind.PlayPause); return true;
-                case "next_track": command = new(WigiDashCommandKind.NextTrack); return true;
-                case "prev_track": command = new(WigiDashCommandKind.PrevTrack); return true;
-                case "toggle_mute": command = new(WigiDashCommandKind.ToggleMute); return true;
+                case "play_pause": command = new(DashboardCommandKind.PlayPause); return true;
+                case "next_track": command = new(DashboardCommandKind.NextTrack); return true;
+                case "prev_track": command = new(DashboardCommandKind.PrevTrack); return true;
+                case "toggle_mute": command = new(DashboardCommandKind.ToggleMute); return true;
                 case "set_volume":
                     if (!TryReadVolume(root, out int volume)) { error = "set_volume needs a numeric value 0-100"; return false; }
-                    command = new(WigiDashCommandKind.SetVolume, Value: volume);
+                    command = new(DashboardCommandKind.SetVolume, Value: volume);
                     return true;
                 case "custom_action":
                     string? id = ReadString(root, "actionId")?.Trim();
                     if (string.IsNullOrEmpty(id) || id.Length > 128) { error = "custom_action needs an actionId"; return false; }
-                    command = new(WigiDashCommandKind.CustomAction, ActionId: id);
+                    command = new(DashboardCommandKind.CustomAction, ActionId: id);
                     return true;
                 case null or "": error = "missing cmd"; return false;
                 default: error = "unknown cmd"; return false;

@@ -184,6 +184,8 @@ public class AppSettings
     // Messaging Integrations
     /// <summary>Ask GitHub for a newer release 30 seconds after startup and then every 4 hours. Read-only; the user installs updates themselves.</summary>
     public bool CheckForUpdates { get; set; } = true;
+    /// <summary>Open the local dashboard pipe (\\.\pipe\MochiDock.Dashboard) for WigiDash, Stream Deck and similar tools. Off by default; local-only.</summary>
+    public bool EnableDashboardPipe { get; set; }
     /// <summary>When the last update check finished (UTC), for display only.</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
     /// <summary>The newest version the "update available" capsule notice has shown for, so each version is announced once.</summary>

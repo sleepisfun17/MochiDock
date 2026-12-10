@@ -10,15 +10,15 @@ using MochiDock.Core;
 namespace MochiDock.Services;
 
 /// <summary>
-/// The local named pipe for WigiDash (or any other dashboard client): \\.\pipe\MochiDock.WigiDash.
-/// Transport only, no WPF: the owner publishes state lines and handles commands (see <see cref="WigiDashBridge"/>).
+/// The local named pipe for dashboard clients (WigiDash, Stream Deck, Rainmeter, a script): \\.\pipe\MochiDock.Dashboard.
+/// Transport only, no WPF: the owner publishes state lines and handles commands (see <see cref="DashboardBridge"/>).
 ///
 /// Never blocks the caller: <see cref="Publish"/> only swaps a per-client "latest state" slot, so a slow client skips stale states
 /// instead of queueing them, and a client that does not read for <see cref="WriteTimeout"/> is dropped. Up to four clients at a time;
 /// each disconnect frees its slot for the next connection, so a dashboard that restarts simply reconnects.
 /// Only the current Windows user can open the pipe (also from a non-elevated process); network logons are denied.
 /// </summary>
-public sealed class WigiDashPipeServer : IDisposable
+public sealed class DashboardPipeServer : IDisposable
 {
     public static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
     static readonly TimeSpan SnapshotTimeout = TimeSpan.FromSeconds(2);
@@ -33,9 +33,9 @@ public sealed class WigiDashPipeServer : IDisposable
     string? _latest;
     int _nextClientId, _disposed;
 
-    public WigiDashPipeServer(string? pipeName = null, int maxClients = 4)
+    public DashboardPipeServer(string? pipeName = null, int maxClients = 4)
     {
-        _pipeName = string.IsNullOrWhiteSpace(pipeName) ? WigiDashProtocol.PipeName : pipeName;
+        _pipeName = string.IsNullOrWhiteSpace(pipeName) ? DashboardProtocol.PipeName : pipeName;
         _maxClients = Math.Clamp(maxClients, 1, 16);
         _slots = new SemaphoreSlim(_maxClients, _maxClients);
     }
@@ -44,7 +44,7 @@ public sealed class WigiDashPipeServer : IDisposable
     public Func<CancellationToken, Task<string?>>? SnapshotOnConnect { get; init; }
 
     /// <summary>Runs one parsed command; returns null on success or an error text for the ack. Called on a pipe thread.</summary>
-    public Func<WigiDashCommand, Task<string?>>? CommandHandler { get; init; }
+    public Func<DashboardCommand, Task<string?>>? CommandHandler { get; init; }
 
     /// <summary>Raised on a pipe thread whenever a client connects or leaves, with the new count.</summary>
     public event Action<int>? ClientCountChanged;
@@ -89,7 +89,7 @@ public sealed class WigiDashPipeServer : IDisposable
             catch (Exception ex)
             {
                 // Typically another process already owns the pipe name, or the pipe broke during the handshake.
-                AppLog.Warn("WigiDash", $"Pipe accept failed: {ex.GetType().Name}: {ex.Message}");
+                AppLog.Warn("Dashboard", $"Pipe accept failed: {ex.GetType().Name}: {ex.Message}");
                 try { await Task.Delay(retry, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
                 retry = TimeSpan.FromSeconds(Math.Min(retry.TotalSeconds * 2, 30));
             }
@@ -119,7 +119,7 @@ public sealed class WigiDashPipeServer : IDisposable
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !client.Token.IsCancellationRequested)
                 {
-                    AppLog.Warn("WigiDash", $"Snapshot for a new client failed: {ex.GetType().Name}");
+                    AppLog.Warn("Dashboard", $"Snapshot for a new client failed: {ex.GetType().Name}");
                 }
             }
             snapshot ??= Volatile.Read(ref _latest);
@@ -132,7 +132,7 @@ public sealed class WigiDashPipeServer : IDisposable
             await Task.WhenAll(Quiet(writer), Quiet(reader)).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { AppLog.Warn("WigiDash", $"Client {client.Id} failed: {ex.GetType().Name}: {ex.Message}"); }
+        catch (Exception ex) { AppLog.Warn("Dashboard", $"Client {client.Id} failed: {ex.GetType().Name}: {ex.Message}"); }
         finally
         {
             _clients.TryRemove(client.Id, out _);
@@ -179,7 +179,7 @@ public sealed class WigiDashPipeServer : IDisposable
                 if (b != (byte)'\n')
                 {
                     pending.Add(b);
-                    if (pending.Count > WigiDashProtocol.MaxCommandLineBytes) { AppLog.Warn("WigiDash", $"Client {client.Id} sent an over-long line; disconnecting."); return; }
+                    if (pending.Count > DashboardProtocol.MaxCommandLineBytes) { AppLog.Warn("Dashboard", $"Client {client.Id} sent an over-long line; disconnecting."); return; }
                     continue;
                 }
                 string line = Utf8.GetString(pending.ToArray()).TrimEnd('\r');
@@ -192,16 +192,16 @@ public sealed class WigiDashPipeServer : IDisposable
 
     async Task HandleLineAsync(Client client, string line)
     {
-        string name = WigiDashProtocol.CommandName(line);
-        if (!WigiDashProtocol.TryParseCommand(line, out var command, out var error) || command == null)
+        string name = DashboardProtocol.CommandName(line);
+        if (!DashboardProtocol.TryParseCommand(line, out var command, out var error) || command == null)
         {
-            client.OfferAck(WigiDashProtocol.Ack(name, ok: false, error));
+            client.OfferAck(DashboardProtocol.Ack(name, ok: false, error));
             return;
         }
         string? failure = null;
         try { failure = CommandHandler == null ? "no handler" : await CommandHandler(command).ConfigureAwait(false); }
-        catch (Exception ex) { failure = "command failed"; AppLog.Warn("WigiDash", $"Command {name} failed: {ex.GetType().Name}: {ex.Message}"); }
-        client.OfferAck(WigiDashProtocol.Ack(name, ok: failure == null, failure));
+        catch (Exception ex) { failure = "command failed"; AppLog.Warn("Dashboard", $"Command {name} failed: {ex.GetType().Name}: {ex.Message}"); }
+        client.OfferAck(DashboardProtocol.Ack(name, ok: failure == null, failure));
     }
 
     void ReleaseSlot() { try { _slots.Release(); } catch (ObjectDisposedException) { } catch (SemaphoreFullException) { } }
@@ -210,7 +210,7 @@ public sealed class WigiDashPipeServer : IDisposable
     {
         if (Volatile.Read(ref _disposed) != 0) return;
         try { ClientCountChanged?.Invoke(_clients.Count); }
-        catch (Exception ex) { AppLog.Warn("WigiDash", ex); }
+        catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
     }
 
     /// <summary>A pipe only this Windows user can open (the elevated dock and a normal-rights dashboard share the user SID); no network logons.</summary>

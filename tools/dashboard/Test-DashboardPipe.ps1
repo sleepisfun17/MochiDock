@@ -1,19 +1,20 @@
 <#
 .SYNOPSIS
-  Connects to MochiDock's dashboard pipe (\\.\pipe\MochiDock.WigiDash), prints the JSON state lines it sends and,
+  Connects to MochiDock's dashboard pipe (\\.\pipe\MochiDock.Dashboard), prints the JSON state lines it sends and,
   optionally, sends one command and prints the ack.
 
 .DESCRIPTION
   Run it while MochiDock is running (start MochiDock yourself; this script never launches it). It works from a normal,
-  non-elevated PowerShell as the same Windows user. Album art is shortened in the output.
+  non-elevated PowerShell as the same Windows user, once "Local dashboard pipe" is on in Settings > Updates & Data.
+  Album art is shortened in the output.
 
 .EXAMPLE
-  pwsh -NoProfile -File tools/wigidash/Test-WigiDashPipe.ps1
-  pwsh -NoProfile -File tools/wigidash/Test-WigiDashPipe.ps1 -Command '{"cmd":"set_volume","value":25}' -Lines 3
-  pwsh -NoProfile -File tools/wigidash/Test-WigiDashPipe.ps1 -Command '{"cmd":"custom_action","actionId":"show:Weather"}'
+  pwsh -NoProfile -File tools/dashboard/Test-DashboardPipe.ps1
+  pwsh -NoProfile -File tools/dashboard/Test-DashboardPipe.ps1 -Command '{"cmd":"set_volume","value":25}' -Lines 3
+  pwsh -NoProfile -File tools/dashboard/Test-DashboardPipe.ps1 -Command '{"cmd":"custom_action","actionId":"show:Weather"}'
 #>
 param(
-    [string]$PipeName = 'MochiDock.WigiDash',
+    [string]$PipeName = 'MochiDock.Dashboard',
     [int]$Lines = 5,
     [string]$Command = '',
     [int]$TimeoutMs = 5000
@@ -23,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', $PipeName, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
 try {
     try { $pipe.Connect($TimeoutMs) }
-    catch { Write-Error "Could not connect to \\.\pipe\$PipeName within $TimeoutMs ms. Is MochiDock running? ($($_.Exception.Message))" }
+    catch { Write-Error "Could not connect to \\.\pipe\$PipeName within $TimeoutMs ms. Is MochiDock running with Settings > Updates & Data > Local dashboard pipe on? ($($_.Exception.Message))" }
     Write-Host "Connected to \\.\pipe\$PipeName" -ForegroundColor Green
 
     $utf8 = [System.Text.UTF8Encoding]::new($false)

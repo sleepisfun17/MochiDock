@@ -8,23 +8,25 @@ using MochiDock.ViewModels;
 namespace MochiDock.Services;
 
 /// <summary>
-/// Connects <see cref="WigiDashPipeServer"/> to the dock: reads media, hardware and capsule state from <see cref="MainViewModel"/>
+/// Connects <see cref="DashboardPipeServer"/> to the dock: reads media, hardware and capsule state from <see cref="MainViewModel"/>
 /// on the UI dispatcher, publishes it as JSON when it changes, and runs the client's commands through the dock's own handlers.
 ///
-/// Costs nothing while no client is connected: the sampling timer only runs with at least one client, and only then does the
-/// view model keep hardware readings coming (<see cref="MainViewModel.HasExternalStatsConsumer"/>).
+/// Opt-in: the pipe exists only while <c>AppSettings.EnableDashboardPipe</c> is on (off by default), and follows the setting live.
+/// Even then it costs nothing while no client is connected: the sampling timer only runs with at least one client, and only then
+/// does the view model keep hardware readings coming (<see cref="MainViewModel.HasExternalStatsConsumer"/>).
 /// </summary>
-public sealed class WigiDashBridge : IDisposable
+public sealed class DashboardBridge : IDisposable
 {
     readonly MainViewModel _viewModel;
     readonly AudioEndpointService _audio;
     readonly Dispatcher _dispatcher;
-    readonly WigiDashPipeServer _server;
+    readonly string? _pipeName;
+    DashboardPipeServer? _server;
     readonly DispatcherTimer _timer;
     readonly object _volumeGate = new();
     int? _volumePercent;
     bool? _muted;
-    WigiDashState? _lastSent;
+    DashboardState? _lastSent;
     // Album art cache: encoded once per track and picture, never per state.
     string _thumbKey = "";
     BitmapSource? _thumbSource;
@@ -32,30 +34,63 @@ public sealed class WigiDashBridge : IDisposable
     long _thumbGeneration;
     bool _disposed;
 
-    public WigiDashBridge(MainViewModel viewModel, AudioEndpointService audio, Dispatcher dispatcher, string? pipeName = null)
+    public DashboardBridge(MainViewModel viewModel, AudioEndpointService audio, Dispatcher dispatcher, string? pipeName = null)
     {
         _viewModel = viewModel;
         _audio = audio;
         _dispatcher = dispatcher;
-        _timer = new DispatcherTimer(WigiDashProtocol.MinSendInterval, DispatcherPriority.Background, (_, _) => PublishIfChanged(), dispatcher);
-        _server = new WigiDashPipeServer(pipeName)
-        {
-            SnapshotOnConnect = _ => _dispatcher.InvokeAsync(() => _disposed ? null : WigiDashProtocol.Serialize(BuildState()), DispatcherPriority.Normal).Task,
-            CommandHandler = command => _dispatcher.InvokeAsync(() => RunCommandAsync(command), DispatcherPriority.Normal).Task.Unwrap(),
-        };
-        _server.ClientCountChanged += count => _dispatcher.BeginInvoke(() => OnClientCountChanged(count));
+        _pipeName = pipeName;
+        _timer = new DispatcherTimer(DashboardProtocol.MinSendInterval, DispatcherPriority.Background, (_, _) => PublishIfChanged(), dispatcher);
     }
 
+    /// <summary>UI thread. Opens the pipe if the setting is on, and from then on follows every settings change (imports included).</summary>
     public void Start()
     {
+        _viewModel.SettingsChanged += OnSettingsChanged;
+        ApplySetting();
+    }
+
+    void OnSettingsChanged(SettingsApply _) => ApplySetting();
+
+    void ApplySetting()
+    {
+        if (_disposed) return;
+        bool wanted = _viewModel.Settings.EnableDashboardPipe;
+        if (wanted && _server == null) OpenPipe();
+        else if (!wanted && _server != null) ClosePipe();
+    }
+
+    void OpenPipe()
+    {
+        var server = new DashboardPipeServer(_pipeName)
+        {
+            SnapshotOnConnect = _ => _dispatcher.InvokeAsync(() => _disposed ? null : DashboardProtocol.Serialize(BuildState()), DispatcherPriority.Normal).Task,
+            CommandHandler = command => _dispatcher.InvokeAsync(() => RunCommandAsync(command), DispatcherPriority.Normal).Task.Unwrap(),
+        };
+        // Counts from a pipe that was closed in the meantime are ignored.
+        server.ClientCountChanged += count => _dispatcher.BeginInvoke(() => { if (ReferenceEquals(server, _server)) OnClientCountChanged(count); });
+        _server = server;
         _audio.MasterVolumeChanged += OnMasterVolumeChanged;
         // The first level is read off the UI thread; later levels arrive through MasterVolumeChanged.
         _ = Task.Run(() =>
         {
             try { RecordVolume(_audio.GetMasterVolume(), _audio.IsMuted()); }
-            catch (Exception ex) { AppLog.Warn("WigiDash", ex); }
+            catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
         });
-        _server.Start();
+        server.Start();
+    }
+
+    /// <summary>UI thread. Stops sampling, unhooks the audio event and closes the pipe (clients see end of stream).</summary>
+    void ClosePipe()
+    {
+        var server = _server;
+        _server = null;
+        _timer.Stop();
+        _audio.MasterVolumeChanged -= OnMasterVolumeChanged;
+        _viewModel.HasExternalStatsConsumer = false;
+        _lastSent = null;
+        _thumbKey = ""; _thumbSource = null; _thumbBase64 = null; _thumbGeneration++;
+        server?.Stop(TimeSpan.FromSeconds(1));
     }
 
     void OnMasterVolumeChanged(float percent, bool muted) => RecordVolume(percent, muted);
@@ -80,46 +115,46 @@ public sealed class WigiDashBridge : IDisposable
 
     void PublishIfChanged()
     {
-        if (_disposed || _server.ClientCount == 0) return;
+        if (_disposed || _server is not { ClientCount: > 0 } server) return;
         try
         {
             var state = BuildState();
             if (state == _lastSent) return;
             _lastSent = state;
-            _server.Publish(WigiDashProtocol.Serialize(state));
+            server.Publish(DashboardProtocol.Serialize(state));
         }
-        catch (Exception ex) { AppLog.Warn("WigiDash", ex); }
+        catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
     }
 
     /// <summary>UI thread only.</summary>
-    WigiDashState BuildState()
+    DashboardState BuildState()
     {
         var media = _viewModel.CurrentMedia;
         // The idle placeholder ("Mochi Dock" / "Ready") has no session; report it as no media rather than as a track.
         bool hasMedia = !string.IsNullOrEmpty(media.SessionIdentity);
         string thumb = hasMedia ? ThumbnailFor(media.SessionIdentity, media.Title, media.Artist, media.Album, media.AlbumArt) ?? "" : "";
         var mediaDto = hasMedia
-            ? new WigiDashMedia(media.IsPlaying, media.Title ?? "", media.Artist ?? "", media.Album ?? "",
-                WigiDashProtocol.RoundSeconds(media.Position.TotalSeconds), WigiDashProtocol.RoundSeconds(media.Duration.TotalSeconds), thumb.Length > 0 ? thumb : null)
-            : new WigiDashMedia(false, "", "", "", 0, 0, null);
+            ? new DashboardMedia(media.IsPlaying, media.Title ?? "", media.Artist ?? "", media.Album ?? "",
+                DashboardProtocol.RoundSeconds(media.Position.TotalSeconds), DashboardProtocol.RoundSeconds(media.Duration.TotalSeconds), thumb.Length > 0 ? thumb : null)
+            : new DashboardMedia(false, "", "", "", 0, 0, null);
 
         var stats = _viewModel.HardwareStats;
         int? volume; bool? muted;
         lock (_volumeGate) { volume = _volumePercent; muted = _muted; }
-        var system = new WigiDashSystem(
-            CpuPercent: WigiDashProtocol.RoundOne(stats.CpuUsageReading?.Value),
-            GpuPercent: WigiDashProtocol.RoundOne(stats.GpuUsageReading?.Value),
-            RamUsedGb: stats.TotalRamGb > 0 ? WigiDashProtocol.RoundOne(stats.UsedRamGb) : null,
-            RamTotalGb: stats.TotalRamGb > 0 ? WigiDashProtocol.RoundOne(stats.TotalRamGb) : null,
+        var system = new DashboardSystem(
+            CpuPercent: DashboardProtocol.RoundOne(stats.CpuUsageReading?.Value),
+            GpuPercent: DashboardProtocol.RoundOne(stats.GpuUsageReading?.Value),
+            RamUsedGb: stats.TotalRamGb > 0 ? DashboardProtocol.RoundOne(stats.UsedRamGb) : null,
+            RamTotalGb: stats.TotalRamGb > 0 ? DashboardProtocol.RoundOne(stats.TotalRamGb) : null,
             VolumePercent: volume,
             IsMuted: muted);
 
-        var status = new WigiDashStatus(
+        var status = new DashboardStatus(
             ActiveMode: _viewModel.IsGamingSessionActive ? "Gaming" : _viewModel.ActiveCardType.ToString(),
             NotificationCount: _viewModel.NotificationCount,
             HeadlineText: _viewModel.CompactCapsuleText ?? "");
 
-        return new WigiDashState(mediaDto, system, status);
+        return new DashboardState(mediaDto, system, status);
     }
 
     /// <summary>The cached Base64 thumbnail for this track, or null while it is still being encoded (or there is no art).</summary>
@@ -154,7 +189,7 @@ public sealed class WigiDashBridge : IDisposable
             int edge = Math.Max(art.PixelWidth, art.PixelHeight);
             if (edge <= 0) return null;
             BitmapSource source = art;
-            double scale = Math.Min(1.0, WigiDashProtocol.ThumbnailMaxEdge / (double)edge);
+            double scale = Math.Min(1.0, DashboardProtocol.ThumbnailMaxEdge / (double)edge);
             if (scale < 1.0)
             {
                 var scaled = new TransformedBitmap(art, new ScaleTransform(scale, scale));
@@ -167,21 +202,21 @@ public sealed class WigiDashBridge : IDisposable
             encoder.Save(stream);
             return Convert.ToBase64String(stream.GetBuffer(), 0, (int)stream.Length);
         }
-        catch (Exception ex) { AppLog.Warn("WigiDash", $"Thumbnail encode failed: {ex.GetType().Name}"); return null; }
+        catch (Exception ex) { AppLog.Warn("Dashboard", $"Thumbnail encode failed: {ex.GetType().Name}"); return null; }
     }
 
     /// <summary>UI thread. Returns null on success or the error text for the ack.</summary>
-    async Task<string?> RunCommandAsync(WigiDashCommand command)
+    async Task<string?> RunCommandAsync(DashboardCommand command)
     {
         if (_disposed) return "shutting down";
         switch (command.Kind)
         {
-            case WigiDashCommandKind.PlayPause: await _viewModel.TogglePlayPauseAsync(); return null;
-            case WigiDashCommandKind.NextTrack: await _viewModel.SkipNextAsync(); return null;
-            case WigiDashCommandKind.PrevTrack: await _viewModel.SkipPreviousAsync(); return null;
-            case WigiDashCommandKind.ToggleMute: _audio.ToggleMute(); return null;
-            case WigiDashCommandKind.SetVolume: _audio.SetMasterVolume(command.Value ?? 0); return null;
-            case WigiDashCommandKind.CustomAction: return RunCustomAction(command.ActionId ?? "");
+            case DashboardCommandKind.PlayPause: await _viewModel.TogglePlayPauseAsync(); return null;
+            case DashboardCommandKind.NextTrack: await _viewModel.SkipNextAsync(); return null;
+            case DashboardCommandKind.PrevTrack: await _viewModel.SkipPreviousAsync(); return null;
+            case DashboardCommandKind.ToggleMute: _audio.ToggleMute(); return null;
+            case DashboardCommandKind.SetVolume: _audio.SetMasterVolume(command.Value ?? 0); return null;
+            case DashboardCommandKind.CustomAction: return RunCustomAction(command.ActionId ?? "");
             default: return "unknown cmd";
         }
     }
@@ -189,7 +224,7 @@ public sealed class WigiDashBridge : IDisposable
     string? RunCustomAction(string actionId)
     {
         if (string.Equals(actionId, "clear_media", StringComparison.OrdinalIgnoreCase)) { _viewModel.ClearMedia(); return null; }
-        if (WigiDashProtocol.ShowCardTarget(actionId) is { } card)
+        if (DashboardProtocol.ShowCardTarget(actionId) is { } card)
         {
             if (!Enum.TryParse<IslandCardType>(card, ignoreCase: true, out var type) || !Enum.IsDefined(type) || int.TryParse(card, out _))
                 return "unknown card";
@@ -199,14 +234,12 @@ public sealed class WigiDashBridge : IDisposable
         return "unknown actionId";
     }
 
-    /// <summary>UI thread. Stops sampling, unhooks the audio event and closes the pipe (clients see end of stream).</summary>
+    /// <summary>UI thread. Stops following the setting and closes the pipe if it is open.</summary>
     public void Dispose()
     {
         if (_disposed) return;
+        _viewModel.SettingsChanged -= OnSettingsChanged;
+        ClosePipe();
         _disposed = true;
-        _timer.Stop();
-        _audio.MasterVolumeChanged -= OnMasterVolumeChanged;
-        _viewModel.HasExternalStatsConsumer = false;
-        _server.Stop(TimeSpan.FromSeconds(1));
     }
 }

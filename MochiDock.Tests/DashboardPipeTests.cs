@@ -7,17 +7,17 @@ using MochiDock.Services;
 
 namespace MochiDock.Tests;
 
-public class WigiDashProtocolTests
+public class DashboardProtocolTests
 {
-    static WigiDashState Sample(string? thumb = "AAAA") => new(
-        new WigiDashMedia(true, "Song \"one\"\nlive", "Artist", "Album", 12.3, 200, thumb),
-        new WigiDashSystem(12.5, null, 7.9, 31.8, 40, false),
-        new WigiDashStatus("Media", 2, "Song one"));
+    static DashboardState Sample(string? thumb = "AAAA") => new(
+        new DashboardMedia(true, "Song \"one\"\nlive", "Artist", "Album", 12.3, 200, thumb),
+        new DashboardSystem(12.5, null, 7.9, 31.8, 40, false),
+        new DashboardStatus("Media", 2, "Song one"));
 
     [Fact]
     public void StateIsOneCamelCaseLineWithTheContractFields()
     {
-        string line = WigiDashProtocol.Serialize(Sample());
+        string line = DashboardProtocol.Serialize(Sample());
         Assert.DoesNotContain('\n', line);
         using var doc = JsonDocument.Parse(line);
         var root = doc.RootElement;
@@ -44,14 +44,14 @@ public class WigiDashProtocolTests
     }
 
     [Theory]
-    [InlineData("{\"cmd\":\"play_pause\"}", WigiDashCommandKind.PlayPause)]
-    [InlineData("{\"cmd\":\"next_track\"}", WigiDashCommandKind.NextTrack)]
-    [InlineData("{\"cmd\":\"prev_track\"}", WigiDashCommandKind.PrevTrack)]
-    [InlineData("{\"type\":\"toggle_mute\"}", WigiDashCommandKind.ToggleMute)]
-    [InlineData("{\"cmd\":\"PLAY_PAUSE\"}", WigiDashCommandKind.PlayPause)]
-    public void ParsesSimpleCommands(string line, WigiDashCommandKind kind)
+    [InlineData("{\"cmd\":\"play_pause\"}", DashboardCommandKind.PlayPause)]
+    [InlineData("{\"cmd\":\"next_track\"}", DashboardCommandKind.NextTrack)]
+    [InlineData("{\"cmd\":\"prev_track\"}", DashboardCommandKind.PrevTrack)]
+    [InlineData("{\"type\":\"toggle_mute\"}", DashboardCommandKind.ToggleMute)]
+    [InlineData("{\"cmd\":\"PLAY_PAUSE\"}", DashboardCommandKind.PlayPause)]
+    public void ParsesSimpleCommands(string line, DashboardCommandKind kind)
     {
-        Assert.True(WigiDashProtocol.TryParseCommand(line, out var command, out _));
+        Assert.True(DashboardProtocol.TryParseCommand(line, out var command, out _));
         Assert.Equal(kind, command!.Kind);
     }
 
@@ -63,18 +63,18 @@ public class WigiDashProtocolTests
     [InlineData("{\"cmd\":\"set_volume\",\"value\":-3}", 0)]
     public void SetVolumeIsClampedAndRounded(string line, int expected)
     {
-        Assert.True(WigiDashProtocol.TryParseCommand(line, out var command, out _));
-        Assert.Equal(WigiDashCommandKind.SetVolume, command!.Kind);
+        Assert.True(DashboardProtocol.TryParseCommand(line, out var command, out _));
+        Assert.Equal(DashboardCommandKind.SetVolume, command!.Kind);
         Assert.Equal(expected, command.Value);
     }
 
     [Fact]
     public void CustomActionCarriesItsId()
     {
-        Assert.True(WigiDashProtocol.TryParseCommand("{\"cmd\":\"custom_action\",\"actionId\":\"show:Weather\"}", out var command, out _));
+        Assert.True(DashboardProtocol.TryParseCommand("{\"cmd\":\"custom_action\",\"actionId\":\"show:Weather\"}", out var command, out _));
         Assert.Equal("show:Weather", command!.ActionId);
-        Assert.Equal("Weather", WigiDashProtocol.ShowCardTarget(command.ActionId!));
-        Assert.Null(WigiDashProtocol.ShowCardTarget("clear_media"));
+        Assert.Equal("Weather", DashboardProtocol.ShowCardTarget(command.ActionId!));
+        Assert.Null(DashboardProtocol.ShowCardTarget("clear_media"));
     }
 
     [Theory]
@@ -88,25 +88,32 @@ public class WigiDashProtocolTests
     [InlineData("{\"cmd\":\"custom_action\"}")]
     public void RejectsBadLines(string line)
     {
-        Assert.False(WigiDashProtocol.TryParseCommand(line, out var command, out var error));
+        Assert.False(DashboardProtocol.TryParseCommand(line, out var command, out var error));
         Assert.Null(command);
         Assert.NotEmpty(error);
     }
 
     [Fact]
+    public void PipeIsOffByDefaultAndStaysOnThisPc()
+    {
+        Assert.False(new MochiDock.Models.AppSettings().EnableDashboardPipe);
+        Assert.Contains("EnableDashboardPipe", SettingsTransfer.LocalOnlyKeys);
+    }
+
+    [Fact]
     public void RoundingKeepsBadNumbersOut()
     {
-        Assert.Equal(0, WigiDashProtocol.RoundSeconds(double.NaN));
-        Assert.Equal(0, WigiDashProtocol.RoundSeconds(-4));
-        Assert.Equal(12.3, WigiDashProtocol.RoundSeconds(12.34));
-        Assert.Null(WigiDashProtocol.RoundOne(double.PositiveInfinity));
-        Assert.Null(WigiDashProtocol.RoundOne(null));
+        Assert.Equal(0, DashboardProtocol.RoundSeconds(double.NaN));
+        Assert.Equal(0, DashboardProtocol.RoundSeconds(-4));
+        Assert.Equal(12.3, DashboardProtocol.RoundSeconds(12.34));
+        Assert.Null(DashboardProtocol.RoundOne(double.PositiveInfinity));
+        Assert.Null(DashboardProtocol.RoundOne(null));
     }
 }
 
-public class WigiDashPipeServerTests
+public class DashboardPipeServerTests
 {
-    static string UniqueName() => "MochiDock.WigiDash.Test." + Guid.NewGuid().ToString("N");
+    static string UniqueName() => "MochiDock.Dashboard.Test." + Guid.NewGuid().ToString("N");
 
     static async Task<NamedPipeClientStream> ConnectAsync(string name)
     {
@@ -122,7 +129,7 @@ public class WigiDashPipeServerTests
     public async Task NewClientGetsTheSnapshotThenPublishedStates()
     {
         string name = UniqueName();
-        using var server = new WigiDashPipeServer(name) { SnapshotOnConnect = _ => Task.FromResult<string?>("{\"type\":\"state\",\"n\":0}") };
+        using var server = new DashboardPipeServer(name) { SnapshotOnConnect = _ => Task.FromResult<string?>("{\"type\":\"state\",\"n\":0}") };
         server.Start();
         using var pipe = await ConnectAsync(name);
         using var reader = new StreamReader(pipe, Encoding.UTF8);
@@ -135,10 +142,10 @@ public class WigiDashPipeServerTests
     public async Task CommandsReachTheHandlerAndAreAcked()
     {
         string name = UniqueName();
-        var received = new List<WigiDashCommand>();
-        using var server = new WigiDashPipeServer(name)
+        var received = new List<DashboardCommand>();
+        using var server = new DashboardPipeServer(name)
         {
-            CommandHandler = c => { lock (received) received.Add(c); return Task.FromResult<string?>(c.Kind == WigiDashCommandKind.CustomAction ? "unknown actionId" : null); },
+            CommandHandler = c => { lock (received) received.Add(c); return Task.FromResult<string?>(c.Kind == DashboardCommandKind.CustomAction ? "unknown actionId" : null); },
         };
         server.Start();
         using var pipe = await ConnectAsync(name);
@@ -173,7 +180,7 @@ public class WigiDashPipeServerTests
     public async Task AClientCanReconnectAfterDisconnecting()
     {
         string name = UniqueName();
-        using var server = new WigiDashPipeServer(name, maxClients: 1);
+        using var server = new DashboardPipeServer(name, maxClients: 1);
         server.Start();
         server.Publish("{\"n\":1}");
         for (int round = 0; round < 3; round++)
@@ -190,11 +197,11 @@ public class WigiDashPipeServerTests
     public async Task OverLongLineDisconnectsTheClient()
     {
         string name = UniqueName();
-        using var server = new WigiDashPipeServer(name);
+        using var server = new DashboardPipeServer(name);
         server.Start();
         using var pipe = await ConnectAsync(name);
         await WaitUntil(() => server.ClientCount == 1);
-        var junk = Encoding.ASCII.GetBytes(new string('x', WigiDashProtocol.MaxCommandLineBytes + 10));
+        var junk = Encoding.ASCII.GetBytes(new string('x', DashboardProtocol.MaxCommandLineBytes + 10));
         try { await pipe.WriteAsync(junk); } catch (IOException) { }
         await WaitUntil(() => server.ClientCount == 0);
     }
@@ -203,7 +210,7 @@ public class WigiDashPipeServerTests
     public async Task StopClosesConnectedClients()
     {
         string name = UniqueName();
-        var server = new WigiDashPipeServer(name);
+        var server = new DashboardPipeServer(name);
         server.Start();
         using var pipe = await ConnectAsync(name);
         await WaitUntil(() => server.ClientCount == 1);

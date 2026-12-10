@@ -19,7 +19,16 @@ public partial class DataSectionView : SettingsSectionBase
     protected override void LoadFromSettings()
     {
         AutoUpdateCheck.IsChecked = ViewModel?.Settings.CheckForUpdates ?? true;
+        DashboardPipeCheck.IsChecked = ViewModel?.Settings.EnableDashboardPipe ?? false;
         RefreshIssueCount();
+    }
+
+    // DashboardBridge follows SettingsChanged, so the pipe opens or closes as soon as this is saved.
+    private void DashboardPipe_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = DashboardPipeCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.EnableDashboardPipe = on);
     }
 
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
