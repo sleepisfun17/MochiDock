@@ -57,7 +57,19 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale));$surface.Measure([Windows.Size]::new($width,$height));$surface.Arrange([Windows.Rect]::new(0,0,$width,$height));$surface.UpdateLayout()
  [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
  $marquee=$grid.FindName('CapsuleMarquee');if($marquee){$marquee.UpdateMarquee($true)}
+ $romaji=$grid.FindName('CapsuleRomajiMarquee');if($romaji -and $mode -eq 'TwoLine'){$romaji.UpdateMarquee($true)}
  $surface.UpdateLayout()
+ if(!$Baseline -and $mode -eq 'TwoLine'){
+  # The romanized line is a paced marquee in a 15 px slot: its glyphs must not clip inside the slot, and a reading too wide
+  # for the capsule must scroll (paced) instead of being trimmed.
+  $romajiText=$romaji.FindName('PrimaryText')
+  $ink=[Windows.Media.FormattedText]::new($romajiText.Text,[Globalization.CultureInfo]::InvariantCulture,$romajiText.FlowDirection,[Windows.Media.Typeface]::new($romajiText.FontFamily,$romajiText.FontStyle,$romajiText.FontWeight,$romajiText.FontStretch),$romajiText.FontSize,[Windows.Media.Brushes]::Black,$scale).BuildGeometry([Windows.Point]::new(0,0)).Bounds
+  $top=$romajiText.TransformToAncestor($romaji).Transform([Windows.Point]::new(0,0)).Y
+  if((($top+$ink.Top)*$scale -lt -0.5) -or (($top+$ink.Bottom-$romaji.ActualHeight)*$scale -gt 0.5)){throw "Romaji glyphs clip inside their slot: $theme/$scale"}
+  $romaji.PaceSeconds=4;$romaji.Text='sarajil geot gateun naeire neon mot bol geotman gata sarajil geot gateun naeire';$romaji.UpdateMarquee($true)
+  if(-not $romaji.GetType().GetField('_isPaced',$flags).GetValue($romaji)){throw "Long romaji does not scroll: $theme/$scale"}
+  $romaji.Text='Supporting pronunciation';$romaji.PaceSeconds=0;$romaji.UpdateMarquee($true);$surface.UpdateLayout()
+ }
  if($mode -eq 'Gaming'){
   # The capsule must not change width as telemetry and weather change (it is centered, so a lagging pill clips the Mochi and the last value).
   $readout=$grid.FindName('CompactGamingReadout');$widths=[Collections.Generic.List[double]]::new()

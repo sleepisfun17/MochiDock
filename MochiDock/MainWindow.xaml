@@ -708,15 +708,21 @@
                                     </controls:MarqueeTextBlock.Style>
                                 </controls:MarqueeTextBlock>
 
-                                <!-- 2nd Line: Romaji Furigana Reading (Visible when music is playing with romaji) -->
-                                <TextBlock Text="{Binding CurrentLyricRomaji}"
-                                           FontSize="10.5"
-                                           FontWeight="{DynamicResource IslandSmallLabelWeight}"
-                                           Foreground="{DynamicResource IslandMutedInkBrush}"
-                                           HorizontalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="0,1,0,0"
-                                           Visibility="{Binding HasCompactLyricRomaji, Converter={StaticResource BoolToVisibility}}" />
+                                <!-- 2nd Line: romanized reading of the lyric line (visible when music is playing with romaji).
+                                     A paced marquee like the line above, so a long reading scrolls to its end within the line's time
+                                     instead of being trimmed. Height keeps the two-line capsule at its usual spacing. -->
+                                <controls:MarqueeTextBlock x:Name="CapsuleRomajiMarquee"
+                                                           Text="{Binding CurrentLyricRomaji}"
+                                                           ScrollSpeed="{Binding CapsuleScrollSpeed}"
+                                                           PaceSeconds="{Binding CompactLineSeconds}"
+                                                           EnableScrolling="{Binding IsCompactMarqueeEnabled}"
+                                                           FontSize="10.5"
+                                                           FontWeight="{DynamicResource IslandSmallLabelWeight}"
+                                                           Foreground="{DynamicResource IslandMutedInkBrush}"
+                                                           HorizontalAlignment="Stretch"
+                                                           Height="15"
+                                                           Margin="0,1,0,0"
+                                                           Visibility="{Binding HasCompactLyricRomaji, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
 
                         </Grid>
