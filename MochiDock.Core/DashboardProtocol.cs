@@ -15,7 +15,46 @@ public sealed record DashboardSystem(double? CpuPercent, double? GpuPercent, dou
 
 public sealed record DashboardStatus(string ActiveMode, int NotificationCount, string HeadlineText);
 
-public sealed record DashboardState(DashboardMedia Media, DashboardSystem System, DashboardStatus Status)
+public sealed record DashboardWeather(double? TempC, string Condition, string IconKind, string City);
+
+/// <summary>One FX pair as the FX card shows it: the latest value and its 24-hour change in percent (null when unknown).</summary>
+public sealed record DashboardFxPair(string Pair, double? Value, double? ChangePercent);
+
+/// <summary>The pairs chosen in MochiDock's FX settings, in card order; Value is null until the first quote arrives.</summary>
+public sealed record DashboardFx(string SelectedPair, IReadOnlyList<DashboardFxPair> Pairs, DashboardFxChart? Chart = null);
+
+/// <summary>
+/// History of the pair a dashboard asked for with "fx:chart:&lt;pair&gt;:&lt;span&gt;": values oldest first, at most
+/// <see cref="DashboardProtocol.MaxChartPoints"/>, rounded like the quotes; From/To are the first and last bar times (ISO 8601).
+/// </summary>
+public sealed record DashboardFxChart(string Pair, string Span, IReadOnlyList<double> Values, string From, string To);
+
+public sealed record DashboardPrayer(string NextName, string NextTime, int? MinutesLeft, string City);
+
+public sealed record DashboardToday(int TotalCount, string? NextTime, string? NextTitle, string? SecondTime, string? SecondTitle);
+
+/// <summary>One usage window of an AI provider ("5h", "Weekly"): used share 0-1 and the reset text the AI card shows.</summary>
+public sealed record DashboardAiWindow(string Label, double UsedRatio, string ResetsIn);
+
+/// <summary>An AI provider as the AI card shows it. State is AiProviderState's name ("Ok", "SignedOut", "Offline", ...).</summary>
+public sealed record DashboardAiProvider(string Name, string Plan, string State, IReadOnlyList<DashboardAiWindow> Windows);
+
+/// <summary>AI usage per visible provider, most headroom first; Updated is the card's "updated" text ("" before the first read).</summary>
+public sealed record DashboardAi(string Updated, IReadOnlyList<DashboardAiProvider> Providers);
+
+/// <summary>Phase is "Stopped", "Working", "Break" or "Paused"; times are whole seconds.</summary>
+public sealed record DashboardPomodoro(string Phase, int RemainingSec, int TotalSec);
+
+public sealed record DashboardState(
+    DashboardMedia Media,
+    DashboardSystem System,
+    DashboardStatus Status,
+    DashboardWeather? Weather = null,
+    DashboardFx? Fx = null,
+    DashboardPrayer? Prayer = null,
+    DashboardToday? Today = null,
+    DashboardAi? Ai = null,
+    DashboardPomodoro? Pomodoro = null)
 {
     [JsonPropertyOrder(-1)]
     public string Type => "state";
@@ -126,8 +165,37 @@ public static class DashboardProtocol
 
     /// <summary>
     /// Custom action ids the dock understands: "show:&lt;Card&gt;" (Media, Hardware, Weather, ... as in IslandCardType, ignoring case)
-    /// and "clear_media". Returns the card name for "show:", null otherwise.
+    /// "clear_media", "pomodoro:toggle" (start 25 min / pause / resume), "pomodoro:reset" and "fx:chart:&lt;pair&gt;:&lt;7D|1M|1Y&gt;" / "fx:chart:off".
+    /// Returns the card name for "show:", null otherwise.
     /// </summary>
     public static string? ShowCardTarget(string actionId) =>
         actionId.StartsWith("show:", StringComparison.OrdinalIgnoreCase) && actionId.Length > 5 ? actionId[5..].Trim() : null;
+
+    public const int MaxChartPoints = 96;
+
+    /// <summary>
+    /// Parses "fx:chart:USD/JPY:1M" into ("USD/JPY", "1M"); "fx:chart:off" gives ("", ""). Null when the id is not an FX chart request.
+    /// </summary>
+    public static (string Pair, string Span)? FxChartTarget(string actionId)
+    {
+        const string prefix = "fx:chart:";
+        if (!actionId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        string rest = actionId[prefix.Length..].Trim();
+        if (rest.Equals("off", StringComparison.OrdinalIgnoreCase)) return ("", "");
+        int colon = rest.LastIndexOf(':');
+        if (colon <= 0 || colon == rest.Length - 1) return null;
+        string pair = rest[..colon].Trim().ToUpperInvariant(), span = rest[(colon + 1)..].Trim().ToUpperInvariant();
+        if (pair.Length is 0 or > 16 || span is not ("7D" or "1M" or "1Y")) return null;
+        return (pair, span);
+    }
+
+    /// <summary>Evenly picks at most <paramref name="max"/> values, always keeping the first and the last.</summary>
+    public static IReadOnlyList<double> Downsample(IReadOnlyList<double> values, int max)
+    {
+        if (values.Count <= max || max < 2) return values.ToArray();
+        var result = new double[max];
+        for (int i = 0; i < max; i++)
+            result[i] = values[(int)Math.Round(i * (values.Count - 1) / (double)(max - 1))];
+        return result;
+    }
 }

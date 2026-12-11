@@ -289,6 +289,10 @@ public partial class MainViewModel
     }
     /// <summary>Plays the prayer chime once for the current sound mode (silent plays nothing); used when the user picks Tone.</summary>
     public void PreviewPrayerSound() => _ = PlayPrayerEventAsync();
+    /// <summary>Read-only Pomodoro reading for the dashboard pipe: phase, time left and phase length.</summary>
+    public (PomodoroState Phase, TimeSpan Remaining, TimeSpan Total) PomodoroReading =>
+        (_pomodoroService.State, _pomodoroService.RemainingTime, _pomodoroService.TotalDuration);
+
     public void TogglePomodoro() => _pomodoroService.TogglePlayPause();
     public void ResetPomodoro() => _pomodoroService.Reset();
     public void StartPomodoro(int minutes) => _pomodoroService.StartWork(minutes);

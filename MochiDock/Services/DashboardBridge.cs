@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -26,13 +27,16 @@ public sealed class DashboardBridge : IDisposable
     readonly object _volumeGate = new();
     int? _volumePercent;
     bool? _muted;
-    DashboardState? _lastSent;
+    string? _lastSent;   // the last JSON line sent; compared as text because records compare their lists by reference
     // Album art cache: encoded once per track and picture, never per state.
     string _thumbKey = "";
     BitmapSource? _thumbSource;
     string? _thumbBase64;
     long _thumbGeneration;
     bool _disposed;
+    // The FX history a dashboard asked for ("fx:chart:<pair>:<span>"); empty when none. Re-asked every few minutes.
+    string _chartPair = "", _chartSpan = "";
+    DateTime _chartAskedUtc;
 
     public DashboardBridge(MainViewModel viewModel, AudioEndpointService audio, Dispatcher dispatcher, string? pipeName = null)
     {
@@ -88,7 +92,9 @@ public sealed class DashboardBridge : IDisposable
         _timer.Stop();
         _audio.MasterVolumeChanged -= OnMasterVolumeChanged;
         _viewModel.HasExternalStatsConsumer = false;
+        _viewModel.AiUsageService.HasExternalConsumer = false;
         _lastSent = null;
+        _chartPair = ""; _chartSpan = "";
         _thumbKey = ""; _thumbSource = null; _thumbBase64 = null; _thumbGeneration++;
         server?.Stop(TimeSpan.FromSeconds(1));
     }
@@ -109,6 +115,7 @@ public sealed class DashboardBridge : IDisposable
         if (_disposed) return;
         bool any = count > 0;
         _viewModel.HasExternalStatsConsumer = any;
+        _viewModel.AiUsageService.HasExternalConsumer = any;
         if (any && !_timer.IsEnabled) { _lastSent = null; _timer.Start(); }
         else if (!any) _timer.Stop();
     }
@@ -118,10 +125,10 @@ public sealed class DashboardBridge : IDisposable
         if (_disposed || _server is not { ClientCount: > 0 } server) return;
         try
         {
-            var state = BuildState();
-            if (state == _lastSent) return;
-            _lastSent = state;
-            server.Publish(DashboardProtocol.Serialize(state));
+            string line = DashboardProtocol.Serialize(BuildState());
+            if (line == _lastSent) return;
+            _lastSent = line;
+            server.Publish(line);
         }
         catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
     }
@@ -154,8 +161,101 @@ public sealed class DashboardBridge : IDisposable
             NotificationCount: _viewModel.NotificationCount,
             HeadlineText: _viewModel.CompactCapsuleText ?? "");
 
-        return new DashboardState(mediaDto, system, status);
+        var w = _viewModel.WeatherInfo;
+        var weather = new DashboardWeather(
+            TempC: w != null ? DashboardProtocol.RoundOne(w.Temperature) : null,
+            Condition: w?.Condition ?? "",
+            IconKind: w?.IconKind ?? "Clear",
+            City: !string.IsNullOrWhiteSpace(w?.ResolvedCityName) ? w!.ResolvedCityName : _viewModel.WeatherCityDisplay);
+
+        // Live quotes live per pair in FxRatesService.Markets (the legacy State.Latest is no longer filled).
+        var fxService = _viewModel.Fx;
+        var markets = fxService?.Markets;
+        var fxPairs = (fxService?.Pairs ?? Array.Empty<string>()).Select(pair =>
+        {
+            if (markets == null || !markets.TryGetValue(pair, out var quote) || quote.Value <= 0)
+                return new DashboardFxPair(pair, null, null);
+            decimal? change = FxRatesService.Delta24h(quote.Value, pair, markets);
+            return new DashboardFxPair(pair, RoundFx((double)quote.Value),
+                change is { } c ? Math.Round((double)c, 2) : null);
+        }).ToList();
+        var fx = new DashboardFx(SelectedPair: fxService?.SelectedPair ?? "", Pairs: fxPairs, Chart: BuildFxChart(fxService));
+
+        var ps = _viewModel.CurrentPrayerSchedule;
+        int? minsLeft = ps?.NextPrayerInstant is { } nextAt
+            ? Math.Max(0, MochiDock.Core.PrayerCountdownState.Minutes(nextAt, ps.NowUtc))
+            : null;
+        var prayer = new DashboardPrayer(
+            NextName: ps?.NextPrayer?.Name ?? "",
+            NextTime: ps?.NextPrayer?.FormattedTime ?? "",
+            MinutesLeft: minsLeft,
+            City: _viewModel.WeatherCityDisplay);
+
+        var now = DateTime.Now;
+        var todayEnd = DateTime.Today.AddDays(1);
+        var upcoming = (_viewModel.CalendarFeed?.Events ?? Array.Empty<AgendaEvent>())
+            .Where(e => e.End > now && e.Start < todayEnd)
+            .OrderBy(e => e.Start)
+            .ToList();
+        var e1 = upcoming.Count > 0 ? upcoming[0] : null;
+        var e2 = upcoming.Count > 1 ? upcoming[1] : null;
+        var today = new DashboardToday(
+            TotalCount: upcoming.Count,
+            NextTime: e1 == null ? null : e1.AllDay ? "All day" : e1.Start.ToString("HH:mm"),
+            NextTitle: e1?.Title,
+            SecondTime: e2 == null ? null : e2.AllDay ? "All day" : e2.Start.ToString("HH:mm"),
+            SecondTitle: e2?.Title);
+
+        // AI usage: the AI card's providers (most headroom first). Reads continue while a dashboard is connected.
+        var aiService = _viewModel.AiUsageService;
+        var ai = new DashboardAi(
+            Updated: aiService.LastUpdatedText ?? "",
+            Providers: aiService.Snapshots.Take(6).Select(s => new DashboardAiProvider(
+                Name: s.ProviderName,
+                Plan: s.Plan ?? "",
+                State: s.State.ToString(),
+                Windows: (s.Windows ?? new List<AiUsageWindow>()).Take(4)
+                    .Select(w => new DashboardAiWindow(w.Label, Math.Round(Math.Clamp(w.UsedRatio, 0, 1), 3), w.ResetsInText ?? ""))
+                    .ToList())).ToList());
+
+        var (phase, remaining, total) = _viewModel.PomodoroReading;
+        var pomodoro = new DashboardPomodoro(
+            Phase: phase.ToString(),
+            RemainingSec: (int)Math.Max(0, Math.Ceiling(remaining.TotalSeconds)),
+            TotalSec: (int)Math.Max(0, Math.Round(total.TotalSeconds)));
+
+        return new DashboardState(mediaDto, system, status, weather, fx, prayer, today, ai, pomodoro);
     }
+
+    /// <summary>The history a dashboard asked for, downsampled to at most MaxChartPoints values; null until it has been fetched.</summary>
+    DashboardFxChart? BuildFxChart(FxRatesService? fxService)
+    {
+        if (fxService == null || _chartPair.Length == 0) return null;
+        if (DateTime.UtcNow - _chartAskedUtc > TimeSpan.FromMinutes(5)) RequestChart();
+        if (!fxService.Markets.TryGetValue(_chartPair + ":" + _chartSpan, out var quote) || quote.Bars is not { Length: >= 2 } bars)
+            return null;
+        var values = bars.Where(b => b.Value > 0).Select(b => RoundFx((double)b.Value)).ToList();
+        if (values.Count < 2) return null;
+        var sampled = DashboardProtocol.Downsample(values, DashboardProtocol.MaxChartPoints);
+        return new DashboardFxChart(_chartPair, _chartSpan, sampled,
+            bars[0].At.ToString("o", CultureInfo.InvariantCulture), bars[^1].At.ToString("o", CultureInfo.InvariantCulture));
+    }
+
+    void RequestChart()
+    {
+        _chartAskedUtc = DateTime.UtcNow;
+        var fxService = _viewModel.Fx;
+        string pair = _chartPair, span = _chartSpan;
+        if (fxService == null || pair.Length == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try { await fxService.FetchChartAsync(pair, span); }
+            catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
+        });
+    }
+
+    /// <summary>Whole numbers from 1000, 2 decimals from 100, else 3, so USD/IDR (16,000) and JPY/IDR (105.94) both stay readable and stable.</summary>
+    static double RoundFx(double value) => value >= 1000 ? Math.Round(value) : value >= 100 ? Math.Round(value, 2) : Math.Round(value, 3);
 
     /// <summary>The cached Base64 thumbnail for this track, or null while it is still being encoded (or there is no art).</summary>
     string? ThumbnailFor(string session, string title, string artist, string album, BitmapSource? art)
@@ -224,6 +324,15 @@ public sealed class DashboardBridge : IDisposable
     string? RunCustomAction(string actionId)
     {
         if (string.Equals(actionId, "clear_media", StringComparison.OrdinalIgnoreCase)) { _viewModel.ClearMedia(); return null; }
+        if (string.Equals(actionId, "pomodoro:toggle", StringComparison.OrdinalIgnoreCase)) { _viewModel.TogglePomodoro(); return null; }
+        if (string.Equals(actionId, "pomodoro:reset", StringComparison.OrdinalIgnoreCase)) { _viewModel.ResetPomodoro(); return null; }
+        if (DashboardProtocol.FxChartTarget(actionId) is { } chart)
+        {
+            if (chart.Pair.Length > 0 && _viewModel.Fx?.Pairs.Contains(chart.Pair) != true) return "unknown pair";
+            (_chartPair, _chartSpan) = chart;
+            RequestChart();
+            return null;
+        }
         if (DashboardProtocol.ShowCardTarget(actionId) is { } card)
         {
             if (!Enum.TryParse<IslandCardType>(card, ignoreCase: true, out var type) || !Enum.IsDefined(type) || int.TryParse(card, out _))

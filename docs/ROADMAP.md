@@ -51,7 +51,8 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Ticked chips, open chips, the "+" chip and the "New habit" box are all the same height, and ticked chips still react to hover.
 13. **Local dashboard pipe** (`\\.\pipe\MochiDock.Dashboard`), with the admin app running, from a normal (non-elevated) PowerShell:
     - With Settings > Updates & Data > Local dashboard pipe off (the default) the script cannot connect; turn it on and it connects without a restart; turn it off and the script sees the pipe close.
-    - `pwsh -NoProfile -File tools/dashboard/Test-DashboardPipe.ps1` connects and prints a snapshot at once with the playing track, album art length, CPU, GPU, RAM, volume and capsule text.
+    - `pwsh -NoProfile -File tools/dashboard/Test-DashboardPipe.ps1` connects and prints a snapshot at once with the playing track, album art length, CPU, GPU, RAM, volume and capsule text, plus weather, the FX pairs, the next prayer, today's events, AI usage and the Pomodoro state matching their cards.
+    - Send `{"cmd":"custom_action","actionId":"pomodoro:toggle"}` (the Pomodoro starts, then pauses), `pomodoro:reset`, and `fx:chart:<one of your FX pairs>:1M`: within a few seconds the state carries `fx.chart` with at most 96 values; `fx:chart:off` removes it, and a pair not on the FX card acks "unknown pair".
     - Send `{"cmd":"play_pause"}`, `next_track`, `prev_track`, `toggle_mute`, `{"cmd":"set_volume","value":25}` and `{"cmd":"custom_action","actionId":"show:Weather"}` with `-Command`; each acks `ok` and acts like the dock's own controls (the volume bar shows).
     - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
 
