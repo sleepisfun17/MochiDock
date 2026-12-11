@@ -9,6 +9,7 @@ using Xunit;
 
 namespace MochiDock.Tests;
 
+[Collection(TestCollections.SettingsFile)]
 public class Batch2SettingsCredentialsTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "mochidock-batch2-" + Guid.NewGuid().ToString("N"));

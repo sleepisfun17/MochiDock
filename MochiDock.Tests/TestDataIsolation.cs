@@ -13,6 +13,7 @@ internal static class TestDataIsolation
     internal static void Redirect() => AppDataPaths.RedirectForTests(Root);
 }
 
+[Collection(MochiDock.Tests.TestCollections.SettingsFile)]
 public class TestDataIsolationTests
 {
     [Fact]
