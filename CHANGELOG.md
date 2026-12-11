@@ -4,6 +4,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.7-beta]
+
+### Fixed
+
+- **AI usage rows in one order**: every card in the AI usage tab now lists its limits shortest first (5 hours, then 7 days, then month). Antigravity used to show 7 days before 5 hours while Claude Code showed the reverse.
+- **Antigravity keeps its last reading when closed**: MochiDock saves each live Antigravity reading, and while the IDE is closed the card shows it as "Last seen HH:mm" in a grey chip, after a MochiDock restart too, with the renewal countdowns still running. Before, it fell back to figures without the 7-day and 5-hour limits and could still be marked "Live". A saved reading never triggers low-usage alerts.
+
 ## [0.6.6-beta]
 
 ### Added
