@@ -90,6 +90,26 @@ public class AiUsageService : IDisposable
         }
     }
 
+    private bool _externalConsumer;
+
+    /// <summary>
+    /// A dashboard client (the local dashboard pipe) shows AI usage: reads continue at the background pace (every 5 minutes)
+    /// while it is connected, as they do for alerts.
+    /// </summary>
+    public bool HasExternalConsumer
+    {
+        get { lock (_gate) return _externalConsumer; }
+        set
+        {
+            lock (_gate)
+            {
+                if (_externalConsumer == value) return;
+                _externalConsumer = value;
+                ApplyScheduleLocked();
+            }
+        }
+    }
+
     public List<AiProviderSnapshot> Snapshots { get; private set; } = new();
     public bool IsRefreshing { get; private set; }
     public bool HasRefreshed { get; private set; }
@@ -127,12 +147,12 @@ public class AiUsageService : IDisposable
         }
     }
 
-    // Card on screen: soon, then every 2 minutes. Card hidden with alerts on: after 30 s, then every 5 minutes. Otherwise idle.
+    // Card on screen: soon, then every 2 minutes. Card hidden with alerts on (or a dashboard client connected): after 30 s, then every 5 minutes. Otherwise idle.
     private void ApplyScheduleLocked()
     {
         if (_disposed) return;
         (TimeSpan First, TimeSpan Every)? plan = _cardVisible ? (TimeSpan.FromSeconds(1), VisiblePeriod)
-            : _alertsOn ? (TimeSpan.FromSeconds(30), BackgroundPeriod)
+            : _alertsOn || _externalConsumer ? (TimeSpan.FromSeconds(30), BackgroundPeriod)
             : null;
         if (plan is not { } p)
         {

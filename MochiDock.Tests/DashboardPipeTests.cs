@@ -77,6 +77,27 @@ public class DashboardProtocolTests
         Assert.Null(DashboardProtocol.ShowCardTarget("clear_media"));
     }
 
+    [Fact]
+    public void FxChartTargetParsesPairAndSpan()
+    {
+        Assert.Equal(("USD/JPY", "1M"), DashboardProtocol.FxChartTarget("fx:chart:usd/jpy:1m"));
+        Assert.Equal(("", ""), DashboardProtocol.FxChartTarget("fx:chart:off"));
+        Assert.Null(DashboardProtocol.FxChartTarget("fx:chart:USD/JPY:5Y"));
+        Assert.Null(DashboardProtocol.FxChartTarget("fx:chart:USD/JPY"));
+        Assert.Null(DashboardProtocol.FxChartTarget("show:FxRates"));
+    }
+
+    [Fact]
+    public void DownsampleKeepsEndsAndLimit()
+    {
+        var values = Enumerable.Range(0, 500).Select(i => (double)i).ToList();
+        var sampled = DashboardProtocol.Downsample(values, 96);
+        Assert.Equal(96, sampled.Count);
+        Assert.Equal(0, sampled[0]);
+        Assert.Equal(499, sampled[^1]);
+        Assert.Equal(3, DashboardProtocol.Downsample(new[] { 1.0, 2, 3 }, 96).Count);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not json")]

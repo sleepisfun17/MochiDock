@@ -283,6 +283,49 @@ public sealed class FxRatesService : IDisposable
         finally { gate.Release(); }
     }
 
+    static TimeSpan ChartTtl(string span) =>
+        span switch { "1Y" => TimeSpan.FromHours(6), "1M" => TimeSpan.FromMinutes(30), _ => TimeSpan.FromMinutes(15) };
+
+    public static string NormalizeSpan(string? span) =>
+        span?.ToUpperInvariant() switch { "1M" => "1M", "1Y" => "1Y", _ => "7D" };
+
+    /// <summary>
+    /// Fetches one pair's history for an outside viewer (the dashboard) without touching the card's selection.
+    /// Cached charts younger than their span's TTL are left alone; waits for a running refresh instead of skipping.
+    /// </summary>
+    public async Task FetchChartAsync(string pair, string span)
+    {
+        span = NormalizeSpan(span);
+        if (!pairs.Contains(pair)) return;
+        CancellationToken token; int version;
+        lock (configurationLock) { if (disposed || suspended || !enabled) return; token = configuration.Token; version = generation; }
+        if (publishedMarkets.TryGetValue(pair + ":" + span, out var known) && clock() - known.FetchedAt < ChartTtl(span)) return;
+        try { await gate.WaitAsync(token); }
+        catch (OperationCanceledException) { return; }
+        bool Current() => !disposed && !token.IsCancellationRequested && version == generation;
+        try
+        {
+            if (!Current()) return;
+            if (cache.Markets.TryGetValue(pair + ":" + span, out var chart) && clock() - chart.FetchedAt < ChartTtl(span)) return;
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(requestTimeout);
+                var quote = await keyless.Yahoo(pair, span, timeout.Token);
+                if (!Current()) return;
+                cache.Markets[pair + ":" + span] = quote;
+                if (span is "7D" or "1M") cache.Markets[pair + ":1h"] = quote;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (Exception e) { LogFailure(pair, e); return; }
+            await Save(token);
+            if (Current()) Publish(State.Status);
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+        finally { gate.Release(); }
+    }
+
     void LogFailure(string pair, Exception error)
     {
         if (error is FxCoolingDownException) return;   // no request was made; the failure that started it is logged
