@@ -206,6 +206,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    $newSnap={param($id,$title,$plan,$account,$items,$status,$isError,$state,$hint)[Activator]::CreateInstance($snapType,@($id,$title,$plan,$account,(& $newWindows $items),$status,[bool]$isError,[Enum]::Parse($stateType,$state),$hint))}
    $snapshots=[Collections.Generic.List[object]]::new()
    $snapshots.Add((& $newSnap "claude" "Claude Code" "Max" "ab***@mail.com" @(@("5-hour",0.62,"Resets in 3h"),@("Weekly",0.18,"Resets in 4d")) "Active" $false "Ok" ""))
+   $snapshots.Add((& $newSnap "antigravity" "Antigravity IDE" "Google AI Pro" "This PC" @(@("Gemini, 5 hours",0.0,""),@("Gemini, 7 days",0.919,"Renews in 2d")) "Last seen 14:20" $false "LastSeen" "Start Antigravity to update its quota."))
    $snapshots.Add((& $newSnap "cursor" "Cursor" "Pro" "" @() "Sign-in expired" $true "Expired" "Open Cursor to renew it."))
    $snapshots.Add((& $newSnap "gemini" "Gemini CLI" "" "" @() "Not available" $true "Disabled" "Google no longer serves plan usage for personal Gemini accounts; Workspace and enterprise accounts still do."))
    $snapshots.Add((& $newSnap "copilot" "GitHub Copilot" "Individual pro" "" @(@("Premium requests",0.88,"Resets in 20d")) "Offline · last reading" $true "Offline" ""))

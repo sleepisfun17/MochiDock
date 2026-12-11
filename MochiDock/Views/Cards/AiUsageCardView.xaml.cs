@@ -158,13 +158,15 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
             Grid.SetColumn(titleBlock, 0);
             topGrid.Children.Add(titleBlock);
 
+            // Green only for a live reading; a saved reading of a closed tool (LastSeen) gets the neutral chip.
+            bool live = !p.IsError && p.State != AiProviderState.LastSeen;
             var statusBadge = new Border
             {
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(5, 1, 5, 1),
-                Background = !p.IsError ? (System.Windows.Media.Brush)FindResource("IslandChipActiveBrush") : (System.Windows.Media.Brush)FindResource("IslandControlBackgroundBrush"),
+                Background = live ? (System.Windows.Media.Brush)FindResource("IslandChipActiveBrush") : (System.Windows.Media.Brush)FindResource("IslandControlBackgroundBrush"),
                 BorderBrush = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush"),
-                BorderThickness = new Thickness(p.IsError ? 1 : 0)
+                BorderThickness = new Thickness(live ? 0 : 1)
             };
             bool attention = p.State is AiProviderState.Expired or AiProviderState.Offline;
             var statusText = new TextBlock
@@ -172,8 +174,10 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 Text = p.StatusMessage,
                 FontSize = 11,
                 FontWeight = (FontWeight)FindResource("IslandSmallLabelWeight"),
-                Foreground = !p.IsError ? (System.Windows.Media.Brush)FindResource("IslandPositiveBrush")
-                    : attention ? (System.Windows.Media.Brush)FindResource("IslandWarningBrush") : (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
+                Foreground = live ? (System.Windows.Media.Brush)FindResource("IslandPositiveBrush")
+                    : attention ? (System.Windows.Media.Brush)FindResource("IslandWarningBrush")
+                    : p.State == AiProviderState.LastSeen ? (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush")
+                    : (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             statusBadge.Child = statusText;

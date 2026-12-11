@@ -375,4 +375,94 @@ public class AiUsageParsingTests
         Assert.Equal("5 hours: 100% left (0% used)",
             AiUsageParsing.FormatQuotaTooltip("5 hours", 0.0, ""));
     }
+
+    // ---- row order -------------------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("5 hours", 5 * 60)]
+    [InlineData("7 days", 7 * 24 * 60)]
+    [InlineData("Gemini, 5 hours", 5 * 60)]
+    [InlineData("Opus, 7 days", 7 * 24 * 60)]
+    [InlineData("1 day", 24 * 60)]
+    [InlineData("Month", 30 * 24 * 60)]
+    [InlineData("Auto, month", 30 * 24 * 60)]
+    public void SpanOfReadsTheWindowLengthFromTheLabel(string label, int minutes) =>
+        Assert.Equal(TimeSpan.FromMinutes(minutes), UsageLabels.SpanOf(label));
+
+    [Theory]
+    [InlineData("Pro")]
+    [InlineData("Gemini Flash")]
+    [InlineData("Claude + GPT")]
+    [InlineData("")]
+    public void SpanOfIsNullWhenTheLabelNamesNoLength(string label) => Assert.Null(UsageLabels.SpanOf(label));
+
+    [Fact]
+    public void RowsAreOrderedShortestWindowFirst()
+    {
+        // The order RetrieveUserQuotaSummary gives: weekly before 5-hour.
+        var antigravity = new[]
+        {
+            new QuotaGauge("Gemini, 7 days", 0.919, null), new QuotaGauge("Gemini, 5 hours", 0.0, null), new QuotaGauge("Argon, 7 days", 0.1, null),
+        };
+        Assert.Equal(new[] { "Gemini, 5 hours", "Gemini, 7 days", "Argon, 7 days" },
+            AiUsageParsing.OrderByWindowLength(antigravity).Select(g => g.Label));
+
+        // Claude's reader order is kept: equal lengths stay as read.
+        var claude = new[]
+        {
+            new QuotaGauge("5 hours", 0.13, null), new QuotaGauge("7 days", 0.96, null), new QuotaGauge("Opus, 7 days", 0.2, null),
+        };
+        Assert.Equal(new[] { "5 hours", "7 days", "Opus, 7 days" }, AiUsageParsing.OrderByWindowLength(claude).Select(g => g.Label));
+    }
+
+    [Fact]
+    public void RowsWithoutALengthKeepTheirOrderAfterTimedOnes()
+    {
+        var mixed = new[] { new QuotaGauge("Pro", 0, null), new QuotaGauge("Month", 0, null), new QuotaGauge("Flash", 0, null), new QuotaGauge("5 hours", 0, null) };
+        Assert.Equal(new[] { "5 hours", "Month", "Pro", "Flash" }, AiUsageParsing.OrderByWindowLength(mixed).Select(g => g.Label));
+    }
+
+    // ---- Antigravity saved reading -----------------------------------------------------------------------------------
+
+    [Fact]
+    public void AntigravitySavedReadingRoundTrips()
+    {
+        var saved = new AntigravitySavedReading(Now, "Google AI Pro", new[]
+        {
+            new QuotaGauge("Gemini, 5 hours", 0.0, Now.AddHours(5)), new QuotaGauge("Gemini, 7 days", 0.919, Now.AddDays(2)),
+        });
+        var back = AntigravitySavedReading.Parse(saved.Serialize());
+        Assert.NotNull(back);
+        Assert.Equal(Now, back!.SeenAt);
+        Assert.Equal("Google AI Pro", back.Plan);
+        Assert.Equal(saved.Gauges, back.Gauges);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("""{"Version":2,"SeenAt":"2026-11-11T10:00:00Z","Rows":[{"Label":"5 hours","Used":0.1}]}""")]
+    [InlineData("""{"Version":1,"SeenAt":"2026-11-11T10:00:00Z","Rows":[]}""")]
+    [InlineData("""{"Version":1,"Rows":[{"Label":"5 hours","Used":0.1}]}""")]
+    [InlineData("[1,2]")]
+    public void AntigravitySavedReadingRejectsAnythingElse(string? json) => Assert.Null(AntigravitySavedReading.Parse(json));
+
+    [Fact]
+    public void SavedRowsRefillOnlyAfterTheirRenewal()
+    {
+        var rows = new[]
+        {
+            new QuotaGauge("Gemini, 5 hours", 0.6, Now.AddHours(-1)), // renewed while the IDE was closed
+            new QuotaGauge("Gemini, 7 days", 0.919, Now.AddDays(2)),  // still counting down
+            new QuotaGauge("Argon, 7 days", 0.3, null),
+        };
+        var aged = AiUsageParsing.AgeSavedGauges(rows, Now);
+        Assert.Equal(0.0, aged[0].Used, 6);
+        Assert.Null(aged[0].RenewsAt);
+        Assert.Equal(0.919, aged[1].Used, 6);
+        Assert.Equal(Now.AddDays(2), aged[1].RenewsAt);
+        Assert.Equal("Renews in 2d", AiUsageParsing.RenewalText(aged[1].RenewsAt, Now));
+        Assert.Equal(0.3, aged[2].Used, 6);
+    }
 }

@@ -106,7 +106,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Settings Health page and Copy diagnostics | Not runtime-verified | Row rules and report redaction unit-tested; the view is built by the app tests |
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
 | FX rates | Implemented | Yahoo with keyless fallbacks (only for pairs Yahoo failed, never over a newer rate); "stale" means checks are failing, an old market rate shows its time; times are local, UTC in tooltips; indicative prices only |
-| AI usage | Implemented | Parsers unit-tested; sign-in states need a human check |
+| AI usage | Implemented | Parsers, row order and the saved Antigravity reading unit-tested; sign-in states and Antigravity "Last seen" (IDE closed, after a restart) need a human check |
 | Header tabs with the "⋯" More menu | Not runtime-verified | `TabOverflowLayout` unit-tested; every tab checked reachable by `verify-typography.ps1` |
 | Countdowns and habits, Week in review, Room and accessories | Not runtime-verified | Countdowns are the linked calendars' all-day events (60 days) plus holidays and the birthday, with duplicates of holidays dropped; no manual countdowns (old ones are kept in settings, not read); habits are chips under the list. Core rules unit-tested; accessories checked by `verify-mascot.ps1`; the cards rendered with fixture data by `verify-card-design.ps1` |
 | Focus, Clipboard, Script, Downloads | Implemented | Downloads use `yt-dlp` (`ffmpeg` is required only for MP3 extraction); Clipboard collection is opt-in when its tab is enabled |
