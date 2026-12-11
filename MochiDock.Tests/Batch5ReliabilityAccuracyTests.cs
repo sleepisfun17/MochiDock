@@ -19,6 +19,15 @@ public class Batch5ReliabilityAccuracyTests : IDisposable
         try { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); } catch { }
     }
 
+    // Connect starts a refresh that uses the thread pool, which can take seconds to run on a busy CI machine. A refresh
+    // still running turns the next RefreshAsync into a no-op, so wait until it has finished rather than for a fixed short time.
+    static async Task WaitForFirstRefreshAsync(CalendarFeedService service)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (service.IsRefreshing && DateTime.UtcNow < deadline) await Task.Delay(10);
+        Assert.False(service.IsRefreshing, "the first refresh never finished");
+    }
+
     sealed class PlainProtector : ISecretProtector
     {
         public byte[] Protect(byte[] plain) => plain.Select(b => (byte)(b ^ 0x5A)).ToArray();
@@ -74,7 +83,7 @@ public class Batch5ReliabilityAccuracyTests : IDisposable
 
         string err = service.Connect("https://example.com/cal.ics");
         Assert.Equal("", err);
-        for (int i = 0; i < 200 && service.IsRefreshing; i++) await Task.Delay(10);
+        await WaitForFirstRefreshAsync(service);
         if (handler.Calls == 0) await service.RefreshAsync(force: true);
         Assert.Equal(1, handler.Calls);
         Assert.Null(handler.SentEtags[0]);
@@ -126,7 +135,7 @@ public class Batch5ReliabilityAccuracyTests : IDisposable
 
         string err = service.Connect("https://example.com/stall.ics");
         Assert.Equal("", err);
-        for (int i = 0; i < 200 && service.IsRefreshing; i++) await Task.Delay(10);
+        await WaitForFirstRefreshAsync(service);
         if (service.State == CalendarFeedState.Loading) await service.RefreshAsync(force: true);
         Assert.Equal(CalendarFeedState.Offline, service.State);
     }

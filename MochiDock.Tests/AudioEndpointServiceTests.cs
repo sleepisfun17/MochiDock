@@ -243,14 +243,18 @@ public class AudioEndpointServiceTests
         try
         {
             Marshal.StructureToPtr(data, ptr, false);
-            var notify = Task.Run(() => { service.VolumeCallbackForTests.OnNotify(ptr); notifyReturned.Set(); });
-            Assert.True(handlerEntered.Wait(2000), "the callback never started");
+            // Dedicated threads, like the real Windows callback thread: thread-pool work can wait seconds to start when the
+            // whole suite runs on a busy CI machine, which made this test fail before either thread had run.
+            var notify = Task.Factory.StartNew(() => { service.VolumeCallbackForTests.OnNotify(ptr); notifyReturned.Set(); },
+                CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            Assert.True(handlerEntered.Wait(10000), "the callback never started");
 
-            var rebuild = Task.Run(() => { service.InvalidateCache(); return service.GetMasterVolume(); });
+            var rebuild = Task.Factory.StartNew(() => { service.InvalidateCache(); return service.GetMasterVolume(); },
+                CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-            try { await Task.WhenAll(notify, rebuild).WaitAsync(TimeSpan.FromSeconds(2)); }
+            try { await Task.WhenAll(notify, rebuild).WaitAsync(TimeSpan.FromSeconds(10)); }
             catch (TimeoutException) { Assert.Fail("the callback and the rebuild blocked each other (deadlock)"); }
-            Assert.True(unregisterDone.Wait(2000), "the old endpoint was never unregistered");
+            Assert.True(unregisterDone.Wait(10000), "the old endpoint was never unregistered");
             Assert.Equal(60f, await rebuild);
         }
         finally { Marshal.FreeHGlobal(ptr); service.Dispose(); }
