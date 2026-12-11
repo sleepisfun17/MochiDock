@@ -10,6 +10,7 @@ namespace MochiDock.Tests;
 /// Startup loading and import share <see cref="SettingsService.Prepare"/>. A hand-edited or older settings file may hold null for
 /// any list, map or text value; after preparation no setting may be null, so no consumer can crash on one.
 /// </summary>
+[Collection(TestCollections.SettingsFile)]
 public class SettingsPreparationTests
 {
     static IEnumerable<System.Reflection.PropertyInfo> ReferenceSettings() =>

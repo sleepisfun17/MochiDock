@@ -4,6 +4,7 @@ using MochiDock.Core;
 using MochiDock.Models;
 using MochiDock.Services;
 
+[Collection(MochiDock.Tests.TestCollections.SettingsFile)]
 public class SettingsTransferTests
 {
     static JsonObject Obj(string json) => (JsonObject)JsonNode.Parse(json)!;

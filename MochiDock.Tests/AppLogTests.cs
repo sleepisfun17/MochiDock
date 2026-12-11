@@ -17,6 +17,16 @@ public sealed class AppLogTests : IDisposable
         using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
         return reader.ReadToEnd();
     }
+    // Writing a file in the log folder can meet a parallel AppLog append that holds it for a moment; retry briefly instead of failing.
+    private void Seed(string name, string content)
+    {
+        Directory.CreateDirectory(dir);
+        for (int attempt = 0; ; attempt++)
+        {
+            try { File.WriteAllText(Path.Combine(dir, name), content); return; }
+            catch (IOException) when (attempt < 20) { Thread.Sleep(25); }
+        }
+    }
 
     [Fact] public void WarningIsWrittenAndListed()
     {
@@ -63,7 +73,7 @@ public sealed class AppLogTests : IDisposable
     [Fact] public void FileRotatesWhenItGrowsTooLarge()
     {
         Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "mochidock.log"), new string('x', 600 * 1024));
+        Seed("mochidock.log", new string('x', 600 * 1024));
         AppLog.Warn("T-Rotate", "after");
         Assert.True(File.Exists(Path.Combine(dir, "mochidock.1.log")));
         Assert.Contains("after", Text());
@@ -81,8 +91,8 @@ public sealed class AppLogTests : IDisposable
     {
         Directory.CreateDirectory(dir);
         AppLog.Warn("T-Clear", "First warning");
-        File.WriteAllText(Path.Combine(dir, "crash.log"), "crash body");
-        File.WriteAllText(Path.Combine(dir, "mochidock.1.log"), "old log");
+        Seed("crash.log", "crash body");
+        Seed("mochidock.1.log", "old log");
 
         Assert.True(AppLog.WarningCount >= 1);
         Assert.NotEmpty(Mine("T-Clear"));
