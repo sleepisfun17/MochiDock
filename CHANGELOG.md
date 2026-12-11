@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.6-beta]
+
+### Added
+
+- **Local dashboard pipe (opt-in)**: dashboard tools such as WigiDash, Stream Deck, Rainmeter or a script can read the playing track (with album art), CPU, GPU, RAM, volume and the capsule text, and send play/pause, next/previous track, mute, volume and show-card commands. Turn it on in **Settings → Updates & Data → Local dashboard pipe**; it is off by default, and while it is off nothing listens. Only your own Windows account can connect, never another PC.
+
+### Changed
+
+- **Long romanized lyric lines scroll**: the romanized reading under a lyric line in the capsule now scrolls with the line's timing instead of being cut off with "…".
+
 ## [0.6.5-beta]
 
 ### Fixed
