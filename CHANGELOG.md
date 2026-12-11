@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.6.8-beta]
+
+### Added
+
+- **More for dashboards on the local dashboard pipe**: besides media, system and the capsule text, dashboards now also get the weather, your FX pairs with their 24-hour change, the next prayer, today's remaining events, AI usage and the Pomodoro timer. They can start, pause and reset the Pomodoro, and ask for one FX pair's 7-day, 1-month or 1-year chart. The pipe is still off by default (**Settings → Updates & Data → Local dashboard pipe**) and only your own Windows account can connect; with it on, today's event titles are part of what it shares.
+
 ## [0.6.7-beta]
 
 ### Fixed
