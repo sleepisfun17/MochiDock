@@ -15,8 +15,11 @@ using MochiDock.Core;
 
 namespace MochiDock.Services;
 
-/// <summary>How far a provider reading can be trusted. Anything but Ok comes with a status line and usually a hint.</summary>
-public enum AiProviderState { Ok, SignedOut, Expired, Disabled, Unreadable, Offline }
+/// <summary>
+/// How far a provider reading can be trusted. Anything but Ok comes with a status line and usually a hint. LastSeen is a
+/// saved reading of a tool that is not running: real figures, but not live, so it never alerts and is not styled as live.
+/// </summary>
+public enum AiProviderState { Ok, SignedOut, Expired, Disabled, Unreadable, Offline, LastSeen }
 
 /// <summary>One bar on the AI card: the limit's name, the spent share (0..1) and when it renews, as text.</summary>
 public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText);
@@ -284,7 +287,7 @@ public class AiUsageService : IDisposable
     private static List<AiUsageWindow> Bars(IEnumerable<QuotaGauge> gauges)
     {
         var now = DateTimeOffset.Now;
-        return gauges.Select(g => new AiUsageWindow(g.Label, g.Used, AiUsageParsing.RenewalText(g.RenewsAt, now))).ToList();
+        return AiUsageParsing.OrderByWindowLength(gauges).Select(g => new AiUsageWindow(g.Label, g.Used, AiUsageParsing.RenewalText(g.RenewsAt, now))).ToList();
     }
 
     // Answers that are not a usable success. Null means the body can be parsed.
@@ -367,9 +370,6 @@ public class AiUsageService : IDisposable
         var local = moment.ToLocalTime();
         return local.ToString(local.Date == now.ToLocalTime().Date ? "HH:mm" : "MMM d HH:mm", CultureInfo.InvariantCulture);
     }
-
-    private static string Duration(TimeSpan age) =>
-        age.TotalDays >= 2 ? $"{(int)age.TotalDays}d" : age.TotalHours >= 1 ? $"{(int)age.TotalHours}h" : $"{Math.Max(1, (int)age.TotalMinutes)}m";
 
     // ---- Claude Code (and the Claude desktop app) -----------------------------------------------------------------------
 
@@ -766,41 +766,74 @@ public class AiUsageService : IDisposable
     // ---- Antigravity IDE ----------------------------------------------------------------------------------------------------
 
     private const string AntigravityId = "antigravity", AntigravityName = "Antigravity IDE", AntigravityAccount = "This PC";
-    private static readonly TimeSpan AntigravityStaleAfter = TimeSpan.FromMinutes(30);
+    private const string AntigravityStartHint = "Start Antigravity to update its quota.";
 
     // The card leaves out the shared Claude/GPT-OSS pool to stay compact.
     private const bool ShowAntigravityPartnerPool = false;
+
+    private static string AntigravitySavedPath => Path.Combine(AppDataPaths.Local, "antigravity-last.json");
 
     private async Task<AiProviderSnapshot?> ReadAntigravityAsync(CancellationToken token)
     {
         string agentDir = Path.Combine(HomeFolder, ".gemini", "antigravity");
         string statePath = Path.Combine(RoamingFolder, "Antigravity IDE", "User", "globalStorage", "state.vscdb");
-        if (!Directory.Exists(agentDir) && !File.Exists(statePath)) return null;
+        var kept = LoadAntigravitySaved();
+        if (!Directory.Exists(agentDir) && !File.Exists(statePath) && kept is null) return null;
 
-        // While the IDE runs, its local language server answers with the figures the IDE itself shows.
+        // While the IDE runs, its local language server answers with the figures the IDE itself shows. Keep them for later.
         if (await AntigravityLiveAsync(agentDir, token) is { } live)
+        {
+            SaveAntigravityReading(new AntigravitySavedReading(DateTimeOffset.UtcNow, live.Plan, live.Gauges.ToList()));
             return Healthy(AntigravityId, AntigravityName, live.Plan, AntigravityAccount, live.Gauges);
+        }
 
-        // Otherwise use what the IDE last saved; it only updates that while it runs.
-        var saved = new List<QuotaGauge>();
+        // Closed: show the last reading, never as live. MochiDock's own copy has the same 7-day and 5-hour rows as the live card;
+        // the IDE's state.vscdb only has per-model pools, so it is used only until MochiDock has seen the IDE running once.
+        if (kept is not null) return AntigravityLastSeen(kept.Plan, kept.Gauges, kept.SeenAt);
+
+        var stored = new List<QuotaGauge>();
         if (File.Exists(statePath))
         {
             try
             {
                 using var connection = new SqliteConnection($"Data Source={statePath};Mode=ReadOnly;Pooling=False;");
                 await connection.OpenAsync(token);
-                var stored = await StoredValueAsync(connection, "antigravityUnifiedStateSync.userStatus", token);
-                saved = AiUsageParsing.ReadAntigravityStoredStatus(stored, DateTimeOffset.UtcNow, ShowAntigravityPartnerPool);
+                var value = await StoredValueAsync(connection, "antigravityUnifiedStateSync.userStatus", token);
+                stored = AiUsageParsing.ReadAntigravityStoredStatus(value, DateTimeOffset.UtcNow, ShowAntigravityPartnerPool);
             }
             catch (SqliteException e) { AppLog.Warn("AiUsage", e); }
         }
-        if (saved.Count == 0)
-            return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity once so it saves its quota.", "", AntigravityAccount);
+        if (stored.Count > 0) return AntigravityLastSeen("", stored, new DateTimeOffset(File.GetLastWriteTimeUtc(statePath), TimeSpan.Zero));
+        return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity once so it saves its quota.", "", AntigravityAccount);
+    }
 
-        var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(statePath);
-        return age > AntigravityStaleAfter
-            ? new AiProviderSnapshot(AntigravityId, AntigravityName, "", AntigravityAccount, Bars(saved), $"Synced {Duration(age)} ago", false, AiProviderState.Ok, "Start Antigravity to update its quota.")
-            : Healthy(AntigravityId, AntigravityName, "", AntigravityAccount, saved);
+    private static AiProviderSnapshot AntigravityLastSeen(string plan, IEnumerable<QuotaGauge> gauges, DateTimeOffset seenAt)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new AiProviderSnapshot(AntigravityId, AntigravityName, plan, AntigravityAccount, Bars(AiUsageParsing.AgeSavedGauges(gauges, now)),
+            $"Last seen {Clock(seenAt, now)}", false, AiProviderState.LastSeen, AntigravityStartHint);
+    }
+
+    private static AntigravitySavedReading? LoadAntigravitySaved()
+    {
+        try { return File.Exists(AntigravitySavedPath) ? AntigravitySavedReading.Parse(File.ReadAllText(AntigravitySavedPath)) : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // Written after each live read (at most once per reader spacing, so "Last seen" stays exact), through a temp file.
+    private static void SaveAntigravityReading(AntigravitySavedReading reading)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppDataPaths.Local);
+            string temp = AntigravitySavedPath + ".tmp";
+            File.WriteAllText(temp, reading.Serialize());
+            File.Move(temp, AntigravitySavedPath, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("AiUsage", $"Antigravity reading not saved: {e.GetType().Name}");
+        }
     }
 
     // The language server announces itself in daemon/hub_<port>.json (pid, httpPort, csrfToken) and only answers 127.0.0.1

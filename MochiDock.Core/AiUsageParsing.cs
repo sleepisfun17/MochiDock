@@ -35,6 +35,38 @@ public sealed record ClaudeAppSample(DateTimeOffset TakenAt, double? FiveHourUse
 /// <summary>What the running Antigravity IDE reports: the tier name and the quota pools.</summary>
 public sealed record AntigravityLiveReading(string Plan, IReadOnlyList<QuotaGauge> Gauges);
 
+/// <summary>
+/// The last live Antigravity reading, kept by MochiDock so the card can show it (marked as not live) while the IDE is closed
+/// and after a restart. Holds only the plan name and the rows: no token, account or path.
+/// </summary>
+public sealed record AntigravitySavedReading(DateTimeOffset SeenAt, string Plan, IReadOnlyList<QuotaGauge> Gauges)
+{
+    private sealed record Row(string? Label, double Used, DateTimeOffset? RenewsAt);
+    private sealed record Saved(int Version, DateTimeOffset SeenAt, string? Plan, List<Row>? Rows);
+
+    public string Serialize() =>
+        JsonSerializer.Serialize(new Saved(1, SeenAt, Plan, Gauges.Select(g => new Row(g.Label, g.Used, g.RenewsAt)).ToList()));
+
+    /// <summary>Null for anything that is not a saved reading with at least one usable row; never throws.</summary>
+    public static AntigravitySavedReading? Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            if (JsonSerializer.Deserialize<Saved>(json) is not { Version: 1, Rows: { } rows } saved) return null;
+            var gauges = rows
+                .Where(r => !string.IsNullOrWhiteSpace(r.Label) && double.IsFinite(r.Used))
+                .Select(r => new QuotaGauge(r.Label!, Math.Clamp(r.Used, 0.0, 1.0), r.RenewsAt))
+                .ToList();
+            return gauges.Count == 0 || saved.SeenAt == default ? null : new AntigravitySavedReading(saved.SeenAt, saved.Plan ?? "", gauges);
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException or ArgumentException)
+        {
+            return null;
+        }
+    }
+}
+
 /// <summary>The words MochiDock shows next to each usage bar.</summary>
 public static class UsageLabels
 {
@@ -63,6 +95,29 @@ public static class UsageLabels
         }
         int hours = Math.Max(1, (int)Math.Round(span.TotalHours));
         return hours == 1 ? "1 hour" : $"{hours} hours";
+    }
+
+    /// <summary>
+    /// The window length a row label names, read from its last comma part: "5 hours", "Gemini, 7 days", "Opus, 7 days",
+    /// "1 day", "Month", "Auto, month", "week". Null for labels that name no length ("Pro", "Gemini Flash").
+    /// </summary>
+    public static TimeSpan? SpanOf(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label)) return null;
+        string tail = label[(label.LastIndexOf(',') + 1)..].Trim().ToLowerInvariant();
+        string[] words = tail.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length is 0 or > 2) return null;
+        int count = 1;
+        if (words.Length == 2 && !int.TryParse(words[0], NumberStyles.None, CultureInfo.InvariantCulture, out count)) return null;
+        return words[^1].TrimEnd('s') switch
+        {
+            "minute" => TimeSpan.FromMinutes(count),
+            "hour" => TimeSpan.FromHours(count),
+            "day" => TimeSpan.FromDays(count),
+            "week" => TimeSpan.FromDays(7 * count),
+            "month" => TimeSpan.FromDays(30 * count),
+            _ => null
+        };
     }
 }
 
@@ -145,6 +200,29 @@ public static class AiUsageParsing
         });
         return keyed.Select(k => k.p).ToList();
     }
+
+    /// <summary>
+    /// The one row order every AI card uses: shortest window first (5 hours before 7 days before a month). Rows with the same
+    /// length keep the reader's order, and rows whose label names no length follow in their original order.
+    /// </summary>
+    public static List<QuotaGauge> OrderByWindowLength(IEnumerable<QuotaGauge> gauges) =>
+        gauges.Select((g, position) => (g, position, span: UsageLabels.SpanOf(g.Label)))
+            .OrderBy(x => x.span.HasValue ? 0 : 1)
+            .ThenBy(x => x.span ?? TimeSpan.Zero)
+            .ThenBy(x => x.position)
+            .Select(x => x.g)
+            .ToList();
+
+    /// <summary>
+    /// Brings saved rows up to <paramref name="now"/>: a window whose renewal time has passed has refilled and its next renewal
+    /// is unknown; every other window keeps its renewal time, so its countdown keeps running.
+    /// </summary>
+    public static List<QuotaGauge> AgeSavedGauges(IEnumerable<QuotaGauge> gauges, DateTimeOffset now) =>
+        gauges.Select(g =>
+        {
+            var (left, renews) = Renewed(1.0 - g.Used, g.RenewsAt, now);
+            return g with { Used = Unit(1.0 - left), RenewsAt = renews };
+        }).ToList();
 
     // ---- Claude Code: api.anthropic.com/api/oauth/usage -------------------------------------------------------------
 
