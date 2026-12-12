@@ -95,6 +95,22 @@ public class MediaArtWidthConverter : IValueConverter
     }
 }
 
+/// <summary>Visible while the art tile leaves the audio output chip room for its device name; collapsed for wide video art.</summary>
+public class MediaArtDeviceNameVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var art = value as BitmapSource;
+        int width = MediaArtLayout.TileWidth(art?.PixelWidth ?? 0, art?.PixelHeight ?? 0);
+        return MediaArtLayout.ShowsDeviceName(width) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
 public class ReferenceEqualsConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)

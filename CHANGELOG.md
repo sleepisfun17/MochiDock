@@ -6,7 +6,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
-- **YouTube thumbnails cut off**: the Media card showed only the left side of a YouTube thumbnail. The art is now shown whole in a tile whose width follows its shape: wider for videos, narrower for Shorts, square for album covers.
+- **YouTube thumbnails cut off**: the Media card showed only the left side of a YouTube thumbnail. The art is now shown whole in a tile whose width follows its shape: wider for videos, narrower for Shorts, square for album covers. Beside a wide video thumbnail the audio output button shows only its headphone icon, with the device name in its tooltip.
 
 ## [0.6.8-beta]
 

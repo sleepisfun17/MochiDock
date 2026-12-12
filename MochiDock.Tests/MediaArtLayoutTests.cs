@@ -13,4 +13,21 @@ public class MediaArtLayoutTests
     [InlineData(1280, -1, 80)]
     public void TileWidthFollowsAspectWithinLimits(int pixelWidth, int pixelHeight, int expected) =>
         Assert.Equal(expected, MediaArtLayout.TileWidth(pixelWidth, pixelHeight));
+
+    [Theory]
+    [InlineData(300, 300, true)]    // square cover keeps the name
+    [InlineData(640, 480, true)]    // 4:3 (107 wide) keeps the name
+    [InlineData(720, 1280, true)]   // narrow Short keeps the name
+    [InlineData(1280, 720, false)]  // 16:9 video: icon only
+    [InlineData(0, 0, true)]        // no art: square placeholder
+    public void DeviceNameHidesOnlyBesideWideArt(int pixelWidth, int pixelHeight, bool expected) =>
+        Assert.Equal(expected, MediaArtLayout.ShowsDeviceName(MediaArtLayout.TileWidth(pixelWidth, pixelHeight)));
+
+    [Fact]
+    public void DeviceNameThresholdSitsInsideTileRange()
+    {
+        Assert.True(MediaArtLayout.ShowsDeviceName(MediaArtLayout.DeviceNameMaxTileWidth));
+        Assert.False(MediaArtLayout.ShowsDeviceName(MediaArtLayout.DeviceNameMaxTileWidth + 1));
+        Assert.InRange(MediaArtLayout.DeviceNameMaxTileWidth, MediaArtLayout.Height, MediaArtLayout.MaxWidth - 1);
+    }
 }

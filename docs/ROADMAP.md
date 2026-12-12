@@ -6,7 +6,7 @@ Status as of 2026-12-12. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 - **Released:** v0.6.8-beta, tag `v0.6.8-beta`.
 - **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md): the wide Media art tile for video thumbnails.
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses, `git diff --check` and `scripts/check-docs.ps1`.
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, the render harnesses (all 21 at v0.6.8-beta; since then only `verify-typography` and `verify-navigation` were rerun), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
@@ -57,7 +57,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
 14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a grey **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
 15. **Long romanized lyric lines** (0.6.6): with a lyric line whose romanized reading is wider than the capsule, the reading scrolls with the line's timing instead of ending in "…".
-16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The whole frame is visible (16:9 wider, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. With the 16:9 tile the audio output chip has little room for the device name; check that it is still usable.
+16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The whole frame is visible (16:9 wider, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. With the 16:9 tile the audio output chip shows only the headphone icon, centred, and its tooltip names the device; beside a cover or a Short it shows the name as before. Left click still switches output and right click still opens the list.
 
 ### Broader checks (not blocking a release)
 
