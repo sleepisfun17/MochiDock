@@ -6,7 +6,7 @@ Status as of 2026-12-12. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 - **Released:** v0.6.8-beta, tag `v0.6.8-beta`.
 - **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md): the wide Media art tile for video thumbnails.
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, the render harnesses (all 21 at v0.6.8-beta; since then only `verify-typography` and `verify-navigation` were rerun), `git diff --check` and `scripts/check-docs.ps1`.
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-12; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 

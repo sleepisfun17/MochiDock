@@ -4,9 +4,11 @@ $setup=(Get-Content (Join-Path $PSScriptRoot 'verify-prayer-capsule.ps1') -Raw).
 $setup=$setup.Replace('$PSScriptRoot',('{0}{1}{0}' -f [char]39,$PSScriptRoot));Invoke-Expression $setup
 $output=Join-Path $repo 'MochiDock/obj/games-readout';$null=New-Item -ItemType Directory -Force $output
 foreach($focus in @('IslandFocusVisual','IslandCheckFocusVisual')){$focusNode=$source.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$focus+'"]');$app.Resources[$focus]=[Windows.Markup.XamlReader]::Parse($focusNode.OuterXml,$context)}
-$node=$source.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="ModernDarkCheckBox"]');$app.Resources['ModernDarkCheckBox']=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)
-[xml]$hardware=Get-Content (Join-Path $repo 'MochiDock/Views/Cards/HardwareCardView.xaml') -Raw
-$markup=$hardware.SelectSingleNode('//*[local-name()="Grid" and @Tag="Games"]').OuterXml
+foreach($key in @('ModernDarkCheckBox','HardwareSubCardStyle')){$node=$source.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$key+'"]');$app.Resources[$key]=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)}
+# The Games page has its own view since 0.6.0; parse it without its x:Class (it has no event handlers).
+[xml]$games=Get-Content (Join-Path $repo 'MochiDock/Views/Cards/Hardware/GamesModuleView.xaml') -Raw
+$markup=$games.SelectSingleNode('//*[local-name()="Grid" and @Tag="Games"]').OuterXml -replace '\s+x:Class="[^"]*"',''
+if(!$markup){throw 'Games module markup not found'}
 if($markup -match 'Stays|Peeks|SegmentedPill|Alt\+Shift\+F|frame of delay'){throw 'Inactive gaming controls/claims remain'}
 # IsVisible needs a live window; off-screen, an element is shown when it and every ancestor up to the surface are Visible.
 function Test-Shown($element,$root){for($e=$element;$e -and $e -ne $root;$e=[Windows.Media.VisualTreeHelper]::GetParent($e)){if($e -is [Windows.UIElement] -and $e.Visibility -ne [Windows.Visibility]::Visible){return $false}};return $true}
