@@ -8,7 +8,7 @@
              mc:Ignorable="d" 
              FontFamily="{DynamicResource IslandUiFont}">
 
-    <UserControl.Resources><views:MediaArtWidthConverter x:Key="MediaArtWidth" /><views:MediaArtDeviceNameVisibilityConverter x:Key="MediaArtDeviceNameVisibility" /><Style x:Key="MediaSeekStyle" TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent" Height="22"><Border Height="4" VerticalAlignment="Center" Background="{DynamicResource IslandTrackBrush}" CornerRadius="2"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}"><RepeatButton.Template><ControlTemplate><Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Opacity="0"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb x:Name="SeekThumb" Width="12" Height="12" Opacity="0"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{DynamicResource IslandInkBrush}" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsMouseCaptureWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></UserControl.Resources>
+    <UserControl.Resources><views:MediaArtWidthConverter x:Key="MediaArtWidth" /><Style x:Key="MediaSeekStyle" TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent" Height="22"><Border Height="4" VerticalAlignment="Center" Background="{DynamicResource IslandTrackBrush}" CornerRadius="2"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}"><RepeatButton.Template><ControlTemplate><Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Opacity="0"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb x:Name="SeekThumb" Width="12" Height="12" Opacity="0"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{DynamicResource IslandInkBrush}" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsMouseCaptureWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></UserControl.Resources>
     <Grid VerticalAlignment="Center" Background="Transparent" PreviewMouseWheel="MediaCard_PreviewMouseWheel">
         <!-- Two columns: player on the left, synced lyrics and pronunciation on the right -->
         <Grid.ColumnDefinitions>
@@ -151,28 +151,17 @@
                             Click="AudioSwitch_Click" 
                             MouseRightButtonUp="AudioSwitch_RightClick"
                             AutomationProperties.Name="{Binding CurrentAudioDeviceName, StringFormat='Audio output: {0}'}">
-                        <!-- The tooltip always names the device, because beside wide video art the chip shows only its icon. -->
+                        <!-- The tooltip gives the full device name, which the chip trims beside a wide video tile. -->
                         <Button.ToolTip>
                             <TextBlock Text="{Binding CurrentAudioDeviceName, StringFormat='{}{0}&#x0a;Click to switch to the next audio output. Right-click to choose one from the list.'}" />
                         </Button.ToolTip>
                         <Grid VerticalAlignment="Center">
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Style.Triggers>
-                                        <!-- Icon only: centre the headphone in the chip -->
-                                        <DataTrigger Binding="{Binding Visibility, ElementName=AudioDeviceNameText}" Value="Collapsed">
-                                            <Setter Property="HorizontalAlignment" Value="Center" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Grid.Style>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Image Grid.Column="0" Width="12" Height="12" Source="pack://application:,,,/Assets/Icons/headphone.png" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock x:Name="AudioDeviceNameText" Grid.Column="1" Margin="5,0,0,0" Text="{Binding CurrentAudioDeviceName}" FontSize="11" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Visibility="{Binding CurrentMedia.AlbumArt, Converter={StaticResource MediaArtDeviceNameVisibility}}" />
+                            <TextBlock Grid.Column="1" Margin="5,0,0,0" Text="{Binding CurrentAudioDeviceName}" FontSize="11" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
 
