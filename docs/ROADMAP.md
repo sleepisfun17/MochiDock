@@ -1,11 +1,11 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-04. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-12. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Released:** v0.5.19-beta, tag `v0.5.19-beta`.
-- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md), including the Settings reorganisation into 19 sections, the regrouped tray menu and quick settings card, and Join on timed meeting reminders.
+- **Released:** v0.6.8-beta, tag `v0.6.8-beta`.
+- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md): the wide Media art tile for video thumbnails.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses, `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
@@ -37,7 +37,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - This needs Windows notification access. Check that Health shows it as allowed first.
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
 7. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
-8. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.5.19-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
+8. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.6.8-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
 9. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
    - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
 10. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
@@ -55,6 +55,9 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Send `{"cmd":"custom_action","actionId":"pomodoro:toggle"}` (the Pomodoro starts, then pauses), `pomodoro:reset`, and `fx:chart:<one of your FX pairs>:1M`: within a few seconds the state carries `fx.chart` with at most 96 values; `fx:chart:off` removes it, and a pair not on the FX card acks "unknown pair".
     - Send `{"cmd":"play_pause"}`, `next_track`, `prev_track`, `toggle_mute`, `{"cmd":"set_volume","value":25}` and `{"cmd":"custom_action","actionId":"show:Weather"}` with `-Command`; each acks `ok` and acts like the dock's own controls (the volume bar shows).
     - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
+14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a grey **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
+15. **Long romanized lyric lines** (0.6.6): with a lyric line whose romanized reading is wider than the capsule, the reading scrolls with the line's timing instead of ending in "…".
+16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The whole frame is visible (16:9 wider, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. With the 16:9 tile the audio output chip has little room for the device name; check that it is still usable.
 
 ### Broader checks (not blocking a release)
 
@@ -67,12 +70,11 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-1. **Release v0.5.20-beta**, once items 1-6 above are checked. Follow "Releasing a version" in [docs/README.md](README.md): bump `<Version>` and `MyAppVersion`, turn `[Unreleased]` into the version section, tag and push. The Release workflow makes a draft; the user publishes it.
+1. **Release the next version**, once the runtime checks above pass. Follow "Releasing a version" in [docs/README.md](README.md): bump `<Version>` and `MyAppVersion`, turn `[Unreleased]` into the version section, tag and push. The Release workflow makes a draft; the user publishes it.
 2. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
-3. **Week-in-review card** (medium): playtime, focus time, meetings and mail for the week.
-4. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
-5. **Translations** (large): Japanese and Indonesian.
-6. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
+3. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
+4. **Translations** (large): Japanese and Indonesian.
+5. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
    - About 200 `FontSize` literals in `MochiDock/Views` bypass the styles in `Views/TypographyResources.xaml`. Some badges are 9 to 10.5 pt ("Selected" in Apps, Discord and Email, "Replying" in WhatsApp, FX labels, mascot tile captions). Add a shared badge text style and move the literals to the shared styles.
    - Copy-pasted blocks that should be templates: the three FX currency rows (`FxRatesCardView.xaml`), the 10 mascot tiles (`MascotSectionView.xaml`), and the six Hardware pages' column layout and "Collecting…" placeholder (`HardwareCardView.xaml`).
    - `TaskbarSectionView.xaml.cs` fills combo boxes and saves through event handlers instead of binding, and repeats the offset −/+/reset handlers three times; a shared stepper control would remove them.

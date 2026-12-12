@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media.Imaging;
+using MochiDock.Core;
 using MochiDock.ViewModels;
 
 namespace MochiDock.Views;
@@ -70,6 +72,21 @@ public class BooleanToTextConverter : IValueConverter
             return b ? parts[0] : parts[1];
         }
         return value?.ToString() ?? string.Empty;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>Width of the Media card's art tile for the current art (square while there is none).</summary>
+public class MediaArtWidthConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var art = value as BitmapSource;
+        return (double)MediaArtLayout.TileWidth(art?.PixelWidth ?? 0, art?.PixelHeight ?? 0);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

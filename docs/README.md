@@ -83,7 +83,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Date format (Automatic, year/day/month first, ISO) | Implemented | `DateDisplay` unit-tested across regions; header, Today, tasks, prayer, power and FX dates follow it |
 | Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent` |
 | Startup (logon task) and publish/installer scripts | Implemented | Installer not run on a clean machine; unsigned |
-| Media, GSMTC controls, seeking | Implemented | Real-player seek behavior not runtime-verified |
+| Media, GSMTC controls, seeking | Implemented | Art tile follows the art's shape (width rule unit-tested); real-player art and seek behavior not runtime-verified |
 | Lyrics (LRCLIB, offset, romanization) | Implemented | Race guards and cache unit-tested; live latency unmeasured |
 | WhatsApp (GOWA local and shared, multi-account) | Not runtime-verified | Read sync and relay tested on loopback only; own mute state not readable |
 | Email (Outlook Classic, Mailspring) | Partial | Card actions are covered with a fake mail service. Outlook scanning needs a human check. Mailspring is read only (Mark Read is hidden for its mail). |

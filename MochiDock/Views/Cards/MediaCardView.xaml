@@ -4,10 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:controls="clr-namespace:MochiDock.Controls"
+             xmlns:views="clr-namespace:MochiDock.Views"
              mc:Ignorable="d" 
              FontFamily="{DynamicResource IslandUiFont}">
 
-    <UserControl.Resources><Style x:Key="MediaSeekStyle" TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent" Height="22"><Border Height="4" VerticalAlignment="Center" Background="{DynamicResource IslandTrackBrush}" CornerRadius="2"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}"><RepeatButton.Template><ControlTemplate><Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Opacity="0"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb x:Name="SeekThumb" Width="12" Height="12" Opacity="0"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{DynamicResource IslandInkBrush}" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsMouseCaptureWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></UserControl.Resources>
+    <UserControl.Resources><views:MediaArtWidthConverter x:Key="MediaArtWidth" /><Style x:Key="MediaSeekStyle" TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent" Height="22"><Border Height="4" VerticalAlignment="Center" Background="{DynamicResource IslandTrackBrush}" CornerRadius="2"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}"><RepeatButton.Template><ControlTemplate><Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="{DynamicResource IslandAccentBrush}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Opacity="0"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb x:Name="SeekThumb" Width="12" Height="12" Opacity="0"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{DynamicResource IslandInkBrush}" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsMouseCaptureWithin" Value="True"><Setter TargetName="SeekThumb" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></UserControl.Resources>
     <Grid VerticalAlignment="Center" Background="Transparent" PreviewMouseWheel="MediaCard_PreviewMouseWheel">
         <!-- Two columns: player on the left, synced lyrics and pronunciation on the right -->
         <Grid.ColumnDefinitions>
@@ -23,15 +24,20 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Album Art -->
-            <Border Grid.Column="0" Width="80" Height="80" CornerRadius="10" Background="{DynamicResource IslandSubCardBackgroundBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
-                <Image Source="{Binding CurrentMedia.AlbumArt}" Stretch="UniformToFill" />
+            <!-- Album Art: the width follows the art's aspect so video frames show whole. The art is a brush, not an
+                 Image, so it stays centred and the rounded corners clip it. -->
+            <Border x:Name="AlbumArtTile" Grid.Column="0" Height="80" Width="{Binding CurrentMedia.AlbumArt, Converter={StaticResource MediaArtWidth}}" CornerRadius="10" Background="{DynamicResource IslandSubCardBackgroundBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                <Border CornerRadius="10">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding CurrentMedia.AlbumArt}" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
             </Border>
 
             <!-- Title, Artist, Timeline Scrubber & Controls -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <!-- Title Row with Clear Cached Media button -->
-                <Grid MaxWidth="245">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -53,7 +59,7 @@
                 </Grid>
 
                 <!-- Artist -->
-                <TextBlock Text="{Binding CurrentMedia.Artist}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" MaxWidth="245" />
+                <TextBlock Text="{Binding CurrentMedia.Artist}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" />
 
                 <!-- Interactive Timeline Progress Bar & Scrubber -->
                 <Grid Margin="0,0,2,6" Visibility="{Binding CurrentMedia.CanSeek, Converter={StaticResource BoolToVisibility}}">
