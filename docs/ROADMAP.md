@@ -5,7 +5,7 @@ Status as of 2026-12-12. Read this with [AGENTS.md](../AGENTS.md), which has the
 ## Where things stand
 
 - **Released:** v0.6.9-beta, tag `v0.6.9-beta` (the Media art tile fix for video thumbnails).
-- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md), empty for now.
+- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md) (the Outlook helper restart-loop fix).
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-12; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
@@ -58,6 +58,10 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a grey **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
 15. **Long romanized lyric lines** (0.6.6): with a lyric line whose romanized reading is wider than the capsule, the reading scrolls with the line's timing instead of ending in "…".
 16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The frame is centred (16:9 at 112 wide with a little trimmed from each side, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. Beside the 16:9 tile the audio output chip still shows enough of the device name to tell outputs apart, and its tooltip gives the full name.
+17. **Outlook helper start** (`[Unreleased]`; needs classic Outlook):
+    - Run a build with the fix (installed, or republished to `Publish\`). Task Manager shows `MochiDock.OutlookHelper.exe` running from that copy's own folder (`C:\Program Files\MochiDock` when installed, `Publish\OutlookHelper` when portable), and new mail arrives.
+    - Windows Event Viewer > Application gets no new ".NET Runtime" event 1023 for the helper.
+    - With the app closed, rename that copy's `MochiDock.OutlookHelper.dll`, then start it: Settings > Health shows Email "Needs attention", nothing is restarted and no event 1023 appears. Restore the file and press Check again: mail works.
 
 ### Broader checks (not blocking a release)
 

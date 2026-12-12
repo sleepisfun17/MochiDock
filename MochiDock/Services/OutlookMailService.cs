@@ -13,6 +13,11 @@ public class OutlookMailService : IMailService
     public string ServiceName => "Outlook";
     public bool IsAvailable => OutlookComReader.IsInstalled;
 
+    /// <summary>Why Outlook mail is not arriving (shown on the Health page), or null. Always null without classic Outlook.</summary>
+    public string? Problem => !IsAvailable ? null : _helperMissing ? OutlookHelperHost.MissingProblem : _host?.Problem;
+
+    bool _helperMissing;
+
     public event Action<EmailNotification>? EmailReceived;
 
     public bool FilterAds { get; set; } = true; // set from AppSettings.FilterAds at startup
@@ -40,7 +45,10 @@ public class OutlookMailService : IMailService
         }
 
         if (elevated)
-            AppLog.Warn("Outlook", "MochiDock is elevated but the Outlook helper is missing; Outlook cannot be reached from an elevated process.");
+        {
+            _helperMissing = true;
+            AppLog.Warn("Outlook", "MochiDock is elevated but the Outlook helper is missing or incomplete; Outlook cannot be reached from an elevated process.");
+        }
 
         _reader = new OutlookComReader(message => AppLog.Warn("Outlook", message));
         _reader.MailArrived += OnMail;
@@ -54,6 +62,7 @@ public class OutlookMailService : IMailService
         _host = null;
         _reader?.Stop();
         _reader = null;
+        _helperMissing = false;
     }
 
     /// <summary>Applies a new tracked-folder list to the running reader or helper.</summary>

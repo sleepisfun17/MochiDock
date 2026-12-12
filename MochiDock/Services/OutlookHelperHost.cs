@@ -30,15 +30,17 @@ public sealed class OutlookHelperHost : IDisposable
     public IReadOnlyList<string> TrackedFolders { get; set; } = OutlookFolderPolicy.DefaultTrackedFolders;
     public bool OnlyListedFolders { get; set; }
 
-    public static string HelperPath
-    {
-        get
-        {
-            string root = Path.Combine(AppContext.BaseDirectory, "MochiDock.OutlookHelper.exe");
-            return File.Exists(root) ? root : Path.Combine(AppContext.BaseDirectory, "OutlookHelper", "MochiDock.OutlookHelper.exe");
-        }
-    }
-    public static bool IsHelperAvailable => File.Exists(HelperPath);
+    /// <summary>The complete helper beside this app, or null. Looked up on every use and never stored.</summary>
+    public static string? HelperPath => OutlookHelperLocator.Find(AppContext.BaseDirectory, File.Exists);
+    public static bool IsHelperAvailable => HelperPath is not null;
+
+    public const string MissingProblem = "The Outlook helper is missing or incomplete. Reinstall or republish MochiDock.";
+    public const string GaveUpProblem = "The Outlook helper kept failing, so it was stopped. Press Check again, or restart MochiDock.";
+
+    volatile string? _problem;
+
+    /// <summary>Why Outlook mail has stopped, or null while the helper is working or being retried.</summary>
+    public string? Problem => _problem;
 
     /// <summary>True when this process runs with an elevated (administrator) token.</summary>
     public static bool IsElevated() => DeElevatedProcessLauncher.IsElevated();
@@ -47,6 +49,7 @@ public sealed class OutlookHelperHost : IDisposable
     {
         Stop();
         _cts = new CancellationTokenSource();
+        _problem = null;
         var token = _cts.Token;
         Task.Run(() => RunAsync(token));
     }
@@ -88,7 +91,7 @@ public sealed class OutlookHelperHost : IDisposable
 
     async Task RunAsync(CancellationToken token)
     {
-        int retrySeconds = 5;
+        var restarts = new HelperRestartPolicy();
         bool outlookMissingLogged = false;
         while (!token.IsCancellationRequested)
         {
@@ -109,17 +112,20 @@ public sealed class OutlookHelperHost : IDisposable
             {
                 AppLog.Warn("Outlook", "Classic Outlook found; starting the Outlook helper.");
                 outlookMissingLogged = false;
-                retrySeconds = 5;
+                restarts.Reset();
             }
 
             int helperPid = 0;
+            long? connectedAt = null;
             try
             {
                 string pipeName = "MochiDock.Outlook." + Guid.NewGuid().ToString("N");
                 string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
                 using var server = CreateServer(pipeName);
 
-                using var helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(HelperPath, $"{pipeName} {secret}");
+                // Checked before every start: files can disappear while the app runs (a republish over the same folder).
+                string helperPath = HelperPath ?? throw new FileNotFoundException(MissingProblem);
+                using var helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(helperPath, $"{pipeName} {secret}");
                 helperPid = helperProcess.ProcessId;
                 Volatile.Write(ref _activeHelperPid, helperPid);
                 AppLog.Warn("Outlook", "Started the non-elevated Outlook helper.");
@@ -145,7 +151,7 @@ public sealed class OutlookHelperHost : IDisposable
 
                 lock (_writeGate) _writer = writer;
                 Send(OutlookPipeMessage.Config(OutlookFolderPolicy.Join(TrackedFolders), OnlyListedFolders));
-                retrySeconds = 5;
+                connectedAt = Stopwatch.GetTimestamp();
 
                 string? line;
                 while ((line = await reader.ReadLineAsync(token)) != null)
@@ -166,9 +172,17 @@ public sealed class OutlookHelperHost : IDisposable
                 KillHelper(helperPid);
             }
 
-            try { await Task.Delay(TimeSpan.FromSeconds(retrySeconds), token); }
+            if (token.IsCancellationRequested) break;
+            TimeSpan? delay = restarts.RecordExit(connectedAt is { } since ? Stopwatch.GetElapsedTime(since) : null);
+            if (delay is null)
+            {
+                _problem = IsHelperAvailable ? GaveUpProblem : MissingProblem;
+                AppLog.Warn("Outlook", $"The Outlook helper failed {restarts.Failures} times in a row and will not be started again. {_problem}");
+                return;
+            }
+
+            try { await Task.Delay(delay.Value, token); }
             catch (OperationCanceledException) { break; }
-            retrySeconds = Math.Min(retrySeconds * 2, 60);
         }
     }
 

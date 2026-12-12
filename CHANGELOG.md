@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Outlook helper failing over and over (portable and source builds)**: these copies held an incomplete `MochiDock.OutlookHelper.exe` beside the app, which MochiDock started instead of the complete one in `OutlookHelper\`. It failed about every 80 seconds, filling the Windows Application log, and no Outlook mail arrived. Only a complete helper is started now. If it keeps failing, MochiDock tries five times with growing pauses, then stops and says so in **Settings → Health**. The installed version was not affected by the incomplete copy.
+
 ## [0.6.9-beta]
 
 ### Fixed

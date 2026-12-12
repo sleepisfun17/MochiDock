@@ -47,7 +47,9 @@
   </ItemGroup>
 <ItemGroup><Content Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" /><Content Include="Assets\Fonts\OFL.Quicksand.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup><ItemGroup><RuntimeHostConfigurationOption Include="Switch.System.Windows.DoNotScaleForDpiChanges" Value="false" /></ItemGroup>  <ItemGroup>
     <!-- Non-elevated helper that reads classic Outlook for the elevated app; built first, then copied beside the app. -->
-    <ProjectReference Include="../MochiDock.OutlookHelper/MochiDock.OutlookHelper.csproj" ReferenceOutputAssembly="false" />
+    <!-- Private="false": otherwise the SDK copies the referenced exe's apphost, deps.json and runtimeconfig.json (but not its dll)
+         into the app folder, and that incomplete helper was started instead of the complete one in OutlookHelper\. -->
+    <ProjectReference Include="../MochiDock.OutlookHelper/MochiDock.OutlookHelper.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <PropertyGroup>
     <OutlookHelperBin>$(MSBuildProjectDirectory)/../MochiDock.OutlookHelper/bin/$(Configuration)/net10.0-windows/</OutlookHelperBin>
@@ -57,6 +59,13 @@
       <OutlookHelperFile Include="$(OutlookHelperBin)**/*" Exclude="$(OutlookHelperBin)**/*.pdb" />
     </ItemGroup>
     <Copy SourceFiles="@(OutlookHelperFile)" DestinationFiles="@(OutlookHelperFile->'$(OutDir)OutlookHelper/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- Remove the incomplete copy that earlier builds left in an existing output or publish folder. -->
+  <Target Name="RemoveIncompleteOutlookHelperFromOutput" AfterTargets="Build" Condition="!Exists('$(OutDir)MochiDock.OutlookHelper.dll')">
+    <Delete Files="$(OutDir)MochiDock.OutlookHelper.exe;$(OutDir)MochiDock.OutlookHelper.deps.json;$(OutDir)MochiDock.OutlookHelper.runtimeconfig.json" />
+  </Target>
+  <Target Name="RemoveIncompleteOutlookHelperFromPublish" AfterTargets="Publish" Condition="!Exists('$(PublishDir)MochiDock.OutlookHelper.dll')">
+    <Delete Files="$(PublishDir)MochiDock.OutlookHelper.exe;$(PublishDir)MochiDock.OutlookHelper.deps.json;$(PublishDir)MochiDock.OutlookHelper.runtimeconfig.json" />
   </Target>
   <!-- Self-contained installer builds publish the helper separately (scripts\publish.ps1 -Installer) so its runtime is included. -->
   <Target Name="AddOutlookHelperToPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' != 'true'">

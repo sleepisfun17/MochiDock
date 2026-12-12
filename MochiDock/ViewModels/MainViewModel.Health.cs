@@ -24,7 +24,8 @@ public partial class MainViewModel
         return
         [
             IntegrationHealth.WhatsApp(_gowaService.Enabled, _gowaService.IsHealthy, _gowaService.ConnectedDeviceName, _gowaService.ConnectionProblem),
-            IntegrationHealth.Email(_mailService.IsAvailable, _settings.ImapAccounts.Count),
+            IntegrationHealth.Email(_mailService.IsAvailable, _settings.ImapAccounts.Count,
+                (_mailService as CompositeMailService)?.Find<OutlookMailService>()?.Problem),
             IntegrationHealth.NotificationAccess(NotificationAccessAllowed),
             IntegrationHealth.Calendar(calendar?.Feeds.Count ?? 0, calendarState, calendar?.Message),
             IntegrationHealth.Weather(WeatherInfo != null, _settings.WeatherCity),

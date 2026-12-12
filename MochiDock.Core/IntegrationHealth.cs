@@ -30,8 +30,10 @@ public static class IntegrationHealth
             SettingsSections.WhatsApp);
     }
 
-    public static HealthItem Email(bool available, int imapAccounts)
+    /// <summary><paramref name="problem"/> is a mail source that has stopped (the Outlook helper), even if another one works.</summary>
+    public static HealthItem Email(bool available, int imapAccounts, string? problem = null)
     {
+        if (!string.IsNullOrWhiteSpace(problem)) return new("Email", HealthState.Attention, problem.Trim(), SettingsSections.Email);
         if (available) return new("Email", HealthState.Ok, "Ready.", SettingsSections.Email);
         return imapAccounts > 0
             ? new("Email", HealthState.Attention, "Accounts are set up but no mail source answers. Check the account details.", SettingsSections.Email)

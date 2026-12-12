@@ -80,8 +80,8 @@ try {
             $proc.Kill()
             [void]$proc.WaitForExit(10000)
         }
-        $helperExe = Join-Path $destination 'OutlookHelper\MochiDock.OutlookHelper.exe'
-        foreach ($proc in @(Get-Process -Name 'MochiDock.OutlookHelper' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $helperExe })) {
+        $helperExes = @((Join-Path $destination 'OutlookHelper\MochiDock.OutlookHelper.exe'), (Join-Path $destination 'MochiDock.OutlookHelper.exe'))
+        foreach ($proc in @(Get-Process -Name 'MochiDock.OutlookHelper' -ErrorAction SilentlyContinue | Where-Object { $_.Path -in $helperExes })) {
             Write-PublishMessage "Stopping lingering OutlookHelper process PID $($proc.Id)..."
             $proc.Kill()
             [void]$proc.WaitForExit(10000)
@@ -162,6 +162,13 @@ try {
     foreach ($relative in $required) {
         $file = Get-Item -LiteralPath (Join-Path $destination $relative)
         if ($file.Length -eq 0) { throw "Empty published file: $relative" }
+    }
+    # An apphost without its dll fails on every start (".NET Runtime" event 1023), so no folder may hold one.
+    foreach ($folder in @($destination, (Join-Path $destination 'OutlookHelper'))) {
+        if ((Test-Path -LiteralPath (Join-Path $folder 'MochiDock.OutlookHelper.exe')) -and
+            -not (Test-Path -LiteralPath (Join-Path $folder 'MochiDock.OutlookHelper.dll'))) {
+            throw "Incomplete Outlook helper (exe without dll) in $folder."
+        }
     }
     $null = Get-Content -LiteralPath (Join-Path $destination 'MochiDock.runtimeconfig.json') -Raw | ConvertFrom-Json
     if ($Installer) {
