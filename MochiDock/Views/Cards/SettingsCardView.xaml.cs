@@ -8,7 +8,7 @@ using UserControl = System.Windows.Controls.UserControl;
 namespace MochiDock.Views.Cards;
 
 /// <summary>
-/// The quick Settings tab of the dock: Focus &amp; Alerts, Privacy &amp; Dock, Look &amp; Mascot, and collapsible Tabs with section deep-links.
+/// The quick Settings tab of the dock: an action row (snooze, privacy screen, pin), then Alerts, Look, Privacy and a folded Tabs list, with section deep-links.
 /// Everything else lives in the Advanced Settings window.
 /// The view model owns the only <see cref="AppSettings"/> object; this card reads it for display and writes through
 /// <see cref="MainViewModel.UpdateSettings"/>.
@@ -76,7 +76,7 @@ public partial class SettingsCardView : UserControl
         {
             var until = new DateTime(snoozeTicks);
             var remaining = until - DateTime.Now;
-            SnoozeTimeText.Text = $"{until:HH:mm} ({Math.Ceiling(remaining.TotalMinutes)}m remaining)";
+            SnoozeTimeText.Text = $"{until:HH:mm} ({Math.Ceiling(remaining.TotalMinutes)}m left)";
             SnoozeActiveBanner.Visibility = Visibility.Visible;
             ClearSnoozeBtn.Visibility = Visibility.Visible;
         }
@@ -100,7 +100,6 @@ public partial class SettingsCardView : UserControl
             MuteAppsCheck.IsChecked = settings.MuteApps;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
             RemindersCheck.IsChecked = settings.EnableAgendaReminders;
-            DesktopCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
 
             string theme = MochiDock.Core.ThemePolicy.Normalize(settings.CapsuleTheme);
             ThemeMatchaRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Matcha;
@@ -111,12 +110,6 @@ public partial class SettingsCardView : UserControl
             string mascot = MochiDock.Core.MascotChoice.Normalize(settings.Mascot);
             MascotCombo.SelectedItem = MascotCombo.Items.OfType<System.Windows.Controls.ComboBoxItem>().FirstOrDefault(item => (item.Tag as string) == mascot)
                                        ?? MascotCombo.Items[0];
-
-            var badgeStyle = MochiDock.Core.MascotBadge.ParseStyle(settings.MascotBadgeStyle);
-            QuickBadgeCharmRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Charm;
-            QuickBadgeBubbleRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Bubble;
-            QuickBadgeStickerRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Sticker;
-            QuickBadgeOffRadio.IsChecked = badgeStyle == MochiDock.Core.MascotBadgeStyle.Off;
 
             bool notch = string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
             DockNotchRadio.IsChecked = notch;
@@ -142,30 +135,10 @@ public partial class SettingsCardView : UserControl
 
     private void UpdateTabsSummary(AppSettings settings)
     {
-        int enabled = 0;
-        if (settings.ShowStatsTab) enabled++;
-        if (settings.ShowWeatherTab) enabled++;
-        if (settings.ShowPomodoroTab) enabled++;
-        if (settings.EnablePrayerTimes) enabled++;
-        if (settings.ShowFileShelfTab) enabled++;
-        if (settings.ShowClipboardTab) enabled++;
-        if (settings.ShowTodayTab) enabled++;
-        if (settings.ShowAiUsageTab) enabled++;
-        if (settings.ShowScriptTab) enabled++;
-        if (settings.ShowDownloadsTab) enabled++;
-        if (settings.ShowCountdownsTab) enabled++;
-        if (settings.ShowWeekTab) enabled++;
-        if (settings.ShowRoomTab) enabled++;
-        if (settings.ShowGamesTab) enabled++;
-        if (settings.ShowFxRatesTab) enabled++;
-        TabsSummaryText.Text = $"{enabled} of 14 shown";
-    }
-
-    private void BadgeStyle_Checked(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || _isLoadingPreferences) return;
-        if (sender is System.Windows.Controls.RadioButton { Tag: string style })
-            ViewModel?.ApplyMascotBadgeStyle(style);
+        // Every header tab's switch is a bool setting named in HeaderTabOrder, so a new tab is counted without touching this.
+        var tabs = MochiDock.Core.HeaderTabOrder.All;
+        int enabled = tabs.Count(t => typeof(AppSettings).GetProperty(t.SettingPropertyName)?.GetValue(settings) is true);
+        TabsSummaryText.Text = $"{enabled} of {tabs.Count} shown";
     }
 
     // The Mascot dropdown mirrors the Mascot gallery in Advanced Settings: both save the same setting and both reload when it changes.
@@ -192,13 +165,6 @@ public partial class SettingsCardView : UserControl
         if (!IsLoaded || _isLoadingPreferences || ViewModel == null) return;
         if (DockVisibilityCombo.SelectedItem is System.Windows.Controls.ComboBoxItem { Tag: string mode })
             ViewModel.ApplyDockVisibilityMode(mode);
-    }
-
-    private void PositionPreset_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Button btn || ViewModel == null) return;
-        double? ratio = MochiDock.Core.DockVisibilityPolicy.PresetHorizontalRatio(btn.Tag as string);
-        ViewModel.UpdateSettings(x => x.IslandHorizontalRatio = ratio, SettingsApply.Reposition);
     }
 
     private void UpdateQuickScaleText()
@@ -243,13 +209,6 @@ public partial class SettingsCardView : UserControl
         }, SettingsApply.CapsuleRefresh);
     }
 
-    private void DesktopCompanion_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || _isLoadingPreferences) return;
-        bool on = DesktopCompanionCheck.IsChecked == true;
-        ViewModel?.UpdateSettings(x => x.EnableDesktopCompanion = on, SettingsApply.Companion);
-    }
-
     private void QuickSetting_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || _isLoadingPreferences) return;
@@ -289,6 +248,8 @@ public partial class SettingsCardView : UserControl
     private void OpenAppearanceSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Appearance);
 
     private void OpenCalendarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Calendar);
+
+    private void OpenDisplaySettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Display);
 
     private void OpenCapsuleSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Capsule);
 

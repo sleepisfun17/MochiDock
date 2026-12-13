@@ -15,6 +15,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
+- **Quick settings in the dock reorganised**: snooze, the privacy screen and pin dock open sit in a row at the top; below are Alerts, Look and Privacy, coloured like the Settings sidebar. Monitor, position, badge style, desktop companion and pin stats moved to their Settings pages, one "›" link away. The tab count no longer reads more than its total.
 - **Settings reorganised** into Look, Alerts, Daily, PC, Privacy and System. New **Display** and **Privacy** pages; General is merged into **Theme & Dock**; the birthday moved to Calendar and gaming Do Not Disturb to Notifications; rarely used options sit under "More options". Saved settings are unchanged and old links still open the right page.
 
 ### Fixed

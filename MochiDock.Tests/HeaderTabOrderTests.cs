@@ -116,3 +116,14 @@ public class HeaderTabOrderTests
         Assert.Equal(HeaderTabOrder.All.Select(d => d.Label).ToArray(), automationNames);
     }
 }
+
+public class HeaderTabSettingsTests
+{
+    [Fact]
+    public void EveryTabSwitchIsABoolSetting()
+    {
+        var settings = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "MochiDock", "Models", "AppSettings.cs"));
+        foreach (var tab in MochiDock.Core.HeaderTabOrder.All)
+            Assert.Matches($@"public bool {tab.SettingPropertyName} \{{ get; set; \}}", settings);
+    }
+}
