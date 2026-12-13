@@ -79,9 +79,14 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Dock, capsule, hover and navigation | Implemented | Mutually exclusive capsule content; manual card selection persists |
-| Themes, typography, Advanced Settings window | Implemented | Default, Hojicha, Kuro Night, Matcha and Penguin; 5-group Settings sidebar (`Dock & Look`, `Messaging & Alerts`, `Daily & Media`, `PC & Gaming`, `System`) with live search; dedicated **Mascot** section with character picker (Auto, Mochi, Matcha Mochi, Hojicha Mochi, Kuro the black cat, Shiro the white cat, Pengu, Usagi, Shiba, Kuma) and optional Desktop Companion, 4 corner status badge styles (`3D charm`, `Speech bubble`, `3D sticker`, `Off`) and live multi-size preview; the headset matches each mascot; distinct eyes (wide, round, half-lidded, glancing); settings saved atomically; window not runtime-verified; Hojicha and Kuro Night render-verified only |
+| Themes, typography, Advanced Settings window | Implemented | Default, Hojicha, Kuro Night, Matcha and Penguin; 6-group Settings sidebar (`Look`, `Alerts`, `Daily`, `PC`, `Privacy`, `System`) with a Home page and setting-level search; dedicated **Mascot** section with character picker (Auto, Mochi, Matcha Mochi, Hojicha Mochi, Kuro the black cat, Shiro the white cat, Pengu, Usagi, Shiba, Kuma) and optional Desktop Companion, 4 corner status badge styles (`3D charm`, `Speech bubble`, `3D sticker`, `Off`) and live multi-size preview; the headset matches each mascot; distinct eyes (wide, round, half-lidded, glancing); settings saved atomically; window not runtime-verified; Hojicha and Kuro Night render-verified only |
 | Date format (Automatic, year/day/month first, ISO) | Implemented | `DateDisplay` unit-tested across regions; header, Today, tasks, prayer, power and FX dates follow it |
-| Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent` |
+| Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent`; tooltips and drop-downs follow the zoom without a second scale |
+| Games tab | Not runtime-verified | Opt-in, off by default; stats rules unit-tested, card render-verified |
+| Riot account switcher | Not runtime-verified | Opt-in, off by default; session-file policy unit-tested |
+| AMD custom scaled resolutions | Partly runtime-checked | Adding a resolution worked on the user's PC; the refresh rate in the custom mode is unconfirmed |
+| Full-screen video vs game detection, taskbar readout fitting | Not runtime-verified | `GameDetectionPolicy` and `TaskbarStyle` fitting unit-tested |
+| OLED care (pixel shift, idle dim) | Not runtime-verified | Opt-in, off by default; `OledCarePolicy` unit-tested |
 | Startup (logon task) and publish/installer scripts | Implemented | Installer not run on a clean machine; unsigned |
 | Media, GSMTC controls, seeking | Implemented | Art tile follows the art's shape (width rule unit-tested); real-player art and seek behavior not runtime-verified |
 | Lyrics (LRCLIB, offset, romanization) | Implemented | Race guards and cache unit-tested; live latency unmeasured |

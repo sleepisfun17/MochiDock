@@ -12,6 +12,14 @@ Status as of 2026-12-12. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
+**Unreleased features (2026-12-14):**
+
+- Games tab: add an .exe and a desktop shortcut, launch both (the game must not run as administrator), play for a few minutes and check the hours.
+- Riot switcher: sign in with "Stay signed in", save each account, then launch League and VALORANT from both accounts; check the client opens signed in and the game starts.
+- Settings: walk the reorganised pages in both a light and a dark theme.
+- Full-screen YouTube in Zen Browser keeps the normal dock; a real game still switches to gaming mode.
+- Vertical monitor at 125%: taskbar readouts stay clear of the app icons.
+
 1. **Network speed and usage totals** (needs the admin app on a real PC):
    - Run an Ookla speed test while recording the adapter counters (as before). The dock's and taskbar's peak should match the recorder, about the Ookla Mbps divided by 8, in MiB/s.
    - If it still reads high, the `Network` warning in `%LocalAppData%\MochiDock\logs\mochidock.log` names the adapter and byte delta behind it.

@@ -4,61 +4,81 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings">
     <StackPanel>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Updates" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Updates" Description="MochiDock asks GitHub for a newer release and tells you. Update now downloads the release's setup, checks it against the checksum GitHub publishes, installs it silently and restarts MochiDock; nothing is installed without your click.">
-            <StackPanel>
-                <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
-                <TextBlock Text="{Binding Updates.InstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
-                           Visibility="{Binding Updates.HasInstallHint, Converter={StaticResource BoolToVisibility}}"/>
-                <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding Updates.IsChipInteractive}" Margin="0"/>
-                    <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
-                            Visibility="{Binding Updates.HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
-                    <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"
-                            Visibility="{Binding Updates.CanInstall, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="8,0,0,0"
-                            Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisibility}}"/>
-                    <Button Style="{StaticResource ActionButton}" Content="View release" Click="ViewRelease_Click" Margin="8,0,0,0"
-                            Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Check for updates automatically" Description="At startup and every 4 hours. Only a generic request to GitHub is sent; nothing about you or your PC.">
-            <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="AutoUpdate_Changed" Unchecked="AutoUpdate_Changed"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Updates" Description="MochiDock asks GitHub for a newer release and tells you. Update now downloads the release's setup, checks it against the checksum GitHub publishes, installs it silently and restarts MochiDock; nothing is installed without your click.">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding Updates.InstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
+                                   Visibility="{Binding Updates.HasInstallHint, Converter={StaticResource BoolToVisibility}}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding Updates.IsChipInteractive}" Margin="0"/>
+                            <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding Updates.HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
+                            <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding Updates.CanInstall, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
+                            <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisibility}}"/>
+                            <Button Style="{StaticResource ActionButton}" Content="View release" Click="ViewRelease_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Check for updates automatically" Description="At startup and every 4 hours. Only a generic request to GitHub is sent; nothing about you or your PC.">
+                    <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="AutoUpdate_Changed" Unchecked="AutoUpdate_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Backup and files" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Export settings" Description="Save your settings and tasks to a file for another PC. Passwords, keys and values that belong to this PC (monitor, positions, ports, startup) stay here.">
-            <Button Style="{StaticResource ActionButton}" Content="Export…" Click="Export_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. This PC keeps its own monitor, position, port and startup values; tasks are added or updated, and your other tasks stay.">
-            <Button Style="{StaticResource ActionButton}" Content="Import…" Click="Import_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="ReloadRow" Label="Reload settings" Description="Read settings.json from disk again, for example after editing it by hand.">
-            <Button Style="{StaticResource ActionButton}" Content="Reload" Click="Reload_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Settings file" Description="Show settings.json in Explorer.">
-            <Button Style="{StaticResource ActionButton}" Content="Show file" Click="ShowSettingsFile_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Data folder" Description="Caches, the WhatsApp session and other local data.">
-            <Button Style="{StaticResource ActionButton}" Content="Open folder" Click="OpenDataFolder_Click" Margin="0"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="UsageRow" Label="Network usage totals" Description="The Today, Month, Year and All time traffic on the Stats Network page, kept in NetworkUsage.json. Counted only while MochiDock runs. Reset starts them from zero.">
-            <Button Style="{StaticResource ActionButton}" Content="Reset usage totals" Click="ResetUsage_Click" Margin="0"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Export settings" Description="Save your settings and tasks to a file for another PC. Passwords, keys and values that belong to this PC (monitor, positions, ports, startup) stay here.">
+                    <Button Style="{StaticResource ActionButton}" Content="Export…" Click="Export_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. This PC keeps its own monitor, position, port and startup values; tasks are added or updated, and your other tasks stay.">
+                    <Button Style="{StaticResource ActionButton}" Content="Import…" Click="Import_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="ReloadRow" Label="Reload settings" Description="Read settings.json from disk again, for example after editing it by hand.">
+                    <Button Style="{StaticResource ActionButton}" Content="Reload" Click="Reload_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Settings file" Description="Show settings.json in Explorer.">
+                    <Button Style="{StaticResource ActionButton}" Content="Show file" Click="ShowSettingsFile_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Data folder" Description="Caches, the WhatsApp session and other local data.">
+                    <Button Style="{StaticResource ActionButton}" Content="Open folder" Click="OpenDataFolder_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="UsageRow" Label="Network usage totals" Description="The Today, Month, Year and All time traffic on the Stats Network page, kept in NetworkUsage.json. Counted only while MochiDock runs. Reset starts them from zero.">
+                    <Button Style="{StaticResource ActionButton}" Content="Reset usage totals" Click="ResetUsage_Click" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Local dashboard" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Logs" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Diagnostic logs" Description="Failures that would otherwise be hidden are written here. Each integration's state is in Health.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="IssueCountText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandWarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Open logs" Click="OpenLogs_Click" Margin="0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear logs" Click="ClearLogs_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="More options — local dashboard" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Pipe for WigiDash, Stream Deck, Rainmeter or scripts" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
         <s:SettingRow Label="Local dashboard pipe" Description="For WigiDash, Stream Deck, Rainmeter or your own script on this PC: sends now playing, CPU, GPU, memory, volume and the capsule text, and takes play, pause, skip and volume commands. Only your Windows account can connect; nothing leaves the PC. Off unless you use such a tool.">
             <CheckBox x:Name="DashboardPipeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="DashboardPipe_Changed" Unchecked="DashboardPipe_Changed"
                       AutomationProperties.Name="Local dashboard pipe"/>
         </s:SettingRow>
-
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Logs" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Diagnostic logs" Description="Failures that would otherwise be hidden are written here. Each integration's state is in Health.">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="IssueCountText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandWarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
-                <Button Style="{StaticResource ActionButton}" Content="Open logs" Click="OpenLogs_Click" Margin="0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Clear logs" Click="ClearLogs_Click" Margin="8,0,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
+            </s:SettingsGroup>
+        </Expander>
     </StackPanel>
 </s:SettingsSectionBase>

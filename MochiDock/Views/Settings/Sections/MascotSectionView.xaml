@@ -110,82 +110,89 @@
         <TextBlock Text="Choose your mascot. Auto follows the active theme's default character; any other choice applies across every theme."
                    Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"
                    TextWrapping="Wrap" Margin="0,2,0,10"/>
-        <ItemsControl x:Name="MascotTilesList" Margin="0,0,-8,6">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid Columns="4"/>
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <RadioButton Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
-                                 Tag="{Binding Choice}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                 Checked="MascotTile_Checked" Margin="0,0,8,8"
-                                 AutomationProperties.Name="{Binding AutomationName}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <controls:MascotControl Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False"
-                                                    HorizontalAlignment="Center" Margin="0,4,0,8" Loaded="TileMascot_Loaded"/>
-                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}"
-                                       Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding Subtitle}" FontSize="10.5"
-                                       Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </RadioButton>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
-            <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="BadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D charm" Tag="Charm" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="BadgeBubbleRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Speech bubble" Tag="Bubble" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="BadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D sticker" Tag="Sticker" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="BadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked"/>
-            </WrapPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Mascot mouth" Description="Choose which animal mascots show a mouth, nose, or beak. Turn off for the classic mouthless Mochi face while keeping ears, tail, and markings. Pengu keeps a small closed beak.">
-            <WrapPanel Orientation="Horizontal">
-                <CheckBox x:Name="MouthKuroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuro" Tag="Kuro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Kuro mouth"/>
-                <CheckBox x:Name="MouthShiroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiro" Tag="Shiro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiro mouth"/>
-                <CheckBox x:Name="MouthPenguCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Pengu" Tag="PenguinMochi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Pengu beak"/>
-                <CheckBox x:Name="MouthUsagiCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Usagi" Tag="Usagi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Usagi mouth"/>
-                <CheckBox x:Name="MouthShibaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiba" Tag="Shiba" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiba mouth"/>
-                <CheckBox x:Name="MouthKumaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuma" Tag="Kuma" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,0,4" AutomationProperties.Name="Show Kuma mouth"/>
-            </WrapPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <ItemsControl x:Name="MascotTilesList" Margin="0,0,-8,6">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource MascotTileRadioStyle}" GroupName="MascotChoiceGrid"
+                                         Tag="{Binding Choice}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                         Checked="MascotTile_Checked" Margin="0,0,8,8"
+                                         AutomationProperties.Name="{Binding AutomationName}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <controls:MascotControl Width="40" Height="35" ShowCornerBadge="False" DisableSpin="True" PetOnClick="False"
+                                                            HorizontalAlignment="Center" Margin="0,4,0,8" Loaded="TileMascot_Loaded"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}"
+                                               Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="10.5"
+                                               Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <s:SettingRow Label="Status badge style" Description="Compact dock floats a 14×14 diagonal emote beside the mascot; expanded dock keeps the badge inside the mascot's own corner so header tabs never shift.">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="BadgeCharmRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D charm" Tag="Charm" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="BadgeBubbleRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Speech bubble" Tag="Bubble" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="BadgeStickerRadio" Style="{StaticResource ModernDarkRadioButton}" Content="3D sticker" Tag="Sticker" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="BadgeOffRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Off" Tag="Off" GroupName="MascotBadgeStyleGroup" Checked="BadgeStyle_Checked"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Mascot mouth" Description="Choose which animal mascots show a mouth, nose, or beak. Turn off for the classic mouthless Mochi face while keeping ears, tail, and markings. Pengu keeps a small closed beak.">
+                    <WrapPanel Orientation="Horizontal">
+                        <CheckBox x:Name="MouthKuroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuro" Tag="Kuro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Kuro mouth"/>
+                        <CheckBox x:Name="MouthShiroCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiro" Tag="Shiro" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiro mouth"/>
+                        <CheckBox x:Name="MouthPenguCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Pengu" Tag="PenguinMochi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Pengu beak"/>
+                        <CheckBox x:Name="MouthUsagiCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Usagi" Tag="Usagi" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Usagi mouth"/>
+                        <CheckBox x:Name="MouthShibaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Shiba" Tag="Shiba" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,14,4" AutomationProperties.Name="Show Shiba mouth"/>
+                        <CheckBox x:Name="MouthKumaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Kuma" Tag="Kuma" Checked="MascotMouth_Changed" Unchecked="MascotMouth_Changed" Margin="0,0,0,4" AutomationProperties.Name="Show Kuma mouth"/>
+                    </WrapPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Desktop companion" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Desktop companion" Description="Float a draggable desktop companion on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
-            <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show desktop companion"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the desktop companion appears on the desktop.">
-            <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="CompanionSizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="CompanionSizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="CompanionSizeLargeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Large" Tag="Large" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked"/>
-            </WrapPanel>
-        </s:SettingRow>
-        <s:SettingRow x:Name="CompanionSpeechRow" Label="Speech bubbles" Description="Show themed speech bubbles above the companion when petted or when reminders and alerts arrive.">
-            <CheckBox x:Name="CompanionSpeechCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionSpeech_Changed" Unchecked="CompanionSpeech_Changed" AutomationProperties.Name="Companion speech bubbles"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="CompanionLockRow" Label="Lock position" Description="Prevent accidental dragging; clicking still pets Mochi.">
-            <CheckBox x:Name="CompanionLockCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionLock_Changed" Unchecked="CompanionLock_Changed" AutomationProperties.Name="Lock companion position"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the desktop companion to the bottom-right corner of the primary display.">
-            <Button x:Name="ResetCompanionPosButton" Content="Reset position" Click="ResetCompanionPosition_Click" Style="{StaticResource ActionButton}" Padding="12,5" Margin="0"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Desktop companion" Description="Float a draggable desktop companion on your desktop (like classic Office Assistants) while keeping Mochi in the dock.">
+                    <CheckBox x:Name="EnableCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="EnableCompanion_Changed" Unchecked="EnableCompanion_Changed" AutomationProperties.Name="Show desktop companion"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="CompanionSizeRow" Label="Companion size" Description="Choose how large the desktop companion appears on the desktop.">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="CompanionSizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="CompanionSizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="CompanionSizeLargeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Large" Tag="Large" GroupName="CompanionSizeGroup" Checked="CompanionSize_Checked"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="CompanionSpeechRow" Label="Speech bubbles" Description="Show themed speech bubbles above the companion when petted or when reminders and alerts arrive.">
+                    <CheckBox x:Name="CompanionSpeechCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionSpeech_Changed" Unchecked="CompanionSpeech_Changed" AutomationProperties.Name="Companion speech bubbles"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="CompanionLockRow" Label="Lock position" Description="Prevent accidental dragging; clicking still pets Mochi.">
+                    <CheckBox x:Name="CompanionLockCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CompanionLock_Changed" Unchecked="CompanionLock_Changed" AutomationProperties.Name="Lock companion position"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="CompanionResetRow" Label="Position" Description="Return the desktop companion to the bottom-right corner of the primary display.">
+                    <Button x:Name="ResetCompanionPosButton" Content="Reset position" Click="ResetCompanionPosition_Click" Style="{StaticResource ActionButton}" Padding="12,5" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Expressions" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Expressive Mochi" Description="Mochi shows more faces: angry for an overdue task you ignored, hot or freezing with the weather and a hot GPU, dizzy when the CPU or RAM is maxed out, drained on a low battery. Turn off to keep the simple faces.">
-            <CheckBox x:Name="ExpressiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Expressive_Changed" Unchecked="Expressive_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="BirthdayRow" Label="Your birthday" Description="Mochi wears a party hat all day on your birthday. Only the month and day are kept, on this PC.">
-            <StackPanel Orientation="Horizontal">
-                <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
-                <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Count down to your birthday" Description="Add your birthday to the Countdowns tab.">
-            <CheckBox IsChecked="{Binding CountdownBirthday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to your birthday"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Expressive Mochi" Description="Mochi shows more faces: angry for an overdue task you ignored, hot or freezing with the weather and a hot GPU, dizzy when the CPU or RAM is maxed out, drained on a low battery. Turn off to keep the simple faces.">
+                    <CheckBox x:Name="ExpressiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Expressive_Changed" Unchecked="Expressive_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Your birthday" Tag="calendar" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

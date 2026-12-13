@@ -33,7 +33,8 @@ public enum IslandCardType
     Downloads,
     Countdowns,
     Week,
-    Room
+    Room,
+    Games
 }
 
 public partial class MainViewModel : INotifyPropertyChanged
@@ -380,7 +381,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
-        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion);
+        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion | SettingsApply.OledCare);
         ApplyReminderSettings();
         ApplyAutoQuietSettings();
         OnPropertyChanged(nameof(HeaderTabOrder));
@@ -396,6 +397,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowCountdownsTab));
         OnPropertyChanged(nameof(ShowWeekTab));
         OnPropertyChanged(nameof(ShowRoomTab));
+        OnPropertyChanged(nameof(ShowGamesTab));
         RefreshCountdowns();
         OnPropertyChanged(nameof(WornAccessory));
         Controls.MascotControl.CurrentAccessory = WornAccessory ?? "";
@@ -406,6 +408,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         Updates.OnSettingsReplaced();
         _powerComponentItems=null;OnPropertyChanged(nameof(PowerComponentItems));RecomputePowerAllowance();Battery.OnSettingsReplaced();
         OnPropertyChanged(nameof(HideInFullscreen));
+        OnPropertyChanged(nameof(ShowRiotLaunch));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
@@ -436,6 +439,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             (ActiveCardType == IslandCardType.Countdowns && !ShowCountdownsTab) ||
             (ActiveCardType == IslandCardType.Week && !ShowWeekTab) ||
             (ActiveCardType == IslandCardType.Room && !ShowRoomTab) ||
+            (ActiveCardType == IslandCardType.Games && !ShowGamesTab) ||
             (ActiveCardType == IslandCardType.FileShelf && !ShowFileShelfTab) ||
             (ActiveCardType == IslandCardType.Clipboard && !ShowClipboardTab))
         {
@@ -698,6 +702,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _isStatsPinnedToCapsule = _settings.IsStatsPinnedToCapsule;
         _isPinned = _settings.IsExpandedPinned;
         _hardwareService.IsGamingMode = _settings.IsHardwareGamingMode;
+        _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
         _hardwareService.PingHost = MochiDock.Core.SettingsValidation.TryNormalizePingHost(_settings.PingHost, out var startupPingHost) ? startupPingHost : "1.1.1.1";
         _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
 
@@ -949,6 +954,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         "AiUsage" => ShowAiUsageTab,
         "Script" => ShowScriptTab, "Downloads" => ShowDownloadsTab,
         "Countdowns" => ShowCountdownsTab, "Week" => ShowWeekTab, "Room" => ShowRoomTab,
+        "Games" => ShowGamesTab,
         _ => true
     };
     public IslandCardType ActiveCardType
@@ -991,6 +997,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             case IslandCardType.Countdowns: OnPropertyChanged(nameof(IsCountdownsActive)); break;
             case IslandCardType.Week: OnPropertyChanged(nameof(IsWeekActive)); break;
             case IslandCardType.Room: OnPropertyChanged(nameof(IsRoomActive)); break;
+            case IslandCardType.Games: OnPropertyChanged(nameof(IsGamesActive)); break;
             case IslandCardType.Summary: OnPropertyChanged(nameof(IsSummaryActive)); break;
             case IslandCardType.Weather: OnPropertyChanged(nameof(IsWeatherActive)); break;
             case IslandCardType.Pomodoro: OnPropertyChanged(nameof(IsPomodoroActive)); break;
@@ -1093,6 +1100,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool IsCountdownsActive => _activeCardType == IslandCardType.Countdowns;
     public bool IsWeekActive => _activeCardType == IslandCardType.Week;
     public bool IsRoomActive => _activeCardType == IslandCardType.Room;
+    public bool IsGamesActive => _activeCardType == IslandCardType.Games;
 
     public bool AiUsageAlertsEnabled
     {
@@ -1134,6 +1142,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool ShowDownloadsTab { get => _settings.ShowDownloadsTab; set { UpdateSettings(x => x.ShowDownloadsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Downloads) ActiveCardType = IslandCardType.Media; } }
     public bool ShowCountdownsTab { get => _settings.ShowCountdownsTab; set { UpdateSettings(x => x.ShowCountdownsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Countdowns) ActiveCardType = IslandCardType.Media; } }
     public bool ShowWeekTab { get => _settings.ShowWeekTab; set { UpdateSettings(x => x.ShowWeekTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Week) ActiveCardType = IslandCardType.Media; } }
+    public bool ShowGamesTab { get => _settings.ShowGamesTab; set { UpdateSettings(x => x.ShowGamesTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Games) ActiveCardType = IslandCardType.Media; } }
     public bool ShowRoomTab { get => _settings.ShowRoomTab; set { UpdateSettings(x => x.ShowRoomTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Room) ActiveCardType = IslandCardType.Media; } }
 
     public double? IslandHorizontalRatio { get => _settings.IslandHorizontalRatio; set { UpdateSettings(x => x.IslandHorizontalRatio = value); OnPropertyChanged(); } }
@@ -2069,6 +2078,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ShowDownloads(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Downloads); else ActiveCardType = IslandCardType.Downloads; IsExpanded = true; }
     public void ShowCountdowns(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Countdowns); else ActiveCardType = IslandCardType.Countdowns; IsExpanded = true; }
     public void ShowWeek(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Week); else ActiveCardType = IslandCardType.Week; IsExpanded = true; }
+    public void ShowGames(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Games); else ActiveCardType = IslandCardType.Games; IsExpanded = true; }
     public void ShowRoom(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Room); else ActiveCardType = IslandCardType.Room; IsExpanded = true; }
 
     public void AddTask(string input, int? explicitMinutes = null, DateTime? selectedDate = null) => _tasksService.AddTaskWithNaturalLanguage(input, explicitMinutes, selectedDate);

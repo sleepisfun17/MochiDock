@@ -30,6 +30,14 @@
                 <CheckBox HorizontalAlignment="Right" IsChecked="{Binding IsStatsPinnedToCapsule}" Style="{StaticResource ModernDarkCheckBox}" Margin="0" VerticalAlignment="Center" />
             </Grid>
             <TextBlock Style="{StaticResource HardwareBody}" Text="Auto in games; pin to keep visible." ToolTip="FPS mode appears automatically when a game is detected. Pin keeps the readout visible outside games." Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,0,0,6" LineHeight="13" />
+            <WrapPanel Margin="0,0,0,6" Visibility="{Binding ShowRiotLaunch, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="Play LoL" Tag="LeagueOfLegends" Style="{StaticResource ActionButton}" Click="RiotLaunch_Click" Margin="0,0,6,0" Padding="8,3" ToolTip="Sign in with the saved League account and start the game." />
+                <Button Content="Play VALORANT" Tag="Valorant" Style="{StaticResource ActionButton}" Click="RiotLaunch_Click" Margin="0" Padding="8,3" ToolTip="Sign in with the saved VALORANT account and start the game." />
+            </WrapPanel>
+            <Button Content="Not a game" Style="{StaticResource ActionButton}" Click="NotAGame_Click"
+                    Visibility="{Binding IsGamingSessionActive, Converter={StaticResource BoolToVisibility}}"
+                    ToolTip="Exclude the currently detected app so it stops triggering gaming mode."
+                    HorizontalAlignment="Left" Margin="0,0,0,6" Padding="8,3" />
 
             <StackPanel Visibility="{Binding HasPlaytime, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding PlaytimeTooltip}" Background="Transparent">
                 <Grid Margin="0,6,0,4">

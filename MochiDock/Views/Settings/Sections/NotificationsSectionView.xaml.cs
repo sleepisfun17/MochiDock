@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.ComponentModel;
 using System.Globalization;
@@ -15,7 +16,7 @@ namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
 /// Notifications: sounds and mutes, snooze and quiet hours, automatic quiet, the summary when quiet ends, and how pop-ups appear.
-/// Reminders are in Calendar, gaming Do Not Disturb in Gaming and Display, and the watched apps in Discord and Other Apps.
+/// Gaming Do Not Disturb is here too. Reminders are in Calendar, and the watched apps in Discord and Other Apps.
 /// </summary>
 public partial class NotificationsSectionView : SettingsSectionBase
 {
@@ -51,6 +52,8 @@ public partial class NotificationsSectionView : SettingsSectionBase
             QuietSummaryCheck.IsChecked = settings.ShowQuietSummary;
             OvernightGreetingCheck.IsChecked = settings.EnableOvernightGreeting;
             WeekNoticeCheck.IsChecked = settings.WeekReviewNotice;
+            GamingDndCheck.IsChecked = settings.EnableGamingDnd;
+            AllowList.ItemsSource = settings.GamingAllowList.ToList();
         }
         UpdateSnoozeText();
     }
@@ -59,6 +62,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
     {
         if (!IsLoaded || Loading) return;
         bool muteEmail = MuteEmailCheck.IsChecked == true, muteDiscord = MuteDiscordCheck.IsChecked == true, muteApps = MuteAppsCheck.IsChecked == true, muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
+        bool dnd = GamingDndCheck.IsChecked == true;
         bool quiet = QuietHoursCheck.IsChecked == true, autoExpand = MinimalNoticeCheck.IsChecked != true;
         bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true;
         bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
@@ -77,7 +81,31 @@ public partial class NotificationsSectionView : SettingsSectionBase
             x.AutoQuietDuringFocus = quietFocus;
             x.AutoQuietDuringFullScreen = quietFullScreen;
             x.ShowQuietSummary = quietSummary;
-        }, SettingsApply.CapsuleRefresh);
+            x.EnableGamingDnd = dnd;
+        }, SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+    }
+
+    // ---- Notifications while gaming: the let-through list ---------------------------------------------------------------
+
+    private void AllowWhatsApp_Click(object sender, RoutedEventArgs e) => AllowAddRow.Validation = ViewModel?.AllowLastWhatsAppWhileGaming() ?? "";
+
+    private void AllowDiscord_Click(object sender, RoutedEventArgs e)
+    {
+        string message = ViewModel?.AllowDiscordWhileGaming(AllowDiscordBox.Text) ?? "";
+        AllowAddRow.Validation = message;
+        if (message.Length == 0) AllowDiscordBox.Text = "";
+    }
+
+    private void AllowDiscord_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        AllowDiscord_Click(sender, e);
+        e.Handled = true;
+    }
+
+    private void RemoveAllow_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: GamingAllowEntry entry }) ViewModel?.RemoveGamingAllow(entry);
     }
 
     private void Quiet_LostFocus(object sender, RoutedEventArgs e) => CommitQuietHours();

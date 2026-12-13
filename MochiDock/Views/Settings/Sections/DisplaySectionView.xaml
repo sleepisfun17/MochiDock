@@ -1,0 +1,153 @@
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.DisplaySectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:MochiDock.Views.Settings"
+             xmlns:controls="clr-namespace:MochiDock.Controls">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Monitor" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Monitor" Description="Which display the dock appears on.">
+                    <controls:MonitorPicker MaxWidth="360" HorizontalAlignment="Right"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Resolution" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="This display" Description="The monitor the dock is on. Its largest mode is treated as native.">
+                    <TextBlock x:Name="DetectedText" Style="{StaticResource SettingsRowLabel}" VerticalAlignment="Center" TextAlignment="Right"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Switch now" Description="Change this display's resolution right away. Native is the largest mode the display offers; Gaming is the resolution chosen below.">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ResNativeButton" Style="{StaticResource ActionButton}" Content="Native" Click="ResNative_Click" Margin="0"/>
+                        <Button x:Name="ResGamingButton" Style="{StaticResource ActionButton}" Content="Gaming" Click="ResGaming_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="QuickPickRow" Label="Pick a gaming resolution" Description="Choose a size, then a screen shape. The size is the picture height, so FHD is always 1080 rows tall: FHD with 16:10 gives 1728×1080. Only combinations this display offers are listed.">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="130" SelectionChanged="Size_Changed" AutomationProperties.Name="Resolution size"/>
+                        <ComboBox x:Name="AspectCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" Margin="8,0,0,0" SelectionChanged="Aspect_Changed" AutomationProperties.Name="Screen shape"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="PreferredRow" Label="Gaming resolution" Description="The resolution the Toggle resolution shortcut (Shortcuts) and the tray menu switch to. Set it with the pickers above, or type width x height, for example 1728x1080. It must be one your display offers.">
+                    <TextBox x:Name="PreferredBox" Style="{StaticResource ModernDarkTextBox}" Width="150" LostFocus="Preferred_LostFocus" KeyDown="Preferred_KeyDown"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Screen care" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="OLED care" Description="Helps prevent burn-in on OLED screens. Moves the compact dock by a few pixels every few minutes so its text and edges do not stay on the same pixels, and dims it while you are away.">
+                    <CheckBox x:Name="OledCareCheck" Style="{StaticResource ModernDarkCheckBox}" Click="OledCare_Click" AutomationProperties.Name="OLED care"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="OledDimRow" Label="Dim when idle" Description="How long without keyboard or mouse input before the compact dock dims. It brightens again as soon as you are back or a notice arrives.">
+                    <ComboBox x:Name="OledDimCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" SelectionChanged="OledDim_Changed" AutomationProperties.Name="Dim when idle"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False" Margin="0,18,0,0">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="More options — Custom Resolutions (AMD)" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Add, remove, and switch GPU-scaled resolutions in DALNonStandardModesBCD1" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False" Margin="0,6,0,0">
+                <s:SettingRow Label="AMD GPU adapter" Description="Reads and writes DALNonStandardModesBCD1 under the active AMD display adapter subkey.">
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AmdAdapterText" Style="{StaticResource SettingsRowLabel}" TextAlignment="Right"/>
+                            <TextBlock x:Name="AmdSubkeyText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextAlignment="Right"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource ActionButton}" Content="Refresh" Click="AmdRefresh_Click" Margin="0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Quick-add presets" Description="Add common GPU-scaled resolutions (0 Hz inherits all supported refresh rates, such as 280 Hz over DSC).">
+                    <WrapPanel>
+                        <Button x:Name="Preset2304Button" Style="{StaticResource ActionButton}" Content="2304×1440 (16:10)" Click="AmdPreset2304_Click" Margin="0,0,6,4"/>
+                        <Button x:Name="Preset1920Button" Style="{StaticResource ActionButton}" Content="1920×1440 (4:3)" Click="AmdPreset1920_Click" Margin="0,0,6,4"/>
+                        <Button x:Name="Preset1728Button" Style="{StaticResource ActionButton}" Content="1728×1080 (16:10)" Click="AmdPreset1728_Click" Margin="0,0,0,4"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Add custom resolution" Description="Enter width (640–7680), height (480–4320), and optional refresh rate (0 = All Supported Hz).">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="AmdWidthBox" Style="{StaticResource ModernDarkTextBox}" Width="68" controls:TextBoxHint.Text="Width" AutomationProperties.Name="Custom width"/>
+                        <TextBlock Text="×" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="6,0"/>
+                        <TextBox x:Name="AmdHeightBox" Style="{StaticResource ModernDarkTextBox}" Width="68" controls:TextBoxHint.Text="Height" AutomationProperties.Name="Custom height"/>
+                        <TextBlock Text="@" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="6,0"/>
+                        <TextBox x:Name="AmdRefreshBox" Style="{StaticResource ModernDarkTextBox}" Width="56" controls:TextBoxHint.Text="0 Hz" AutomationProperties.Name="Custom refresh rate"/>
+                        <Button x:Name="AmdAddButton" Style="{StaticResource ActionButton}" Content="Add" Click="AmdAdd_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,8,0,4">
+                    <StackPanel>
+                        <TextBlock Text="Registered DALNonStandardModesBCD1 entries" Style="{StaticResource CardSectionLabel}" Margin="0,0,0,6"/>
+                        <ListBox x:Name="AmdEntriesList" Background="Transparent" BorderThickness="0" MaxHeight="150"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="AmdEntriesList_SelectionChanged">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="8,5"/>
+                                    <Setter Property="Margin" Value="0,0,0,3"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IslandTabHoverBrush}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IslandTabActiveBrush}"/>
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding ResolutionLabel}" Style="{StaticResource SettingsRowLabel}" MinWidth="95" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding AspectRatio}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" MinWidth="60" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding RefreshLabel}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="AmdEmptyText" Text="No custom resolutions registered in DALNonStandardModesBCD1." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="2,4,0,6" Visibility="Collapsed"/>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="AmdDeleteButton" Style="{StaticResource ActionButton}" Content="Delete Selected" Click="AmdDelete_Click" Margin="0,0,6,4"/>
+                            <Button x:Name="AmdApplyButton" Style="{StaticResource ActionButton}" Content="Apply &amp; Restart GPU Driver" Click="AmdApply_Click" Margin="0,0,6,4"/>
+                            <Button x:Name="AmdRestoreButton" Style="{StaticResource ActionButton}" Content="Restore Backup" Click="AmdRestore_Click" Margin="0,0,6,4"/>
+                            <Button x:Name="AmdSwitchModeButton" Style="{StaticResource ActionButton}" Content="Switch Active Display Mode" Click="AmdSwitchMode_Click" Margin="0,0,0,4"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock x:Name="AmdStatusText" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Button x:Name="AmdRebootButton" Style="{StaticResource ActionButton}" Content="Restart PC Now" Click="AmdReboot_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <TextBlock Text="Note: GPU Scaling must be enabled in AMD Software: Adrenalin Edition for scaled modes to appear."
+                                   Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+            </s:SettingsGroup>
+        </Expander>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Resolution shortcut" Tag="shortcuts" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Per-game resolution" Tag="gaming" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
+    </StackPanel>
+</s:SettingsSectionBase>

@@ -202,7 +202,7 @@
                         <Grid>
                             <TextBlock Text="Privacy" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
                             <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" HorizontalAlignment="Right"
-                                    Click="OpenGeneralSettings_Click" ToolTip="Open General in Settings (privacy screen style and PIN)" />
+                                    Click="OpenPrivacySettings_Click" ToolTip="Open Privacy in Settings (privacy screen style and PIN)" />
                         </Grid>
                         <Grid Margin="0,6,0,0">
                             <Grid.ColumnDefinitions>

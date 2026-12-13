@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using MochiDock.Core;
+using MochiDock.Services;
+using MochiDock.ViewModels;
+using Button = System.Windows.Controls.Button;
+using Image = System.Windows.Controls.Image;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using Orientation = System.Windows.Controls.Orientation;
+using UserControl = System.Windows.Controls.UserControl;
+
+namespace MochiDock.Views.Cards;
+
+/// <summary>One game on the Games tab. <see cref="Riot"/> is set for the built-in Riot account tiles, <see cref="Path"/> for added games.</summary>
+public sealed record GameTile(string Key, string Name, string Path, RiotGame? Riot, GameStats Stats, double? Fps);
+
+public sealed record GamesModel(IReadOnlyList<GameTile> Tiles);
+
+public partial class GamesCardView : UserControl
+{
+    private static readonly Dictionary<string, ImageSource?> Icons = new(StringComparer.OrdinalIgnoreCase);
+    private MainViewModel? _viewModel;
+    private GamesModel _model = new(Array.Empty<GameTile>());
+    private string? _selected;
+
+    public GamesCardView()
+    {
+        InitializeComponent();
+        AddButton.Click += (s, e) => App.OpenSettings(SettingsSections.Gaming);
+        Loaded += (s, e) => { Attach(); Reload(); };
+        Unloaded += (s, e) => Detach();
+        DataContextChanged += (s, e) => { if (IsLoaded) { Attach(); Reload(); } };
+        IsVisibleChanged += (s, e) => { if (IsVisible) Reload(); else _selected = null; };
+    }
+
+    private void Attach()
+    {
+        Detach();
+        _viewModel = DataContext as MainViewModel;
+        if (_viewModel == null) return;
+        _viewModel.SettingsChanged += OnSettingsChanged;
+        _viewModel.PropertyChanged += OnViewModelChanged;
+    }
+
+    private void Detach()
+    {
+        if (_viewModel == null) return;
+        _viewModel.SettingsChanged -= OnSettingsChanged;
+        _viewModel.PropertyChanged -= OnViewModelChanged;
+        _viewModel = null;
+    }
+
+    private void OnSettingsChanged(SettingsApply effects) => Dispatcher.BeginInvoke(Reload);
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.PlaytimeTodayText)) Dispatcher.BeginInvoke(Reload);
+    }
+
+    private void Reload()
+    {
+        if (_viewModel is not { } vm) return;
+        var tiles = new List<GameTile>();
+        if (vm.Settings.EnableRiotSwitcher)
+            foreach (var (game, name) in new[] { (RiotGame.LeagueOfLegends, "League of Legends"), (RiotGame.Valorant, "VALORANT") })
+                tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game))));
+        foreach (var shortcut in vm.Settings.GameShortcuts)
+            tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut))));
+        Render(new GamesModel(tiles));
+    }
+
+    public void Render(GamesModel model)
+    {
+        _model = model;
+        var selected = model.Tiles.FirstOrDefault(t => t.Key == _selected);
+        Tiles.Children.Clear();
+        Detail.Children.Clear();
+        Empty.Visibility = model.Tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Tiles.Visibility = selected == null ? Visibility.Visible : Visibility.Collapsed;
+        Detail.Visibility = selected != null ? Visibility.Visible : Visibility.Collapsed;
+        if (selected != null) ShowDetail(selected);
+        else foreach (var tile in model.Tiles) Tiles.Children.Add(Tile(tile));
+    }
+
+    private UIElement Tile(GameTile tile)
+    {
+        var body = new StackPanel();
+        var head = new DockPanel();
+        var icon = Icon(tile);
+        DockPanel.SetDock(icon, Dock.Left);
+        head.Children.Add(icon);
+        var name = Text(tile.Name, "CardHeadingText");
+        name.VerticalAlignment = VerticalAlignment.Center;
+        name.ToolTip = tile.Name;
+        name.FontSize = 13;
+        head.Children.Add(name);
+        body.Children.Add(head);
+        var today = Text($"Today {PlaytimeFormat.Duration(tile.Stats.Today)} · Week {PlaytimeFormat.Duration(tile.Stats.Week)}", "CardCaptionText");
+        today.Margin = new Thickness(0, 8, 0, 0);
+        body.Children.Add(today);
+        body.Children.Add(Text(LastPlayed(tile.Stats.LastPlayed), "CardCaptionText", "IslandMutedInkBrush"));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        buttons.Children.Add(Action("Play", "Start " + tile.Name, button => Play(tile, button)));
+        buttons.Children.Add(Action("Stats", "Playtime of " + tile.Name, _ => { _selected = tile.Key; Render(_model); }));
+        body.Children.Add(buttons);
+        var card = Card(body);
+        card.Width = 188;
+        card.Margin = new Thickness(0, 0, 8, 8);
+        return card;
+    }
+
+    private void ShowDetail(GameTile tile)
+    {
+        var head = new DockPanel();
+        var back = Action("‹ Back", "Back to all games", _ => { _selected = null; Render(_model); });
+        DockPanel.SetDock(back, Dock.Left);
+        head.Children.Add(back);
+        var play = Action("Play", "Start " + tile.Name, button => Play(tile, button));
+        play.Margin = new Thickness(0);
+        DockPanel.SetDock(play, Dock.Right);
+        head.Children.Add(play);
+        var icon = Icon(tile);
+        DockPanel.SetDock(icon, Dock.Left);
+        head.Children.Add(icon);
+        var name = Text(tile.Name, "CardHeadingText");
+        name.VerticalAlignment = VerticalAlignment.Center;
+        head.Children.Add(name);
+        Detail.Children.Add(head);
+
+        var totals = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var (label, seconds) in new[] { ("Today", tile.Stats.Today), ("This week", tile.Stats.Week), ("30 days", tile.Stats.Month), ("All time", tile.Stats.AllTime) })
+        {
+            var cell = new StackPanel();
+            cell.Children.Add(Text(label, "CardSectionLabel"));
+            cell.Children.Add(Text(PlaytimeFormat.Duration(seconds), "CardHeadingText"));
+            totals.Children.Add(cell);
+        }
+        Detail.Children.Add(totals);
+
+        const double chartHeight = 84;
+        double peak = tile.Stats.Daily.DefaultIfEmpty(0).Max();
+        var chart = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Height = chartHeight, Margin = new Thickness(0, 12, 0, 0) };
+        for (int i = 0; i < tile.Stats.Daily.Count; i++)
+        {
+            double seconds = tile.Stats.Daily[i];
+            var bar = new Border
+            {
+                Height = seconds > 0 ? Math.Max(3, chartHeight * seconds / peak) : 2,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(2, 0, 2, 0),
+                CornerRadius = new CornerRadius(2),
+                ToolTip = $"{DateDisplay.Full(DateTime.Today.AddDays(i - tile.Stats.Daily.Count + 1))}: {PlaytimeFormat.Duration(seconds)}",
+            };
+            bar.SetResourceReference(Border.BackgroundProperty, seconds > 0 ? "IslandHighlightBrush" : "IslandSubCardBorderBrush");
+            chart.Children.Add(bar);
+        }
+        Detail.Children.Add(chart);
+
+        var fps = tile.Fps is { } average ? $"Average {average:0} FPS in recent sessions · " : "";
+        var foot = Text(fps + LastPlayed(tile.Stats.LastPlayed), "CardCaptionText", "IslandMutedInkBrush");
+        foot.Margin = new Thickness(0, 8, 0, 0);
+        Detail.Children.Add(foot);
+    }
+
+    private async void Play(GameTile tile, Button button)
+    {
+        button.IsEnabled = false;
+        Message.Visibility = Visibility.Collapsed;
+        try
+        {
+            var problem = tile.Riot is { } game ? await RiotAccountService.Instance.LaunchAsync(game) : GameLauncher.Launch(tile.Path);
+            Message.Text = problem;
+            Message.Visibility = problem.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally { button.IsEnabled = true; }
+    }
+
+    private static string LastPlayed(DateTime? day) =>
+        day is not { } d ? "Not played yet"
+        : d == DateTime.Today ? "Last played today"
+        : d == DateTime.Today.AddDays(-1) ? "Last played yesterday"
+        : "Last played " + DateDisplay.Full(d);
+
+    private static TextBlock Text(string text, string style, string? brush = null)
+    {
+        var block = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        block.SetResourceReference(StyleProperty, style);
+        if (brush != null) block.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        return block;
+    }
+
+    private static Button Action(string label, string tip, Action<Button> click)
+    {
+        var button = new Button { Content = label, ToolTip = tip, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(10, 3, 10, 3) };
+        System.Windows.Automation.AutomationProperties.SetName(button, tip);
+        button.SetResourceReference(StyleProperty, "ActionButton");
+        button.Click += (s, e) => click(button);
+        return button;
+    }
+
+    private static Border Card(UIElement content)
+    {
+        var border = new Border { Child = content, Padding = new Thickness(10), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1) };
+        border.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
+        return border;
+    }
+
+    // The program's own icon, or its first letter when it has none (the Riot tiles).
+    private static FrameworkElement Icon(GameTile tile)
+    {
+        var margin = new Thickness(0, 0, 8, 0);
+        if (tile.Path.Length > 0 && LoadIcon(tile.Path) is { } source) return new Image { Source = source, Width = 28, Height = 28, Margin = margin };
+        var letter = Text(tile.Name.Length > 0 ? tile.Name[..1].ToUpperInvariant() : "?", "CardHeadingText");
+        letter.HorizontalAlignment = HorizontalAlignment.Center;
+        letter.VerticalAlignment = VerticalAlignment.Center;
+        var badge = new Border { Child = letter, Width = 28, Height = 28, CornerRadius = new CornerRadius(7), Margin = margin };
+        badge.SetResourceReference(Border.BackgroundProperty, "IslandHighlightSubtleBrush");
+        return badge;
+    }
+
+    private static ImageSource? LoadIcon(string path)
+    {
+        if (Icons.TryGetValue(path, out var cached)) return cached;
+        ImageSource? source = null;
+        try
+        {
+            if (File.Exists(path) && System.Drawing.Icon.ExtractAssociatedIcon(path) is { } icon)
+                using (icon)
+                {
+                    source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                    source.Freeze();
+                }
+        }
+        catch (Exception ex) { AppLog.Warn("Games", ex); }
+        return Icons[path] = source;
+    }
+}

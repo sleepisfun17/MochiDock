@@ -99,8 +99,8 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         var settings = vm.Settings;
         {
             EnableWhatsAppCheck.IsChecked = settings.EnableWhatsApp;
-            WhatsAppBody.IsEnabled = settings.EnableWhatsApp;
-            WhatsAppBody.Opacity = settings.EnableWhatsApp ? 1 : 0.45;
+            WhereRow.IsEnabled = WhatsAppBody.IsEnabled = settings.EnableWhatsApp;
+            WhereRow.Opacity = WhatsAppBody.Opacity = settings.EnableWhatsApp ? 1 : 0.45;
             bool remote = string.Equals(settings.GowaMode, "Remote", StringComparison.OrdinalIgnoreCase);
             LocalModeRadio.IsChecked = !remote;
             RemoteModeRadio.IsChecked = remote;
@@ -300,7 +300,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         DownloadEngineButton.IsEnabled = !_engineBusy && info.Source == GowaEngineSource.Missing;
         RemoveEngineButton.IsEnabled = !_engineBusy && info.HasDownloadedCopy && !inUse;
         if (!_engineBusy)
-            EngineStatusText.Text = GowaInstaller.Describe(info, inUse)
+            EngineFileRow.Note = GowaInstaller.Describe(info, inUse)
                 + (remote ? " Not used now: WhatsApp runs on the remote server (Where WhatsApp runs, above)." : "");
     }
 
@@ -321,7 +321,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         if (_engineBusy) return;
         _engineBusy = true;
         UpdateEngineRow();
-        EngineStatusText.Text = "Removing the local WhatsApp engine…";
+        EngineFileRow.Note = "Removing the local WhatsApp engine…";
         string? message = null;
         try
         {
@@ -337,7 +337,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
             _engineBusy = false;
         }
         UpdateEngineRow();
-        if (message != null) EngineStatusText.Text = message;
+        if (message != null) EngineFileRow.Note = message;
     }
 
     /// <summary>Downloads the engine with progress on the engine row. Returns true when an engine is in place afterwards.</summary>
@@ -346,13 +346,13 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         if (_engineBusy) return false;
         _engineBusy = true;
         UpdateEngineRow();
-        EngineStatusText.Text = "Downloading the local WhatsApp engine… 0%";
+        EngineFileRow.Note = "Downloading the local WhatsApp engine… 0%";
         // Progress<T> made on the UI thread reports back on it.
         var progress = new Progress<(long Done, long Total)>(p =>
         {
             if (!_engineBusy) return; // a late report must not overwrite the final status
             int pct = p.Total > 0 ? (int)(p.Done * 100 / p.Total) : 0;
-            EngineStatusText.Text = $"Downloading the local WhatsApp engine… {pct}%";
+            EngineFileRow.Note = $"Downloading the local WhatsApp engine… {pct}%";
         });
         string? failure = null;
         try
@@ -369,7 +369,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
             _engineBusy = false;
         }
         UpdateEngineRow();
-        if (failure != null) EngineStatusText.Text = failure;
+        if (failure != null) EngineFileRow.Note = failure;
         return failure == null;
     }
 

@@ -298,6 +298,8 @@
         <!-- COMPACT MODE: Split Capsule Container (Main Pill + Companion Bubble) -->
 
         <StackPanel x:Name="CompactContainer" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">
+            <!-- OLED care pixel shift (MainWindow.OledCare.cs): whole device pixels, 0 when the feature is off. -->
+            <StackPanel.RenderTransform><TranslateTransform x:Name="OledShiftTranslate" X="0" Y="0"/></StackPanel.RenderTransform>
 
             <!-- 1. Primary Compact Pill -->
 
@@ -1441,6 +1443,8 @@
 
 <Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsRoomActive, Converter={StaticResource BoolToActiveTag}}" Click="TabRoom_Click" Visibility="{Binding ShowRoomTab, Converter={StaticResource BoolToVisibility}}" ToolTip="Your mascot's room" AutomationProperties.Name="Room"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavRoom}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="Room" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsRoomActive}"/></StackPanel></Button>
 
+<Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsGamesActive, Converter={StaticResource BoolToActiveTag}}" Click="TabGames_Click" Visibility="{Binding ShowGamesTab, Converter={StaticResource BoolToVisibility}}" ToolTip="Games: launch and playtime" AutomationProperties.Name="Games"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavGames}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="Games" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsGamesActive}"/></StackPanel></Button>
+
 <Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsAiUsageActive, Converter={StaticResource BoolToActiveTag}}" Click="TabAiUsage_Click" Visibility="{Binding ShowAiUsageTab, Converter={StaticResource BoolToVisibility}}" ToolTip="AI usage: limits of your AI coding plans" AutomationProperties.Name="AI usage"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavSparkles}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="AI usage" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsAiUsageActive}"/></StackPanel></Button>
 
 <Button Style="{StaticResource ActivityTabButton}" Tag="{Binding IsScriptActive, Converter={StaticResource BoolToActiveTag}}" Click="TabScript_Click" Visibility="{Binding ShowScriptTab, Converter={StaticResource BoolToVisibility}}" ToolTip="Script: webcam teleprompter" AutomationProperties.Name="Script"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ContentControl Content="{StaticResource NavScript}" Focusable="False" IsTabStop="False" VerticalAlignment="Center"/><TextBlock Text="Script" Style="{StaticResource TabLabelBaseStyle}" controls:TabLabelMotion.Active="{Binding IsScriptActive}"/></StackPanel></Button>
@@ -1642,7 +1646,7 @@
 
                 <!-- Main Dynamic Content: MODULAR CARDS -->
 
-                <controls:TabTransitionHost Grid.Row="2" SelectedKey="{Binding ActiveCardType}" x:Name="CardTransitions" Order="Media,WhatsApp,Email,Discord,Apps,Hardware,Weather,Pomodoro,Prayer,FileShelf,Clipboard,Today,Countdowns,Week,Room,AiUsage,Script,Downloads,FxRates,Settings" />
+                <controls:TabTransitionHost Grid.Row="2" SelectedKey="{Binding ActiveCardType}" x:Name="CardTransitions" Order="Media,WhatsApp,Email,Discord,Apps,Hardware,Weather,Pomodoro,Prayer,FileShelf,Clipboard,Today,Countdowns,Week,Room,Games,AiUsage,Script,Downloads,FxRates,Settings" />
 
             </Grid>
 

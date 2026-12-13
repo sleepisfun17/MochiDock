@@ -30,6 +30,8 @@ public class AppSettings
     public List<string> TaskbarBlockOrder { get; set; } = new(MochiDock.Core.TaskbarReadouts.DefaultOrderNames);
     public Dictionary<string, string> TaskbarBlockZones { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string TaskbarMonitor { get; set; } = "";
+    /// <summary>Per-monitor taskbar readout mode keyed by monitor hardware ID: "Auto", "RightOnly", or "Off".</summary>
+    public Dictionary<string, string> TaskbarMonitorModes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string TaskbarPlacement { get; set; } = "LeftOfTray";
     public int TaskbarOffsetPx { get; set; }
     public int TaskbarLeftOffsetPx { get; set; }
@@ -57,6 +59,9 @@ public class AppSettings
     public bool ShowCountdownsTab { get; set; } = false;
     public bool ShowWeekTab { get; set; } = false;
     public bool ShowRoomTab { get; set; } = false;
+    /// <summary>The Games tab: launch tiles with playtime. Off by default.</summary>
+    public bool ShowGamesTab { get; set; } = false;
+    public List<MochiDock.Core.GameShortcut> GameShortcuts { get; set; } = new();
     // No longer read: countdowns now come from the linked calendar. Kept so manual entries saved by earlier versions are not lost.
     public List<MochiDock.Core.Countdown> Countdowns { get; set; } = new();
     /// <summary>The user's daily habits (the Countdowns tab). The habit ticks are in the activity ledger, not here.</summary>
@@ -69,6 +74,10 @@ public class AppSettings
     /// <summary>The accessory the mascot wears, chosen in the Room; worn only once unlocked (MochiDock.Core.AccessoryCatalog).</summary>
     public string MascotAccessory { get; set; } = "";
     public bool HideInFullscreen { get; set; }
+    /// <summary>OLED care: shift the compact pill by a few pixels every few minutes and dim it after <see cref="OledDimAfterMinutes"/> without input. Off by default.</summary>
+    public bool OledCareEnabled { get; set; }
+    /// <summary>Minutes without input before OLED care dims the compact pill; 0 never dims (MochiDock.Core.OledCarePolicy.DimAfterChoices).</summary>
+    public int OledDimAfterMinutes { get; set; } = MochiDock.Core.OledCarePolicy.DefaultDimAfterMinutes;
     public bool EnableHardwareAlerts { get; set; } = true;
     // Silent capsule notices when the charger is connected / removed and when the battery runs low (laptops only).
     public bool EnablePowerAlerts { get; set; } = true;
@@ -129,6 +138,10 @@ public class AppSettings
     public string PubgPlatform { get; set; } = "steam";
     /// <summary>Per-game changes (resolution, click-through, notifications) applied while that game is played.</summary>
     public List<MochiDock.Core.GameProfile> GameProfiles { get; set; } = new();
+    /// <summary>Process names the user marked as "Not a game" so they never trigger gaming mode or playtime tracking.</summary>
+    public List<string> NotGameProcesses { get; set; } = new();
+    /// <summary>Shows the Riot account switcher (one saved sign-in per game). Off by default.</summary>
+    public bool EnableRiotSwitcher { get; set; }
     /// <summary>Last size of the Advanced Settings window in DIPs; 0 means use the default size.</summary>
     public double SettingsWindowWidth { get; set; }
     public double SettingsWindowHeight { get; set; }
@@ -441,6 +454,7 @@ public class AppSettings
         HiddenAiProviders ??= new();
         MascotAccessory ??= "";
         Countdowns ??= new();
+        GameShortcuts = MochiDock.Core.GameShortcuts.Normalize(GameShortcuts);
         Countdowns.RemoveAll(c => c is null);
         Habits ??= new();
         Habits.RemoveAll(h => h is null);
@@ -450,6 +464,11 @@ public class AppSettings
 
         GameProfiles ??= new();
         GameProfiles.RemoveAll(p => p is null);
+
+        NotGameProcesses ??= new();
+        NotGameProcesses.RemoveAll(string.IsNullOrWhiteSpace);
+
+        TaskbarMonitorModes ??= new(StringComparer.OrdinalIgnoreCase);
 
         WindowSizePresets ??= MochiDock.Core.WindowSizing.Defaults();
         WindowSizePresets.RemoveAll(p => p is null);
@@ -546,6 +565,7 @@ public class AppSettings
         PrayerSoundMode ??= "Tone";
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);
+        OledDimAfterMinutes = MochiDock.Core.OledCarePolicy.NormalizeDimAfterMinutes(OledDimAfterMinutes);
         if (!double.IsFinite(TopMargin)) TopMargin = 4;
         else TopMargin = Math.Clamp(TopMargin, MochiDock.Core.SettingsValidation.TopMarginMin, MochiDock.Core.SettingsValidation.TopMarginMax);
         if (!double.IsFinite(GamingTopOffset)) GamingTopOffset = DefaultGamingTopOffset;

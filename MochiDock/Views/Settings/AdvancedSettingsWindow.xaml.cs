@@ -39,6 +39,8 @@ public partial class AdvancedSettingsWindow : Window
         SidebarList.ItemsSource = _sectionsView;
         SourceInitialized += (s, e) => ApplyChrome(_viewModel.CapsuleTheme);
         PreviewKeyDown += AdvancedSettingsWindow_PreviewKeyDown;
+        // Settings opened on Home is usually a search for something: the one search box is ready to type in.
+        ContentRendered += (s, e) => { if (CurrentSectionId == SettingsSections.Home) SidebarSearchBox.Focus(); };
         ApplyInterfaceScale();
         _viewModel.PropertyChanged += ViewModelPropertyChanged;
         Closed += (s, e) => _viewModel.PropertyChanged -= ViewModelPropertyChanged;
@@ -64,16 +66,83 @@ public partial class AdvancedSettingsWindow : Window
         e.Handled = true;
     }
 
+    private sealed record SettingSearchItem(string SectionId, string SectionTitle, string Label, string Description);
+    private List<SettingSearchItem>? _searchIndex;
+
+    private List<SettingSearchItem> EnsureSearchIndex()
+    {
+        if (_searchIndex != null) return _searchIndex;
+        var list = new List<SettingSearchItem>();
+        foreach (var section in SettingsSections.All)
+        {
+            if (section.Id == SettingsSections.Home) continue;
+            if (!_sections.TryGetValue(section.Id, out var view))
+            {
+                view = CreateSection(section.Id);
+                _sections[section.Id] = view;
+            }
+            foreach (var row in FindRows(view))
+            {
+                if (!string.IsNullOrWhiteSpace(row.Label))
+                    list.Add(new SettingSearchItem(section.Id, section.Title, row.Label, row.Description ?? ""));
+            }
+        }
+        _searchIndex = list;
+        return list;
+    }
+
     private void SidebarSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _sectionsView.Refresh();
-        bool empty = _sectionsView.Count == 0;
-        NoSearchMatchesText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        if (!empty && (SidebarList.SelectedItem is not SettingsSection current || !SettingsSections.Matches(current, SidebarSearchBox.Text)))
+        string query = SidebarSearchBox.Text;
+        if (string.IsNullOrWhiteSpace(query))
         {
-            SidebarList.SelectedItem = _sectionsView.GetItemAt(0);
+            SearchResultsList.Visibility = Visibility.Collapsed;
+            SearchResultsList.ItemsSource = null;
+            SidebarList.Visibility = Visibility.Visible;
+            _sectionsView.Refresh();
+            NoSearchMatchesText.Visibility = Visibility.Collapsed;
+            return;
         }
-        ScrollToSearchMatch();
+
+        var tokens = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var matches = EnsureSearchIndex()
+            .Where(item => tokens.All(t =>
+                item.Label.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                item.Description.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                item.SectionTitle.Contains(t, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        SidebarList.Visibility = Visibility.Collapsed;
+        SearchResultsList.ItemsSource = matches;
+        SearchResultsList.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoSearchMatchesText.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SearchResultsList.SelectedItem is not SettingSearchItem item) return;
+        var section = SettingsSections.Find(item.SectionId);
+        if (section != null)
+        {
+            SidebarList.SelectedItem = section;
+        }
+        ScrollToRowLabel(item.Label);
+    }
+
+    private void ScrollToRowLabel(string label)
+    {
+        if (SectionHost.Content is not DependencyObject root) return;
+        var row = FindRows(root).FirstOrDefault(r => string.Equals(r.Label, label, StringComparison.OrdinalIgnoreCase));
+        if (row == null) return;
+        for (DependencyObject? up = LogicalTreeHelper.GetParent(row); up != null; up = LogicalTreeHelper.GetParent(up))
+            if (up is System.Windows.Controls.Expander { IsExpanded: false } expander) expander.IsExpanded = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!ReferenceEquals(SectionHost.Content, root) || !row.IsVisible) return;
+            row.BringIntoView();
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(450)) { AutoReverse = false };
+            row.BeginAnimation(OpacityProperty, blink);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     // After a search picked a section, scroll to the first row whose label or description has every searched word, opening a
@@ -202,10 +271,11 @@ public partial class AdvancedSettingsWindow : Window
     }
 
     // Sections are created on first visit and then kept. Every id in SettingsSections has a view; an unknown id is a missing mapping,
-    // logged and shown as General rather than crashing the window.
+    // logged and shown as Theme & Dock rather than crashing the window.
     private UserControl CreateSection(string id) => id switch
     {
-        SettingsSections.General => new GeneralSectionView { DataContext = _viewModel },
+        SettingsSections.Home => CreateHomeSection(),
+        SettingsSections.Privacy => new PrivacySectionView { DataContext = _viewModel },
         SettingsSections.Shortcuts => new ShortcutsSectionView { DataContext = _viewModel },
         SettingsSections.Capsule => new CapsuleSectionView { DataContext = _viewModel },
         SettingsSections.OtherApps => new OtherAppsSectionView { DataContext = _viewModel },
@@ -217,6 +287,7 @@ public partial class AdvancedSettingsWindow : Window
         SettingsSections.Appearance => new AppearanceSectionView { DataContext = _viewModel },
         SettingsSections.Mascot => new MascotSectionView { DataContext = _viewModel },
         SettingsSections.Gaming => new GamingSectionView { DataContext = _viewModel },
+        SettingsSections.Display => new DisplaySectionView { DataContext = _viewModel },
         SettingsSections.Hardware => new HardwareSectionView { DataContext = _viewModel },
         SettingsSections.Taskbar => new TaskbarSectionView { DataContext = _viewModel },
         SettingsSections.Location => new LocationSectionView { DataContext = _viewModel },
@@ -227,10 +298,21 @@ public partial class AdvancedSettingsWindow : Window
         _ => UnknownSection(id),
     };
 
+    private HomeSectionView CreateHomeSection()
+    {
+        var home = new HomeSectionView { DataContext = _viewModel };
+        home.SectionRequested += sectionId =>
+        {
+            var section = SettingsSections.Find(sectionId);
+            if (section != null) SidebarList.SelectedItem = section;
+        };
+        return home;
+    }
+
     private UserControl UnknownSection(string id)
     {
-        AppLog.Warn("Settings", $"No view for settings section '{id}'; showing General.");
-        return new GeneralSectionView { DataContext = _viewModel };
+        AppLog.Warn("Settings", $"No view for settings section '{id}'; showing Theme & Dock.");
+        return new AppearanceSectionView { DataContext = _viewModel };
     }
 
     protected override void OnClosing(CancelEventArgs e)

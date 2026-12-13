@@ -7,7 +7,7 @@ foreach($focus in @('IslandFocusVisual','IslandCheckFocusVisual')){$focusNode=$s
 foreach($key in @('ModernDarkCheckBox','HardwareSubCardStyle')){$node=$source.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$key+'"]');$app.Resources[$key]=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)}
 # The Games page has its own view since 0.6.0; parse it without its x:Class (it has no event handlers).
 [xml]$games=Get-Content (Join-Path $repo 'MochiDock/Views/Cards/Hardware/GamesModuleView.xaml') -Raw
-$markup=$games.SelectSingleNode('//*[local-name()="Grid" and @Tag="Games"]').OuterXml -replace '\s+x:Class="[^"]*"',''
+$markup=$games.SelectSingleNode('//*[local-name()="Grid" and @Tag="Games"]').OuterXml -replace '\s+(x:Class|Click)="[^"]*"',''
 if(!$markup){throw 'Games module markup not found'}
 if($markup -match 'Stays|Peeks|SegmentedPill|Alt\+Shift\+F|frame of delay'){throw 'Inactive gaming controls/claims remain'}
 # IsVisible needs a live window; off-screen, an element is shown when it and every ancestor up to the surface are Visible.

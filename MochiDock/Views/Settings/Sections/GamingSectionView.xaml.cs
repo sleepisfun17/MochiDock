@@ -13,7 +13,7 @@ using UserControl = System.Windows.Controls.UserControl;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>Gaming and display settings. Writes go through <see cref="MainViewModel.UpdateSettings"/>; resolution changes go through the view model to the dock window.</summary>
+/// <summary>Gaming settings. Writes go through <see cref="MainViewModel.UpdateSettings"/>. Display settings are on the Display page, gaming Do Not Disturb in Notifications.</summary>
 public partial class GamingSectionView : SettingsSectionBase
 {
     public GamingSectionView()
@@ -27,12 +27,11 @@ public partial class GamingSectionView : SettingsSectionBase
         if (vm == null) return;
         var settings = vm.Settings;
         {
-            if (!PreferredBox.IsKeyboardFocused) PreferredBox.Text = settings.PreferredGamingResolution ?? "";
-            RefreshDisplay(settings);
+            var screen = MultiMonitorHelper.GetTargetScreen(settings.TargetMonitor);
+            var modes = new DisplayResolutionService().GetSupportedModes(screen?.DeviceName);
+            _options = GamingResolutionOptions.Build(modes.Select(m => (m.Width, m.Height)));
             ClickThroughCheck.IsChecked = settings.EnableGamingClickThrough;
             SessionSummaryCheck.IsChecked = settings.EnableGameSessionSummary;
-            GamingDndCheck.IsChecked = settings.EnableGamingDnd;
-            AllowList.ItemsSource = settings.GamingAllowList.ToList();
             LolStatsCheck.IsChecked = settings.EnableLolMatchStats;
             PubgCheck.IsChecked = settings.EnablePubgStats;
             if (!PubgNameBox.IsKeyboardFocused) PubgNameBox.Text = settings.PubgPlayerName ?? "";
@@ -46,142 +45,22 @@ public partial class GamingSectionView : SettingsSectionBase
             // The offset only applies to the Floating dock (MainWindow ignores it for Notch), so the row is off in Notch mode.
             OffsetRow.IsEnabled = !string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
             if (!ProfilesPanel.IsKeyboardFocusWithin) RebuildProfiles();
+            NotGameList.ItemsSource = settings.NotGameProcesses.ToList();
+            RefreshShortcuts();
+            RiotCheck.IsChecked = settings.EnableRiotSwitcher;
+            RiotPanel.Visibility = settings.EnableRiotSwitcher ? Visibility.Visible : Visibility.Collapsed;
+            if (settings.EnableRiotSwitcher) RefreshRiot();
         }
     }
 
-    // ---- Detected display and the size / shape pickers. Everything comes from the modes the dock's monitor reports, so a new
-    // computer shows its own native resolution and only combinations it can actually switch to.
     private IReadOnlyList<GamingResolutionOption> _options = Array.Empty<GamingResolutionOption>();
-    private (int Width, int Height) _native;
-    private string? _displayKey;
-
-    private void RefreshDisplay(MochiDock.Models.AppSettings settings)
-    {
-        var screen = MultiMonitorHelper.GetTargetScreen(settings.TargetMonitor);
-        var service = new DisplayResolutionService();
-        var modes = service.GetSupportedModes(screen?.DeviceName);
-        var current = service.GetCurrentMode(screen?.DeviceName);
-        string key = string.Join(",", modes.Select(m => $"{m.Width}x{m.Height}").Distinct()) + "|" + screen?.DeviceName;
-
-        if (modes.Count == 0)
-        {
-            _native = (0, 0);
-            _options = Array.Empty<GamingResolutionOption>();
-            DetectedText.Text = "Could not read this display's modes.";
-            ResNativeButton.Visibility = ResGamingButton.Visibility = QuickPickRow.Visibility = Visibility.Collapsed;
-            _displayKey = null;
-            return;
-        }
-        ResNativeButton.Visibility = QuickPickRow.Visibility = Visibility.Visible;
-
-        _native = DisplayResolutionPolicy.PickNative(modes.Select(m => (m.Width, m.Height)), 0, 0);
-        int nativeRefresh = modes.Where(m => m.Width == _native.Width && m.Height == _native.Height).Select(m => m.RefreshRate).DefaultIfEmpty(0).Max();
-        DetectedText.Text = $"{current?.Width ?? _native.Width}×{current?.Height ?? _native.Height} now · native {DisplayResolutionPolicy.FormatLabel(_native.Width, _native.Height)}" + (nativeRefresh > 0 ? $" · {nativeRefresh} Hz" : "");
-        ResNativeButton.Content = $"Native {_native.Width}×{_native.Height}";
-
-        if (key != _displayKey)
-        {
-            _displayKey = key;
-            _options = GamingResolutionOptions.Build(modes.Select(m => (m.Width, m.Height)));
-            SizeCombo.Items.Clear();
-            foreach (var size in GamingResolutionOptions.Sizes(_options))
-                SizeCombo.Items.Add(new ComboBoxItem { Content = $"{size.SizeName} ({size.TierHeight})", Tag = size.TierHeight });
-        }
-
-        var preferred = GamingResolutionOptions.Resolve(_options, _native, settings.PreferredGamingResolution);
-        // Nothing stored yet (new install): the box stays empty and its hint names the suggestion the hotkey and tray will use.
-        MochiDock.Controls.TextBoxHint.SetText(PreferredBox, preferred == null ? "none" : $"auto: {preferred.Value}");
-        ResGamingButton.Visibility = preferred == null ? Visibility.Collapsed : Visibility.Visible;
-        if (preferred != null) ResGamingButton.Content = $"Gaming {preferred.Width}×{preferred.Height}";
-        PreferredRow.Validation = preferred == null && DisplayResolutionPolicy.TryParse(settings.PreferredGamingResolution, out var pw, out var ph)
-            ? $"This display does not offer {pw}x{ph}. Pick a size and shape above."
-            : "";
-        SyncPickers(preferred);
-    }
-
-    private void SyncPickers(GamingResolutionOption? option)
-    {
-        bool wasLoading = Loading;
-        Loading = true;
-        try
-        {
-            SizeCombo.SelectedItem = option == null ? null : SizeCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (int)i.Tag == option.TierHeight);
-            FillAspects(option?.TierHeight);
-            AspectCombo.SelectedItem = option == null ? null : AspectCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Tag is GamingResolutionOption o && o.Value == option.Value);
-        }
-        finally { Loading = wasLoading; }
-    }
-
-    private void FillAspects(int? tierHeight)
-    {
-        AspectCombo.Items.Clear();
-        if (tierHeight is not { } tier) return;
-        foreach (var o in GamingResolutionOptions.AspectsFor(_options, tier))
-            AspectCombo.Items.Add(new ComboBoxItem { Content = $"{o.Aspect} · {o.Width}×{o.Height}", Tag = o });
-    }
-
-    private void Size_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (Loading || SizeCombo.SelectedItem is not ComboBoxItem { Tag: int tier }) return;
-        FillAspects(tier);
-        // Keep the current shape when the new size offers it, otherwise the first one (16:9 first).
-        var parsed = ParsedPreferred();
-        var shape = DisplayResolutionPolicy.GetAspectRatio(parsed.Width, parsed.Height);
-        var pick = AspectCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Tag is GamingResolutionOption o && o.Aspect == shape)
-                   ?? AspectCombo.Items.Cast<ComboBoxItem>().FirstOrDefault();
-        if (pick != null) AspectCombo.SelectedItem = pick; // raises Aspect_Changed, which saves
-    }
-
-    private void Aspect_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (Loading || AspectCombo.SelectedItem is not ComboBoxItem { Tag: GamingResolutionOption option }) return;
-        PreferredBox.Text = option.Value;
-        CommitPreferred();
-    }
-
-    private (int Width, int Height) ParsedPreferred() =>
-        DisplayResolutionPolicy.TryParse(PreferredBox.Text, out var w, out var h) ? (w, h) : (0, 0);
-
-    private void ResNative_Click(object sender, RoutedEventArgs e)
-    {
-        if (_native.Width > 0) ViewModel?.RequestResolutionPreset(_native.Width, _native.Height, DisplayResolutionPolicy.FormatLabel(_native.Width, _native.Height, isNative: true));
-    }
-
-    private void ResGaming_Click(object sender, RoutedEventArgs e)
-    {
-        var option = GamingResolutionOptions.Resolve(_options, _native, ViewModel?.Settings.PreferredGamingResolution);
-        if (option != null) ViewModel?.RequestResolutionPreset(option.Width, option.Height, DisplayResolutionPolicy.FormatLabel(option.Width, option.Height));
-    }
 
     private void Option_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
-        bool dnd = GamingDndCheck.IsChecked == true, clickThrough = ClickThroughCheck.IsChecked == true, sessions = SessionSummaryCheck.IsChecked == true, lolStats = LolStatsCheck.IsChecked == true, pubg = PubgCheck.IsChecked == true;
-        ViewModel?.UpdateSettings(x => { x.EnableGamingDnd = dnd; x.EnableGamingClickThrough = clickThrough; x.EnableGameSessionSummary = sessions; x.EnableLolMatchStats = lolStats; x.EnablePubgStats = pubg; },
+        bool clickThrough = ClickThroughCheck.IsChecked == true, sessions = SessionSummaryCheck.IsChecked == true, lolStats = LolStatsCheck.IsChecked == true, pubg = PubgCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => { x.EnableGamingClickThrough = clickThrough; x.EnableGameSessionSummary = sessions; x.EnableLolMatchStats = lolStats; x.EnablePubgStats = pubg; },
             SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
-    }
-
-    // ---- Notifications while gaming: the let-through list ---------------------------------------------------------------
-
-    private void AllowWhatsApp_Click(object sender, RoutedEventArgs e) => AllowAddRow.Validation = ViewModel?.AllowLastWhatsAppWhileGaming() ?? "";
-
-    private void AllowDiscord_Click(object sender, RoutedEventArgs e)
-    {
-        string message = ViewModel?.AllowDiscordWhileGaming(AllowDiscordBox.Text) ?? "";
-        AllowAddRow.Validation = message;
-        if (message.Length == 0) AllowDiscordBox.Text = "";
-    }
-
-    private void AllowDiscord_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Enter) return;
-        AllowDiscord_Click(sender, e);
-        e.Handled = true;
-    }
-
-    private void RemoveAllow_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: GamingAllowEntry entry }) ViewModel?.RemoveGamingAllow(entry);
     }
 
     private void PingHost_LostFocus(object sender, RoutedEventArgs e) => CommitPingHost();
@@ -280,45 +159,6 @@ public partial class GamingSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         double offset = SettingsValidation.ClampGamingOffset(OffsetSlider.Value);
         ViewModel?.UpdateSettings(x => x.GamingTopOffset = offset, SettingsApply.Reposition);
-    }
-
-    private void Preferred_LostFocus(object sender, RoutedEventArgs e) => CommitPreferred();
-
-    private void Preferred_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Enter) return;
-        CommitPreferred();
-        e.Handled = true;
-    }
-
-    private void CommitPreferred()
-    {
-        if (!IsLoaded || Loading || ViewModel == null) return;
-        var settings = ViewModel.Settings;
-        PreferredRow.Validation = "";
-        if (string.IsNullOrWhiteSpace(PreferredBox.Text))
-        {
-            // Clearing the box goes back to the automatic suggestion for this display.
-            if (!string.IsNullOrEmpty(settings.PreferredGamingResolution))
-                ViewModel.UpdateSettings(x => x.PreferredGamingResolution = "", SettingsApply.None);
-            return;
-        }
-        if (!DisplayResolutionPolicy.TryParse(PreferredBox.Text, out int width, out int height))
-        {
-            PreferredRow.Validation = $"Use width x height, for example 1920x1080. Keeping {settings.PreferredGamingResolution}.";
-            return;
-        }
-        var screen = MultiMonitorHelper.GetTargetScreen(settings.TargetMonitor);
-        var modes = new DisplayResolutionService().GetSupportedModes(screen?.DeviceName);
-        if (modes.Count > 0 && !modes.Any(m => m.Width == width && m.Height == height))
-        {
-            PreferredRow.Validation = $"This display does not offer {width}x{height}. Keeping {settings.PreferredGamingResolution}.";
-            return;
-        }
-        string value = $"{width}x{height}";
-        PreferredBox.Text = value;
-        if (!string.Equals(value, settings.PreferredGamingResolution, StringComparison.Ordinal))
-            ViewModel.UpdateSettings(x => x.PreferredGamingResolution = value, SettingsApply.None);
     }
 
     // ---- Per-game profiles: one row per game, built in code because the rows edit plain settings objects.
@@ -471,5 +311,173 @@ public partial class GamingSectionView : SettingsSectionBase
         if (ViewModel.Settings.GameProfiles.Any(p => GameProfiles.Key(p.Game) == GameProfiles.Key(game))) { ProfileAddRow.Validation = "This game already has a profile."; return; }
         ProfileNameBox.Text = "";
         ViewModel.SaveGameProfile(new GameProfile { Game = game });
+    }
+
+    // ---- Games tab shortcuts ----
+    private const string MatchByName = "Match by name";
+
+    private void RefreshShortcuts()
+    {
+        // A box the user is typing in keeps its text.
+        if (ShortcutPanel.IsKeyboardFocusWithin || ViewModel is not { } vm) return;
+        ShortcutPanel.Children.Clear();
+        var recorded = vm.RecordedGameNames();
+        for (int i = 0; i < vm.Settings.GameShortcuts.Count; i++)
+        {
+            int index = i;
+            var shortcut = vm.Settings.GameShortcuts[i];
+            var name = new System.Windows.Controls.TextBox { Text = shortcut.Name, Width = 170, MaxLength = 60, ToolTip = shortcut.Path };
+            name.SetResourceReference(StyleProperty, "ModernDarkTextBox");
+            System.Windows.Automation.AutomationProperties.SetName(name, "Game name");
+            name.LostFocus += (s, e) =>
+            {
+                var text = name.Text.Trim();
+                if (text.Length > 0 && text != shortcut.Name) ChangeShortcuts(list => list[index].Name = text);
+            };
+            var match = new System.Windows.Controls.ComboBox { Width = 170, Margin = new Thickness(8, 0, 0, 0), ToolTip = "The name this game's playtime is recorded under" };
+            match.SetResourceReference(StyleProperty, "ModernDarkComboBox");
+            System.Windows.Automation.AutomationProperties.SetName(match, "Playtime recorded as");
+            match.Items.Add(MatchByName);
+            foreach (var known in recorded) match.Items.Add(known);
+            if (shortcut.RecordedAs.Length > 0 && !recorded.Contains(shortcut.RecordedAs)) match.Items.Add(shortcut.RecordedAs);
+            match.SelectedItem = shortcut.RecordedAs.Length > 0 ? shortcut.RecordedAs : MatchByName;
+            match.SelectionChanged += (s, e) =>
+            {
+                if (match.SelectedItem is string chosen) ChangeShortcuts(list => list[index].RecordedAs = chosen == MatchByName ? "" : chosen);
+            };
+
+            var line = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            line.Children.Add(name);
+            line.Children.Add(match);
+            line.Children.Add(ShortcutButton("Up", index > 0, list => (list[index - 1], list[index]) = (list[index], list[index - 1])));
+            line.Children.Add(ShortcutButton("Down", index < vm.Settings.GameShortcuts.Count - 1, list => (list[index + 1], list[index]) = (list[index], list[index + 1])));
+            line.Children.Add(ShortcutButton("Remove", true, list => list.RemoveAt(index)));
+            ShortcutPanel.Children.Add(line);
+        }
+    }
+
+    private Button ShortcutButton(string label, bool enabled, Action<List<GameShortcut>> change)
+    {
+        var button = new Button { Content = label, IsEnabled = enabled, Margin = new Thickness(8, 0, 0, 0) };
+        button.SetResourceReference(StyleProperty, "ActionButton");
+        button.Click += (s, e) => { System.Windows.Input.Keyboard.ClearFocus(); ChangeShortcuts(change); };
+        return button;
+    }
+
+    private void ChangeShortcuts(Action<List<GameShortcut>> change)
+    {
+        ViewModel?.UpdateSettings(x => change(x.GameShortcuts));
+        Refresh();
+    }
+
+    private void AddShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        ShortcutRow.Validation = "";
+        if (vm.Settings.GameShortcuts.Count >= GameShortcuts.MaxShortcuts) { ShortcutRow.Validation = $"The tab holds {GameShortcuts.MaxShortcuts} games."; return; }
+        // Keep a shortcut as picked (a .lnk or .url carries its own arguments) instead of following it to its target.
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose a game", Filter = "Games and shortcuts|*.exe;*.lnk;*.url", DereferenceLinks = false };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        var path = dialog.FileName;
+        if (!GameShortcuts.IsLaunchable(path)) { ShortcutRow.Validation = "Choose an .exe or a shortcut."; return; }
+        ChangeShortcuts(list => list.Add(new GameShortcut { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path }));
+    }
+
+    // ---- Riot account switcher ----
+    private void Riot_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = RiotCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.EnableRiotSwitcher = on);
+        RiotPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (on) RefreshRiot();
+    }
+
+    private void RefreshRiot()
+    {
+        Show(RiotGame.LeagueOfLegends, RiotLeagueText, RiotLeagueLaunch, RiotLeagueForget);
+        Show(RiotGame.Valorant, RiotValorantText, RiotValorantLaunch, RiotValorantForget);
+
+        static void Show(RiotGame game, TextBlock text, Button launch, Button forget)
+        {
+            var saved = RiotAccountService.Instance.SavedAt(game);
+            text.Text = saved is { } at ? $"Saved {at:g}" : "Not saved";
+            launch.IsEnabled = forget.IsEnabled = saved != null;
+        }
+    }
+
+    private SettingRow RiotRow(RiotGame game) => game == RiotGame.Valorant ? RiotValorantRow : RiotLeagueRow;
+
+    private void RiotSave_Click(object sender, RoutedEventArgs e) => RiotDo(sender, game => RiotAccountService.Instance.SaveCurrent(game));
+
+    private void RiotForget_Click(object sender, RoutedEventArgs e) => RiotDo(sender, game => RiotAccountService.Instance.Forget(game));
+
+    private void RiotDo(object sender, Func<RiotGame, string> action)
+    {
+        if (sender is not Button { Tag: string tag } || !Enum.TryParse(tag, out RiotGame game)) return;
+        RiotRow(game).Validation = action(game);
+        RefreshRiot();
+    }
+
+    private async void RiotAdd_Click(object sender, RoutedEventArgs e)
+    {
+        RiotAddButton.IsEnabled = false;
+        try { RiotAddRow.Validation = await RiotAccountService.Instance.AddAnotherAsync(); }
+        finally { RiotAddButton.IsEnabled = true; }
+    }
+
+    private async void RiotLaunch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } button || !Enum.TryParse(tag, out RiotGame game)) return;
+        button.IsEnabled = false;
+        RiotRow(game).Validation = await RiotAccountService.Instance.LaunchAsync(game);
+        RefreshRiot();
+    }
+
+    // ---- Not a game (user-excluded processes) ----
+    private void AddNotGame_Click(object sender, RoutedEventArgs e) => AddNotGame(NotGameBox.Text);
+
+    private void NotGame_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        AddNotGame(NotGameBox.Text);
+        e.Handled = true;
+    }
+
+    private void MarkCurrentNotGame_Click(object sender, RoutedEventArgs e)
+    {
+        NotGameAddRow.Validation = "";
+        if (ViewModel == null) return;
+        if (!ViewModel.MarkCurrentGameAsNotGame())
+        {
+            NotGameAddRow.Validation = "No game is detected right now. Type a process name instead.";
+            return;
+        }
+        NotGameList.ItemsSource = ViewModel.Settings.NotGameProcesses.ToList();
+    }
+
+    private void RemoveNotGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null || sender is not Button { Tag: string proc }) return;
+        ViewModel.RemoveNotGameProcess(proc);
+        NotGameList.ItemsSource = ViewModel.Settings.NotGameProcesses.ToList();
+    }
+
+    private void AddNotGame(string? rawName)
+    {
+        NotGameAddRow.Validation = "";
+        if (ViewModel == null) return;
+        string normalized = GameDetectionPolicy.NormalizeProcessName(rawName);
+        if (normalized.Length == 0)
+        {
+            NotGameAddRow.Validation = "Enter a process name, for example zen.";
+            return;
+        }
+        if (!ViewModel.AddNotGameProcess(normalized))
+        {
+            NotGameAddRow.Validation = $"{normalized} is already excluded.";
+            return;
+        }
+        NotGameBox.Text = "";
+        NotGameList.ItemsSource = ViewModel.Settings.NotGameProcesses.ToList();
     }
 }

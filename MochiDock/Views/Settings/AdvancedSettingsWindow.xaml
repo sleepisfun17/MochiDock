@@ -39,19 +39,20 @@
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
                                     <DataTemplate>
-                                        <!-- Category heading (Dock & Look, Messaging & Alerts, Daily & Media, PC & Gaming, System): one palette colour per group plus a marker. -->
-                                        <StackPanel Orientation="Horizontal" Margin="12,14,0,6">
+                                        <!-- Category heading (SettingsSections groups; a test checks each has a colour here): one palette colour per group plus a marker. -->
+                                        <StackPanel Orientation="Horizontal" Margin="12,18,0,6">
                                             <Border Width="3" Height="12" CornerRadius="1.5" Background="{Binding Foreground, ElementName=GroupLabel}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                                             <TextBlock x:Name="GroupLabel" Text="{Binding Name}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource CardSectionLabel}">
                                                         <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Name}" Value="Dock &amp; Look"><Setter Property="Foreground" Value="{DynamicResource IslandBlueBrush}"/></DataTrigger>
-                                                            <DataTrigger Binding="{Binding Name}" Value="Messaging &amp; Alerts"><Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}"/></DataTrigger>
-                                                            <DataTrigger Binding="{Binding Name}" Value="Daily &amp; Media"><Setter Property="Foreground" Value="{DynamicResource IslandPurpleBrush}"/></DataTrigger>
-                                                            <DataTrigger Binding="{Binding Name}" Value="PC &amp; Gaming"><Setter Property="Foreground" Value="{DynamicResource IslandOrangeBrush}"/></DataTrigger>
-                                                            <DataTrigger Binding="{Binding Name}" Value="System"><Setter Property="Foreground" Value="{DynamicResource IslandWarningBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="Look"><Setter Property="Foreground" Value="{DynamicResource IslandBlueBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="Alerts"><Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="Daily"><Setter Property="Foreground" Value="{DynamicResource IslandPurpleBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="PC"><Setter Property="Foreground" Value="{DynamicResource IslandOrangeBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="Privacy"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Name}" Value="System"><Setter Property="Foreground" Value="{DynamicResource IslandHighlightBrush}"/></DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
@@ -64,6 +65,20 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Title}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource CardBodyText}" FontSize="13"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ListBox x:Name="SearchResultsList" Visibility="Collapsed" Background="Transparent" BorderThickness="0" Padding="10,4,10,14"
+                             ItemContainerStyle="{StaticResource SettingsSidebarItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Matching settings"
+                             SelectionChanged="SearchResultsList_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,1">
+                                    <TextBlock Text="{Binding Label}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource CardBodyText}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

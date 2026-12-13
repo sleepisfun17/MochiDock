@@ -156,6 +156,7 @@ public partial class SettingsCardView : UserControl
         if (settings.ShowCountdownsTab) enabled++;
         if (settings.ShowWeekTab) enabled++;
         if (settings.ShowRoomTab) enabled++;
+        if (settings.ShowGamesTab) enabled++;
         if (settings.ShowFxRatesTab) enabled++;
         TabsSummaryText.Text = $"{enabled} of 14 shown";
     }
@@ -291,7 +292,7 @@ public partial class SettingsCardView : UserControl
 
     private void OpenCapsuleSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Capsule);
 
-    private void OpenGeneralSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.General);
+    private void OpenPrivacySettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Privacy);
 
     private void PrivacyScreen_Click(object sender, RoutedEventArgs e) => ViewModel?.RequestPrivacyScreen();
 

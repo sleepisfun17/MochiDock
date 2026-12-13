@@ -22,6 +22,7 @@ public sealed class GamePlaytimeStore
     {
         _path = path ?? Path.Combine(AppDataPaths.Local, "GamePlaytime.json");
         Ledger = AtomicJsonStore.Load(_path, () => new GamePlaytimeLedger()).Value ?? new GamePlaytimeLedger();
+        Ledger.Backfill();
         Ledger.Prune(DateTime.Now);
     }
 

@@ -1,0 +1,107 @@
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.HomeSectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:MochiDock.Views.Settings"
+             xmlns:controls="clr-namespace:MochiDock.Controls">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <Border Width="3" Height="12" CornerRadius="1.5" Margin="0,0,7,0" VerticalAlignment="Center" Background="{DynamicResource IslandBlueBrush}"/>
+            <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Look" Margin="0" Foreground="{DynamicResource IslandBlueBrush}"/>
+        </StackPanel>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Theme" Description="Colour palette for the dock, cards, and settings window.">
+                    <ComboBox x:Name="ThemeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Theme_Changed">
+                        <ComboBoxItem Content="Default" Tag="Default"/>
+                        <ComboBoxItem Content="Matcha" Tag="Matcha"/>
+                        <ComboBoxItem Content="Hojicha" Tag="Hojicha"/>
+                        <ComboBoxItem Content="Kuro Night" Tag="KuroNight"/>
+                        <ComboBoxItem Content="Penguin" Tag="Penguin"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock style" Description="Floating pill below the top edge, or Notch anchored to the top of the screen.">
+                    <ComboBox x:Name="DockStyleCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="DockStyle_Changed">
+                        <ComboBoxItem Content="Floating" Tag="Floating"/>
+                        <ComboBoxItem Content="Notch" Tag="Notch"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock visibility" Description="When the compact dock is shown.">
+                    <ComboBox x:Name="VisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="Visibility_Changed">
+                        <ComboBoxItem Content="Always visible" Tag="Always"/>
+                        <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
+                        <ComboBoxItem Content="Auto-hide when maximised" Tag="AutoHideMaximized"/>
+                        <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
+                        <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow Label="Interface size" Description="Makes MochiDock bigger or smaller.">
+                    <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Size_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock position" Description="Snap the dock to the left, centre or right of the top edge.">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="Position_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Centre" Tag="Center" Click="Position_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="Position_Click" Margin="0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
+            <Border Width="3" Height="12" CornerRadius="1.5" Margin="0,0,7,0" VerticalAlignment="Center" Background="{DynamicResource IslandGreenBrush}"/>
+            <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Notifications" Margin="0" Foreground="{DynamicResource IslandGreenBrush}"/>
+        </StackPanel>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Notification sounds" Description="Play gentle chimes when new messages or alerts arrive.">
+                    <CheckBox x:Name="SoundsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Sounds_Changed" Unchecked="Sounds_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Mute" Description="Silence notifications from these sources.">
+                    <WrapPanel Orientation="Horizontal">
+                        <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Content="WhatsApp" Margin="0,2,14,2" Click="Mute_Click"/>
+                        <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Email" Margin="0,2,14,2" Click="Mute_Click"/>
+                        <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Discord" Margin="0,2,14,2" Click="Mute_Click"/>
+                        <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Other apps" Margin="0,2,0,2" Click="Mute_Click"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Snooze" Description="Hold all notifications for a while.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="SnoozeText" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="1 hour" Tag="1" Click="Snooze_Click" Margin="0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="8 hours" Tag="8" Click="Snooze_Click" Margin="8,0,0,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear" Tag="0" Click="Snooze_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Do not disturb while gaming" Description="Hold non-allowed notifications while a game is running.">
+                    <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="GamingDnd_Changed" Unchecked="GamingDnd_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
+            <Border Width="3" Height="12" CornerRadius="1.5" Margin="0,0,7,0" VerticalAlignment="Center" Background="{DynamicResource IslandHighlightBrush}"/>
+            <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Startup and stats" Margin="0" Foreground="{DynamicResource IslandHighlightBrush}"/>
+        </StackPanel>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="StartupRow" Label="Start with Windows" Description="Launch MochiDock automatically when you sign in.">
+                    <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernDarkCheckBox}" Click="Startup_Click"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Pin stats to capsule" Description="Keep CPU/GPU/FPS stats visible in the collapsed capsule outside games.">
+                    <CheckBox x:Name="PinStatsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="PinStats_Changed" Unchecked="PinStats_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Quick links" Margin="0,18,0,6"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Theme &amp; Dock" Tag="appearance" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Taskbar" Tag="taskbar" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Notifications" Tag="notifications" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Gaming" Tag="gaming" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Display" Tag="display" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Privacy" Tag="privacy" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Hardware &amp; Power" Tag="hardware" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Health" Tag="health" Click="Navigate_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Updates &amp; Data" Tag="data" Click="Navigate_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
+    </StackPanel>
+</s:SettingsSectionBase>

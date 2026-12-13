@@ -29,6 +29,46 @@ public sealed class GamePlaytimeLedger
     }
     private Dictionary<string, Dictionary<string, double>> _games = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Game name -> seconds ever recorded. Unlike <see cref="Games"/> it is never pruned.</summary>
+    public Dictionary<string, double> Lifetime
+    {
+        get => _lifetime;
+        set
+        {
+            _lifetime = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var (game, seconds) in value ?? new()) _lifetime[game] = _lifetime.GetValueOrDefault(game) + seconds;
+        }
+    }
+    private Dictionary<string, double> _lifetime = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Game name -> "yyyy-MM-dd" of the last day it was played. Never pruned.</summary>
+    public Dictionary<string, string> LastPlayed
+    {
+        get => _lastPlayed;
+        set
+        {
+            _lastPlayed = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var (game, day) in value ?? new()) Remember(game, day);
+        }
+    }
+    private Dictionary<string, string> _lastPlayed = new(StringComparer.OrdinalIgnoreCase);
+
+    private void Remember(string game, string day)
+    {
+        if (!_lastPlayed.TryGetValue(game, out var known) || string.CompareOrdinal(day, known) > 0) _lastPlayed[game] = day;
+    }
+
+    /// <summary>Fills the totals from the dated days, for history recorded before the totals existed. Safe to repeat.</summary>
+    public void Backfill()
+    {
+        foreach (var (game, days) in Games)
+        {
+            if (days.Count == 0) continue;
+            Lifetime[game] = Math.Max(Lifetime.GetValueOrDefault(game), days.Values.Sum());
+            Remember(game, days.Keys.Max(StringComparer.Ordinal)!);
+        }
+    }
+
     public static string NormalizeName(string? name)
     {
         string trimmed = (name ?? "").Trim();
@@ -50,6 +90,8 @@ public sealed class GamePlaytimeLedger
             var sliceEnd = end < midnight ? end : midnight;
             string key = Key(cursor);
             days[key] = days.GetValueOrDefault(key) + (sliceEnd - cursor).TotalSeconds;
+            Lifetime[name] = Lifetime.GetValueOrDefault(name) + (sliceEnd - cursor).TotalSeconds;
+            Remember(name, key);
             cursor = sliceEnd;
         }
     }

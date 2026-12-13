@@ -421,6 +421,114 @@ public static class TaskbarLayout
 
         return (x, y);
     }
+
+    /// <summary>
+    /// Computes the free horizontal pixel span available for the Left and Right taskbar readout zones
+    /// without overlapping the taskbar edges, Widgets button, task buttons, or system tray/clock.
+    /// </summary>
+    public static TaskbarFreeSpans ComputeFreeSpans(
+        bool rtl,
+        int taskbarLeft,
+        int taskbarRight,
+        int trayLeft,
+        int trayRight,
+        int gapPx,
+        (int Left, int Right)? widgetsButton,
+        (int Left, int Right)? taskButtons)
+    {
+        int taskbarWidth = Math.Max(1, taskbarRight - taskbarLeft);
+        int mid = taskbarLeft + taskbarWidth / 2;
+
+        if (rtl)
+        {
+            // Left zone sits on the right edge; Right zone sits beside the tray on the left.
+            int leftEnd = taskbarRight - gapPx;
+            if (widgetsButton is { } w && w.Left < taskbarRight && w.Left > mid)
+                leftEnd = Math.Min(leftEnd, w.Left - gapPx);
+            int leftStart = taskButtons is { } tb ? Math.Max(trayRight + gapPx, tb.Right + gapPx) : trayRight + gapPx;
+
+            int rightStart = trayRight + gapPx;
+            if (widgetsButton is { } w2 && w2.Right > trayRight && w2.Left < (taskButtons?.Left ?? taskbarRight))
+                rightStart = Math.Max(rightStart, w2.Right + gapPx);
+            int rightEnd = taskButtons is { } tb2 ? Math.Min(taskbarRight - gapPx, tb2.Left - gapPx) : taskbarRight - gapPx;
+
+            return new TaskbarFreeSpans(Math.Max(0, leftEnd - leftStart), Math.Max(0, rightEnd - rightStart));
+        }
+        else
+        {
+            int leftStart = taskbarLeft + gapPx;
+            if (widgetsButton is { } w && w.Right > taskbarLeft && w.Right < mid)
+                leftStart = Math.Max(leftStart, w.Right + gapPx);
+            int leftEnd = taskButtons is { } tb ? Math.Min(trayLeft - gapPx, tb.Left - gapPx) : trayLeft - gapPx;
+
+            int rightEnd = trayLeft - gapPx;
+            if (widgetsButton is { } w2 && w2.Left < trayLeft && w2.Right > (taskButtons?.Right ?? taskbarLeft))
+                rightEnd = Math.Min(rightEnd, w2.Left - gapPx);
+            int rightStart = taskButtons is { } tb2 ? Math.Max(taskbarLeft + gapPx, tb2.Right + gapPx) : taskbarLeft + gapPx;
+
+            return new TaskbarFreeSpans(Math.Max(0, leftEnd - leftStart), Math.Max(0, rightEnd - rightStart));
+        }
+    }
+
+    /// <summary>
+    /// Shrinks a strip step-by-step to fit <paramref name="availablePx"/>:
+    /// 1) full strip as-is, 2) compact labels, 3) drop trailing blocks with compact labels, 4) hide.
+    /// Applies <paramref name="hysteresisPx"/> when expanding back from a previously shrunk/hidden state.
+    /// </summary>
+    public static TaskbarFitResult FitBlocks(
+        int availablePx,
+        int totalBlockCount,
+        bool preferCompactLabels,
+        Func<int, bool, int> measureWidthForCount,
+        int previousBlockCount = -1,
+        bool previousCompact = false,
+        int hysteresisPx = 12)
+    {
+        if (totalBlockCount <= 0 || availablePx <= 0)
+            return new TaskbarFitResult(0, preferCompactLabels, Hidden: true);
+
+        int EffectiveLimit(int count, bool compact)
+        {
+            if (previousBlockCount < 0) return availablePx;
+            bool isExpanding = count > previousBlockCount || (previousCompact && !compact && count == previousBlockCount);
+            return isExpanding ? availablePx - Math.Max(0, hysteresisPx) : availablePx;
+        }
+
+        // Step 1: full strip with preferred label mode
+        if (measureWidthForCount(totalBlockCount, preferCompactLabels) <= EffectiveLimit(totalBlockCount, preferCompactLabels))
+            return new TaskbarFitResult(totalBlockCount, preferCompactLabels, Hidden: false);
+
+        // Step 2: full strip with compact labels
+        if (!preferCompactLabels && measureWidthForCount(totalBlockCount, true) <= EffectiveLimit(totalBlockCount, true))
+            return new TaskbarFitResult(totalBlockCount, true, Hidden: false);
+
+        // Step 3: drop trailing blocks one by one (with compact labels)
+        for (int count = totalBlockCount - 1; count >= 1; count--)
+        {
+            if (measureWidthForCount(count, true) <= EffectiveLimit(count, true))
+                return new TaskbarFitResult(count, true, Hidden: false);
+        }
+
+        // Step 4: hide
+        return new TaskbarFitResult(0, true, Hidden: true);
+    }
+}
+
+public readonly record struct TaskbarFreeSpans(int LeftFreePx, int RightFreePx);
+public readonly record struct TaskbarFitResult(int BlockCount, bool CompactLabels, bool Hidden);
+
+public static class TaskbarMonitorMode
+{
+    public const string Auto = "Auto";
+    public const string RightOnly = "RightOnly";
+    public const string Off = "Off";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, RightOnly, StringComparison.OrdinalIgnoreCase)) return RightOnly;
+        if (string.Equals(value, Off, StringComparison.OrdinalIgnoreCase)) return Off;
+        return Auto;
+    }
 }
 
 /// <summary>Selects which taskbar windows receive readout strips based on Primary, FollowDock, All, or a specific device name.</summary>

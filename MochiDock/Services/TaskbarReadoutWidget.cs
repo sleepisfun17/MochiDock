@@ -94,6 +94,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
     readonly DispatcherTimer hoverRefreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly WndProcDelegate wndProc; // kept in a field so the native callback is not garbage-collected
     readonly Dictionary<(IntPtr Taskbar, TaskbarZone Zone), StripWindow> strips = new();
+    readonly Dictionary<(IntPtr Taskbar, TaskbarZone Zone), (int BlockCount, bool CompactLabels)> _fitHistory = new();
     readonly Dictionary<IntPtr, StripWindow> stripsByHwnd = new();
     readonly Dictionary<IntPtr, UiaCacheEntry> uiaCache = new();
     bool classRegistered, disposed;
@@ -174,7 +175,13 @@ public sealed class TaskbarReadoutWidget : IDisposable
 
                 bool rtl = (GetWindowLongPtr(tb.Hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_LAYOUTRTL) != 0;
                 bool isWin11 = FindWindowExW(tb.Hwnd, IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero;
-                bool hasLeft = leftBlocks.Count > 0;
+                string monitorId = MultiMonitorHelper.GetMonitorHardwareId(tb.DeviceName);
+                string monitorMode = viewModel.Settings.TaskbarMonitorModes.TryGetValue(monitorId, out var mm)
+                    ? TaskbarMonitorMode.Normalize(mm)
+                    : TaskbarMonitorMode.Auto;
+                if (monitorMode == TaskbarMonitorMode.Off) continue;
+
+                bool hasLeft = leftBlocks.Count > 0 && monitorMode != TaskbarMonitorMode.RightOnly;
                 bool hasRight = rightBlocks.Count > 0;
 
                 // Resolve Right-side tray / secondary-clock bounds.
@@ -206,7 +213,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
                 }
 
                 bool needWidgets = isWin11 && (hasLeft || (hasRight && leftAligned));
-                bool needTaskButtons = hasRight && placement == TaskbarPlacementMode.AfterTaskButtons;
+                bool needTaskButtons = hasLeft || hasRight;
                 bool needSecondaryClock = hasRight && !tb.IsPrimary && !haveClockWin32;
                 var uia = QueryTaskbarElements(tb.Hwnd, tb.Bounds, needWidgets, needTaskButtons, needSecondaryClock, isWin11);
 
@@ -221,39 +228,70 @@ public sealed class TaskbarReadoutWidget : IDisposable
                 (int Left, int Right)? taskBounds = uia.TaskButtonsRect is { IsEmpty: false } tbr
                     ? ((int)Math.Floor(tbr.Left), (int)Math.Ceiling(tbr.Right)) : null;
 
+                var freeSpans = TaskbarLayout.ComputeFreeSpans(
+                    rtl, tb.Bounds.Left, tb.Bounds.Right, trayLeft, trayRight, gapPx, widgetsBounds, taskBounds);
+
                 if (hasLeft)
                 {
                     var key = (tb.Hwnd, TaskbarZone.Left);
-                    wantedKeys.Add(key);
-                    var strip = UpdateStrip(key, tb.Hwnd, leftBlocks, dpi, light, height, background, style, styleKey);
-                    if (strip != null)
+                    var (prevCount, prevCompact) = _fitHistory.TryGetValue(key, out var prev) ? prev : (-1, viewModel.Taskbar.CompactLabels);
+                    var fit = TaskbarLayout.FitBlocks(
+                        freeSpans.LeftFreePx,
+                        leftBlocks.Count,
+                        viewModel.Taskbar.CompactLabels,
+                        (count, compact) => MeasureStripWidth(leftBlocks, count, dpi, light, height, background, style),
+                        prevCount,
+                        prevCompact);
+                    _fitHistory[key] = (fit.BlockCount, fit.CompactLabels);
+
+                    if (!fit.Hidden)
                     {
-                        int x = TaskbarLayout.ComputeLeftZoneClientX(leftOffset, rtl, tb.Bounds.Left, tb.Bounds.Right, strip.Width, gapPx, widgetsBounds);
-                        int y = Math.Clamp((height - strip.Height) / 2 + verticalOffset, 0, Math.Max(0, height - strip.Height));
-                        PositionStrip(strip, x, y);
+                        wantedKeys.Add(key);
+                        var fittedBlocks = fit.BlockCount == leftBlocks.Count ? leftBlocks : leftBlocks.Take(fit.BlockCount).ToList();
+                        var strip = UpdateStrip(key, tb.Hwnd, fittedBlocks, dpi, light, height, background, style, styleKey);
+                        if (strip != null)
+                        {
+                            int x = TaskbarLayout.ComputeLeftZoneClientX(leftOffset, rtl, tb.Bounds.Left, tb.Bounds.Right, strip.Width, gapPx, widgetsBounds);
+                            int y = Math.Clamp((height - strip.Height) / 2 + verticalOffset, 0, Math.Max(0, height - strip.Height));
+                            PositionStrip(strip, x, y);
+                        }
                     }
                 }
 
                 if (hasRight)
                 {
                     var key = (tb.Hwnd, TaskbarZone.Right);
-                    wantedKeys.Add(key);
-                    var strip = UpdateStrip(key, tb.Hwnd, rightBlocks, dpi, light, height, background, style, styleKey);
-                    if (strip != null)
-                    {
-                        int x = TaskbarLayout.ComputeClientX(
-                            placement, rightOffset, rtl,
-                            tb.Bounds.Left, tb.Bounds.Right,
-                            trayLeft, trayRight,
-                            strip.Width, gapPx,
-                            widgetsBounds, taskBounds);
-                        int y = Math.Clamp((height - strip.Height) / 2 + verticalOffset, 0, Math.Max(0, height - strip.Height));
-                        PositionStrip(strip, x, y);
+                    var (prevCount, prevCompact) = _fitHistory.TryGetValue(key, out var prev) ? prev : (-1, viewModel.Taskbar.CompactLabels);
+                    var fit = TaskbarLayout.FitBlocks(
+                        freeSpans.RightFreePx,
+                        rightBlocks.Count,
+                        viewModel.Taskbar.CompactLabels,
+                        (count, compact) => MeasureStripWidth(rightBlocks, count, dpi, light, height, background, style),
+                        prevCount,
+                        prevCompact);
+                    _fitHistory[key] = (fit.BlockCount, fit.CompactLabels);
 
-                        if (tb.IsPrimary && !rtl && !isWin11 && placement == TaskbarPlacementMode.LeftOfTray)
+                    if (!fit.Hidden)
+                    {
+                        wantedKeys.Add(key);
+                        var fittedBlocks = fit.BlockCount == rightBlocks.Count ? rightBlocks : rightBlocks.Take(fit.BlockCount).ToList();
+                        var strip = UpdateStrip(key, tb.Hwnd, fittedBlocks, dpi, light, height, background, style, styleKey);
+                        if (strip != null)
                         {
-                            ShrinkRebar(tb.Hwnd, x);
-                            shrunkPrimaryRebar = true;
+                            int x = TaskbarLayout.ComputeClientX(
+                                placement, rightOffset, rtl,
+                                tb.Bounds.Left, tb.Bounds.Right,
+                                trayLeft, trayRight,
+                                strip.Width, gapPx,
+                                widgetsBounds, taskBounds);
+                            int y = Math.Clamp((height - strip.Height) / 2 + verticalOffset, 0, Math.Max(0, height - strip.Height));
+                            PositionStrip(strip, x, y);
+
+                            if (tb.IsPrimary && !rtl && !isWin11 && placement == TaskbarPlacementMode.LeftOfTray)
+                            {
+                                ShrinkRebar(tb.Hwnd, x);
+                                shrunkPrimaryRebar = true;
+                            }
                         }
                     }
                 }
@@ -432,6 +470,20 @@ public sealed class TaskbarReadoutWidget : IDisposable
             });
         });
         return entry;
+    }
+
+    private static int MeasureStripWidth(
+        IReadOnlyList<TaskbarBlock> blocks,
+        int count,
+        double dpi,
+        bool light,
+        int height,
+        bool background,
+        TaskbarAppearance style)
+    {
+        if (count <= 0) return 0;
+        var slice = count == blocks.Count ? blocks : blocks.Take(count).ToList();
+        return TaskbarReadoutRenderer.Render(slice, dpi, !light, height, background, style)?.Width ?? 0;
     }
 
     static System.Windows.Rect? FindWin11TaskButtonsBounds(AutomationElement root, Rect taskbarBounds)

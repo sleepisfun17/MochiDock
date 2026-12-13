@@ -182,6 +182,7 @@ public partial class MainViewModel
         App.BeginOnUI(() =>
         {
             CurrentMedia = info;
+            _hardwareService.SetActiveMedia(info.IsPlaying, info.AppSource, info.SessionIdentity);
             OnPropertyChanged(nameof(IsAudioWaveformVisible));
             string trackIdentity = LrclibService.CreateIdentity(info.SessionIdentity, info.Title, info.Artist, info.Album, info.Duration.TotalSeconds).Key;
             if (!trackIdentity.Equals(_lastFetchedTrack, StringComparison.Ordinal))

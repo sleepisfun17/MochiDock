@@ -45,13 +45,22 @@
         </Style.Triggers>
     </Style>
 
+    <!-- An outlined panel that sets one group of rows apart from the next. -->
+    <Style x:Key="SettingsGroupPanel" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource IslandSubCardBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+
     <Style TargetType="{x:Type s:SettingRow}">
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Margin" Value="0,0,0,2"/>
+        <Setter Property="Margin" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type s:SettingRow}">
-                    <Border BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,12">
+                    <Border x:Name="Divider" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -66,6 +75,11 @@
                             <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                         </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsLast" Value="True">
+                            <Setter TargetName="Divider" Property="BorderThickness" Value="0"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

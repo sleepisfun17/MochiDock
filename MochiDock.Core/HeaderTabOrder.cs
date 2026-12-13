@@ -12,6 +12,7 @@ public enum HeaderTabId
     Countdowns,
     Week,
     Room,
+    Games,
     AiUsage,
     Script,
     Downloads,
@@ -25,7 +26,7 @@ public sealed record HeaderTabDescriptor(
     string SettingPropertyName);
 
 /// <summary>
-/// Pure policy for the 14 toggleable feature tabs in the dock header: canonical descriptors,
+/// Pure policy for the 15 toggleable feature tabs in the dock header: canonical descriptors,
 /// persisted-order normalization, move/reorder helpers, and default-order detection.
 /// Media and conditional notification tabs (WhatsApp, Email, Discord, Apps) stay pinned at the front.
 /// </summary>
@@ -43,6 +44,7 @@ public static class HeaderTabOrder
         new(HeaderTabId.Countdowns, "Countdowns", "Countdowns to all-day events from your linked calendars, and daily habits to tick off.", "ShowCountdownsTab"),
         new(HeaderTabId.Week, "Week", "Week in review: focus, tasks, meetings, games and messages.", "ShowWeekTab"),
         new(HeaderTabId.Room, "Room", "Your mascot's room: care streak, mood today and accessories.", "ShowRoomTab"),
+        new(HeaderTabId.Games, "Games", "Launch your games and see how long you played them.", "ShowGamesTab"),
         new(HeaderTabId.AiUsage, "AI usage", "Usage of AI coding tools.", "ShowAiUsageTab"),
         new(HeaderTabId.Script, "Script", "Teleprompter-style script reader.", "ShowScriptTab"),
         new(HeaderTabId.Downloads, "Downloads", "Media downloader.", "ShowDownloadsTab"),

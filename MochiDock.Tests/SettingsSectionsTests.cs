@@ -12,9 +12,9 @@ public class SettingsSectionsTests
     }
 
     [Fact]
-    public void SidebarOrderStartsWithGeneralAndEndsWithData()
+    public void SidebarOrderStartsWithHomeAndEndsWithData()
     {
-        Assert.Equal(SettingsSections.General, SettingsSections.All[0].Id);
+        Assert.Equal(SettingsSections.Home, SettingsSections.All[0].Id);
         Assert.Equal(SettingsSections.Data, SettingsSections.All[^1].Id);
     }
 
@@ -28,9 +28,14 @@ public class SettingsSectionsTests
     [InlineData("discord", "apps")]
     [InlineData("reminders", "calendar")]
     [InlineData("capsule-content", "capsule")]
-    [InlineData("unknown", "general")]
-    [InlineData("", "general")]
-    [InlineData(null, "general")]
+    [InlineData("display", "display")]
+    [InlineData("amd", "display")]
+    [InlineData("oled", "display")]
+    [InlineData("privacy", "privacy")]
+    [InlineData("general", "appearance")]
+    [InlineData("unknown", "home")]
+    [InlineData("", "home")]
+    [InlineData(null, "home")]
     public void ResolveMapsIdsAliasesAndFallsBack(string? target, string expected) =>
         Assert.Equal(expected, SettingsSections.Resolve(target));
 
@@ -49,7 +54,7 @@ public class SettingsSectionsTests
         // A group heading must not appear twice, so the sections of one group sit next to each other.
         var runs = all.Select(s => s.Group).Aggregate(new List<string>(), (list, g) => { if (list.Count == 0 || list[^1] != g) list.Add(g); return list; });
         Assert.Equal(runs.Count, runs.Distinct().Count());
-        Assert.Equal(new[] { "Dock & Look", "Messaging & Alerts", "Daily & Media", "PC & Gaming", "System" }, runs);
+        Assert.Equal(new[] { "Look", "Alerts", "Daily", "PC", "Privacy", "System" }, runs);
     }
 
     [Theory]
@@ -61,13 +66,13 @@ public class SettingsSectionsTests
     [InlineData("bold", SettingsSections.Taskbar)]
     [InlineData("all windows", SettingsSections.OtherApps)]
     [InlineData("discord", SettingsSections.OtherApps)]
-    [InlineData("do not disturb", SettingsSections.Gaming)]
+    [InlineData("do not disturb", SettingsSections.Notifications)]
     [InlineData("reminders", SettingsSections.Calendar)]
     [InlineData("hotkey", SettingsSections.Shortcuts)]
     [InlineData("meeting countdown", SettingsSections.Capsule)]
     [InlineData("backup", SettingsSections.Data)]
-    [InlineData("privacy screen", SettingsSections.General)]
-    [InlineData("date", SettingsSections.General)]
+    [InlineData("privacy screen", SettingsSections.Privacy)]
+    [InlineData("date", SettingsSections.Appearance)]
     [InlineData("updates", SettingsSections.Data)]
     [InlineData("fx", SettingsSections.Tabs)]
     public void SearchMatchesSectionsByTitleDescriptionOrKeywords(string query, string expectedId)

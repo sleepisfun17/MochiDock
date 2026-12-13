@@ -63,4 +63,57 @@ public partial class MainViewModel
 
     public void RemoveGameProfile(string game) =>
         UpdateSettings(x => x.GameProfiles.RemoveAll(p => GameProfiles.Key(p.Game) == GameProfiles.Key(game)));
+
+    public string CurrentGameProcessForExclusion() =>
+        IsGamingSessionActive ? _hardwareService.CurrentGameProcessName : "";
+
+    public bool AddNotGameProcess(string? processName)
+    {
+        string normalized = GameDetectionPolicy.NormalizeProcessName(processName);
+        if (normalized.Length == 0) return false;
+
+        bool added = false;
+        UpdateSettings(x =>
+        {
+            if (!x.NotGameProcesses.Any(p => string.Equals(GameDetectionPolicy.NormalizeProcessName(p), normalized, StringComparison.OrdinalIgnoreCase)))
+            {
+                x.NotGameProcesses.Add(normalized);
+                added = true;
+            }
+        });
+        _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
+
+        if (IsGamingSessionActive && string.Equals(
+            GameDetectionPolicy.NormalizeProcessName(_hardwareService.CurrentGameProcessName),
+            normalized,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            EndPlaytimeSession();
+            EndGameProfile();
+            var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
+            if (ended != null) OnGameSessionEnded(ended);
+        }
+
+        return added;
+    }
+
+    public void RemoveNotGameProcess(string processName)
+    {
+        string normalized = GameDetectionPolicy.NormalizeProcessName(processName);
+        if (normalized.Length == 0) return;
+
+        UpdateSettings(x => x.NotGameProcesses.RemoveAll(
+            p => string.Equals(GameDetectionPolicy.NormalizeProcessName(p), normalized, StringComparison.OrdinalIgnoreCase)));
+        _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
+    }
+
+    public bool MarkCurrentGameAsNotGame()
+    {
+        string proc = CurrentGameProcessForExclusion();
+        if (proc.Length == 0) proc = CurrentGameNameForProfile();
+        return proc.Length > 0 && AddNotGameProcess(proc);
+    }
+
+    /// <summary>The Riot launch buttons on the Games card.</summary>
+    public bool ShowRiotLaunch => _settings.EnableRiotSwitcher;
 }

@@ -41,6 +41,8 @@ public enum SettingsApply
     MailAccounts = 1 << 12,
     /// <summary>Sync the floating Desktop Companion window visibility, size, and behavior.</summary>
     Companion = 1 << 13,
+    /// <summary>Start, stop or reset OLED care (pixel shift and idle dim) on the compact dock.</summary>
+    OledCare = 1 << 14,
 }
 
 public partial class MainViewModel
@@ -141,6 +143,7 @@ public partial class MainViewModel
         if (effects.HasFlag(SettingsApply.MailAccounts)) ImapMail?.Configure(_settings.ImapAccounts);
         if (effects.HasFlag(SettingsApply.Reminders)) ApplyReminderSettings();
         ApplyAutoQuietSettings();
+        OnPropertyChanged(nameof(ShowRiotLaunch));
         if (effects.HasFlag(SettingsApply.HardwareAlerts)) _hardwareAlerts.ResetContinuity();
         if (effects.HasFlag(SettingsApply.Gowa)) _ = ApplyGowaSettingsAsync();
         if (effects.HasFlag(SettingsApply.Weather)) _ = RefreshWeatherAsync();

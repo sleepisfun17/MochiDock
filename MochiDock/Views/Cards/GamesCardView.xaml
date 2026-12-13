@@ -1,0 +1,24 @@
+<UserControl x:Class="MochiDock.Views.Cards.GamesCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource IslandUiFont}">
+    <!-- Launch tiles with playtime, or one game's detail. Drawn by Render(model), which the card-design harness also calls with fixtures. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <WrapPanel x:Name="Tiles"/>
+                <StackPanel x:Name="Detail" Visibility="Collapsed"/>
+                <StackPanel x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,60,0,0">
+                    <TextBlock Text="No games yet" Style="{StaticResource CardHeadingText}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Add your games in Settings, under Gaming." Style="{StaticResource CardCaptionText}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
+                    <Button x:Name="AddButton" Content="Add games" Style="{StaticResource ActionButton}" HorizontalAlignment="Center" Margin="0"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+        <TextBlock x:Name="Message" Grid.Row="1" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandWarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+    </Grid>
+</UserControl>

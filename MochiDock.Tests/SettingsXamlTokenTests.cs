@@ -31,6 +31,7 @@ public class SettingsXamlTokenTests
         // One option, one place: a label repeated across section pages means the same setting is offered twice.
         var label = new Regex(@"<s:SettingRow[^>]*?\sLabel=""([^""]+)""", RegexOptions.Compiled | RegexOptions.Singleline);
         var duplicates = Directory.GetFiles(Path.Combine(FindSettingsViews(), "Sections"), "*.xaml")
+            .Where(file => !string.Equals(Path.GetFileName(file), "HomeSectionView.xaml", StringComparison.OrdinalIgnoreCase))
             .SelectMany(file => label.Matches(File.ReadAllText(file)).Select(m => (Label: m.Groups[1].Value, File: Path.GetFileName(file))))
             .GroupBy(x => x.Label, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Select(x => x.File).Distinct().Count() > 1)
@@ -137,5 +138,13 @@ public class SettingsXamlTokenTests
             .Select(x => $"TaskbarHoverCardWindow.xaml:{x.n}")
             .ToList();
         Assert.True(offenders.Count == 0, "Hex colours in Taskbar Hover Card XAML: " + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void EverySidebarGroupHasAColour()
+    {
+        var window = File.ReadAllText(Path.Combine(FindSettingsViews(), "AdvancedSettingsWindow.xaml"));
+        foreach (var group in MochiDock.Core.SettingsSections.All.Select(s => s.Group).Distinct())
+            Assert.Contains($"Binding=\"{{Binding Name}}\" Value=\"{group}\"", window);
     }
 }

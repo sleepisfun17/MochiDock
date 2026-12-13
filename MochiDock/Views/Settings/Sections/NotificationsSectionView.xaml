@@ -5,67 +5,129 @@
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Sounds and mutes" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Notification sounds" Description="Play a sound with notifications.">
-            <CheckBox IsChecked="{Binding EnableSounds, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Mute WhatsApp" Description="No pop-ups for WhatsApp messages.">
-            <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Mute email" Description="No pop-ups for new email.">
-            <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Mute Discord" Description="No pop-ups for Discord notifications.">
-            <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Mute other apps" Description="No pop-ups from the apps chosen in Discord &amp; Other Apps.">
-            <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Notification sounds" Description="Play a sound with notifications.">
+                    <CheckBox IsChecked="{Binding EnableSounds, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Mute WhatsApp" Description="No pop-ups for WhatsApp messages.">
+                    <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Mute email" Description="No pop-ups for new email.">
+                    <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Mute Discord" Description="No pop-ups for Discord notifications.">
+                    <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Mute other apps" Description="No pop-ups from the apps chosen in Discord &amp; Other Apps.">
+                    <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Snooze and quiet hours" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Snooze" Description="Pause every notification for a while.">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource ActionButton}" Content="1 hour" Click="Snooze1_Click" Margin="0"/>
-                    <Button Style="{StaticResource ActionButton}" Content="8 hours" Click="Snooze8_Click" Margin="8,0,0,0"/>
-                    <Button x:Name="ClearSnoozeBtn" Style="{StaticResource ActionButton}" Content="Resume" Click="ClearSnooze_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-                <TextBlock x:Name="SnoozeStatusText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Quiet hours" Description="Silence notifications every day between the start and end time. A window that crosses midnight is fine; equal times mean no quiet period.">
-            <CheckBox x:Name="QuietHoursCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="QuietStartRow" Label="Quiet hours start" Description="24-hour time, for example 22:00.">
-            <TextBox x:Name="QuietStartBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="QuietEndRow" Label="Quiet hours end" Description="24-hour time, for example 07:00.">
-            <TextBox x:Name="QuietEndBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Snooze" Description="Pause every notification for a while.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource ActionButton}" Content="1 hour" Click="Snooze1_Click" Margin="0"/>
+                            <Button Style="{StaticResource ActionButton}" Content="8 hours" Click="Snooze8_Click" Margin="8,0,0,0"/>
+                            <Button x:Name="ClearSnoozeBtn" Style="{StaticResource ActionButton}" Content="Resume" Click="ClearSnooze_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SnoozeStatusText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Quiet hours" Description="Silence notifications every day between the start and end time. A window that crosses midnight is fine; equal times mean no quiet period.">
+                    <CheckBox x:Name="QuietHoursCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="QuietStartRow" Label="Quiet hours start" Description="24-hour time, for example 22:00.">
+                    <TextBox x:Name="QuietStartBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="QuietEndRow" Label="Quiet hours end" Description="24-hour time, for example 07:00.">
+                    <TextBox x:Name="QuietEndBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Automatic quiet" Margin="0,18,0,2"/>
-        <s:SettingRow Label="During meetings" Description="Hold notifications while a calendar event that looks like a meeting is in progress (a call link, or a title such as standup or 1:1). All-day events never count.">
-            <CheckBox x:Name="AutoQuietMeetingsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="During focus sessions" Description="Hold notifications while a focus session runs. Breaks and pauses let them through.">
-            <CheckBox x:Name="AutoQuietFocusCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming (Gaming &amp; Display) instead.">
-            <CheckBox x:Name="AutoQuietFullScreenCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="During meetings" Description="Hold notifications while a calendar event that looks like a meeting is in progress (a call link, or a title such as standup or 1:1). All-day events never count.">
+                    <CheckBox x:Name="AutoQuietMeetingsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="During focus sessions" Description="Hold notifications while a focus session runs. Breaks and pauses let them through.">
+                    <CheckBox x:Name="AutoQuietFocusCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="While a full-screen app is open" Description="Hold notifications while Windows reports a full-screen app or presentation mode, such as a video or a slideshow. Games follow Do not disturb while gaming instead.">
+                    <CheckBox x:Name="AutoQuietFullScreenCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Notifications while gaming" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Do not disturb while gaming" Description="Hold notifications while a game is running.">
+                    <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="AllowAddRow" Label="Let through while gaming" Description="Chats and people whose messages still show in the gaming capsule (with a sound, never expanding the dock) while Do not disturb while gaming is on. Everything else waits for the summary. Add the sender of the latest notification, or type a Discord name and press Add Discord sender (Enter works too).">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button Style="{StaticResource ActionButton}" Content="Add last WhatsApp chat" Click="AllowWhatsApp_Click" Margin="0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="AllowDiscordBox" Style="{StaticResource ModernDarkTextBox}" Width="200" KeyDown="AllowDiscord_KeyDown" AutomationProperties.Name="Discord sender" controls:TextBoxHint.Text="Discord name"/>
+                            <Button Style="{StaticResource ActionButton}" Content="Add Discord sender" Click="AllowDiscord_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <ItemsControl x:Name="AllowList" Margin="0,2,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Kind}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Width="70" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Key}"/>
+                                <Button Grid.Column="2" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveAllow_Click" Margin="8,0,0,0" Padding="8,3"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </s:SettingsGroup>
+        </Border>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="When quiet ends" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Show a summary" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people let through while gaming (Gaming &amp; Display) also get through automatic quiet.">
-            <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Show a summary" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people let through while gaming also get through automatic quiet.">
+                    <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Pop-ups" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
-            <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Overnight greeting" Description="Summarise what arrived while the PC was locked when you come back.">
-            <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
-            <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
+                    <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Overnight greeting" Description="Summarise what arrived while the PC was locked when you come back.">
+                    <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
+                    <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Reminders" Tag="calendar" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Lock screen notifications" Tag="privacy" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Gaming" Tag="gaming" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

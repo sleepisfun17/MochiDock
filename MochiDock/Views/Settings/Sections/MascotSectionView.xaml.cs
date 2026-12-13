@@ -8,7 +8,7 @@ using MochiDock.Core;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>Mascot character, status badge style with live preview, expressions and birthday.</summary>
+/// <summary>Mascot character, status badge style with live preview, and expressions.</summary>
 public partial class MascotSectionView : SettingsSectionBase
 {
     private sealed class MascotTileItem : INotifyPropertyChanged
@@ -114,7 +114,6 @@ public partial class MascotSectionView : SettingsSectionBase
         MouthShibaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Shiba, settings.ShowCatMouth, settings.MascotMouths);
         MouthKumaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Kuma, settings.ShowCatMouth, settings.MascotMouths);
         ExpressiveCheck.IsChecked = settings.ExpressiveMochi;
-        LoadBirthday(settings.BirthdayMonthDay);
 
         EnableCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
         var compSize = DesktopCompanion.ParseSize(settings.CompanionSize);
@@ -231,40 +230,7 @@ public partial class MascotSectionView : SettingsSectionBase
         ViewModel?.UpdateSettings(x => x.ExpressiveMochi = on);
     }
 
-    // Month and day pickers; "None" in either clears the birthday. The month list is built once.
-    private void LoadBirthday(string? monthDay)
-    {
-        if (BirthdayMonthCombo.Items.Count == 0)
-        {
-            BirthdayMonthCombo.Items.Add(new ComboBoxItem { Content = "None", Tag = 0 });
-            for (int m = 1; m <= 12; m++)
-                BirthdayMonthCombo.Items.Add(new ComboBoxItem { Content = CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m), Tag = m });
-            BirthdayDayCombo.Items.Add(new ComboBoxItem { Content = "-", Tag = 0 });
-            for (int d = 1; d <= 31; d++) BirthdayDayCombo.Items.Add(new ComboBoxItem { Content = d.ToString(CultureInfo.InvariantCulture), Tag = d });
-        }
-        var parsed = MascotTriggers.ParseMonthDay(monthDay);
-        BirthdayMonthCombo.SelectedIndex = parsed?.Month ?? 0;
-        BirthdayDayCombo.SelectedIndex = parsed?.Day ?? 0;
-    }
 
-    private void Birthday_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (!IsLoaded || Loading) return;
-        int month = (BirthdayMonthCombo.SelectedItem as ComboBoxItem)?.Tag is int m ? m : 0;
-        int day = (BirthdayDayCombo.SelectedItem as ComboBoxItem)?.Tag is int d ? d : 0;
-        if (month == 0 || day == 0)
-        {
-            BirthdayRow.Validation = month == 0 && day == 0 ? "" : "Choose both a month and a day.";
-            if (month == 0 && day == 0) { ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = ""); ViewModel?.RefreshCountdowns(); }
-            return;
-        }
-        string value = $"{month:00}-{day:00}";
-        if (MascotTriggers.ParseMonthDay(value) == null) { BirthdayRow.Validation = "That day does not exist in this month."; return; }
-        BirthdayRow.Validation = "";
-        ViewModel?.UpdateSettings(x => x.BirthdayMonthDay = value);
-        ViewModel?.RefreshCountdowns();   // the birthday countdown moves with it
-        ViewModel?.RefreshDayFace();
-    }
 
     private void UpdateCompanionSubOptionsEnabled(bool enabled)
     {

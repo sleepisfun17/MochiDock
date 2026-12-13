@@ -6,66 +6,89 @@
     <StackPanel>
         <!-- Alerts and temperatures -->
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Alerts and temperatures" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Hardware alerts" Description="Show a notice when CPU or GPU usage stays above its limit, or when a measured temperature reaches its Red limit. Alerts use measured readings only.">
-            <CheckBox IsChecked="{Binding EnableHardwareAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
-            <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="CPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>
-                    <Slider x:Name="CpuWarmSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="CPU orange temperature limit"/>
-                    <TextBlock Text="{Binding Value, ElementName=CpuWarmSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBlock Text="Red" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" VerticalAlignment="Center"/>
-                    <Slider x:Name="CpuHotSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="CPU red temperature limit"/>
-                    <TextBlock Text="{Binding Value, ElementName=CpuHotSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="GPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers GPU temperature alerts, Mochi's hot face, and taskbar warnings (measured readings only).">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>
-                    <Slider x:Name="GpuWarmSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="GPU orange temperature limit"/>
-                    <TextBlock Text="{Binding Value, ElementName=GpuWarmSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBlock Text="Red" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" VerticalAlignment="Center"/>
-                    <Slider x:Name="GpuHotSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="GPU red temperature limit"/>
-                    <TextBlock Text="{Binding Value, ElementName=GpuHotSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="CPU usage threshold" Description="Alert when CPU usage stays above this level." IsEnabled="{Binding EnableHardwareAlerts}">
-            <StackPanel Orientation="Horizontal">
-                <Slider x:Name="CpuSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="50" Maximum="100" ValueChanged="Threshold_Changed"/>
-                <TextBlock Text="{Binding Value, ElementName=CpuSlider, StringFormat='{}{0:0}%'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="GPU usage threshold" Description="Alert when GPU usage stays above this level." IsEnabled="{Binding EnableHardwareAlerts}">
-            <StackPanel Orientation="Horizontal">
-                <Slider x:Name="GpuSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="50" Maximum="100" ValueChanged="Threshold_Changed"/>
-                <TextBlock Text="{Binding Value, ElementName=GpuSlider, StringFormat='{}{0:0}%'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Sustained heat" Description="Also alert once when a measured CPU or GPU temperature stays at or above this level for the whole time chosen, for example during a long game. Mochi looks hot while it lasts." IsEnabled="{Binding EnableHardwareAlerts}">
-            <StackPanel Orientation="Horizontal">
-                <Slider x:Name="HeatSlider" Style="{StaticResource ModernDarkSlider}" Width="140" Minimum="60" Maximum="95" ValueChanged="Heat_Changed" AutomationProperties.Name="Sustained heat temperature"/>
-                <TextBlock Text="{Binding Value, ElementName=HeatSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
-                <ComboBox x:Name="HeatMinutesCombo" Style="{StaticResource ModernDarkComboBox}" Width="90" Margin="8,0,0,0" SelectionChanged="Heat_Changed" AutomationProperties.Name="Sustained heat duration">
-                    <ComboBoxItem Content="5 min" Tag="5"/>
-                    <ComboBoxItem Content="10 min" Tag="10"/>
-                    <ComboBoxItem Content="20 min" Tag="20"/>
-                </ComboBox>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Hardware alerts" Description="Show a notice when CPU or GPU usage stays above its limit, or when a measured temperature reaches its Red limit. Alerts use measured readings only.">
+                    <CheckBox IsChecked="{Binding EnableHardwareAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
+                    <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="CPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>
+                            <Slider x:Name="CpuWarmSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="CPU orange temperature limit"/>
+                            <TextBlock Text="{Binding Value, ElementName=CpuWarmSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Text="Red" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" VerticalAlignment="Center"/>
+                            <Slider x:Name="CpuHotSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="CPU red temperature limit"/>
+                            <TextBlock Text="{Binding Value, ElementName=CpuHotSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="GPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers GPU temperature alerts, Mochi's hot face, and taskbar warnings (measured readings only).">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>
+                            <Slider x:Name="GpuWarmSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="GPU orange temperature limit"/>
+                            <TextBlock Text="{Binding Value, ElementName=GpuWarmSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Text="Red" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" VerticalAlignment="Center"/>
+                            <Slider x:Name="GpuHotSlider" Style="{StaticResource ModernDarkSlider}" Width="160" Minimum="40" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="TempColor_Changed" AutomationProperties.Name="GPU red temperature limit"/>
+                            <TextBlock Text="{Binding Value, ElementName=GpuHotSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="CPU usage threshold" Description="Alert when CPU usage stays above this level." IsEnabled="{Binding EnableHardwareAlerts}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="CpuSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="50" Maximum="100" ValueChanged="Threshold_Changed"/>
+                        <TextBlock Text="{Binding Value, ElementName=CpuSlider, StringFormat='{}{0:0}%'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="GPU usage threshold" Description="Alert when GPU usage stays above this level." IsEnabled="{Binding EnableHardwareAlerts}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="GpuSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="50" Maximum="100" ValueChanged="Threshold_Changed"/>
+                        <TextBlock Text="{Binding Value, ElementName=GpuSlider, StringFormat='{}{0:0}%'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Sustained heat" Description="Also alert once when a measured CPU or GPU temperature stays at or above this level for the whole time chosen, for example during a long game. Mochi looks hot while it lasts." IsEnabled="{Binding EnableHardwareAlerts}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="HeatSlider" Style="{StaticResource ModernDarkSlider}" Width="140" Minimum="60" Maximum="95" ValueChanged="Heat_Changed" AutomationProperties.Name="Sustained heat temperature"/>
+                        <TextBlock Text="{Binding Value, ElementName=HeatSlider, StringFormat='{}{0:0} °C'}" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="HeatMinutesCombo" Style="{StaticResource ModernDarkComboBox}" Width="90" Margin="8,0,0,0" SelectionChanged="Heat_Changed" AutomationProperties.Name="Sustained heat duration">
+                            <ComboBoxItem Content="5 min" Tag="5"/>
+                            <ComboBoxItem Content="10 min" Tag="10"/>
+                            <ComboBoxItem Content="20 min" Tag="20"/>
+                        </ComboBox>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <!-- Sensors & history -->
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Sensors and history" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="HistoryRow" Label="Keep a 24-hour history" Description="Records CPU and GPU load and temperature and memory once every 15 seconds (one point a minute) for the Stats charts' 24 h view. Paused while the PC is locked or the screen is off. Kept on this PC only, in StatsHistory.json.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox IsChecked="{Binding RecordStatsHistory, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearHistory_Click" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="More options — PawnIO sensor driver" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="A real CPU temperature and more CPU sensors" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
         <s:SettingRow Label="PawnIO driver (optional)" Description="Lets MochiDock read a real CPU temperature and more CPU sensors. Without it the CPU temperature is an estimate (marked ~) and the power total uses Windows' own counters. PawnIO is a separate third-party kernel driver (freeware, its own licence) that you install yourself; MochiDock never installs it.">
             <StackPanel>
                 <TextBlock x:Name="PawnIoStatusText" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
@@ -76,26 +99,30 @@
                 </StackPanel>
             </StackPanel>
         </s:SettingRow>
-        <s:SettingRow x:Name="HistoryRow" Label="Keep a 24-hour history" Description="Records CPU and GPU load and temperature and memory once every 15 seconds (one point a minute) for the Stats charts' 24 h view. Paused while the PC is locked or the screen is off. Kept on this PC only, in StatsHistory.json.">
-            <StackPanel Orientation="Horizontal">
-                <CheckBox IsChecked="{Binding RecordStatsHistory, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center"/>
-                <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearHistory_Click" Margin="12,0,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
+            </s:SettingsGroup>
+        </Expander>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Wireless devices" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Wireless device batteries" Description="Read mouse and keyboard battery levels (Rongyuan/Monsgeek, LAMZU, Bluetooth, standard HID). Shown on the Battery page; a low device gives a silent notice at 15%.">
-            <CheckBox IsChecked="{Binding Battery.EnableDevices, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Device batteries on the taskbar" Description="The taskbar readout (and its plate) now lives in Settings > Taskbar.">
-            <Button Style="{StaticResource ActionButton}" Content="Open Taskbar settings" Click="OpenTaskbarSettings_Click" Margin="0"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Wireless device batteries" Description="Read mouse and keyboard battery levels (Rongyuan/Monsgeek, LAMZU, Bluetooth, standard HID). Shown on the Battery page; a low device gives a silent notice at 15%.">
+                    <CheckBox IsChecked="{Binding Battery.EnableDevices, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Device batteries on the taskbar" Description="The taskbar readout (and its plate) now lives in Settings > Taskbar.">
+                    <Button Style="{StaticResource ActionButton}" Content="Open Taskbar settings" Click="OpenTaskbarSettings_Click" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <!-- Power use -->
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Power use" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Log power usage" Description="Keep a running estimate of this PC's power use (energy, average and peak) per session and show the last session on the Battery page. About one sample every 10 seconds; stored only on this PC.">
-            <CheckBox IsChecked="{Binding Battery.EnablePowerLogging, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Log power usage" Description="Keep a running estimate of this PC's power use (energy, average and peak) per session and show the last session on the Battery page. About one sample every 10 seconds; stored only on this PC.">
+                    <CheckBox IsChecked="{Binding Battery.EnablePowerLogging, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <Border Margin="0,6,0,8" Padding="12" CornerRadius="8" Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1">
             <StackPanel Grid.IsSharedSizeScope="True">
@@ -186,5 +213,9 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Taskbar battery layout" Tag="taskbar" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

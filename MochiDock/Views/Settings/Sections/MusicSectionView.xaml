@@ -4,33 +4,41 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings">
     <StackPanel>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Lyrics" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Synced lyrics" Description="Fetch time-synced lyrics for the playing track.">
-            <CheckBox IsChecked="{Binding EnableSyncedLyrics, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Lyrics pronunciation" Description="Show romanised pronunciation under the lyric line.">
-            <CheckBox IsChecked="{Binding ShowLyricsPronunciation, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Furigana readings" Description="Show kana readings above kanji in Japanese lyrics.">
-            <CheckBox IsChecked="{Binding ShowLyricsFurigana, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Lyric timing" Description="Shift all lyric lines earlier or later if they drift from the audio (up to 5 seconds).">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding LyricsOffsetText}" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" MinWidth="70" Margin="0,0,10,0" TextAlignment="Right"/>
-                <Button Style="{StaticResource ActionButton}" Content="Earlier +0.1s" Click="Earlier_Click" Margin="0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Later −0.1s" Click="Later_Click" Margin="8,0,0,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Reset" Click="Reset_Click" Margin="8,0,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Synced lyrics" Description="Fetch time-synced lyrics for the playing track.">
+                    <CheckBox IsChecked="{Binding EnableSyncedLyrics, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Lyrics pronunciation" Description="Show romanised pronunciation under the lyric line.">
+                    <CheckBox IsChecked="{Binding ShowLyricsPronunciation, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Furigana readings" Description="Show kana readings above kanji in Japanese lyrics.">
+                    <CheckBox IsChecked="{Binding ShowLyricsFurigana, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Lyric timing" Description="Shift all lyric lines earlier or later if they drift from the audio (up to 5 seconds).">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding LyricsOffsetText}" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" MinWidth="70" Margin="0,0,10,0" TextAlignment="Right"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Earlier +0.1s" Click="Earlier_Click" Margin="0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Later −0.1s" Click="Later_Click" Margin="8,0,0,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="Reset_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Audio output" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Cycle devices" Description="Only switch between checked outputs. Cycles all devices when none are checked.">
-            <StackPanel>
-                <StackPanel x:Name="CycleDevicesPanel" Margin="0,0,0,6"/>
-                <Button Style="{StaticResource ActionButton}" Content="Refresh devices" Click="RefreshAudioDevices_Click" HorizontalAlignment="Left" Margin="0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Switch audio output" Description="Cycle to the next playback device immediately.">
-            <Button Style="{StaticResource ActionButton}" Content="Switch output" Click="SwitchAudio_Click" Margin="0"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Cycle devices" Description="Only switch between checked outputs. Cycles all devices when none are checked.">
+                    <StackPanel>
+                        <StackPanel x:Name="CycleDevicesPanel" Margin="0,0,0,6"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Refresh devices" Click="RefreshAudioDevices_Click" HorizontalAlignment="Left" Margin="0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Switch audio output" Description="Cycle to the next playback device immediately.">
+                    <Button Style="{StaticResource ActionButton}" Content="Switch output" Click="SwitchAudio_Click" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
     </StackPanel>
 </s:SettingsSectionBase>

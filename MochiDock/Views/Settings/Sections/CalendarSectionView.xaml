@@ -5,64 +5,90 @@
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Calendars" Margin="0,0,0,2"/>
-        <s:SettingRow x:Name="FeedsRow" Label="Connected calendars" Description="Link one or more calendars (for example Work and Personal). Secret addresses are encrypted for this Windows user and never shown again.">
-            <StackPanel MaxWidth="400">
-                <StackPanel x:Name="FeedsPanel"/>
-                <TextBlock x:Name="EmptyFeedsText" Text="No calendars connected yet." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Visibility="Collapsed"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                    <Button x:Name="RefreshBtn" Style="{StaticResource ActionButton}" Content="Refresh all" Click="Refresh_Click" Margin="0" Visibility="Collapsed"/>
-                </StackPanel>
-                <TextBlock x:Name="StatusText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="380" Margin="0,6,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow x:Name="AddRow" Label="Add a calendar" Description="Google Calendar: Settings › your calendar › Secret address in iCal format (https:// or webcal://).">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBox x:Name="NameBox" Style="{StaticResource ModernDarkTextBox}" Width="165" controls:TextBoxHint.Text="Name (e.g. Work)" AutomationProperties.Name="Calendar name"/>
-                    <ComboBox x:Name="ColorCombo" Style="{StaticResource ModernDarkComboBox}" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Calendar colour"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                    <PasswordBox x:Name="LinkBox" Style="{StaticResource ModernDarkPasswordBox}" PasswordChar="•" Width="200" PasswordChanged="LinkBox_PasswordChanged" AutomationProperties.Name="Calendar secret link"/>
-                    <Button x:Name="AddBtn" Style="{StaticResource ActionButton}" Content="Add" Click="Add_Click" Margin="8,0,0,0" IsEnabled="False"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="FeedsRow" Label="Connected calendars" Description="Link one or more calendars (for example Work and Personal). Secret addresses are encrypted for this Windows user and never shown again.">
+                    <StackPanel MaxWidth="400">
+                        <StackPanel x:Name="FeedsPanel"/>
+                        <TextBlock x:Name="EmptyFeedsText" Text="No calendars connected yet." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Visibility="Collapsed"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button x:Name="RefreshBtn" Style="{StaticResource ActionButton}" Content="Refresh all" Click="Refresh_Click" Margin="0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <TextBlock x:Name="StatusText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="380" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="AddRow" Label="Add a calendar" Description="Google Calendar: Settings › your calendar › Secret address in iCal format (https:// or webcal://).">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBox x:Name="NameBox" Style="{StaticResource ModernDarkTextBox}" Width="165" controls:TextBoxHint.Text="Name (e.g. Work)" AutomationProperties.Name="Calendar name"/>
+                            <ComboBox x:Name="ColorCombo" Style="{StaticResource ModernDarkComboBox}" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Calendar colour"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                            <PasswordBox x:Name="LinkBox" Style="{StaticResource ModernDarkPasswordBox}" PasswordChar="•" Width="200" PasswordChanged="LinkBox_PasswordChanged" AutomationProperties.Name="Calendar secret link"/>
+                            <Button x:Name="AddBtn" Style="{StaticResource ActionButton}" Content="Add" Click="Add_Click" Margin="8,0,0,0" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Week starts on Monday" Description="Otherwise weeks start on Sunday.">
-            <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Japan holidays" Description="Mark Japanese public holidays in the calendar.">
-            <CheckBox IsChecked="{Binding ShowJapanHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
-            <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Count down to holidays" Description="Add each chosen country's next public holiday to the Countdowns tab, with its flag.">
-            <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Week starts on Monday" Description="Otherwise weeks start on Sunday.">
+                    <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Japan holidays" Description="Mark Japanese public holidays in the calendar.">
+                    <CheckBox IsChecked="{Binding ShowJapanHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
+                    <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Count down to holidays" Description="Add each chosen country's next public holiday to the Countdowns tab, with its flag.">
+                    <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Birthday" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="BirthdayRow" Label="Your birthday" Description="Mochi wears a party hat all day on your birthday. Only the month and day are kept, on this PC.">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox x:Name="BirthdayMonthCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday month"/>
+                        <ComboBox x:Name="BirthdayDayCombo" Style="{StaticResource ModernDarkComboBox}" Width="70" Margin="8,0,0,0" SelectionChanged="Birthday_Changed" AutomationProperties.Name="Birthday day"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Count down to your birthday" Description="Add your birthday to the Countdowns tab.">
+                    <CheckBox IsChecked="{Binding CountdownBirthday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to your birthday"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Reminders" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Event and task reminders" Description="Show a notice with a sound shortly before a calendar event or a task with a due time starts. One switch for both. Snooze, quiet hours, games and a locked PC hold it back.">
-            <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Reminders_Changed" Unchecked="Reminders_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Remind me" Description="How long before the start the reminder appears.">
-            <ComboBox x:Name="LeadCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="Lead_SelectionChanged">
-                <ComboBoxItem Content="At the start" Tag="0"/>
-                <ComboBoxItem Content="5 minutes before" Tag="5"/>
-                <ComboBoxItem Content="10 minutes before" Tag="10"/>
-                <ComboBoxItem Content="15 minutes before" Tag="15"/>
-                <ComboBoxItem Content="30 minutes before" Tag="30"/>
-            </ComboBox>
-        </s:SettingRow>
-        <s:SettingRow x:Name="OverdueRow" Label="Remind about overdue tasks" Description="A task with a due time is reminded again when it is due and 10 and 30 minutes later while it stays open. Click the reminder, or tick or delete the task, to stop them. A calendar event is reminded before it starts and once at its start.">
-            <CheckBox x:Name="OverdueCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Overdue_Changed" Unchecked="Overdue_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow Label="When the dock is hidden" Description="A full-screen app (a video, a game) hides the dock, so a reminder could not be seen. Play the sound and/or show a Windows notification once. Windows may hide notifications over a full-screen app (Focus assist), so the sound is the reliable part.">
-            <ComboBox x:Name="HiddenFallbackCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="HiddenFallback_SelectionChanged">
-                <ComboBoxItem Content="Sound and notification" Tag="SoundAndNotification"/>
-                <ComboBoxItem Content="Sound only" Tag="Sound"/>
-                <ComboBoxItem Content="Nothing" Tag="Off"/>
-            </ComboBox>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Event and task reminders" Description="Show a notice with a sound shortly before a calendar event or a task with a due time starts. One switch for both. Snooze, quiet hours, games and a locked PC hold it back.">
+                    <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Reminders_Changed" Unchecked="Reminders_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Remind me" Description="How long before the start the reminder appears.">
+                    <ComboBox x:Name="LeadCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="Lead_SelectionChanged">
+                        <ComboBoxItem Content="At the start" Tag="0"/>
+                        <ComboBoxItem Content="5 minutes before" Tag="5"/>
+                        <ComboBoxItem Content="10 minutes before" Tag="10"/>
+                        <ComboBoxItem Content="15 minutes before" Tag="15"/>
+                        <ComboBoxItem Content="30 minutes before" Tag="30"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow x:Name="OverdueRow" Label="Remind about overdue tasks" Description="A task with a due time is reminded again when it is due and 10 and 30 minutes later while it stays open. Click the reminder, or tick or delete the task, to stop them. A calendar event is reminded before it starts and once at its start.">
+                    <CheckBox x:Name="OverdueCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Overdue_Changed" Unchecked="Overdue_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="When the dock is hidden" Description="A full-screen app (a video, a game) hides the dock, so a reminder could not be seen. Play the sound and/or show a Windows notification once. Windows may hide notifications over a full-screen app (Focus assist), so the sound is the reliable part.">
+                    <ComboBox x:Name="HiddenFallbackCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="HiddenFallback_SelectionChanged">
+                        <ComboBoxItem Content="Sound and notification" Tag="SoundAndNotification"/>
+                        <ComboBoxItem Content="Sound only" Tag="Sound"/>
+                        <ComboBoxItem Content="Nothing" Tag="Off"/>
+                    </ComboBox>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
     </StackPanel>
 </s:SettingsSectionBase>

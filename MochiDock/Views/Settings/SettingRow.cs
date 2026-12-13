@@ -15,9 +15,14 @@ public class SettingRow : ContentControl
     public static readonly DependencyProperty NoteProperty =
         DependencyProperty.Register(nameof(Note), typeof(string), typeof(SettingRow), new PropertyMetadata(""));
 
+    public static readonly DependencyProperty IsLastProperty =
+        DependencyProperty.Register(nameof(IsLast), typeof(bool), typeof(SettingRow), new PropertyMetadata(false));
+
     static SettingRow() =>
         DefaultStyleKeyProperty.OverrideMetadata(typeof(SettingRow), new FrameworkPropertyMetadata(typeof(SettingRow)));
 
+    /// <summary>Set by <see cref="SettingsGroup"/> on the last row of a panel, which draws no divider.</summary>
+    public bool IsLast { get => (bool)GetValue(IsLastProperty); set => SetValue(IsLastProperty, value); }
     public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public string Description { get => (string)GetValue(DescriptionProperty); set => SetValue(DescriptionProperty, value); }
     /// <summary>Inline error text; empty hides the line.</summary>

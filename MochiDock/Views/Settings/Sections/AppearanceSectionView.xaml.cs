@@ -21,6 +21,15 @@ public partial class AppearanceSectionView : SettingsSectionBase
 
     protected override void LoadFromSettings()
     {
+        StartupCheck.IsChecked = ViewModel?.Settings.StartWithWindows ?? false;
+
+        // Labels carry today's date as the example, so rebuild them each time the page is shown.
+        var chosenDate = DateDisplay.Parse(ViewModel?.Settings.DateFormat);
+        DateFormatCombo.Items.Clear();
+        foreach (var style in Enum.GetValues<DateStyle>())
+            DateFormatCombo.Items.Add(new ComboBoxItem { Content = DateDisplay.Label(style, DateTime.Today), Tag = style });
+        DateFormatCombo.SelectedItem = DateFormatCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is DateStyle s && s == chosenDate);
+
         var vm = ViewModel;
         if (vm == null) return;
         var settings = vm.Settings;
@@ -51,6 +60,8 @@ public partial class AppearanceSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         if (ScaleCombo.SelectedItem is ComboBoxItem { Tag: int percent } && ViewModel != null) ViewModel.InterfaceScalePercent = percent;
     }
+
+
 
     private void ScaleDown_Click(object sender, RoutedEventArgs e) => ViewModel?.StepInterfaceScale(-1);
     private void ScaleUp_Click(object sender, RoutedEventArgs e) => ViewModel?.StepInterfaceScale(1);
@@ -111,5 +122,33 @@ public partial class AppearanceSectionView : SettingsSectionBase
         if (sender is not System.Windows.Controls.Button btn) return;
         double? ratio = DockVisibilityPolicy.PresetHorizontalRatio(btn.Tag as string);
         ViewModel?.UpdateSettings(x => x.IslandHorizontalRatio = ratio, SettingsApply.Reposition);
+    }
+
+    private void DateFormat_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        if (DateFormatCombo.SelectedItem is ComboBoxItem { Tag: DateStyle style }) ViewModel?.UpdateSettings(x => x.DateFormat = style.ToString());
+    }
+
+    private async void Startup_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null) return;
+        StartupRow.Validation = "";
+        StartupCheck.IsEnabled = false;
+        try
+        {
+            bool enabled = await StartupService.ToggleAsync();
+            ViewModel.UpdateSettings(x => x.StartWithWindows = enabled);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Settings", ex);
+            StartupRow.Validation = "Could not change startup: " + ex.Message;
+        }
+        finally
+        {
+            StartupCheck.IsEnabled = true;
+            StartupCheck.IsChecked = ViewModel.Settings.StartWithWindows;
+        }
     }
 }

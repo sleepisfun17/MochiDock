@@ -219,6 +219,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         var disconnected = new ComboBoxItem { Content = $"{target} (disconnected)", Tag = target };
         MonitorCombo.Items.Add(disconnected);
         MonitorCombo.SelectedItem = disconnected;
+        RebuildPerMonitorModes();
     }
 
     private void SelectFontFamily(string family)
@@ -567,6 +568,60 @@ public partial class TaskbarSectionView : SettingsSectionBase
         if (Loading || ViewModel == null) return;
         if (MonitorCombo.SelectedItem is ComboBoxItem item)
             ViewModel.Taskbar.Monitor = item.Tag as string ?? "";
+        RebuildPerMonitorModes();
+    }
+
+    private void RebuildPerMonitorModes()
+    {
+        var vm = ViewModel;
+        if (vm == null) return;
+        bool isAll = string.Equals(vm.Settings.TaskbarMonitor, TaskbarMonitorSelection.All, StringComparison.OrdinalIgnoreCase);
+        PerMonitorRow.Visibility = isAll ? Visibility.Visible : Visibility.Collapsed;
+        if (!isAll) return;
+
+        PerMonitorPanel.Children.Clear();
+        foreach (var mon in MultiMonitorHelper.GetAllMonitors())
+        {
+            string hwId = MultiMonitorHelper.GetMonitorHardwareId(mon.DeviceName);
+            string current = vm.Settings.TaskbarMonitorModes.TryGetValue(hwId, out var mode)
+                ? TaskbarMonitorMode.Normalize(mode)
+                : TaskbarMonitorMode.Auto;
+
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var label = new TextBlock
+            {
+                Text = mon.DisplayLabel,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            label.SetResourceReference(TextBlock.StyleProperty, "CardCaptionText");
+
+            var combo = new ComboBox { Width = 136 };
+            combo.SetResourceReference(ComboBox.StyleProperty, "ModernDarkComboBox");
+            combo.Items.Add(new ComboBoxItem { Content = "Auto (fit)", Tag = TaskbarMonitorMode.Auto });
+            combo.Items.Add(new ComboBoxItem { Content = "Right side only", Tag = TaskbarMonitorMode.RightOnly });
+            combo.Items.Add(new ComboBoxItem { Content = "Off", Tag = TaskbarMonitorMode.Off });
+            combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? combo.Items[0];
+            combo.SelectionChanged += (_, _) =>
+            {
+                if (Loading || combo.SelectedItem is not ComboBoxItem sel) return;
+                string next = sel.Tag as string ?? TaskbarMonitorMode.Auto;
+                vm.UpdateSettings(x =>
+                {
+                    if (next == TaskbarMonitorMode.Auto) x.TaskbarMonitorModes.Remove(hwId);
+                    else x.TaskbarMonitorModes[hwId] = next;
+                }, SettingsApply.None);
+            };
+
+            Grid.SetColumn(combo, 1);
+            row.Children.Add(label);
+            row.Children.Add(combo);
+            PerMonitorPanel.Children.Add(row);
+        }
     }
 
     private void Placement_Checked(object sender, RoutedEventArgs e)

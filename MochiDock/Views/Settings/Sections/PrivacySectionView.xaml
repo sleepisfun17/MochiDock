@@ -1,0 +1,86 @@
+<s:SettingsSectionBase x:Class="MochiDock.Views.Settings.Sections.PrivacySectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:MochiDock.Views.Settings">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy and behaviour" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Hide in full-screen apps" Description="Hide the dock while a full-screen app or game is in front.">
+                    <CheckBox IsChecked="{Binding HideInFullscreen, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Exclude from screen capture" Description="Keep the dock out of screenshots, recordings and screen sharing.">
+                    <CheckBox IsChecked="{Binding ExcludeFromScreenCapture, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Privacy screen" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsRowDescription}" Margin="0,0,0,6" Text="Black out every monitor without locking Windows (Win+L), so multi-monitor window sizes and layouts never reset."/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="PrivacyRow" Label="Privacy screen shortcut" Description="Blacks out every monitor without locking Windows, so window layouts never reset. Default Ctrl+Alt+L.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="PrivacyCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Privacy screen shortcut on"/>
+                        <TextBox x:Name="PrivacyBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="PrivacyBox_PreviewKeyDown" AutomationProperties.Name="Privacy screen shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="PrivacyReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the privacy screen shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Display style" Description="Choose whether the primary monitor shows a dim drifting clock with sleeping Mochi or pure black across every screen.">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="PrivacyStyleClockRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Clock &amp; sleeping Mochi" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="PrivacyStyleBlackRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Pure black" GroupName="PrivacyScreenStyle" Checked="PrivacyStyle_Checked"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <StackPanel x:Name="PrivacyOverlayOptionsPanel">
+                    <s:SettingRow Label="Overlay size" Description="Scale the sleeping mascot, clock, and notification cards on the privacy screen.">
+                        <WrapPanel Orientation="Horizontal">
+                            <RadioButton x:Name="PrivacySizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
+                            <RadioButton x:Name="PrivacySizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
+                            <RadioButton x:Name="PrivacySizeLargeRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Large" Tag="Large" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked"/>
+                        </WrapPanel>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Lock screen notifications" Description="How active notifications appear on the privacy screen.">
+                        <ComboBox x:Name="PrivacyNotifDetailCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="PrivacyNotifDetail_Changed" AutomationProperties.Name="Privacy screen notification detail">
+                            <ComboBoxItem Content="Icons &amp; counts only" Tag="CountsOnly"/>
+                            <ComboBoxItem Content="Sender &amp; title" Tag="SenderAndTitle"/>
+                            <ComboBoxItem Content="Full preview" Tag="FullPreview"/>
+                        </ComboBox>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Notification sources" Description="Choose which unread or active dock notifications appear on the privacy screen.">
+                        <WrapPanel Orientation="Horizontal">
+                            <CheckBox x:Name="PrivacyShowWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Content="WhatsApp" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Email" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Discord" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Other apps" Margin="0,2,0,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                        </WrapPanel>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Show on privacy screen" Description="Extra glanceable info shown under the clock when available.">
+                        <WrapPanel Orientation="Horizontal">
+                            <CheckBox x:Name="PrivacyShowMediaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Now playing" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowWeatherCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Weather" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowPrayerCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Next prayer" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                            <CheckBox x:Name="PrivacyShowMeetingCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Next meeting" Margin="0,2,0,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
+                        </WrapPanel>
+                    </s:SettingRow>
+                </StackPanel>
+                <s:SettingRow x:Name="PrivacyPinRow" Label="Unlock PIN (optional)" Description="4–8 digits required to dismiss the privacy screen. Visual privacy curtain only — not a replacement for Windows Win+L security.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <PasswordBox x:Name="PrivacyPinBox" Width="110" MaxLength="8" Padding="8,5" VerticalContentAlignment="Center"
+                                         Background="{DynamicResource IslandControlBackgroundBrush}" Foreground="{DynamicResource IslandInkBrush}"
+                                         BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1" CaretBrush="{DynamicResource IslandAccentBrush}"
+                                         AutomationProperties.Name="Privacy screen PIN"/>
+                            <Button Style="{StaticResource ActionButton}" Content="Set PIN" Click="SetPin_Click" Margin="8,0,0,0"/>
+                            <Button x:Name="ClearPinButton" Style="{StaticResource ActionButton}" Content="Clear" Click="ClearPin_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PrivacyPinStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Margin="0,5,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Try the privacy screen" Description="Cover all monitors with the privacy screen right away.">
+                    <Button Style="{StaticResource ActionButton}" Content="Activate now" Click="ActivatePrivacy_Click" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+    </StackPanel>
+</s:SettingsSectionBase>

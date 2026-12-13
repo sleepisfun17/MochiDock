@@ -4,7 +4,24 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Games tab** (off by default, Settings → Tabs & Modules): launch your games and see today's, this week's, 30-day and all-time hours, a daily chart, average FPS and when you last played. Add games in Settings → Gaming; League and VALORANT appear when the Riot account switcher is on. All-time totals start from the history already recorded.
+- **Riot account switcher** (Settings → Gaming → Riot accounts, off by default): keep one Riot sign-in for League of Legends and one for VALORANT, then launch either from Settings or the Games card. It copies the Riot Client's own "Stay signed in" session, encrypted for your Windows account; no password is typed or stored. It refuses to switch while a Riot game is running, or when the signed-in account has not been saved. Riot does not officially support this.
+- **AMD custom scaled resolutions** (Settings → Display): add and remove custom resolutions for Radeon cards, with a backup of the registry values and a display-driver restart.
+- **Home page in Settings**, with everyday settings and shortcuts to every area. Search now finds individual settings, not only pages.
+- **"Not a game"**: tell MochiDock an app is not a game, from the Games card or Settings → Gaming.
+- **OLED care** (Settings → Appearance → Screen care, off by default): helps prevent burn-in on OLED screens. The compact dock moves by a few pixels every few minutes, so its text and edges don't stay on the same pixels. After a chosen time without keyboard or mouse input (2 to 15 minutes, or never) it dims, and it brightens again as soon as you're back or a notice arrives.
+
+### Changed
+
+- **Settings reorganised** into Look, Alerts, Daily, PC, Privacy and System. New **Display** and **Privacy** pages; General is merged into **Theme & Dock**; the birthday moved to Calendar and gaming Do Not Disturb to Notifications; rarely used options sit under "More options". Saved settings are unchanged and old links still open the right page.
+
 ### Fixed
+
+- **Full-screen video treated as a game**: playing YouTube or other media full screen (for example in Zen Browser) no longer switches the dock to gaming mode.
+- **Taskbar readouts covering app icons** on narrow or crowded taskbars: the readouts now shorten their labels, drop trailing blocks or hide, and each monitor can be set to Auto, right side only or off.
+- **Drop-downs and tooltips too big at a larger Interface size**: at 125% they showed at about 156% because the zoom was applied twice, and drop-down lists came out wider than their box. They now match the rest of the dock and the Settings window.
 
 - **Outlook helper failing over and over (portable and source builds)**: these copies held an incomplete `MochiDock.OutlookHelper.exe` beside the app, which MochiDock started instead of the complete one in `OutlookHelper\`. It failed about every 80 seconds, filling the Windows Application log, and no Outlook mail arrived. Only a complete helper is started now. If it keeps failing, MochiDock tries five times with growing pauses, then stops and says so in **Settings → Health**. The installed version was not affected by the incomplete copy.
 

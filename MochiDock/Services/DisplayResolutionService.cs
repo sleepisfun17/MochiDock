@@ -96,20 +96,26 @@ public class DisplayResolutionService
         return list;
     }
 
-    public bool ApplyResolution(int width, int height, string? deviceName = null)
+    public bool ApplyResolution(int width, int height, string? deviceName = null) =>
+        ApplyResolution(width, height, refreshRate: 0, updateRegistry: true, deviceName: deviceName);
+
+    public bool ApplyResolution(int width, int height, int refreshRate, bool updateRegistry, string? deviceName = null)
     {
         var current = GetCurrentMode(deviceName);
         if (current == null) return false;
-        if (current.Width == width && current.Height == height) return true;
+        if (current.Width == width && current.Height == height && (refreshRate <= 0 || current.RefreshRate == refreshRate))
+            return true;
 
-        // Try to match the exact refresh rate of the current mode (e.g. 200Hz)
-        uint targetFreq = (uint)current.RefreshRate;
+        // Try to match the requested refresh rate, or the current mode's refresh rate (e.g. 280Hz)
+        uint targetFreq = (uint)(refreshRate > 0 ? refreshRate : current.RefreshRate);
         uint targetBpp = (uint)(current.BitsPerPixel > 0 ? current.BitsPerPixel : 32);
 
         // Find best matching mode from supported list for this monitor
         var supported = GetSupportedModes(deviceName);
-        var match = supported.FirstOrDefault(m => m.Width == width && m.Height == height && m.RefreshRate == current.RefreshRate)
-                    ?? supported.Where(m => m.Width == width && m.Height == height).OrderByDescending(m => m.RefreshRate).FirstOrDefault();
+        var match = (refreshRate > 0
+                ? supported.FirstOrDefault(m => m.Width == width && m.Height == height && m.RefreshRate == refreshRate)
+                : supported.FirstOrDefault(m => m.Width == width && m.Height == height && m.RefreshRate == current.RefreshRate))
+            ?? supported.Where(m => m.Width == width && m.Height == height).OrderByDescending(m => m.RefreshRate).FirstOrDefault();
 
         if (match != null)
         {
@@ -134,7 +140,8 @@ public class DisplayResolutionService
             devMode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
         }
 
-        int result = ChangeDisplaySettingsExA(deviceName, ref devMode, IntPtr.Zero, CDS_UPDATEREGISTRY, IntPtr.Zero);
+        uint flags = updateRegistry ? CDS_UPDATEREGISTRY : 0u;
+        int result = ChangeDisplaySettingsExA(deviceName, ref devMode, IntPtr.Zero, flags, IntPtr.Zero);
         if (result == DISP_CHANGE_SUCCESSFUL)
         {
             ResolutionChanged?.Invoke(width, height, (int)devMode.dmDisplayFrequency);

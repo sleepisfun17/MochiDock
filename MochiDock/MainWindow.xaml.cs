@@ -260,6 +260,8 @@ public partial class MainWindow : Window
         WhatsNewBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();_ = Task.Delay(3000).ContinueWith(_ => { if (_windowClosed || Dispatcher.HasShutdownStarted) return; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => { if (!_windowClosed && _settings.ShowStatsTab) CardTransitions.Preload("Hardware"); }); });};
         Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.DefaultPlaybackDeviceChanged-=OnDefaultPlaybackDeviceChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
+        Loaded += (_, _) => SyncOledCare();
+        Closed += (_, _) => StopOledCare();
 
         Closing += MainWindow_Closing;
         // The dock closes when the mouse leaves it. A shortcut or the tray can open it without the mouse ever entering (quick-add,
@@ -481,8 +483,7 @@ public partial class MainWindow : Window
     private MochiDock.Core.InterfaceScaleResult _interfaceScale = new(MochiDock.Core.InterfaceScale.Default, 1.0, false);
 
     /// <summary>
-    /// Fits the interface size to the target display: sets the content zoom (LayoutTransform on ScaleRoot) and the window size, and shares the
-    /// zoom with tooltips, combo-box drop-downs and the Advanced Settings window through the IslandInterfaceScaleTransform resource.
+    /// Fits the interface size to the target display: sets the content zoom (LayoutTransform on ScaleRoot) and the window size.
     /// Cheap when nothing changed, so every path that positions the window (startup, monitor switch, DPI or display change) calls it first.
     /// </summary>
     private void ApplyInterfaceScale(MonitorScreen targetScreen, double dpiX, double dpiY)
@@ -496,8 +497,6 @@ public partial class MainWindow : Window
         InterfaceScaleTransform.ScaleX = InterfaceScaleTransform.ScaleY = result.Scale;
         Width = width;
         Height = height;
-        // A new instance (not an edit of the old one) so every DynamicResource user, in every window, picks it up.
-        System.Windows.Application.Current.Resources["IslandInterfaceScaleTransform"] = new System.Windows.Media.ScaleTransform(result.Scale, result.Scale);
     }
 
     private double ComputeWindowHeightForBanners(MonitorScreen targetScreen, double dpiY, double scale)
@@ -631,6 +630,7 @@ public partial class MainWindow : Window
         "Countdowns" => new Views.Cards.CountdownsCardView(),
         "Week" => new Views.Cards.WeekCardView(),
         "Room" => new Views.Cards.RoomCardView(),
+        "Games" => new Views.Cards.GamesCardView(),
         "Summary" => new Views.Cards.SummaryCardView(),
         "FileShelf" => new Views.Cards.FileShelfCardView(),
         "Clipboard" => new Views.Cards.ClipboardCardView(),
@@ -1051,6 +1051,9 @@ public partial class MainWindow : Window
         if (effects.HasFlag(SettingsApply.CapsuleRefresh)) UpdateCompactPillDimensions();
         if (effects.HasFlag(SettingsApply.Companion)) SyncDesktopCompanion();
         if (effects.HasFlag(SettingsApply.Theme)) _companionWindow?.ApplyTheme(_viewModel.CapsuleTheme);
+        if (effects.HasFlag(SettingsApply.OledCare)) SyncOledCare();
+        // Dock style (vertical shift allowed or not) and zoom change how many DIPs a device pixel is.
+        else if (_settings.OledCareEnabled && (effects.HasFlag(SettingsApply.Reposition) || effects.HasFlag(SettingsApply.Scale))) ApplyOledShift();
     }
 
     private void SyncDesktopCompanion()
@@ -1931,6 +1934,7 @@ public partial class MainWindow : Window
     private void TabDownloads_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowDownloads();}
     private void TabCountdowns_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowCountdowns();}
     private void TabWeek_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowWeek();}
+    private void TabGames_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowGames();}
     private void TabRoom_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowRoom();}
     private void TabFxRates_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.NavigateManually(IslandCardType.FxRates);}
     private void HeaderTabs_Wheel(object sender,MouseWheelEventArgs e) {

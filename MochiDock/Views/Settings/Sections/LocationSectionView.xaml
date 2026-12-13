@@ -4,42 +4,55 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings">
     <StackPanel>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather" Margin="0,0,0,2"/>
-        <s:SettingRow Label="City" Description="Used for weather and prayer times. Include the country or district if the city is ambiguous, for example Serpong, Indonesia.">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBox x:Name="CityBox" Style="{StaticResource ModernDarkTextBox}" Width="220" LostFocus="City_LostFocus" KeyDown="City_KeyDown"/>
-                    <Button x:Name="CheckCityBtn" Style="{StaticResource ActionButton}" Content="Check city" Click="CheckCity_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-                <TextBlock x:Name="CityResultText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="360" Margin="0,6,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="City" Description="Used for weather and prayer times. Include the country or district if the city is ambiguous, for example Serpong, Indonesia.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBox x:Name="CityBox" Style="{StaticResource ModernDarkTextBox}" Width="220" LostFocus="City_LostFocus" KeyDown="City_KeyDown"/>
+                            <Button x:Name="CheckCityBtn" Style="{StaticResource ActionButton}" Content="Check city" Click="CheckCity_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="CityResultText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="360" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
 
-        <s:SettingRow Label="Rain soon" Description="A short capsule notice when rain, snow or a thunderstorm is expected within the hour in this city. Tap it to open Weather.">
-            <CheckBox IsChecked="{Binding RainSoonNotice, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
+                <s:SettingRow Label="Rain soon" Description="A short capsule notice when rain, snow or a thunderstorm is expected within the hour in this city. Tap it to open Weather.">
+                    <CheckBox IsChecked="{Binding RainSoonNotice, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Prayer times" Description="Show the Prayer tab and schedule prayer reminders.">
-            <CheckBox IsChecked="{Binding EnablePrayerTimes, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Calculation method" Description="Which authority's rules are used to compute prayer times.">
-            <ComboBox x:Name="MethodCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" SelectionChanged="Method_SelectionChanged">
-                <ComboBoxItem Content="MWL (Muslim World League)" Tag="MWL"/>
-                <ComboBoxItem Content="Kemenag (Indonesia)" Tag="Kemenag"/>
-                <ComboBoxItem Content="ISNA (North America)" Tag="ISNA"/>
-                <ComboBoxItem Content="Umm Al-Qura (Makkah)" Tag="UmmAlQura"/>
-                <ComboBoxItem Content="Egyptian General Authority" Tag="Egypt"/>
-                <ComboBoxItem Content="Karachi (Pakistan)" Tag="Karachi"/>
-            </ComboBox>
-        </s:SettingRow>
-        <s:SettingRow Label="Prayer sound" Description="What plays when a prayer time arrives.">
-            <ComboBox x:Name="SoundCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Sound_SelectionChanged">
-                <ComboBoxItem Content="Silent" Tag="Silent"/>
-                <ComboBoxItem Content="Tone" Tag="Tone"/>
-            </ComboBox>
-        </s:SettingRow>
-        <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
-            <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Prayer times" Description="Show the Prayer tab and schedule prayer reminders.">
+                    <CheckBox IsChecked="{Binding EnablePrayerTimes, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Calculation method" Description="Which authority's rules are used to compute prayer times.">
+                    <ComboBox x:Name="MethodCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" SelectionChanged="Method_SelectionChanged">
+                        <ComboBoxItem Content="MWL (Muslim World League)" Tag="MWL"/>
+                        <ComboBoxItem Content="Kemenag (Indonesia)" Tag="Kemenag"/>
+                        <ComboBoxItem Content="ISNA (North America)" Tag="ISNA"/>
+                        <ComboBoxItem Content="Umm Al-Qura (Makkah)" Tag="UmmAlQura"/>
+                        <ComboBoxItem Content="Egyptian General Authority" Tag="Egypt"/>
+                        <ComboBoxItem Content="Karachi (Pakistan)" Tag="Karachi"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow Label="Prayer sound" Description="What plays when a prayer time arrives.">
+                    <ComboBox x:Name="SoundCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Sound_SelectionChanged">
+                        <ComboBoxItem Content="Silent" Tag="Silent"/>
+                        <ComboBoxItem Content="Tone" Tag="Tone"/>
+                    </ComboBox>
+                </s:SettingRow>
+                <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
+                    <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Capsule weather and prayer" Tag="capsule" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Taskbar weather and prayer" Tag="taskbar" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

@@ -113,6 +113,12 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (AmdCustomResolutionService.HandleCliArgs(e.Args) is { } amdCliExitCode)
+        {
+            Shutdown(amdCliExitCode);
+            return;
+        }
+
         const string mutexName = "Global\\MochiDockSingleInstanceMutex";
         _singleInstanceMutex = new Mutex(true, mutexName, out bool createdNew);
 

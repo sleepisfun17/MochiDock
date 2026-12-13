@@ -35,12 +35,69 @@ public sealed class SensorService : IDisposable
     DateTimeOffset _nextOpenAttempt = DateTimeOffset.MinValue;
     static readonly TimeSpan OpenRetryDelay = TimeSpan.FromMinutes(1);
 
+    static readonly object InstancesGate = new();
+    static readonly List<WeakReference<SensorService>> Instances = new();
+    static int _suspendDepth;
+
+    public SensorService()
+    {
+        lock (InstancesGate)
+        {
+            Instances.Add(new WeakReference<SensorService>(this));
+        }
+    }
+
+    /// <summary>
+    /// Closes all active <see cref="Computer"/> / ADL2 sensor handles and pauses polling while a display driver
+    /// restart is in progress, preventing native access violations in <c>atiadlxx.dll</c>.
+    /// </summary>
+    public static void BeginDriverReset()
+    {
+        Interlocked.Increment(ref _suspendDepth);
+        foreach (var instance in SnapshotInstances())
+        {
+            lock (instance._gate)
+            {
+                try { instance._computer?.Close(); } catch (Exception ex) { AppLog.Warn("Sensors", ex); }
+                instance._computer = null;
+            }
+        }
+    }
+
+    /// <summary>Resumes sensor polling after a display driver restart so a fresh ADL2 context is opened.</summary>
+    public static void EndDriverReset()
+    {
+        int depth = Interlocked.Decrement(ref _suspendDepth);
+        if (depth < 0) Interlocked.Exchange(ref _suspendDepth, 0);
+        foreach (var instance in SnapshotInstances())
+        {
+            instance._nextOpenAttempt = DateTimeOffset.MinValue;
+        }
+    }
+
+    static List<SensorService> SnapshotInstances()
+    {
+        var live = new List<SensorService>();
+        lock (InstancesGate)
+        {
+            for (int i = Instances.Count - 1; i >= 0; i--)
+            {
+                if (Instances[i].TryGetTarget(out var target) && !target._disposed)
+                    live.Add(target);
+                else
+                    Instances.RemoveAt(i);
+            }
+        }
+        return live;
+    }
+
     /// <summary>The most recent snapshot. Never blocks; schedules a background refresh when stale.</summary>
     public SensorSnapshot Latest(string? gpuNameHint)
     {
         _gpuNameHint = gpuNameHint;
         var snapshot = Volatile.Read(ref _latest);
-        if (!_disposed && DateTimeOffset.UtcNow >= _nextOpenAttempt && DateTimeOffset.UtcNow - snapshot.CapturedAt > RefreshInterval
+        if (!_disposed && Volatile.Read(ref _suspendDepth) == 0
+            && DateTimeOffset.UtcNow >= _nextOpenAttempt && DateTimeOffset.UtcNow - snapshot.CapturedAt > RefreshInterval
             && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
         {
             Task.Run(Refresh);
@@ -54,7 +111,7 @@ public sealed class SensorService : IDisposable
         {
             lock (_gate)
             {
-                if (_disposed) return;
+                if (_disposed || Volatile.Read(ref _suspendDepth) > 0) return;
                 if (_computer is null && !Open()) return;
 
                 var raw = new List<RawSensor>();

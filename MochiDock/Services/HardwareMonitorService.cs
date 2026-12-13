@@ -485,6 +485,9 @@ public class HardwareMonitorService : IDisposable
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
@@ -534,12 +537,17 @@ public class HardwareMonitorService : IDisposable
         "StartMenuExperienceHost", "ApplicationFrameHost", "SystemSettings",
         "Taskmgr", "LockApp", "TextInputHost", "Widgets", "SecurityHealthSystray",
         "cmd", "powershell", "pwsh", "WindowsTerminal", "conhost", "regedit", "mmc",
-        "mstsc", " snippingtool", "ScreenClippingHost",
+        "mstsc", "snippingtool", "ScreenClippingHost",
         // Browsers
         "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "waterfox", "tor",
+        "zen", "floorp", "librewolf", "chromium", "thorium", "msedgewebview2",
         // Communication, Social & Media
         "Discord", "Spotify", "WhatsApp", "Telegram", "Slack", "Teams", "ms-teams",
         "Zoom", "vlc", "mpv", "mpc-hc64", "PotPlayerMini64", "obs64", "ShareX",
+        "Microsoft.Media.Player", "Video.UI", "mpc-hc", "mpc-be64", "mpvnet", "PotPlayer64",
+        "KMPlayer64", "smplayer", "kodi", "Plex", "JellyfinMediaPlayer", "stremio",
+        // AI & Companion Apps
+        "ChatGPT", "Claude", "Elgato Wave Link", "WaveLink", "wallpaper32", "wallpaper64", "ui32", "ui64",
         // IDEs, Productivity & Office
         "Code", "devenv", "rider64", "idea64", "pycharm64", "studio64", "Cursor",
         "Windsurf", "Antigravity", "WINWORD", "EXCEL", "POWERPNT", "OUTLOOK", "olk",
@@ -1231,7 +1239,7 @@ private float _lastGpuUsage;
 
             procName = proc.ProcessName;
 
-            if (string.IsNullOrWhiteSpace(procName) || NonGameProcesses.Contains(procName))
+            if (string.IsNullOrWhiteSpace(procName) || NonGameProcesses.Contains(procName) || IsUserExcludedProcess(procName))
             {
                 isExcluded = true;
             }
@@ -1329,6 +1337,41 @@ private float _lastGpuUsage;
     }
 
     private string _detectedGameName = "";
+    private readonly object _notGameLock = new();
+    private HashSet<string> _userNotGameProcesses = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record ActiveMediaSnapshot(bool IsPlaying, string AppSource, string SessionIdentity);
+    private volatile ActiveMediaSnapshot _activeMedia = new(false, "", "");
+
+    public void SetNotGameProcesses(IEnumerable<string>? processes)
+    {
+        var next = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (processes != null)
+        {
+            foreach (var p in processes)
+            {
+                var normalized = MochiDock.Core.GameDetectionPolicy.NormalizeProcessName(p);
+                if (normalized.Length > 0) next.Add(normalized);
+            }
+        }
+        lock (_notGameLock) _userNotGameProcesses = next;
+        _pidClassificationCache.Clear();
+    }
+
+    public void SetActiveMedia(bool isPlaying, string? appSource, string? sessionIdentity) =>
+        _activeMedia = new ActiveMediaSnapshot(isPlaying, appSource ?? "", sessionIdentity ?? "");
+
+    private bool IsUserExcludedProcess(string processName)
+    {
+        var normalized = MochiDock.Core.GameDetectionPolicy.NormalizeProcessName(processName);
+        if (normalized.Length == 0) return false;
+        lock (_notGameLock) return _userNotGameProcesses.Contains(normalized);
+    }
+
+    /// <summary>The raw process name of the currently detected game (used when marking an app as "Not a game").</summary>
+    public string CurrentGameProcessName =>
+        !string.IsNullOrWhiteSpace(_fpsService.ActiveGameName)
+            ? _fpsService.ActiveGameName
+            : _detectedGameName;
 
     /// <summary>The game being played: the title the frame capture found, else its process name, else the last foreground process detected as a game.</summary>
     public string CurrentGameName =>
@@ -1386,9 +1429,17 @@ private float _lastGpuUsage;
             var (candidateName, isExcluded, isKnownGameDir) = ClassifyProcess((int)pid);
             if (isExcluded) return false;
 
-            // Fast path: Exclusive D3D Fullscreen on a non-excluded app
-            if (SHQueryUserNotificationState(out var state) == 0 &&
-                state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN)
+            var media = _activeMedia;
+            string windowTitle = media.IsPlaying ? GetWindowTitle(hwnd) : "";
+            bool isMediaFromForeground = MochiDock.Core.GameDetectionPolicy.IsMediaPlayingFromApp(
+                media.IsPlaying, media.AppSource, media.SessionIdentity, candidateName, windowTitle, isKnownGameDir);
+            if (isMediaFromForeground) return false;
+
+            bool hasNotificationState = SHQueryUserNotificationState(out var state) == 0;
+
+            // Fast path: Exclusive D3D Fullscreen on a non-excluded, non-media foreground app
+            if (hasNotificationState && MochiDock.Core.GameDetectionPolicy.ShouldDetectExclusiveFullscreen(
+                state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN, isExcluded, isMediaFromForeground))
             {
                 _detectedGameName = candidateName;
                 return true;
@@ -1403,17 +1454,19 @@ private float _lastGpuUsage;
 
             // Active ETW 3D presentation (DXGI / D3D9 / DxgKrnl) on a non-excluded foreground app
             int currentFps = _fpsService.CurrentFps;
-            if (currentFps >= 15 && _fpsService.TargetPid == (int)pid)
+            if (currentFps >= MochiDock.Core.GameDetectionPolicy.MinActiveFps && _fpsService.TargetPid == (int)pid)
             {
                 _detectedGameName = candidateName;
                 return true;
             }
 
-            // Borderless Fullscreen window on a non-excluded app with active GPU usage or QUNS_BUSY
+            // Borderless Fullscreen window on a non-excluded app with real frame rate (>= 15 fps), active GPU usage (>= 15%), or QUNS_BUSY
             if (IsFullscreenOrBorderlessWindow(hwnd))
             {
                 float gpuLoad = SampleQuickGpuUsage();
-                if (gpuLoad >= 15f || currentFps > 0 || state == QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY)
+                if (MochiDock.Core.GameDetectionPolicy.ShouldDetectBorderlessFullscreen(
+                    true, currentFps, _fpsService.TargetPid, (int)pid, gpuLoad,
+                    hasNotificationState && state == QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY))
                 {
                     _detectedGameName = candidateName;
                     return true;
@@ -1423,6 +1476,20 @@ private float _lastGpuUsage;
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
 
         return false;
+    }
+
+    private static string GetWindowTitle(IntPtr hwnd)
+    {
+        try
+        {
+            var sb = new StringBuilder(256);
+            int len = GetWindowText(hwnd, sb, sb.Capacity);
+            return len > 0 ? sb.ToString() : "";
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     private float SampleQuickGpuUsage()

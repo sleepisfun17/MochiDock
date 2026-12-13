@@ -4,51 +4,77 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Theme and style" Margin="0,0,0,2"/>
-        <s:SettingRow Label="Theme" Description="Default is the dark island, Hojicha a warm roasted-tea dark with a caramel accent, Kuro Night a storm-night dark with an electric-yellow accent, Penguin a charcoal-slate dark with amber accents, and Matcha the light, warm palette.">
-            <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="ThemeDefaultRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Default" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="ThemeHojichaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="ThemeKuroNightRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro Night" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="ThemePenguinRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Penguin" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="AppearanceTheme" Checked="Theme_Checked"/>
-            </WrapPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Dock style" Description="Floating is a pill below the top edge; Notch attaches to the top edge of the screen.">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="DockFloatingRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Floating" GroupName="AppearanceDock" Checked="DockStyle_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="DockNotchRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Notch" GroupName="AppearanceDock" Checked="DockStyle_Checked"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Dock visibility" Description="Hide the compact dock pill when idle or when a window is maximized. Hover the top edge to peek. Mascot Only uses the Desktop Companion.">
-            <WrapPanel Orientation="Horizontal">
-                <RadioButton x:Name="VisibilityAlwaysRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Always visible" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
-                <RadioButton x:Name="VisibilityAutoHideRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
-                <RadioButton x:Name="VisibilityAutoHideMaxRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide when maximised" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
-                <RadioButton x:Name="VisibilityMascotOnlyRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Mascot only" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
-                <RadioButton x:Name="VisibilityMinimalDotRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Minimal dot" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,0,4"/>
-            </WrapPanel>
-        </s:SettingRow>
-        <s:SettingRow x:Name="ScaleRow" Label="Interface size" Description="Makes MochiDock bigger or smaller, on top of Windows display scaling. Useful on small laptop screens. If the dock would not fit on this display, it uses the largest size that fits.">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="30" Click="ScaleDown_Click" ToolTip="Smaller" AutomationProperties.Name="Smaller interface"/>
-                <ComboBox x:Name="ScaleCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" Margin="8,0,0,0" SelectionChanged="Scale_Changed" AutomationProperties.Name="Interface size"/>
-                <Button Style="{StaticResource ActionButton}" Content="+" Width="30" Margin="8,0,0,0" Click="ScaleUp_Click" ToolTip="Bigger" AutomationProperties.Name="Bigger interface"/>
-            </StackPanel>
-        </s:SettingRow>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Startup" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="StartupRow" Label="Start with Windows" Description="Start MochiDock when you sign in. It runs elevated through a scheduled task.">
+                    <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernDarkCheckBox}" Click="Startup_Click"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Theme and style" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Theme" Description="Default is the dark island, Hojicha a warm roasted-tea dark with a caramel accent, Kuro Night a storm-night dark with an electric-yellow accent, Penguin a charcoal-slate dark with amber accents, and Matcha the light, warm palette.">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="ThemeDefaultRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Default" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="ThemeHojichaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="ThemeKuroNightRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro Night" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="ThemePenguinRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Penguin" GroupName="AppearanceTheme" Checked="Theme_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="AppearanceTheme" Checked="Theme_Checked"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock style" Description="Floating is a pill below the top edge; Notch attaches to the top edge of the screen.">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="DockFloatingRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Floating" GroupName="AppearanceDock" Checked="DockStyle_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="DockNotchRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Notch" GroupName="AppearanceDock" Checked="DockStyle_Checked"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock visibility" Description="Hide the compact dock pill when idle or when a window is maximized. Hover the top edge to peek. Mascot Only uses the Desktop Companion.">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton x:Name="VisibilityAlwaysRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Always visible" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                        <RadioButton x:Name="VisibilityAutoHideRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                        <RadioButton x:Name="VisibilityAutoHideMaxRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Auto-hide when maximised" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                        <RadioButton x:Name="VisibilityMascotOnlyRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Mascot only" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,14,4"/>
+                        <RadioButton x:Name="VisibilityMinimalDotRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Minimal dot" GroupName="AppearanceDockVisibility" Checked="DockVisibility_Checked" Margin="0,0,0,4"/>
+                    </WrapPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="ScaleRow" Label="Interface size" Description="Makes MochiDock bigger or smaller, on top of Windows display scaling. Useful on small laptop screens. If the dock would not fit on this display, it uses the largest size that fits.">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource ActionButton}" Content="&#x2212;" Width="30" Click="ScaleDown_Click" ToolTip="Smaller" AutomationProperties.Name="Smaller interface"/>
+                        <ComboBox x:Name="ScaleCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" Margin="8,0,0,0" SelectionChanged="Scale_Changed" AutomationProperties.Name="Interface size"/>
+                        <Button Style="{StaticResource ActionButton}" Content="+" Width="30" Margin="8,0,0,0" Click="ScaleUp_Click" ToolTip="Bigger" AutomationProperties.Name="Bigger interface"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Position" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Monitor" Description="Which display the dock appears on.">
-            <controls:MonitorPicker MaxWidth="360" HorizontalAlignment="Right"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="TopMarginRow" Label="Distance from top edge" Description="Gap in pixels between the top of the screen and a floating dock (0–100, default 4).">
-            <TextBox x:Name="TopMarginBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="TopMargin_LostFocus" KeyDown="TopMargin_KeyDown"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Dock position" Description="Dragging the dock remembers where it sits along the top. Use a preset to snap it to the left, centre, or right.">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="PositionPreset_Click" Margin="0,0,8,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Centre" Tag="Center" Click="PositionPreset_Click" Margin="0,0,8,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="PositionPreset_Click" Margin="0"/>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="TopMarginRow" Label="Distance from top edge" Description="Gap in pixels between the top of the screen and a floating dock (0–100, default 4).">
+                    <TextBox x:Name="TopMarginBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="TopMargin_LostFocus" KeyDown="TopMargin_KeyDown"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Dock position" Description="Dragging the dock remembers where it sits along the top. Use a preset to snap it to the left, centre, or right.">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="PositionPreset_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Centre" Tag="Center" Click="PositionPreset_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="PositionPreset_Click" Margin="0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Regional" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Date format" Description="How dates are written in the header, the Today calendar, tasks, prayer times and power sessions. Automatic follows your Windows region.">
+                    <ComboBox x:Name="DateFormatCombo" Style="{StaticResource ModernDarkComboBox}" Width="300" SelectionChanged="DateFormat_Changed" AutomationProperties.Name="Date format"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Monitor and OLED care" Tag="display" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Capsule" Tag="capsule" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

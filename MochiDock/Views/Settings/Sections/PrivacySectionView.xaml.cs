@@ -4,25 +4,17 @@ using System.Windows;
 using System.Windows.Controls;
 using MochiDock.Core;
 using MochiDock.Services;
+using MochiDock.ViewModels;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>General options. Fullscreen and capture bind to the view model; the startup task is toggled through <see cref="StartupService"/>.</summary>
-public partial class GeneralSectionView : SettingsSectionBase
+/// <summary>Privacy: hide in full-screen apps, screen capture exclusion, the privacy screen and its shortcut.</summary>
+public partial class PrivacySectionView : SettingsSectionBase
 {
-    public GeneralSectionView() => InitializeComponent();
+    public PrivacySectionView() => InitializeComponent();
 
     protected override void LoadFromSettings()
     {
-        StartupCheck.IsChecked = ViewModel?.Settings.StartWithWindows ?? false;
-
-        // Labels carry today's date as the example, so rebuild them each time the page is shown.
-        var chosenDate = DateDisplay.Parse(ViewModel?.Settings.DateFormat);
-        DateFormatCombo.Items.Clear();
-        foreach (var style in Enum.GetValues<DateStyle>())
-            DateFormatCombo.Items.Add(new ComboBoxItem { Content = DateDisplay.Label(style, DateTime.Today), Tag = style });
-        DateFormatCombo.SelectedItem = DateFormatCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is DateStyle s && s == chosenDate);
-
         if (ViewModel != null)
         {
             var s = ViewModel.Settings;
@@ -47,6 +39,11 @@ public partial class GeneralSectionView : SettingsSectionBase
             PrivacyShowWeatherCheck.IsChecked = s.PrivacyScreenShowWeather;
             PrivacyShowPrayerCheck.IsChecked = s.PrivacyScreenShowNextPrayer;
             PrivacyShowMeetingCheck.IsChecked = s.PrivacyScreenShowNextMeeting;
+
+            PrivacyCheck.IsChecked = s.EnablePrivacyScreenHotkey;
+            PrivacyBox.Text = HotkeyCapture.Display(s.PrivacyScreenHotkey);
+            PrivacyBox.IsEnabled = s.EnablePrivacyScreenHotkey;
+            PrivacyRow.Validation = ViewModel.PrivacyScreenHotkeyProblem;
 
             UpdatePinStatus();
         }
@@ -126,31 +123,24 @@ public partial class GeneralSectionView : SettingsSectionBase
 
     private void ActivatePrivacy_Click(object sender, RoutedEventArgs e) => ViewModel?.RequestPrivacyScreen();
 
-    private void DateFormat_Changed(object sender, SelectionChangedEventArgs e)
+    private void Toggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || Loading) return;
-        if (DateFormatCombo.SelectedItem is ComboBoxItem { Tag: DateStyle style }) ViewModel?.UpdateSettings(x => x.DateFormat = style.ToString());
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        bool on = PrivacyCheck.IsChecked == true;
+        ViewModel.UpdateSettings(x => x.EnablePrivacyScreenHotkey = on, SettingsApply.Hotkey);
     }
 
-    private async void Startup_Click(object sender, RoutedEventArgs e)
+    private void PrivacyBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        var text = HotkeyCapture.Read(e, out var problem);
         if (ViewModel == null) return;
-        StartupRow.Validation = "";
-        StartupCheck.IsEnabled = false;
-        try
-        {
-            bool enabled = await StartupService.ToggleAsync();
-            ViewModel.UpdateSettings(x => x.StartWithWindows = enabled);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Settings", ex);
-            StartupRow.Validation = "Could not change startup: " + ex.Message;
-        }
-        finally
-        {
-            StartupCheck.IsEnabled = true;
-            StartupCheck.IsChecked = ViewModel.Settings.StartWithWindows;
-        }
+        if (problem != null) { PrivacyRow.Validation = problem; return; }
+        if (text == null) return;
+        if (!string.Equals(text, ViewModel.Settings.PrivacyScreenHotkey, StringComparison.Ordinal))
+            ViewModel.UpdateSettings(x => x.PrivacyScreenHotkey = text, SettingsApply.Hotkey);
+        else Refresh();
     }
+
+    private void PrivacyReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.PrivacyScreenHotkey = PrivacyScreenPolicy.DefaultHotkey, SettingsApply.Hotkey);
 }

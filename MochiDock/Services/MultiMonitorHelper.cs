@@ -47,6 +47,41 @@ public static class MultiMonitorHelper
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromRect(ref RECT lprc, uint dwFlags);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplayDevicesW(string? lpDevice, uint iDevNum, ref DISPLAY_DEVICEW lpDisplayDevice, uint dwFlags);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DISPLAY_DEVICEW
+    {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string DeviceString;
+        public uint StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string DeviceKey;
+    }
+
+    /// <summary>
+    /// Returns a stable hardware identifier for <paramref name="deviceName"/> (e.g. <c>MONITOR\DEL429A\...</c>),
+    /// falling back to <paramref name="deviceName"/> if Windows does not report one.
+    /// </summary>
+    public static string GetMonitorHardwareId(string? deviceName)
+    {
+        if (string.IsNullOrWhiteSpace(deviceName)) return "";
+        try
+        {
+            var dd = new DISPLAY_DEVICEW { cb = Marshal.SizeOf<DISPLAY_DEVICEW>() };
+            if (EnumDisplayDevicesW(deviceName, 0, ref dd, 0) && !string.IsNullOrWhiteSpace(dd.DeviceID))
+                return dd.DeviceID;
+        }
+        catch { }
+        return deviceName;
+    }
+
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 

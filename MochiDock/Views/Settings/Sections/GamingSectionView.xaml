@@ -4,91 +4,52 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Resolution" Margin="0,0,0,2"/>
-        <s:SettingRow Label="This display" Description="The monitor the dock is on. Its largest mode is treated as native.">
-            <TextBlock x:Name="DetectedText" Style="{StaticResource SettingsRowLabel}" VerticalAlignment="Center" TextAlignment="Right"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Switch now" Description="Change this display's resolution right away. Native is the largest mode the display offers; Gaming is the resolution chosen below.">
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="ResNativeButton" Style="{StaticResource ActionButton}" Content="Native" Click="ResNative_Click" Margin="0"/>
-                <Button x:Name="ResGamingButton" Style="{StaticResource ActionButton}" Content="Gaming" Click="ResGaming_Click" Margin="8,0,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow x:Name="QuickPickRow" Label="Pick a gaming resolution" Description="Choose a size, then a screen shape. The size is the picture height, so FHD is always 1080 rows tall: FHD with 16:10 gives 1728×1080. Only combinations this display offers are listed.">
-            <StackPanel Orientation="Horizontal">
-                <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="130" SelectionChanged="Size_Changed" AutomationProperties.Name="Resolution size"/>
-                <ComboBox x:Name="AspectCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" Margin="8,0,0,0" SelectionChanged="Aspect_Changed" AutomationProperties.Name="Screen shape"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow x:Name="PreferredRow" Label="Gaming resolution" Description="The resolution the Toggle resolution shortcut (Shortcuts) and the tray menu switch to. Set it with the pickers above, or type width x height, for example 1728x1080. It must be one your display offers.">
-            <TextBox x:Name="PreferredBox" Style="{StaticResource ModernDarkTextBox}" Width="150" LostFocus="Preferred_LostFocus" KeyDown="Preferred_KeyDown"/>
-        </s:SettingRow>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Gaming mode" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Click-through in games" Description="Mouse clicks pass through the dock during games, so it never interrupts aiming.">
-            <CheckBox x:Name="ClickThroughCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="OffsetRow" Label="Gaming top offset" Description="Floating dock only: while a game runs, the dock moves this far down from the top edge so scoreboards and HUDs stay visible. The Notch dock stays at the top edge and ignores this.">
-            <StackPanel Orientation="Horizontal">
-                <Slider x:Name="OffsetSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="60" Maximum="260" ValueChanged="Offset_Changed"/>
-                <TextBlock Text="{Binding Value, ElementName=OffsetSlider, StringFormat='{}{0:0} px'}" Style="{StaticResource CardCaptionText}" Width="50" TextAlignment="Right" VerticalAlignment="Center"/>
-            </StackPanel>
-        </s:SettingRow>
-
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Notifications while gaming" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Do not disturb while gaming" Description="Hold notifications while a game is running.">
-            <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-        </s:SettingRow>
-        <s:SettingRow x:Name="AllowAddRow" Label="Let through while gaming" Description="Chats and people whose messages still show in the gaming capsule (with a sound, never expanding the dock) while Do not disturb while gaming is on. Everything else waits for the summary. Add the sender of the latest notification, or type a Discord name and press Add Discord sender (Enter works too).">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <Button Style="{StaticResource ActionButton}" Content="Add last WhatsApp chat" Click="AllowWhatsApp_Click" Margin="0"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBox x:Name="AllowDiscordBox" Style="{StaticResource ModernDarkTextBox}" Width="200" KeyDown="AllowDiscord_KeyDown" AutomationProperties.Name="Discord sender" controls:TextBoxHint.Text="Discord name"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Add Discord sender" Click="AllowDiscord_Click" Margin="8,0,0,0"/>
-                </StackPanel>
-            </StackPanel>
-        </s:SettingRow>
-        <ItemsControl x:Name="AllowList" Margin="0,2,0,0">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,0,0,4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Kind}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Width="70" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Key}"/>
-                        <Button Grid.Column="2" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveAllow_Click" Margin="8,0,0,0" Padding="8,3"/>
-                    </Grid>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Gaming mode" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Click-through in games" Description="Mouse clicks pass through the dock during games, so it never interrupts aiming.">
+                    <CheckBox x:Name="ClickThroughCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="OffsetRow" Label="Gaming top offset" Description="Floating dock only: while a game runs, the dock moves this far down from the top edge so scoreboards and HUDs stay visible. The Notch dock stays at the top edge and ignores this.">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="OffsetSlider" Style="{StaticResource ModernDarkSlider}" Width="200" Minimum="60" Maximum="260" ValueChanged="Offset_Changed"/>
+                        <TextBlock Text="{Binding Value, ElementName=OffsetSlider, StringFormat='{}{0:0} px'}" Style="{StaticResource CardCaptionText}" Width="50" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Session summary and playtime" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Game session summary" Description="Record the FPS of each gaming session and show average FPS, 1% low (the average of the slowest 1% of frames), 0.1% low, minimum and stutters when you stop playing. Sessions shorter than a minute are ignored. Only gaming time is measured.">
-            <StackPanel Orientation="Horizontal">
-                <CheckBox x:Name="SessionSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" Margin="0,0,12,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearSessions_Click" Margin="0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <s:SettingRow Label="Break reminder" Description="While you play, show a short notice in the gaming capsule once per interval. Your playtime (today, this week, per game) is listed in the Games module whether or not this is on.">
-            <StackPanel Orientation="Horizontal">
-                <ComboBox x:Name="BreakCombo" Style="{StaticResource ModernDarkComboBox}" Width="150" SelectionChanged="Break_SelectionChanged" Margin="0,0,8,0">
-                    <ComboBoxItem Content="Off" Tag="0"/>
-                    <ComboBoxItem Content="Every hour" Tag="60"/>
-                    <ComboBoxItem Content="Every 90 minutes" Tag="90"/>
-                    <ComboBoxItem Content="Every 2 hours" Tag="120"/>
-                </ComboBox>
-                <Button Style="{StaticResource ActionButton}" Content="Clear playtime" Click="ClearPlaytime_Click" Margin="0"/>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Game session summary" Description="Record the FPS of each gaming session and show average FPS, 1% low (the average of the slowest 1% of frames), 0.1% low, minimum and stutters when you stop playing. Sessions shorter than a minute are ignored. Only gaming time is measured.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="SessionSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" Margin="0,0,12,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearSessions_Click" Margin="0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Break reminder" Description="While you play, show a short notice in the gaming capsule once per interval. Your playtime (today, this week, per game) is listed in the Games module whether or not this is on.">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox x:Name="BreakCombo" Style="{StaticResource ModernDarkComboBox}" Width="150" SelectionChanged="Break_SelectionChanged" Margin="0,0,8,0">
+                            <ComboBoxItem Content="Off" Tag="0"/>
+                            <ComboBoxItem Content="Every hour" Tag="60"/>
+                            <ComboBoxItem Content="Every 90 minutes" Tag="90"/>
+                            <ComboBoxItem Content="Every 2 hours" Tag="120"/>
+                        </ComboBox>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear playtime" Click="ClearPlaytime_Click" Margin="0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Network ping" Margin="0,18,0,2"/>
-        <s:SettingRow x:Name="PingHostRow" Label="Ping host" Description="The address pinged every 3 seconds during a game for the session's ping numbers (average, worst, jitter, spikes, lost). It measures your route to this host, not the game server. An IP address or a host name.">
-            <TextBox x:Name="PingHostBox" Style="{StaticResource ModernDarkTextBox}" Width="180" LostFocus="PingHost_LostFocus" KeyDown="PingHost_KeyDown"/>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="PingHostRow" Label="Ping host" Description="The address pinged every 3 seconds during a game for the session's ping numbers (average, worst, jitter, spikes, lost). It measures your route to this host, not the game server. An IP address or a host name.">
+                    <TextBox x:Name="PingHostBox" Style="{StaticResource ModernDarkTextBox}" Width="180" LostFocus="PingHost_LostFocus" KeyDown="PingHost_KeyDown"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
 
         <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
             <Expander.Header>
@@ -97,7 +58,7 @@
                     <TextBlock Text="Optional end-of-match stats and PUBG API credentials" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
-            <StackPanel>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow Label="Match stats (League of Legends)" Description="While you play League of Legends, read the result, champion, kills/deaths/assists, CS and best multi-kill from the game's own local Live Client Data API (nothing is injected into the game). It shows in the session summary and the Recent sessions tooltip. Other games have no such API; Valorant offers none.">
                     <CheckBox x:Name="LolStatsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
                 </s:SettingRow>
@@ -125,17 +86,98 @@
                         <TextBlock x:Name="PubgKeyStatus" Style="{StaticResource CardCaptionText}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </s:SettingRow>
-            </StackPanel>
+            </s:SettingsGroup>
         </Expander>
 
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Games tab" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="ShortcutRow" Label="Game shortcuts" Description="The games on the Games tab. Pick a game's .exe or its desktop shortcut. Turn the tab on under Tabs &amp; Modules.">
+                    <Button Style="{StaticResource ActionButton}" Content="Add game…" Click="AddShortcut_Click" Margin="0"/>
+                </s:SettingRow>
+                <StackPanel x:Name="ShortcutPanel"/>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Riot accounts" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Riot account switcher" Description="Keep a separate Riot sign-in for League of Legends and VALORANT, and switch to it when you launch from here. No password is stored: it copies the Riot Client's own &quot;Stay signed in&quot; session, encrypted for your Windows account. Riot does not officially support this.">
+                    <CheckBox x:Name="RiotCheck" Style="{StaticResource ModernDarkCheckBox}" Click="Riot_Click" AutomationProperties.Name="Riot account switcher"/>
+                </s:SettingRow>
+                <StackPanel x:Name="RiotPanel">
+                    <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,4,0,4" Text="Setup: sign in to the Riot Client with &quot;Stay signed in&quot; ticked, then press Save current sign-in for that game. For the other account, press Add another account: do not sign out in the Riot Client, that cancels the saved sign-in. Sign-ins expire after a while; sign in and save again when one does."/>
+                    <s:SettingRow x:Name="RiotLeagueRow" Label="League of Legends account" Description="The Riot sign-in used to launch League of Legends.">
+                        <StackPanel>
+                            <TextBlock x:Name="RiotLeagueText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="LeagueOfLegends" Click="RiotSave_Click" Margin="0"/>
+                                <Button x:Name="RiotLeagueLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="LeagueOfLegends" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
+                                <Button x:Name="RiotLeagueForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="LeagueOfLegends" Click="RiotForget_Click" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </s:SettingRow>
+                    <s:SettingRow x:Name="RiotValorantRow" Label="VALORANT account" Description="The Riot sign-in used to launch VALORANT.">
+                        <StackPanel>
+                            <TextBlock x:Name="RiotValorantText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="Valorant" Click="RiotSave_Click" Margin="0"/>
+                                <Button x:Name="RiotValorantLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="Valorant" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
+                                <Button x:Name="RiotValorantForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="Valorant" Click="RiotForget_Click" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </s:SettingRow>
+                    <s:SettingRow x:Name="RiotAddRow" Label="Another account" Description="Closes the Riot Client and opens it at the login screen. The account signed in now stays saved. Tick &quot;Stay signed in&quot; with the new one, then save it above.">
+                        <Button x:Name="RiotAddButton" Style="{StaticResource ActionButton}" Content="Add another account" Click="RiotAdd_Click" Margin="0"/>
+                    </s:SettingRow>
+                </StackPanel>
+            </s:SettingsGroup>
+        </Border>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Per-game profiles" Margin="0,18,0,2"/>
-        <s:SettingRow x:Name="ProfileAddRow" Label="Add a game" Description="Type the game's process or window name (for example VALORANT-Win64-Shipping) or use the game that is running now, then press Add. Each profile then shows a Resolution list (only sizes this display offers, for example FHD · 16:10 · 1728×1080; &quot;No change&quot; leaves it alone). A profile can switch the resolution while the game runs and restore it afterwards, override click-through, and hold or allow notifications for that game only. Nothing changes for a game without a profile.">
-            <StackPanel Orientation="Horizontal">
-                <TextBox x:Name="ProfileNameBox" Style="{StaticResource ModernDarkTextBox}" Width="190" KeyDown="ProfileName_KeyDown" AutomationProperties.Name="Game name"/>
-                <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddProfile_Click" Margin="8,0,0,0"/>
-                <Button Style="{StaticResource ActionButton}" Content="Use current game" Click="AddCurrentGameProfile_Click" Margin="8,0,0,0"/>
-            </StackPanel>
-        </s:SettingRow>
-        <StackPanel x:Name="ProfilesPanel" Margin="0,6,0,0"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="ProfileAddRow" Label="Add a game" Description="Type the game's process or window name (for example VALORANT-Win64-Shipping) or use the game that is running now, then press Add. Each profile then shows a Resolution list (only sizes this display offers, for example FHD · 16:10 · 1728×1080; &quot;No change&quot; leaves it alone). A profile can switch the resolution while the game runs and restore it afterwards, override click-through, and hold or allow notifications for that game only. Nothing changes for a game without a profile.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="ProfileNameBox" Style="{StaticResource ModernDarkTextBox}" Width="190" KeyDown="ProfileName_KeyDown" AutomationProperties.Name="Game name"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddProfile_Click" Margin="8,0,0,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Use current game" Click="AddCurrentGameProfile_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <StackPanel x:Name="ProfilesPanel" Margin="0,6,0,0"/>
+            </s:SettingsGroup>
+        </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Not a game" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="NotGameAddRow" Label="Excluded processes" Description="Apps that should never trigger gaming mode or playtime tracking (for example zen or PotPlayer64). Type a process name or mark the app currently detected as a game.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="NotGameBox" Style="{StaticResource ModernDarkTextBox}" Width="190" KeyDown="NotGame_KeyDown" AutomationProperties.Name="Process name" controls:TextBoxHint.Text="Process name"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddNotGame_Click" Margin="8,0,0,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Not a game (current)" Click="MarkCurrentNotGame_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <ItemsControl x:Name="NotGameList" Margin="0,2,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding}" Style="{StaticResource CardBodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Remove" Tag="{Binding}" Click="RemoveNotGame_Click" Margin="8,0,0,0" Padding="8,3"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Do not disturb while gaming" Tag="notifications" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Display and resolution" Tag="display" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Gaming capsule" Tag="capsule" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

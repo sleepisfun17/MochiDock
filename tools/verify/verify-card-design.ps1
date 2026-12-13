@@ -144,7 +144,7 @@ $data=[pscustomobject]@{
  Updates=[pscustomobject]@{StatusText="Version 0.1.3-beta is available (you have 0.1.2-beta).";HasUpdate=$true;IsNudgeVisible=$true;IsBannerShown=$true;IsBannerBusy=$false;BannerText="MochiDock 0.1.3-beta is available";BannerActionText="Update";CanInstall=$true;IsDownloading=$false;InstallHint="";HasInstallHint=$false;CheckForUpdates=$true;ChipText="↑ Update to 0.1.3-beta";IsChipHighlighted=$true;ChipToolTip="Version 0.1.3-beta is available (you have 0.1.2-beta). Click to update.";IsChipInteractive=$true;BannerSummary='';HasBannerSummary=$false;IsWhatsNewBannerVisible=$false;WhatsNewTitle='';WhatsNewHighlights=@();HasCurrentReleaseHighlights=$false}
  WeatherCityDisplay="Tokyo";WeatherDisplayText="18°C";WeatherConditionText="Partly cloudy";WeatherInfo=[pscustomobject]@{HourlyList=@();DailyList=@()};ActiveSystemModule="CPU";IsStatsChart24h=$true;StatsChartSpanLabel="24 H";StatsChartSpanTooltip="Showing the last 24 hours";HasStatsHistory=$true;CpuPeak24Text="Peak 86 °C at 21:40";CpuLoad24Geometry=[Windows.Media.Geometry]::Parse("M0,80 L40,60 80,85 110,30 M150,70 L220,50");CpuTemp24Geometry=[Windows.Media.Geometry]::Parse("M0,50 L40,45 80,55 110,20 M150,48 L220,44");IsCpuModuleActive=$true;IsGpuModuleActive=$false;IsMemoryModuleActive=$false;IsDrivesModuleActive=$false;IsNetworkModuleActive=$false;IsGamesModuleActive=$false;IsBatteryModuleActive=$false
 }
-$heights=@{Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=250;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260;Countdowns=340;Week=330;Room=330}
+$heights=@{Games=340;Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=250;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260;Countdowns=340;Week=330;Room=330}
 $glyphEvidence=[Collections.Generic.List[object]]::new()
 function Add-Visuals($visual,$list){
  if($null -eq $visual){return}
@@ -173,7 +173,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
  foreach($theme in @("Dark","Matcha","Hojicha","KuroNight")){foreach($scale in @(1,1.25,1.5,2)){
  $script:fixtureTheme=$theme;$script:fixtureScale=$scale
   $view=[Windows.Markup.XamlReader]::Parse($markup,$context);$view.DataContext=$data;$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
-  if($name -in @("Countdowns","Week","Room")){
+  if($name -in @("Countdowns","Week","Room","Games")){
    # The activity cards draw in code from a view model; render the real control and feed it fixtures through Render (below).
    $view=[Activator]::CreateInstance($assembly.GetType("MochiDock.Views.Cards.$($name)CardView"));$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
   }
@@ -224,7 +224,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
   $nativeSource=[Windows.Interop.HwndSource]::new($nativeParameters);$nativeSource.RootVisual=$surface
   [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::Loaded,[Action]{})
   [Windows.Media.VisualTreeHelper]::SetRootDpi($surface,[Windows.DpiScale]::new($scale,$scale))
-  if($name -in @("Countdowns","Week","Room")){
+  if($name -in @("Countdowns","Week","Room","Games")){
    $core=[AppDomain]::CurrentDomain.GetAssemblies()|Where-Object{$_.GetName().Name -eq 'MochiDock.Core'}|Select-Object -First 1
    function New-List($type,$items){$l=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($type));foreach($i in $items){$l.Add($i)};return ,$l}
    $today=[datetime]::new(2026,12,5)
@@ -248,6 +248,13 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
     $agenda=New-List $core.GetType('MochiDock.Core.AgendaEvent') @()
     $review=$core.GetType('MochiDock.Core.WeekReview').GetMethod('Build').Invoke($null,@($ledger,$play,$agenda,$start,$start.AddDays(4).AddHours(18)))
     $view.Render($review,$false,'Kuro')
+   }elseif($name -eq "Games"){
+    $statsType=$core.GetType('MochiDock.Core.GameStats')
+    $daily=[double[]](1..30|ForEach-Object{($_ % 5)*1800})
+    $tileType=$assembly.GetType('MochiDock.Views.Cards.GameTile')
+    $tiles=New-List $tileType @(@('League of Legends','VALORANT','PUBG: BATTLEGROUNDS with a very long shortcut name','Biped 2','Minecraft','Stardew Valley')|ForEach-Object{
+     [Activator]::CreateInstance($tileType,@([string]$_,[string]$_,[string]'',$null,[Activator]::CreateInstance($statsType,@([double]5400,[double]38000,[double]120000,[double]900000,[datetime]$today,[double[]]$daily)),[double]142))})
+    $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.GamesModel'),@(,$tiles))
    }else{
     $streak=[Activator]::CreateInstance($core.GetType('MochiDock.Core.CareStreakResult'),@(8,12))
     $rf=$assembly.GetType('MochiDock.Views.Cards.RoomFace')

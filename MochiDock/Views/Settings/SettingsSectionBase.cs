@@ -35,6 +35,12 @@ public abstract class SettingsSectionBase : UserControl
         finally { Loading = false; }
     }
 
+    /// <summary>An "Also in" button: opens the section named by the button's Tag.</summary>
+    protected void Link_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string target } && Window.GetWindow(this) is AdvancedSettingsWindow window) window.NavigateTo(target);
+    }
+
     private void Subscribe()
     {
         if (ReferenceEquals(_subscribed, ViewModel)) return;

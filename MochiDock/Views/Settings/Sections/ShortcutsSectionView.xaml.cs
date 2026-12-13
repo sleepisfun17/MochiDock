@@ -7,7 +7,7 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
-/// Every global keyboard shortcut in one place: privacy screen, quick-add task, cycle audio output, toggle resolution and the
+/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): quick-add task, cycle audio output, toggle resolution and the
 /// window sizes. Each is a tick to turn it on and a box that records the keys pressed (<see cref="HotkeyCapture"/>). The dock
 /// window registers them on <see cref="SettingsApply.Hotkey"/> and reports a key it could not get in the matching *Problem.
 /// </summary>
@@ -19,11 +19,6 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     {
         if (ViewModel is not { } vm) return;
         var s = vm.Settings;
-
-        PrivacyCheck.IsChecked = s.EnablePrivacyScreenHotkey;
-        PrivacyBox.Text = HotkeyCapture.Display(s.PrivacyScreenHotkey);
-        PrivacyBox.IsEnabled = s.EnablePrivacyScreenHotkey;
-        PrivacyRow.Validation = vm.PrivacyScreenHotkeyProblem;
 
         QuickAddCheck.IsChecked = s.EnableQuickAddTaskHotkey;
         QuickAddBox.Text = HotkeyCapture.Display(s.QuickAddTaskHotkey);
@@ -54,11 +49,10 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     private void Toggle_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
-        bool privacy = PrivacyCheck.IsChecked == true, quickAdd = QuickAddCheck.IsChecked == true,
+        bool quickAdd = QuickAddCheck.IsChecked == true,
              audio = AudioCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
         ViewModel.UpdateSettings(x =>
         {
-            x.EnablePrivacyScreenHotkey = privacy;
             x.EnableQuickAddTaskHotkey = quickAdd;
             x.EnableAudioSwitchHotkey = audio;
             x.EnableResolutionHotkey = resolution;
@@ -66,10 +60,6 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     }
 
     // ---- The four single shortcuts: record, then save when the keys changed ---------------------------------------------
-
-    private void PrivacyBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
-        Record(e, text => ViewModel!.UpdateSettings(x => x.PrivacyScreenHotkey = text, SettingsApply.Hotkey),
-            ViewModel?.Settings.PrivacyScreenHotkey, problem => PrivacyRow.Validation = problem);
 
     private void QuickAddBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.QuickAddTaskHotkey = text, SettingsApply.Hotkey),
@@ -92,9 +82,6 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         if (!string.Equals(text, current, StringComparison.Ordinal)) save(text);
         else Refresh();
     }
-
-    private void PrivacyReset_Click(object sender, RoutedEventArgs e) =>
-        ViewModel?.UpdateSettings(x => x.PrivacyScreenHotkey = PrivacyScreenPolicy.DefaultHotkey, SettingsApply.Hotkey);
 
     private void QuickAddReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.QuickAddTaskHotkey = QuickAddTaskPolicy.DefaultHotkey, SettingsApply.Hotkey);

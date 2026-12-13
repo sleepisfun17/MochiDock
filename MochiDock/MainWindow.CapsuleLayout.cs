@@ -24,6 +24,7 @@ public partial class MainWindow
             IslandCardType.Countdowns => (620, 340),
             IslandCardType.Week => (620, 330),
             IslandCardType.Room => (620, 330),
+            IslandCardType.Games => (620, 340),
             IslandCardType.Email => (620, EmailCardHeight()),
             IslandCardType.Media => (620, MochiDock.Core.AudioMixer.PreferredCardHeight(_viewModel.IsMediaMixerOpen, _viewModel.MediaMixerSessionCount)),
             IslandCardType.Summary => (620, _viewModel.HasSummaryLines ? 350 : 250),

@@ -14,6 +14,7 @@
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Countdowns" IsChecked="{Binding ShowCountdownsTab, Mode=TwoWay}" ToolTip="Countdowns to all-day events from your linked calendars, and daily habits to tick off."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Week" IsChecked="{Binding ShowWeekTab, Mode=TwoWay}" ToolTip="Week in review: focus, tasks, meetings, games and messages."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Room" IsChecked="{Binding ShowRoomTab, Mode=TwoWay}" ToolTip="Your mascot's room: care streak, mood today and accessories."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Games" IsChecked="{Binding ShowGamesTab, Mode=TwoWay}" ToolTip="Launch your games and see how long you played them."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="AI usage" IsChecked="{Binding ShowAiUsageTab, Mode=TwoWay}" ToolTip="Usage of AI coding tools."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Script" IsChecked="{Binding ShowScriptTab, Mode=TwoWay}" ToolTip="Teleprompter-style script reader."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Downloads" IsChecked="{Binding ShowDownloadsTab, Mode=TwoWay}" ToolTip="Media downloader."/>

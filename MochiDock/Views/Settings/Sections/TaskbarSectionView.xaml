@@ -35,15 +35,35 @@
         </Border>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Display and placement" Margin="0,18,0,2"/>
-        <s:SettingRow Label="Display" Description="Which monitor's taskbar shows the readout (Primary, same monitor as MochiDock, a specific display, or all displays).">
-            <ComboBox x:Name="MonitorCombo" Style="{StaticResource ModernDarkComboBox}" Width="240" SelectionChanged="Monitor_Changed" AutomationProperties.Name="Taskbar readout display"/>
-        </s:SettingRow>
-        <s:SettingRow Label="Right side position" Description="Where Right-side blocks sit: beside the system tray/clock, or right after your pinned and open task buttons.">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="PlaceTrayRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Left of the tray" GroupName="TaskbarPlacement" Checked="Placement_Checked" Margin="0,0,14,0"/>
-                <RadioButton x:Name="PlaceTaskButtonsRadio" Style="{StaticResource ModernDarkRadioButton}" Content="After the task buttons" GroupName="TaskbarPlacement" Checked="Placement_Checked"/>
-            </StackPanel>
-        </s:SettingRow>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Display" Description="Which monitor's taskbar shows the readout (Primary, same monitor as MochiDock, a specific display, or all displays).">
+                    <ComboBox x:Name="MonitorCombo" Style="{StaticResource ModernDarkComboBox}" Width="240" SelectionChanged="Monitor_Changed" AutomationProperties.Name="Taskbar readout display"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="PerMonitorRow" Label="Per-monitor" Description="Override how each monitor's taskbar shows strips when All displays is selected (Auto shrinks or hides strips to avoid overlapping icons).">
+                    <StackPanel x:Name="PerMonitorPanel" Width="280"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Right side position" Description="Where Right-side blocks sit: beside the system tray/clock, or right after your pinned and open task buttons.">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="PlaceTrayRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Left of the tray" GroupName="TaskbarPlacement" Checked="Placement_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="PlaceTaskButtonsRadio" Style="{StaticResource ModernDarkRadioButton}" Content="After the task buttons" GroupName="TaskbarPlacement" Checked="Placement_Checked"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and drag or use arrows to reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
+        <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
+
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="More options — position and typography" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Offsets, font, spacing, labels and refresh interval" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
         <s:SettingRow x:Name="LeftOffsetRow" Label="Left offset" Description="Horizontal nudge in pixels (−500 to 500) for blocks placed on the Left side.">
             <controls:OffsetStepper x:Name="LeftOffsetStepper" Step="4" Minimum="-500" Maximum="500"
                                     MinusToolTip="Move 4 px left" PlusToolTip="Move 4 px right"
@@ -65,11 +85,6 @@
                                     InputAutomationName="Vertical offset in pixels" ResetAutomationName="Reset vertical offset"
                                     ValueChanged="VerticalOffset_Changed" ValidationChanged="VerticalOffset_ValidationChanged"/>
         </s:SettingRow>
-
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Blocks, side and order" Margin="0,18,0,2"/>
-        <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Text="Choose individual items, place each block on the Left edge or Right side of the taskbar, and drag or use arrows to reorder blocks within each side. Click a block on the taskbar to open its card, right-click for a menu. All Taskbar settings are kept per PC."/>
-        <StackPanel x:Name="BlockOrderList" Margin="0,0,0,6"/>
 
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Typography and layout" Margin="0,18,0,2"/>
         <s:SettingRow Label="Font" Description="Defaults to the Windows taskbar font (Segoe UI Variable / Segoe UI).">
@@ -93,6 +108,8 @@
         <s:SettingRow Label="Refresh interval" Description="How often CPU, GPU, memory, disk and network values update.">
             <ComboBox x:Name="RefreshCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" SelectionChanged="Refresh_Changed" AutomationProperties.Name="Taskbar refresh interval"/>
         </s:SettingRow>
+            </s:SettingsGroup>
+        </Expander>
 
         <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
             <Expander.Header>
@@ -101,7 +118,7 @@
                     <TextBlock Text="Custom label/value hex colours and taskbar plate" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
-            <StackPanel>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow x:Name="LabelColorRow" Label="Label colour" Description="Optional #RRGGBB hex for labels (CPU, GPU, MEM, arrows). Leave empty for Auto; adapts automatically if contrast drops below 4.5:1 on a light or dark taskbar.">
                     <StackPanel Orientation="Horizontal">
                         <Border x:Name="LabelColorSwatch" Width="20" Height="20" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource IslandControlBorderBrush}" VerticalAlignment="Center"/>
@@ -119,7 +136,7 @@
                 <s:SettingRow Label="Background behind taskbar text" Description="Draw a plate behind the readout so it stays readable on transparent or restyled taskbars.">
                     <CheckBox IsChecked="{Binding Battery.ShowTaskbarBackground, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Background behind the taskbar readout"/>
                 </s:SettingRow>
-            </StackPanel>
+            </s:SettingsGroup>
         </Expander>
 
         <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
@@ -129,7 +146,7 @@
                     <TextBlock Text="Network arrows/units, Prayer countdown windows, Weather icon and Battery layout" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
-            <StackPanel>
+            <s:SettingsGroup Pad="False">
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Network" Margin="0,18,0,2"/>
                 <s:SettingRow Label="Network arrows" Description="Arrow style used for upload and download rates.">
                     <StackPanel Orientation="Horizontal">
@@ -173,7 +190,12 @@
                 <s:SettingRow Label="Device battery layout" Description="Auto uses the classic single-row size for 1 device and stacks 2+ devices top and bottom; Side by side always keeps devices on one row.">
                     <ComboBox x:Name="BatteryLayoutCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="BatteryLayout_Changed" AutomationProperties.Name="Device battery taskbar layout"/>
                 </s:SettingRow>
-            </StackPanel>
+            </s:SettingsGroup>
         </Expander>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Device batteries" Tag="hardware" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Weather and prayer" Tag="location" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>
