@@ -24,6 +24,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- **Copy Code missing for Japanese, Chinese and Korean mails**: codes such as Meta's ログインするにはコード「852010」 are now found, including full-width digits and codes in 【】. Order numbers and yen amounts are still ignored. A mail already in the dock gets the button after the next mail refresh.
 - **Taskbar readouts missing on secondary monitors after RDP, unlock, sleep or display changes**: strips now stay visible on top and rebuild across a 15-second sweep when monitors reconnect.
 - **Full-screen video treated as a game**: playing YouTube or other media full screen (for example in Zen Browser) no longer switches the dock to gaming mode.
 - **Taskbar readouts covering app icons** on narrow or crowded taskbars: the readouts now shorten their labels, drop trailing blocks or hide, and each monitor can be set to Auto, right side only or off.

@@ -11,11 +11,19 @@ public static class VerificationCodeExtractor
 {
     // A mail must mention a code at all; otherwise no number in it is treated as one.
     static readonly Regex TriggerKeywords = new(
-        @"\b(?:code|verification|verify|verifikasi|otp|passcode|security\s*code|pin|kode|one-time|auth|token)\b",
+        @"\b(?:code|verification|verify|verifikasi|otp|passcode|security\s*code|pin|kode|one-time|auth|token)\b" +
+        @"|(?:認証コード|確認コード|セキュリティコード|コード|認証番号|確認番号|暗証番号|ワンタイム|パスコード|ログイン" +
+        @"|验证码|驗證碼|校验码|動態碼|动态码" +
+        @"|인증\s*코드|인증\s*번호|보안\s*코드|코드)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    // Words whose next few tokens are taken as "the code" ("code: 110445", "kode verifikasi Anda 5521", "OTP 849201").
-    static readonly Regex LabelKeywords = new(@"\b(?:code|otp|passcode|pin|kode|token)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // Words whose next few tokens are taken as "the code" ("code: 110445", "kode verifikasi Anda 5521", "OTP 849201", "コード「852010」").
+    static readonly Regex LabelKeywords = new(
+        @"\b(?:code|otp|passcode|pin|kode|token)\b" +
+        @"|(?:認証コード|確認コード|セキュリティコード|コード|認証番号|確認番号|暗証番号|パスコード" +
+        @"|验证码|驗證碼|校验码" +
+        @"|인증\s*코드|인증\s*번호|코드)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     static readonly Regex Urls = new(@"(?:https?://|www\.)\S+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex EmailAddresses = new(@"\S+@\S+", RegexOptions.CultureInvariant);
@@ -27,10 +35,10 @@ public static class VerificationCodeExtractor
     static readonly Regex MixedUpper = new(@"^(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}$", RegexOptions.CultureInvariant);
 
     const int LabelledScore = 100, FormattedScore = 70, DigitsScore = 40;
-    const int KeywordBeforeBonus = 30, KeywordAfterBonus = 10, RepeatedBonus = 15, SubjectBonus = 10;
+    const int KeywordBeforeBonus = 30, KeywordAfterBonus = 10, RepeatedBonus = 15, SubjectBonus = 10, BracketBonus = 20;
     const int KeywordWindow = 40, LabelLookahead = 3;
 
-    static readonly string[] CurrencyMarks = { "$", "€", "£", "¥", "rp", "idr", "usd", "jpy", "eur" };
+    static readonly string[] CurrencyMarks = { "$", "€", "£", "¥", "￥", "rp", "idr", "usd", "jpy", "eur" };
 
     public static string? Extract(string? subject, string? body)
     {
@@ -73,6 +81,7 @@ public static class VerificationCodeExtractor
                 int score = DigitsScore;
                 if (keywordSpans.Any(k => k.End <= token.Index && token.Index - k.End <= KeywordWindow)) score += KeywordBeforeBonus;
                 else if (keywordSpans.Any(k => k.Start >= token.Index + token.Length && k.Start - (token.Index + token.Length) <= KeywordWindow)) score += KeywordAfterBonus;
+                if (IsInCjkBrackets(text, token)) score += BracketBonus;
                 Offer(token, score);
             }
             else Offer(token, FormattedScore);
@@ -89,9 +98,31 @@ public static class VerificationCodeExtractor
     static string Clean(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
+        text = NormalizeFullWidth(text);
         text = Urls.Replace(text, " ");
         text = EmailAddresses.Replace(text, " ");
         return Domains.Replace(text, " ").Trim();
+    }
+
+    static string NormalizeFullWidth(string text)
+    {
+        var chars = text.ToCharArray();
+        bool changed = false;
+        for (int i = 0; i < chars.Length; i++)
+        {
+            char c = chars[i];
+            if (c is >= '\uFF10' and <= '\uFF19') { chars[i] = (char)('0' + (c - '\uFF10')); changed = true; }
+            else if (c is >= '\uFF21' and <= '\uFF3A') { chars[i] = (char)('A' + (c - '\uFF21')); changed = true; }
+            else if (c is >= '\uFF41' and <= '\uFF5A') { chars[i] = (char)('a' + (c - '\uFF41')); changed = true; }
+        }
+        return changed ? new string(chars) : text;
+    }
+
+    static bool IsInCjkBrackets(string text, Match token)
+    {
+        int before = token.Index - 1, after = token.Index + token.Length;
+        if (before < 0 || after >= text.Length) return false;
+        return (text[before], text[after]) is ('「', '」') or ('【', '】') or ('『', '』') or ('［', '］') or ('（', '）');
     }
 
     static bool IsCode(string text, Match token)
@@ -122,6 +153,8 @@ public static class VerificationCodeExtractor
 
     static bool IsMoney(string text, Match token)
     {
+        int after = token.Index + token.Length;
+        if (after < text.Length && text[after] == '円') return true;
         int start = Math.Max(0, token.Index - 5);
         string lead = text.Substring(start, token.Index - start).ToLowerInvariant();
         return CurrencyMarks.Any(mark => lead.TrimEnd().EndsWith(mark, StringComparison.Ordinal));

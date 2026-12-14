@@ -43,8 +43,18 @@ public class VerificationCodeExtractorTests
 
     [Theory]
     [InlineData("Team lunch", "We meet at room 4021 on Friday.")]
+    [InlineData("ご注文の確認", "ご注文番号 123456、合計 4500円 です。")]
     [InlineData(null, null)]
     [InlineData("", "   ")]
     public void NoCodeKeywordOrNoTextGivesNull(string? subject, string? body) =>
         Assert.Null(VerificationCodeExtractor.Extract(subject, body));
+
+    [Theory]
+    [InlineData("ログインするにはコード「852010」を使用してください", "", "852010")]
+    [InlineData("認証コードのお知らせ", "認証コードは【491820】です。", "491820")]
+    [InlineData("確認番号", "確認番号：８５２０１０", "852010")]
+    [InlineData("您的验证码", "您的验证码是 739104，请在5分钟内使用。", "739104")]
+    [InlineData("인증번호 안내", "인증번호는 618293 입니다.", "618293")]
+    public void ExtractsCjkAndFullWidthCodes(string subject, string body, string expected) =>
+        Assert.Equal(expected, VerificationCodeExtractor.Extract(subject, body));
 }

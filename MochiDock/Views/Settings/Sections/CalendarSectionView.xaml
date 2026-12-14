@@ -21,7 +21,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <TextBox x:Name="NameBox" Style="{StaticResource ModernDarkTextBox}" Width="165" controls:TextBoxHint.Text="Name (e.g. Work)" AutomationProperties.Name="Calendar name"/>
-                            <ComboBox x:Name="ColorCombo" Style="{StaticResource ModernDarkComboBox}" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Calendar Color"/>
+                            <ComboBox x:Name="ColorCombo" Style="{StaticResource ModernDarkComboBox}" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Calendar color"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
                             <PasswordBox x:Name="LinkBox" Style="{StaticResource ModernDarkPasswordBox}" PasswordChar="•" Width="200" PasswordChanged="LinkBox_PasswordChanged" AutomationProperties.Name="Calendar secret link"/>

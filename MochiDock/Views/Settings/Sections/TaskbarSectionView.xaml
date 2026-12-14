@@ -115,22 +115,22 @@
             <Expander.Header>
                 <StackPanel>
                     <TextBlock Text="Colors and background" Style="{StaticResource CardSectionLabel}"/>
-                    <TextBlock Text="Custom label/value hex Colors and taskbar plate" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <TextBlock Text="Custom label/value hex colors and taskbar plate" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
             <s:SettingsGroup Pad="False">
-                <s:SettingRow x:Name="LabelColorRow" Label="Label Color" Description="Optional #RRGGBB hex for labels (CPU, GPU, MEM, arrows). Leave empty for Auto; adapts automatically if contrast drops below 4.5:1 on a light or dark taskbar.">
+                <s:SettingRow x:Name="LabelColorRow" Label="Label color" Description="Optional #RRGGBB hex for labels (CPU, GPU, MEM, arrows). Leave empty for Auto; adapts automatically if contrast drops below 4.5:1 on a light or dark taskbar.">
                     <StackPanel Orientation="Horizontal">
                         <Border x:Name="LabelColorSwatch" Width="20" Height="20" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource IslandControlBorderBrush}" VerticalAlignment="Center"/>
-                        <TextBox x:Name="LabelColorBox" Style="{StaticResource ModernDarkTextBox}" Width="96" Margin="8,0,0,0" controls:TextBoxHint.Text="Auto" LostFocus="LabelColor_LostFocus" KeyDown="LabelColor_KeyDown" AutomationProperties.Name="Label hex Color"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Auto" Margin="8,0,0,0" Click="LabelColorReset_Click" AutomationProperties.Name="Reset label Color to Auto"/>
+                        <TextBox x:Name="LabelColorBox" Style="{StaticResource ModernDarkTextBox}" Width="96" Margin="8,0,0,0" controls:TextBoxHint.Text="Auto" LostFocus="LabelColor_LostFocus" KeyDown="LabelColor_KeyDown" AutomationProperties.Name="Label hex color"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Auto" Margin="8,0,0,0" Click="LabelColorReset_Click" AutomationProperties.Name="Reset label color to Auto"/>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow x:Name="ValueColorRow" Label="Value Color" Description="Optional #RRGGBB hex for numbers and values. Warning lines always turn red at their alert threshold.">
+                <s:SettingRow x:Name="ValueColorRow" Label="Value color" Description="Optional #RRGGBB hex for numbers and values. Warning lines always turn red at their alert threshold.">
                     <StackPanel Orientation="Horizontal">
                         <Border x:Name="ValueColorSwatch" Width="20" Height="20" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource IslandControlBorderBrush}" VerticalAlignment="Center"/>
-                        <TextBox x:Name="ValueColorBox" Style="{StaticResource ModernDarkTextBox}" Width="96" Margin="8,0,0,0" controls:TextBoxHint.Text="Auto" LostFocus="ValueColor_LostFocus" KeyDown="ValueColor_KeyDown" AutomationProperties.Name="Value hex Color"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Auto" Margin="8,0,0,0" Click="ValueColorReset_Click" AutomationProperties.Name="Reset value Color to Auto"/>
+                        <TextBox x:Name="ValueColorBox" Style="{StaticResource ModernDarkTextBox}" Width="96" Margin="8,0,0,0" controls:TextBoxHint.Text="Auto" LostFocus="ValueColor_LostFocus" KeyDown="ValueColor_KeyDown" AutomationProperties.Name="Value hex color"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Auto" Margin="8,0,0,0" Click="ValueColorReset_Click" AutomationProperties.Name="Reset value color to Auto"/>
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Background behind taskbar text" Description="Draw a plate behind the readout so it stays readable on transparent or restyled taskbars.">
