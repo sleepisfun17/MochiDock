@@ -542,7 +542,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             }
             if (qadhaStatus != null && _owner != null)
             {
-                string fasting = $"Qadha fast · {qadhaStatus}{FastLengthSuffix(day)}";
+                string byHand = _owner.IsFastPlannedByHand(day) ? " by you" : "";
+                string fasting = $"Qadha fast · {qadhaStatus}{byHand}{FastLengthSuffix(day)}";
                 btn.ToolTip = btn.ToolTip is string holidayTip ? holidayTip + "\n" + fasting : fasting;
                 System.Windows.Automation.AutomationProperties.SetHelpText(btn, fasting);
             }
@@ -707,7 +708,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         if (!owner.EnableFastingTracker) return null;
         var status = owner.GetQadhaStatus(_selected);
-        var suggestion = status == null && owner.GetUtangSummary().Remaining > 0
+        var suggestion = status == null && owner.GetQadhaSummary().Remaining > 0
             ? owner.GetFastingSuggestions().FirstOrDefault(s => s.Date == _selected.Date) : null;
         if (status == null && suggestion == null) return null;
 
@@ -722,7 +723,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             FastDone = done,
             Title = suggestion != null ? "Good day for qadha" : "Qadha fast",
             Detail = detail,
-            RowToolTip = suggestion != null ? "Right-click to plan" : "Tick when you have fasted · Right-click for options",
+            RowToolTip = suggestion != null ? "Right-click to plan"
+                : (owner.IsFastPlannedByHand(_selected) ? "Planned by you · " : "") + "Tick when you have fasted · Right-click for options",
             TitleBrush = Brush(suggestion != null || done ? "IslandMutedInkBrush" : "IslandInkBrush"),
             DetailBrush = Brush("IslandMutedInkBrush"),
             TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")

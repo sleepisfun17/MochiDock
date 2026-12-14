@@ -49,8 +49,8 @@ public partial class MainViewModel
 
     public bool HasFastingLocation => _prayerTimesService.Location != null;
 
-    public MochiDock.Core.UtangSummary GetUtangSummary() =>
-        MochiDock.Core.FastingPolicy.ComputeUtangSummary(_fastingService.Data, DateTime.Today);
+    public MochiDock.Core.QadhaSummary GetQadhaSummary() =>
+        MochiDock.Core.FastingPolicy.ComputeQadhaSummary(_fastingService.Data, DateTime.Today);
 
     public IReadOnlyList<MochiDock.Core.QadhaSuggestion> GetFastingSuggestions() =>
         MochiDock.Core.FastingPolicy.SuggestBestDays(
@@ -66,9 +66,9 @@ public partial class MainViewModel
             ? FastingDayLength.Compute(location.Latitude, location.Longitude, location.Zone, _settings.PrayerCalculationMethod, date)
             : TimeSpan.Zero;
 
-    public void SetUtangOpening(int count)
+    public void SetQadhaOpening(int count)
     {
-        _fastingService.Data.OpeningUtangBalance = Math.Max(0, count);
+        _fastingService.Data.OpeningQadhaBalance = Math.Max(0, count);
         SaveFasting();
     }
 
@@ -77,60 +77,42 @@ public partial class MainViewModel
         fasted ? MochiDock.Core.FastingPolicy.StatusDone : MochiDock.Core.FastingPolicy.StatusPlanned);
 
     /// <summary>Whether rebuilding would replace plans for later days.</summary>
-    public bool HasFuturePlans
-    {
-        get
-        {
-            string today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            return _fastingService.Data.QadhaDays.Any(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && string.CompareOrdinal(kv.Key, today) > 0);
-        }
-    }
+    public bool HasFuturePlans => MochiDock.Core.FastingPolicy.HasReplaceablePlans(_fastingService.Data, DateTime.Today);
 
-    public void AutoPlanUtang()
+    public void AutoPlanQadha()
     {
-        var summary = GetUtangSummary();
-        var map = _fastingService.Data.QadhaDays;
-        // Only future plans are redone; today and earlier stay until they are answered.
-        string today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        foreach (var k in map.Where(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && string.CompareOrdinal(kv.Key, today) > 0)
-                             .Select(kv => kv.Key).ToList())
-            map.Remove(k);
-        int stillOpen = map.Count(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && kv.Key == today);
-
-        var plan = MochiDock.Core.FastingPolicy.BuildEvenPlan(
+        MochiDock.Core.FastingPolicy.RebuildPlan(
             _fastingService.Data,
             DateTime.Today,
             GetFastDurationForDate,
             _settings.ShowJapanHolidays,
-            _settings.ShowIndonesiaHolidays,
-            summary.Remaining - stillOpen,
-            _fastingService.Data.MaxConsecutiveFastingDays);
-
-        foreach (var item in plan)
-            map[item.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)] = MochiDock.Core.FastingPolicy.StatusPlanned;
-
+            _settings.ShowIndonesiaHolidays);
         SaveFasting();
     }
 
     public void MarkFastingDay(DateTime date, string? status)
     {
-        string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (string.IsNullOrEmpty(status))
-            _fastingService.Data.QadhaDays.Remove(key);
-        else
-            _fastingService.Data.QadhaDays[key] = status;
+        MochiDock.Core.FastingPolicy.SetDay(_fastingService.Data, date, status);
         SaveFasting();
     }
+
+    public void PlanFastingDay(DateTime date)
+    {
+        MochiDock.Core.FastingPolicy.PlanByHand(_fastingService.Data, date);
+        SaveFasting();
+    }
+
+    public bool IsFastPlannedByHand(DateTime date) => MochiDock.Core.FastingPolicy.IsPlannedByHand(_fastingService.Data, date);
 
     public void ApplyFastingAction(DateTime date, MochiDock.Core.FastingAction action)
     {
         switch (action)
         {
-            case MochiDock.Core.FastingAction.Plan: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
+            case MochiDock.Core.FastingAction.Plan: PlanFastingDay(date); break;
             case MochiDock.Core.FastingAction.MarkDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusDone); break;
             case MochiDock.Core.FastingAction.Unplan: MarkFastingDay(date, null); break;
             case MochiDock.Core.FastingAction.NotDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
-            case MochiDock.Core.FastingAction.AutoPlan: AutoPlanUtang(); break;
+            case MochiDock.Core.FastingAction.AutoPlan: AutoPlanQadha(); break;
         }
     }
 
@@ -141,9 +123,9 @@ public partial class MainViewModel
         return _fastingService.Data.QadhaDays.TryGetValue(key, out var st) ? st : null;
     }
 
-    public void AdjustUtangOpening(int delta)
+    public void AdjustQadhaOpening(int delta)
     {
-        _fastingService.Data.OpeningUtangBalance = Math.Max(0, _fastingService.Data.OpeningUtangBalance + delta);
+        _fastingService.Data.OpeningQadhaBalance = Math.Max(0, _fastingService.Data.OpeningQadhaBalance + delta);
         SaveFasting();
     }
 
@@ -159,7 +141,8 @@ public partial class MainViewModel
         string? status = GetQadhaStatus(date);
         bool future = date.Date > DateTime.Today;
         string target = future ? MochiDock.Core.FastingPolicy.StatusPlanned : MochiDock.Core.FastingPolicy.StatusDone;
-        MarkFastingDay(date, status == target ? null : target);
+        if (future && status != target) PlanFastingDay(date);
+        else MarkFastingDay(date, status == target ? null : target);
     }
 
     public void ToggleRamadanDay(DateTime date)

@@ -350,12 +350,12 @@ public partial class PrayerCardView : UserControl
     private void RefreshFastingUi()
     {
         if (ViewModel == null) return;
-        var summary = ViewModel.GetUtangSummary();
-        UtangSummaryText.Text = summary.Remaining == 0
-            ? $"0 utang left · {summary.DaysToRamadan} days to Ramadan"
+        var summary = ViewModel.GetQadhaSummary();
+        QadhaSummaryText.Text = summary.Remaining == 0
+            ? $"0 qadha left · {summary.DaysToRamadan} days to Ramadan"
             : $"{summary.Remaining} left · {summary.DaysToRamadan} days to Ramadan · ~{summary.PerWeekNeeded}/week";
-        if (!UtangInputBox.IsKeyboardFocused)
-            UtangInputBox.Text = ViewModel.Fasting.Data.OpeningUtangBalance.ToString(CultureInfo.InvariantCulture);
+        if (!QadhaInputBox.IsKeyboardFocused)
+            QadhaInputBox.Text = ViewModel.Fasting.Data.OpeningQadhaBalance.ToString(CultureInfo.InvariantCulture);
 
         int offset = ViewModel.Fasting.Data.RamadanStartOffsetDays;
         RamadanOffsetText.Text = offset == 0
@@ -369,7 +369,7 @@ public partial class PrayerCardView : UserControl
         RefreshFastingList();
     }
 
-    private sealed record FastRow(DateTime Date, string Header, string Tags, bool Planned, bool Done)
+    private sealed record FastRow(DateTime Date, string Header, string Tags, bool Planned, bool Done, string? Tip)
     {
         public Visibility PlanVisibility => Planned || Done ? Visibility.Collapsed : Visibility.Visible;
         public Visibility CheckVisibility => Planned || Done ? Visibility.Visible : Visibility.Collapsed;
@@ -398,13 +398,14 @@ public partial class PrayerCardView : UserControl
             MochiDock.Core.FastingPolicy.BuildDayTags(date,
                 MochiDock.Core.FastingPolicy.IsDayOff(date, ViewModel.ShowJapanHolidays, ViewModel.ShowIndonesiaHolidays),
                 MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
-            status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone);
+            status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone,
+            ViewModel.IsFastPlannedByHand(date) ? "Planned by you" : null);
 
         var planned = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusPlanned).Select(x => Row(x.Date, x.Status)).ToList();
         var done = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusDone).ToList();
 
         // With nothing planned yet, offer the best days instead of an empty list.
-        bool suggesting = planned.Count == 0 && ViewModel.GetUtangSummary().Remaining > 0;
+        bool suggesting = planned.Count == 0 && ViewModel.GetQadhaSummary().Remaining > 0;
         if (suggesting)
             planned = ViewModel.GetFastingSuggestions().Select(s => Row(s.Date, s.Status)).ToList();
         FastingListTitle.Text = !ViewModel.HasFastingLocation ? "SET YOUR PRAYER LOCATION FOR DAY LENGTHS"
@@ -433,29 +434,29 @@ public partial class PrayerCardView : UserControl
         if (FastingPanel.Visibility == Visibility.Visible) RefreshFastingUi();
     }
 
-    private void UtangMinus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustUtangOpening(-1); RefreshFastingUi(); }
-    private void UtangPlus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustUtangOpening(1); RefreshFastingUi(); }
+    private void QadhaMinus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustQadhaOpening(-1); RefreshFastingUi(); }
+    private void QadhaPlus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustQadhaOpening(1); RefreshFastingUi(); }
 
-    private void UtangInput_LostFocus(object sender, RoutedEventArgs e) => CommitUtangInput();
-    private void UtangInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void QadhaInput_LostFocus(object sender, RoutedEventArgs e) => CommitQadhaInput();
+    private void QadhaInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key != System.Windows.Input.Key.Enter) return;
-        CommitUtangInput();
+        CommitQadhaInput();
         e.Handled = true;
     }
 
-    private void CommitUtangInput()
+    private void CommitQadhaInput()
     {
         if (ViewModel == null) return;
-        if (int.TryParse((UtangInputBox.Text ?? "").Trim(), out int count))
-            ViewModel.SetUtangOpening(count);
+        if (int.TryParse((QadhaInputBox.Text ?? "").Trim(), out int count))
+            ViewModel.SetQadhaOpening(count);
         RefreshFastingUi();
     }
 
     private void AutoPlan_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null || !FastingMenu.ConfirmRebuild(ViewModel, this)) return;
-        ViewModel.AutoPlanUtang();
+        ViewModel.AutoPlanQadha();
         var todayKey = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var plannedDates = ViewModel.Fasting.Data.QadhaDays
             .Where(kv => string.Equals(kv.Value, MochiDock.Core.FastingPolicy.StatusPlanned, StringComparison.OrdinalIgnoreCase) && string.CompareOrdinal(kv.Key, todayKey) >= 0)
@@ -481,7 +482,7 @@ public partial class PrayerCardView : UserControl
     private void YesterdayNo_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.MarkFastingDay(DateTime.Today.AddDays(-1), null);
-        ViewModel?.AutoPlanUtang();
+        ViewModel?.AutoPlanQadha();
         RefreshFastingUi();
     }
 

@@ -28,16 +28,16 @@ public class FastingPolicyTests
     }
 
     [Fact]
-    public void ComputeUtangSummary_CountsOpeningPlusMissedMinusDone()
+    public void ComputeQadhaSummary_CountsOpeningPlusMissedMinusDone()
     {
         var data = new FastingData
         {
-            OpeningUtangBalance = 10,
+            OpeningQadhaBalance = 10,
             RamadanDays = new() { ["2026-03-01"] = FastingPolicy.StatusMissed, ["2026-03-02"] = FastingPolicy.StatusFasted },
             QadhaDays = new() { ["2026-12-10"] = FastingPolicy.StatusDone }
         };
 
-        var summary = FastingPolicy.ComputeUtangSummary(data, new DateTime(2026, 12, 14));
+        var summary = FastingPolicy.ComputeQadhaSummary(data, new DateTime(2026, 12, 14));
         Assert.Equal(10, summary.Remaining); // 10 + 1 - 1
         Assert.True(summary.DaysToRamadan > 0);
         Assert.True(summary.PerWeekNeeded >= 1);
@@ -46,7 +46,7 @@ public class FastingPolicyTests
     [Fact]
     public void SuggestBestDays_ReturnsNonForbiddenFutureDays()
     {
-        var data = new FastingData { OpeningUtangBalance = 5 };
+        var data = new FastingData { OpeningQadhaBalance = 5 };
         var suggestions = FastingPolicy.SuggestBestDays(
             data,
             new DateTime(2026, 12, 14),
@@ -62,7 +62,7 @@ public class FastingPolicyTests
     [Fact]
     public void BuildEvenPlan_RespectsMaxConsecutiveTwoDays()
     {
-        var data = new FastingData { OpeningUtangBalance = 14 };
+        var data = new FastingData { OpeningQadhaBalance = 14 };
         var plan = FastingPolicy.BuildEvenPlan(
             data,
             new DateTime(2026, 12, 14),
@@ -81,6 +81,61 @@ public class FastingPolicyTests
             Assert.True(run <= 2, $"Found {run} consecutive fasting days ending {plan[i].Date:yyyy-MM-dd}");
         }
     }
+
+    [Fact]
+    public void RebuildPlan_KeepsHandPlannedDaysAndPlansOnlyTheRest()
+    {
+        var today = new DateTime(2026, 12, 14);
+        var data = new FastingData { OpeningQadhaBalance = 5 };
+        FastingPolicy.PlanByHand(data, today.AddDays(1));
+        FastingPolicy.PlanByHand(data, today.AddDays(2));
+
+        Rebuild(data, today);
+        Rebuild(data, today);
+
+        Assert.True(FastingPolicy.IsPlannedByHand(data, today.AddDays(1)));
+        Assert.True(FastingPolicy.IsPlannedByHand(data, today.AddDays(2)));
+        Assert.Equal(5, data.QadhaDays.Count);
+        Assert.False(data.QadhaDays.ContainsKey("2026-12-17")); // would be a third day in a row
+    }
+
+    [Fact]
+    public void RebuildPlan_AddsNothingWhenHandPlannedDaysCoverWhatIsOwed()
+    {
+        var today = new DateTime(2026, 12, 14);
+        var data = new FastingData { OpeningQadhaBalance = 1 };
+        FastingPolicy.PlanByHand(data, today.AddDays(1));
+        Assert.False(FastingPolicy.HasReplaceablePlans(data, today));
+
+        Rebuild(data, today);
+
+        Assert.Equal("2026-12-15", Assert.Single(data.QadhaDays).Key);
+    }
+
+    [Fact]
+    public void SetDay_ClearingADayForgetsItWasPlannedByHand()
+    {
+        var day = new DateTime(2026, 12, 15);
+        var data = new FastingData();
+        FastingPolicy.PlanByHand(data, day);
+        FastingPolicy.SetDay(data, day, FastingPolicy.StatusDone);
+        FastingPolicy.SetDay(data, day, FastingPolicy.StatusPlanned);
+        Assert.True(FastingPolicy.IsPlannedByHand(data, day));
+
+        FastingPolicy.SetDay(data, day, null);
+        Assert.Empty(data.PinnedDays);
+    }
+
+    [Fact]
+    public void FastingData_WithoutPinnedDaysStillLoads()
+    {
+        var data = System.Text.Json.JsonSerializer.Deserialize<FastingData>("""{"OpeningUtangBalance":3}""")!;
+        Assert.Equal(3, data.OpeningQadhaBalance);
+        Assert.Empty(data.PinnedDays);
+    }
+
+    private static void Rebuild(FastingData data, DateTime today) =>
+        FastingPolicy.RebuildPlan(data, today, _ => TimeSpan.FromHours(11), includeJpHolidays: false, includeIdHolidays: false);
 
     [Fact]
     public void GetDayActionLabel_MatchesFutureAndTodayOrPast()

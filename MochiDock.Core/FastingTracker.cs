@@ -2,18 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace MochiDock.Core;
 
 public sealed class FastingData
 {
-    public int OpeningUtangBalance { get; set; }
+    /// <summary>Saved under its first name so existing logs keep their count.</summary>
+    [JsonPropertyName("OpeningUtangBalance")]
+    public int OpeningQadhaBalance { get; set; }
     public int RamadanStartOffsetDays { get; set; }
     public int MaxConsecutiveFastingDays { get; set; } = 2;
     /// <summary>The fast day last announced ("yyyy-MM-dd"), so a restart does not repeat the reminder.</summary>
     public string LastReminderDate { get; set; } = "";
     public Dictionary<string, string> RamadanDays { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> QadhaDays { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>Days the user planned by hand ("yyyy-MM-dd"). Rebuilding the plan keeps them.</summary>
+    public HashSet<string> PinnedDays { get; set; } = new(StringComparer.Ordinal);
 }
 
 public sealed record QadhaSuggestion(
@@ -23,7 +28,7 @@ public sealed record QadhaSuggestion(
     string Tags,
     string Status);
 
-public sealed record UtangSummary(
+public sealed record QadhaSummary(
     int Remaining,
     int DaysToRamadan,
     int PerWeekNeeded);
@@ -60,6 +65,59 @@ public static class FastingPolicy
     public const string StatusPlanned = "Planned";
     public const string StatusDone = "Done";
 
+    private static string Key(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Plans a day by the user's own choice, so <see cref="RebuildPlan"/> leaves it alone.</summary>
+    public static void PlanByHand(FastingData data, DateTime date)
+    {
+        data.QadhaDays[Key(date)] = StatusPlanned;
+        data.PinnedDays.Add(Key(date));
+    }
+
+    /// <summary>Sets or clears a day. Clearing it also forgets that the user planned it.</summary>
+    public static void SetDay(FastingData data, DateTime date, string? status)
+    {
+        if (string.IsNullOrEmpty(status))
+        {
+            data.QadhaDays.Remove(Key(date));
+            data.PinnedDays.Remove(Key(date));
+        }
+        else data.QadhaDays[Key(date)] = status;
+    }
+
+    public static bool IsPlannedByHand(FastingData data, DateTime date) =>
+        data.PinnedDays.Contains(Key(date)) && data.QadhaDays.TryGetValue(Key(date), out var status) && status == StatusPlanned;
+
+    /// <summary>Whether rebuilding would replace a plan for a later day.</summary>
+    public static bool HasReplaceablePlans(FastingData data, DateTime today) =>
+        data.QadhaDays.Any(kv => kv.Value == StatusPlanned && !data.PinnedDays.Contains(kv.Key) && string.CompareOrdinal(kv.Key, Key(today)) > 0);
+
+    /// <summary>
+    /// Redoes the automatic plans for later days. Days planned by hand, today and earlier stay; those from today up to the next
+    /// Ramadan count toward what is owed and toward the in-a-row limit.
+    /// </summary>
+    public static void RebuildPlan(
+        FastingData data,
+        DateTime today,
+        Func<DateTime, TimeSpan> getFastDuration,
+        bool includeJpHolidays,
+        bool includeIdHolidays)
+    {
+        string todayKey = Key(today);
+        foreach (var k in data.QadhaDays
+                     .Where(kv => kv.Value == StatusPlanned && !data.PinnedDays.Contains(kv.Key) && string.CompareOrdinal(kv.Key, todayKey) > 0)
+                     .Select(kv => kv.Key).ToList())
+            data.QadhaDays.Remove(k);
+
+        string ramadanKey = Key(FindNextRamadanStart(today, data.RamadanStartOffsetDays));
+        int kept = data.QadhaDays.Count(kv => kv.Value == StatusPlanned &&
+            string.CompareOrdinal(kv.Key, todayKey) >= 0 && string.CompareOrdinal(kv.Key, ramadanKey) < 0);
+
+        var plan = BuildEvenPlan(data, today, getFastDuration, includeJpHolidays, includeIdHolidays,
+            ComputeQadhaSummary(data, today).Remaining - kept, data.MaxConsecutiveFastingDays);
+        foreach (var item in plan) data.QadhaDays[Key(item.Date)] = StatusPlanned;
+    }
+
     /// <summary>The menu wording, which says what the choice means for that day.</summary>
     public static string ActionLabel(FastingAction action, DateTime date, string? status, DateTime today)
     {
@@ -70,7 +128,7 @@ public static class FastingPolicy
             FastingAction.MarkDone => planned ? "I fasted" : date.Date == today.Date ? "I fasted (wasn't planned)" : "I fasted this day",
             FastingAction.Unplan => "Remove from plan",
             FastingAction.NotDone => "Undo: I didn't fast",
-            _ => "Rebuild all future plans",
+            _ => "Rebuild automatic plan",
         };
     }
 
@@ -177,17 +235,17 @@ public static class FastingPolicy
         return tags.Count > 0 ? string.Join(" · ", tags) : "Weekday";
     }
 
-    public static UtangSummary ComputeUtangSummary(FastingData data, DateTime today, int bufferDays = 7)
+    public static QadhaSummary ComputeQadhaSummary(FastingData data, DateTime today, int bufferDays = 7)
     {
         int missedRamadan = data.RamadanDays.Values.Count(v => string.Equals(v, StatusMissed, StringComparison.OrdinalIgnoreCase));
         int doneQadha = data.QadhaDays.Values.Count(v => string.Equals(v, StatusDone, StringComparison.OrdinalIgnoreCase));
-        int remaining = Math.Max(0, data.OpeningUtangBalance + missedRamadan - doneQadha);
+        int remaining = Math.Max(0, data.OpeningQadhaBalance + missedRamadan - doneQadha);
 
         var nextRamadan = FindNextRamadanStart(today, data.RamadanStartOffsetDays);
         int daysToRamadan = Math.Max(0, (nextRamadan - today.Date).Days);
         int effectiveDays = Math.Max(1, daysToRamadan - bufferDays);
         int perWeek = remaining == 0 ? 0 : (int)Math.Ceiling(remaining * 7.0 / effectiveDays);
-        return new UtangSummary(remaining, daysToRamadan, perWeek);
+        return new QadhaSummary(remaining, daysToRamadan, perWeek);
     }
 
     public static IReadOnlyList<QadhaSuggestion> SuggestBestDays(
@@ -258,7 +316,9 @@ public static class FastingPolicy
             if (score == int.MinValue) continue;
 
             string key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (data.QadhaDays.TryGetValue(key, out var st) && string.Equals(st, StatusDone, StringComparison.OrdinalIgnoreCase))
+            // Days that already hold a fast, done or planned, are not offered again.
+            if (data.QadhaDays.TryGetValue(key, out var st) &&
+                (string.Equals(st, StatusDone, StringComparison.OrdinalIgnoreCase) || string.Equals(st, StatusPlanned, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             eligible.Add(new QadhaSuggestion(d, dur, score, BuildDayTags(d, dayOff, ayyam), StatusPlanned));
@@ -270,10 +330,11 @@ public static class FastingPolicy
         var chosen = new List<QadhaSuggestion>(target);
         var chosenDates = new HashSet<DateTime>();
 
-        // Seed with any already-Done dates near today so we respect consecutive limits.
+        // Seed with done and kept planned days so the in-a-row limit counts them.
         foreach (var kv in data.QadhaDays)
         {
-            if (string.Equals(kv.Value, StatusDone, StringComparison.OrdinalIgnoreCase) &&
+            if ((string.Equals(kv.Value, StatusDone, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(kv.Value, StatusPlanned, StringComparison.OrdinalIgnoreCase)) &&
                 DateTime.TryParseExact(kv.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
             {
                 chosenDates.Add(dt.Date);

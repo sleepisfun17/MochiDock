@@ -42,9 +42,9 @@ internal static class FastingMenu
         return true;
     }
 
-    /// <summary>Asks before rebuilding replaces plans for later days, including ones added by hand.</summary>
+    /// <summary>Asks before rebuilding replaces the automatic plans for later days.</summary>
     public static bool ConfirmRebuild(MainViewModel owner, FrameworkElement source) =>
-        !owner.HasFuturePlans || MochiDialog.Confirm(new DialogSpec("Rebuild all future plans?",
-            "Every planned fast after today is replaced, including ones you added yourself. Fasts you have done are kept.",
+        !owner.HasFuturePlans || MochiDialog.Confirm(new DialogSpec("Rebuild the automatic plan?",
+            "Days you planned yourself stay, and so do fasts you have done.",
             ConfirmText: "Rebuild", DefaultCancel: true), Window.GetWindow(source));
 }

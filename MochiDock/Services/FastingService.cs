@@ -5,7 +5,7 @@ using MochiDock.Core;
 
 namespace MochiDock.Services;
 
-/// <summary>Persists Ramadan and utang (qadha) fasting records in <c>%LocalAppData%\MochiDock\fasting.json</c>.</summary>
+/// <summary>Persists Ramadan and qadha fasting records in <c>%LocalAppData%\MochiDock\fasting.json</c>.</summary>
 public sealed class FastingService
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -49,6 +49,7 @@ public sealed class FastingService
                 {
                     loaded.RamadanDays ??= new(StringComparer.Ordinal);
                     loaded.QadhaDays ??= new(StringComparer.Ordinal);
+                    loaded.PinnedDays ??= new(StringComparer.Ordinal);
                     return loaded;
                 }
             }

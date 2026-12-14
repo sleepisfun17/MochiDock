@@ -238,7 +238,7 @@
         </StackPanel>
         </Grid>
 
-        <!-- FASTING TRACKER (Ramadan & Utang/Qadha) -->
+        <!-- FASTING TRACKER (Ramadan & Qadha) -->
         <Grid x:Name="FastingPanel" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -252,13 +252,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="UtangSummaryText" Style="{StaticResource CardBodyText}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
+                        <TextBlock x:Name="QadhaSummaryText" Style="{StaticResource CardBodyText}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
                         <TextBlock x:Name="RamadanOffsetText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,1,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource ActionButton}" Content="−" Click="UtangMinus_Click" Padding="7,2" Margin="0,0,4,0" ToolTip="Decrease opening utang"/>
-                        <TextBox x:Name="UtangInputBox" Style="{StaticResource ModernDarkTextBox}" Width="40" TextAlignment="Center" Padding="4,2" Margin="0,0,4,0" LostFocus="UtangInput_LostFocus" KeyDown="UtangInput_KeyDown" ToolTip="Type opening utang count"/>
-                        <Button Style="{StaticResource ActionButton}" Content="+" Click="UtangPlus_Click" Padding="7,2" ToolTip="Increase opening utang"/>
+                        <Button Style="{StaticResource ActionButton}" Content="−" Click="QadhaMinus_Click" Padding="7,2" Margin="0,0,4,0" ToolTip="Fewer fasts owed"/>
+                        <TextBox x:Name="QadhaInputBox" Style="{StaticResource ModernDarkTextBox}" Width="40" TextAlignment="Center" Padding="4,2" Margin="0,0,4,0" LostFocus="QadhaInput_LostFocus" KeyDown="QadhaInput_KeyDown" ToolTip="Type how many fasts you owe"/>
+                        <Button Style="{StaticResource ActionButton}" Content="+" Click="QadhaPlus_Click" Padding="7,2" ToolTip="More fasts owed"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -279,7 +279,7 @@
                 <ItemsControl x:Name="FastingSuggestionsList" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4" Tag="{Binding Date}" MouseRightButtonUp="FastingRow_RightClick">
+                            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4" Tag="{Binding Date}" ToolTip="{Binding Tip}" MouseRightButtonUp="FastingRow_RightClick">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
