@@ -161,30 +161,90 @@ function Click-At([int]$x, [int]$y) {
   [Cap]::Down(); Start-Sleep -Milliseconds 60; [Cap]::Up()
 }
 
+$script:LegacyTabNames = @{
+  'Media Player' = 'Media'
+  'System Performance' = 'Stats'
+  'Weather Forecast' = 'Weather'
+  'Focus / Pomodoro Timer' = 'Focus'
+  'Islamic Prayer Times' = 'Prayer'
+  'Today calendar' = 'Today'
+  'Local AI Coding Plan Usage' = 'AI usage'
+  'FX Rates' = 'FX rates'
+}
+function Resolve-TabName([string]$name) {
+  if ($script:LegacyTabNames.ContainsKey($name)) { return $script:LegacyTabNames[$name] }
+  return $name
+}
+
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 function Get-Header {
-  # Header buttons of the expanded dock in left-to-right order: the tab buttons, then pin and settings (always the last two).
+  # Header buttons of the expanded dock in left-to-right order: visible tab buttons, optional More button, Pin, and Settings.
   $d = Get-MainDock
   $root = [Windows.Automation.AutomationElement]::FromHandle($d.H)
   $btn = [Windows.Automation.Condition]::TrueCondition
   $headerBottom = $d.T + [Math]::Max(44, 35 * ($d.R - $d.L) / 680)
   $found = $root.FindAll([Windows.Automation.TreeScope]::Descendants, $btn) | Where-Object {
     $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and -not $_.Current.IsOffscreen -and
-    $_.Current.BoundingRectangle.Top -lt $headerBottom -and $_.Current.BoundingRectangle.Width -gt 0 }
+    $_.Current.BoundingRectangle.Top -lt $headerBottom -and $_.Current.BoundingRectangle.Width -gt 0 -and
+    $_.Current.BoundingRectangle.Left -ge $d.L -and $_.Current.BoundingRectangle.Right -le $d.R }
   $sorted = @($found | Sort-Object { $_.Current.BoundingRectangle.X })
-  $rects = @($sorted | ForEach-Object { $_.Current.BoundingRectangle })
-  if ($rects.Count -lt 3) { throw 'The expanded dock header is not visible.' }
-  $tabs = @($rects | Select-Object -First ($rects.Count - 2))
-  $tips = @($sorted | Select-Object -First ($sorted.Count - 2) | ForEach-Object { $_.Current.HelpText })   # each tab's ToolTip
-  [pscustomobject]@{ Tabs = $tabs; Tips = $tips; Pin = $rects[-2]; Gear = $rects[-1] }
+  $pinBtn = $sorted | Where-Object { $_.Current.Name -eq 'Pin dock' } | Select-Object -First 1
+  $gearBtn = $sorted | Where-Object { $_.Current.Name -eq 'Dock Settings' } | Select-Object -First 1
+  $moreBtn = $sorted | Where-Object { $_.Current.AutomationId -eq 'HeaderMoreButton' -or $_.Current.Name -eq 'More tabs' } | Select-Object -First 1
+  $tabEls = @($sorted | Where-Object { $_ -ne $pinBtn -and $_ -ne $gearBtn -and $_ -ne $moreBtn })
+  if (-not $pinBtn -or -not $gearBtn -or ($tabEls.Count -eq 0 -and -not $moreBtn)) { throw 'The expanded dock header is not visible.' }
+  $tabs = @($tabEls | ForEach-Object { $_.Current.BoundingRectangle })
+  $names = @($tabEls | ForEach-Object { $_.Current.Name })
+  $tips = @($tabEls | ForEach-Object { $_.Current.HelpText })
+  [pscustomobject]@{
+    Tabs = $tabs
+    Names = $names
+    Tips = $tips
+    More = $(if ($moreBtn) { $moreBtn.Current.BoundingRectangle } else { $null })
+    Pin = $pinBtn.Current.BoundingRectangle
+    Gear = $gearBtn.Current.BoundingRectangle
+  }
 }
 function Click-Rect($r) { Click-At ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2)) }
 function Click-Tab([int]$i) { Click-Rect ((Get-Header).Tabs[$i]) }
-# Clicks the tab whose ToolTip is $tip (for example 'Weather Forecast'), so the scripts work whichever optional tabs are switched on.
-function Click-TabNamed([string]$tip) {
-  $h = Get-Header; $i = [Array]::IndexOf($h.Tips, $tip)
-  if ($i -lt 0) { throw "No '$tip' tab in the header (tabs: $($h.Tips -join ', ')). Switch it on in Settings > Tabs." }
-  Click-Rect $h.Tabs[$i]
+function Find-OverflowMenuItem([string]$target) {
+  $proc = Get-Process MochiDock -ErrorAction Stop | Select-Object -First 1
+  $pidCond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+  $menuCond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem)
+  $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $pidCond)
+  foreach ($win in $windows) {
+    $items = $win.FindAll([Windows.Automation.TreeScope]::Descendants, $menuCond)
+    $hit = $items | Where-Object { $_.Current.Name -eq $target } | Select-Object -First 1
+    if ($hit) { return $hit }
+  }
+  return $null
+}
+# Clicks the tab whose AutomationProperties.Name (or legacy ToolTip) is $name, opening the More tabs menu if it overflowed.
+function Click-TabNamed([string]$name) {
+  $target = Resolve-TabName $name
+  $h = Get-Header
+  $i = [Array]::IndexOf($h.Names, $target)
+  if ($i -lt 0 -and $h.Tips.Count -gt 0) { $i = [Array]::IndexOf($h.Tips, $name) }
+  if ($i -ge 0) {
+    Click-Rect $h.Tabs[$i]
+    return
+  }
+  if ($h.More) {
+    Click-Rect $h.More
+    Start-Sleep -Milliseconds 350
+    $item = Find-OverflowMenuItem $target
+    if ($item) {
+      $r = $item.Current.BoundingRectangle
+      if (-not $r.IsEmpty -and $r.Width -gt 0) {
+        Click-Rect $r
+      } else {
+        $item.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+      }
+      return
+    }
+    [Windows.Forms.SendKeys]::SendWait('{ESC}')
+  }
+  throw "No '$target' tab in the header or More menu (visible tabs: $($h.Names -join ', ')). Switch it on in Settings > Tabs."
 }
 # Parks the pointer on the dock's top edge strip (above the header buttons, so no tooltip) while the card settles.
 function Rest-Mouse {
@@ -209,12 +269,22 @@ function Find-ControlById([string]$id) {
   $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $cond)
 }
 
-# The quick-settings radios for each theme and mascot (SettingsCardView.xaml). Theme keys match the file names (<card>-<theme>.png).
-$script:ThemeRadios = [ordered]@{ default = 'ThemeClassicRadio'; hojicha = 'ThemeHojichaRadio'; 'kuro-night' = 'ThemeKuroNightRadio'; matcha = 'ThemeMatchaRadio' }
-$script:MascotRadios = [ordered]@{ auto = 'MascotAutoRadio'; mochi = 'MascotMochiRadio'; 'matcha-mochi' = 'MascotMatchaMochiRadio'
-                                   'hojicha-mochi' = 'MascotHojichaMochiRadio'; kuro = 'MascotKuroRadio'; shiro = 'MascotShiroRadio' }
+# The quick-settings theme radios and mascot dropdown items (SettingsCardView.xaml). Theme keys match the file names (<card>-<theme>.png).
+$script:ThemeRadios = [ordered]@{ default = 'ThemeClassicRadio'; hojicha = 'ThemeHojichaRadio'; 'kuro-night' = 'ThemeKuroNightRadio'; penguin = 'ThemePenguinRadio'; matcha = 'ThemeMatchaRadio' }
+$script:MascotItems = [ordered]@{
+  auto = "Auto (the theme's own)"
+  mochi = 'Mochi'
+  'matcha-mochi' = 'Matcha Mochi'
+  'hojicha-mochi' = 'Hojicha Mochi'
+  kuro = 'Kuro'
+  shiro = 'Shiro'
+  pengu = 'Pengu'
+  usagi = 'Usagi'
+  shiba = 'Shiba'
+  kuma = 'Kuma'
+}
 
-# Opens the dock on its quick settings (the gear), so the appearance radios are available to UI Automation.
+# Opens the dock on its quick settings (the gear), so the appearance controls are available to UI Automation.
 function Open-QuickSettings {
   for ($try = 0; $try -lt 3; $try++) {
     Raise-Dock; $d = Get-MainDock
@@ -251,9 +321,64 @@ function Select-Radio($map, [string]$key, [int]$settleMs = 2200) {
   if ((Get-SelectedKey $map) -ne $key) { throw "Could not select appearance option '$key'." }
 }
 function Set-Theme([string]$key, [int]$settleMs = 2200) { Select-Radio $script:ThemeRadios $key $settleMs }
-function Set-Mascot([string]$key, [int]$settleMs = 2200) { Select-Radio $script:MascotRadios $key $settleMs }
+function Get-SelectedMascot {
+  $combo = Find-ControlById 'MascotCombo'
+  if ($null -eq $combo) { return $null }
+  $sel = $combo.GetCurrentPattern([Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
+  if (-not $sel -or $sel.Count -eq 0) { return $null }
+  $name = $sel[0].Current.Name
+  foreach ($key in $script:MascotItems.Keys) {
+    if ($script:MascotItems[$key] -eq $name) { return $key }
+  }
+  return $null
+}
+function Set-Mascot([string]$key, [int]$settleMs = 2200) {
+  if (-not $script:MascotItems.Contains($key)) { throw "Unknown mascot '$key' (one of: $($script:MascotItems.Keys -join ', '))." }
+  $combo = Find-ControlById 'MascotCombo'
+  if ($null -eq $combo) {
+    Open-QuickSettings
+    $combo = Find-ControlById 'MascotCombo'
+  }
+  if ($null -eq $combo) { throw 'MascotCombo is unavailable in quick settings.' }
+  if ((Get-SelectedMascot) -eq $key) { return }
+  $label = $script:MascotItems[$key]
+  $expand = $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+  $expand.Expand()
+  Start-Sleep -Milliseconds 150
+  $itemCond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+  $item = $combo.FindAll([Windows.Automation.TreeScope]::Descendants, $itemCond) | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
+  if (-not $item) {
+    $proc = Get-Process MochiDock -ErrorAction Stop | Select-Object -First 1
+    $pidCond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+    foreach ($win in [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $pidCond)) {
+      $item = $win.FindAll([Windows.Automation.TreeScope]::Descendants, $itemCond) | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
+      if ($item) { break }
+    }
+  }
+  if (-not $item) {
+    try { $expand.Collapse() } catch {}
+    throw "Mascot item '$label' is unavailable in MascotCombo."
+  }
+  $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  try {
+    if ($expand.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+  } catch {}
+  Start-Sleep -Milliseconds $settleMs
+  if ((Get-SelectedMascot) -ne $key) { throw "Could not select mascot '$key'." }
+}
+function Select-StatsChip([string]$label, [switch]$NoSettle) {
+  $labels = @($label)
+  if ($label -eq 'Power') { $labels += 'Battery' }
+  $chip = Find-Controls 'ControlType.Text' | Where-Object {
+    $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and
+    -not $_.Current.BoundingRectangle.IsEmpty
+  } | Select-Object -First 1
+  if (-not $chip) { throw "The Stats '$label' chip is unavailable." }
+  Click-Rect $chip.Current.BoundingRectangle
+  if (-not $NoSettle) { Rest-Mouse }
+}
 # The theme and mascot now chosen, to put back after a capture that changed them.
-function Get-Look { Open-QuickSettings; [pscustomobject]@{ Theme = Get-SelectedKey $script:ThemeRadios; Mascot = Get-SelectedKey $script:MascotRadios } }
+function Get-Look { Open-QuickSettings; [pscustomobject]@{ Theme = Get-SelectedKey $script:ThemeRadios; Mascot = Get-SelectedMascot } }
 function Restore-Look($look) {
   if ($null -eq $look) { return }
   Open-QuickSettings

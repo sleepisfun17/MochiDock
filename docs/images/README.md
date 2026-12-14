@@ -4,7 +4,7 @@
 - `mochi-moods-*.png`: the labelled face grids from `tools/verify/verify-mascot.ps1` (`MochiDock/obj/mascot`), copied here: `moods-grid-default.png` / `moods-grid-matcha.png` as `mochi-moods-default.png` / `mochi-moods-matcha.png`, `moods-kuro.png` as `mochi-moods-kuro.png` and `moods-shiro.png` as `mochi-moods-shiro.png`.
 - `mascots-on-themes.png`: every mascot (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba, Kuma) on every theme's ground (Default, Hojicha, Kuro Night, Penguin, Matcha), with the Idle, Music and Angry faces, from the same harness (`MochiDock/obj/mascot/mascots-on-themes.png`, copied here). Drawn by the real mascot control, not captured.
 - `social-preview.png`: the 1280 x 640 card GitHub shows when the repository link is shared. Regenerate with `pwsh -NoProfile -STA -File tools/make-social-preview.ps1` after a Release build, then upload it by hand in the repository's Settings > General > Social preview (GitHub has no API for it).
-- `live/<card>-<theme>.png` (and `live/<card>-<theme>-<mascot>.png`): captures of the running dock in any theme (Default, Hojicha, Kuro Night, Matcha) and, optionally, with a chosen mascot. See below.
+- `live/<card>-<theme>.png` (and `live/<card>-<theme>-<mascot>.png`): captures of the running dock in any theme (Default, Hojicha, Kuro Night, Penguin, Matcha) and, optionally, with a chosen mascot. See below.
 - `../media/mochidock-*.{webp,png,mp4}` contains the framed README demos. The inline WebP animations use the 30 fps MP4s as their source. The desktop and gaming demos come from `promo-hyperframes/out/mochidock-promo.mp4`. The opening shows the recorded hover transition into Media. The compact Japanese lyrics footage comes from `promo-hyperframes/out/mochidock-v1-mixed-lyrics-both.mp4`. Mask Weather and Prayer location lines and Network IP/MAC fields before committing any capture.
 
 ## How the live captures are made
@@ -12,12 +12,12 @@
 From an **elevated** PowerShell on the local console (not RDP, which gives wrong CPU/GPU readings), with MochiDock already running and "Exclude from screen capture" off in Settings:
 
 1. `pwsh -NoProfile -STA -File tools/capture/backdrop.ps1` in a separate window: a borderless gradient window behind the dock so no other program shows. It closes itself after 30 minutes or on Esc.
-2. `tools/capture/capture-stills.ps1 -Theme default|hojicha|kuro-night|matcha [-Mascot auto|mochi|matcha-mochi|hojicha-mochi|kuro|shiro] [-Apply]`: clicks each tab and saves a cropped PNG per card. Without `-Apply` the dock must already wear that theme; with `-Apply` (or a `-Mascot`) the script switches the theme and mascot in quick settings itself and puts the previous ones back at the end. For example `-Theme kuro-night -Mascot kuro -Apply` saves `live/<card>-kuro-night-kuro.png`. It uses UI Automation to find the tabs, and it blanks text matching the patterns in the script (account line, calendar title). It skips Settings and Clipboard because they show personal data.
+2. `tools/capture/capture-stills.ps1 -Theme default|hojicha|kuro-night|penguin|matcha [-Mascot auto|mochi|matcha-mochi|hojicha-mochi|kuro|shiro|pengu|usagi|shiba|kuma] [-Apply]`: clicks each tab and saves a cropped PNG per card. Without `-Apply` the dock must already wear that theme; with `-Apply` (or a `-Mascot`) the script switches the theme and mascot in quick settings itself and puts the previous ones back at the end. For example `-Theme kuro-night -Mascot kuro -Apply` saves `live/<card>-kuro-night-kuro.png`. It uses UI Automation to find the tabs (opening **More tabs** when a tab overflows), and it blanks text matching the patterns in the script (account line, calendar title). It skips Settings and Clipboard because they show personal data.
 3. `tools/capture/capture-clips.ps1 -Clip hover|tour|theme|mascot`: direct ffmpeg (`gdigrab`) fallback recorder for quick standalone GIF captures in `docs/media` (switches theme/mascot in quick settings and restores them afterwards).
 
-Before capturing: turn on the tabs the scripts visit (Media, Stats, Weather, Pomodoro, Prayer, Today, AI usage, FX Rates; they are found by tooltip, so other tabs may stay on; prayer times are off by default on new installs), and play a track whose cover art and lyrics you may publish (your own or royalty-free), so no commercial album art or lyrics end up in the README.
+Before capturing: turn on the tabs the scripts visit (Media, Stats, Weather, Focus, Prayer, Today, Countdowns, Week, Room, AI usage, FX rates; they are found by automation name and via **More tabs** if overflowed, so other tabs may stay on; prayer times are off by default on new installs), and play a track whose cover art and lyrics you may publish (your own or royalty-free), so no commercial album art or lyrics end up in the README.
 
-`tools/capture/capture-lib.ps1` holds the shared helpers (dock lookup, auto-crop, mouse movement, redaction, and `Set-Theme` / `Set-Mascot` / `Get-Look` / `Restore-Look`, which click the quick-settings radios by their AutomationId because the labels "Matcha" and "Hojicha" appear in both the Theme and the Mascot row). Review every image for private data before committing, and put your settings back (theme, Pomodoro tab, Stats module) when done.
+`tools/capture/capture-lib.ps1` holds the shared helpers (dock lookup, auto-crop, mouse movement, redaction, `Select-StatsChip`, and `Set-Theme` / `Set-Mascot` / `Get-Look` / `Restore-Look`, which select the theme radio buttons by AutomationId and the mascot from `MascotCombo`). Review every image for private data before committing, and put your settings back (theme, Focus tab, Stats module) when done.
 
 The Visual Tour stills cover the public cards. The promo workflow below includes gaming and a sample notification.
 
@@ -27,16 +27,17 @@ The [HyperFrames workflow](../../promo-hyperframes/README.md) makes the current 
 
 ### Desktop pass
 
-Start MochiDock yourself. Set dock visibility to **Always**, turn off **Exclude from screen capture**, dismiss any update banner, and enable Media, Stats, Weather, Pomodoro, Prayer, Today, AI Usage and FX Rates. Play a track with cover art and synced lyrics you can publish. Start a Pomodoro with enough time left to show the countdown if you want a running timer in the take. Choose a calendar day with no entries or prepare a calendar containing sample data and use `-DemoCalendar`.
+Start MochiDock yourself. Set dock visibility to **Always**, turn off **Exclude from screen capture**, dismiss any update banner, and enable Media, Stats, Weather, Focus, Prayer, Today, Countdowns, Week, Room, AI usage, and FX rates. Play a track with cover art and synced lyrics you can publish. Start a Focus timer with enough time left to show the countdown if you want a running timer in the take. Choose a calendar day with no entries and no personal countdowns, or prepare sample data and use `-DemoCalendar`.
 
-From the repository root, open the clean backdrop in one elevated PowerShell and run the capture in a second elevated PowerShell.
+From the repository root, you can run a preflight check first (no backdrop required), then open the clean backdrop in one elevated PowerShell and run the capture in a second elevated PowerShell.
 
 ```powershell
+pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1 -Preflight
 pwsh -NoProfile -STA -File tools/capture/backdrop.ps1
 pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1
 ```
 
-This records hover, expanded Media, compact lyrics, the mixer, all six Stats views, the daily cards, themes and mascots in `promo/clips/`. Leave the mouse alone while the script runs. The recorder enables Snooze if needed, restores it and the prior appearance afterward, and masks location, network address and account fields in the relevant clips. It keeps media artwork visible.
+This records hover, expanded Media, compact lyrics, the mixer, all seven Stats views (including Games), the daily cards, Room, themes, and mascots in `promo/clips/`. Leave the mouse alone while the script runs. The recorder enables Snooze if needed, restores it and the prior appearance afterward, and masks location, network address and account fields in the relevant clips. It keeps media artwork visible.
 
 Run `tools/capture/capture-promo.ps1 -ListClips` for the exact names. Use `-Only promo-media,promo-prayer` to retake individual desktop clips. The default region is 660 × 420 physical pixels at 100% dock size. Use `-Width 880 -Height 580` at 125%, or `-Width 990 -Height 630` at 150%. Use `-OutDir <folder>` for a clean take or when changing dock size or style. The recorder saves the effective scale in `promo-layout.json` so HyperFrames can crop it.
 

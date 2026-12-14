@@ -14,7 +14,16 @@ Raise-Dock
 $dock = Get-MainDock
 $x =$dock.L + 10; $y = 0; $w = 660; $h = 396   # even dimensions: libx264 refuses odd ones
 
-$quickStatusBlur = '30:70:300:20'   # the "WhatsApp (Server): ... Mail: ..." line under "MochiDock Preferences"
+function Get-QuickStatusBlur {
+  $title = Find-Control 'MochiDock Preferences' 'ControlType.Text'
+  if (-not $title -or $title.Current.IsOffscreen) { return '30:70:300:20' }
+  $r = $title.Current.BoundingRectangle
+  $bx = [Math]::Max(0, [int][Math]::Floor($r.Left - $x - 2))
+  $by = [Math]::Max(0, [int][Math]::Floor($r.Bottom - $y + 1))
+  $bw = [Math]::Min($w - $bx, 340)
+  $bh = [Math]::Min($h - $by, 22)
+  return "${bx}:${by}:${bw}:${bh}"
+}
 
 function Start-Recording([string]$name, [int]$seconds) {
   $mp4 = Join-Path $RawDir "$name.mp4"
@@ -42,7 +51,7 @@ function Convert-ToGif([string]$name, [int]$fps = 12, [string]$blur = '') {
 switch ($Clip) {
   'hover' {
     # Start on the Media card: expand, pick Media, collapse again, then record the real expand and collapse.
-    Move-Mouse ($dock.L + 340) 3 15; Start-Sleep -Milliseconds 1800; Click-TabNamed 'Media Player'
+    Move-Mouse ($dock.L + 340) 3 15; Start-Sleep -Milliseconds 1800; Click-TabNamed 'Media'
     Move-Mouse ($dock.L - 150) 3 15; Move-Mouse ($dock.L - 150) 700 15; Start-Sleep -Milliseconds 2800
     $p = Start-Recording 'hover-expand' 10
     Start-Sleep -Milliseconds 800
@@ -52,36 +61,36 @@ switch ($Clip) {
   }
   'tour' {
     Move-Mouse ($dock.L + 340) 12 20; Start-Sleep -Milliseconds 1600
-    Click-TabNamed 'Media Player'; Rest-Mouse
+    Click-TabNamed 'Media'; Rest-Mouse
     # Weather loads its hourly strip a moment after the page opens, so visit it once beforehand and give it extra time in the clip.
-    Click-TabNamed 'Weather Forecast'; Rest-Mouse; Start-Sleep 3
-    Click-TabNamed 'System Performance'; Rest-Mouse; Click-At ($dock.L + 85) 62; Rest-Mouse   # Stats on its CPU chip (live hardware page); put the Battery chip back afterwards
-    Click-TabNamed 'Media Player'; Rest-Mouse
+    Click-TabNamed 'Weather'; Rest-Mouse; Start-Sleep 3
+    Click-TabNamed 'Stats'; Rest-Mouse; Select-StatsChip 'CPU'   # Stats on its CPU chip (live hardware page); put the Battery chip back afterwards
+    Click-TabNamed 'Media'; Rest-Mouse
     $p = Start-Recording 'tab-tour' 17
     # Clipboard (your own history), Today (calendar titles) and AI usage (account line) are left out: a video cannot be redacted like the stills.
-    foreach ($tip in 'System Performance', 'Weather Forecast', 'Islamic Prayer Times', 'FX Rates', 'Media Player') {
-      Click-TabNamed $tip; Rest-Mouse; if ($tip -eq 'Weather Forecast') { Start-Sleep -Milliseconds 1300 }; Start-Sleep -Milliseconds 200 }
+    foreach ($tab in 'Stats', 'Weather', 'Prayer', 'FX rates', 'Media') {
+      Click-TabNamed $tab; Rest-Mouse; if ($tab -eq 'Weather') { Start-Sleep -Milliseconds 1300 }; Start-Sleep -Milliseconds 200 }
     $p.WaitForExit(); Convert-ToGif 'tab-tour' 10
   }
   'theme' {
-    # Default -> Matcha -> Kuro Night -> back to the starting theme, in quick settings. The radios are found by id (their labels repeat
-    # in the Mascot row). The theme and mascot in use before are put back afterwards.
+    # Default -> Hojicha -> Matcha -> Kuro Night -> Penguin -> back to Default, in quick settings.
     $before = Get-Look
-    $p = Start-Recording 'theme-switch' 12
+    $blur = Get-QuickStatusBlur
+    $p = Start-Recording 'theme-switch' 13
     Start-Sleep -Milliseconds 800
-    foreach ($key in 'matcha', 'kuro-night', 'default') { Set-Theme $key; Move-Mouse ($dock.L + 340) 3 10 }
-    $p.WaitForExit(); Convert-ToGif 'theme-switch' 12 $quickStatusBlur
+    foreach ($key in 'hojicha', 'matcha', 'kuro-night', 'penguin', 'default') { Set-Theme $key 1800; Move-Mouse ($dock.L + 340) 3 10 }
+    $p.WaitForExit(); Convert-ToGif 'theme-switch' 12 $blur
     Restore-Look $before
   }
   'mascot' {
-    # The mascot picker in quick settings: Mochi spins into Kuro, then Shiro, then back to Mochi (the whirlwind of the mascot change). Set
-    # the theme you want first (Kuro Night shows Kuro's glow best); the theme and mascot in use before are put back afterwards.
+    # The mascot picker in quick settings: Mochi spins through Kuro, Shiro, Pengu, Usagi, Shiba, Kuma, then back to Mochi.
     $before = Get-Look
     Set-Mascot 'mochi' 1500
-    $p = Start-Recording 'mascot-switch' 11
+    $blur = Get-QuickStatusBlur
+    $p = Start-Recording 'mascot-switch' 16
     Start-Sleep -Milliseconds 800
-    foreach ($key in 'kuro', 'shiro', 'mochi') { Set-Mascot $key 2600; Move-Mouse ($dock.L + 340) 3 10 }
-    $p.WaitForExit(); Convert-ToGif 'mascot-switch' 12 $quickStatusBlur
+    foreach ($key in 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma', 'mochi') { Set-Mascot $key 1900; Move-Mouse ($dock.L + 340) 3 10 }
+    $p.WaitForExit(); Convert-ToGif 'mascot-switch' 12 $blur
     Restore-Look $before
   }
 }

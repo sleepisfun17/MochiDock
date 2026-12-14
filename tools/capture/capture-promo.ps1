@@ -11,30 +11,35 @@ param(
   [ValidateRange(0, 120)][int]$ManualCountdown = 12,
   [ValidateRange(5, 90)][int]$ManualSeconds = 15,
   [switch]$DemoCalendar,
-  [switch]$ListClips
+  [switch]$ListClips,
+  [switch]$Preflight
 )
 
 # The desktop pass uses the running dock and an open capture backdrop. The game and taskbar each need a separate pass without the backdrop.
 $ErrorActionPreference = 'Stop'
 $cards = [ordered]@{
-  'promo-media' = @('Media Player', 8)
-  'promo-volume-mixer' = @('Media Player', 6)
-  'promo-stats' = @('System Performance', 7, 'CPU')
-  'promo-cpu-ready' = @('System Performance', 5, 'CPU')
-  'promo-gpu' = @('System Performance', 6, 'GPU')
-  'promo-memory' = @('System Performance', 6, 'Memory')
-  'promo-drives' = @('System Performance', 6, 'Drives')
-  'promo-network' = @('System Performance', 6, 'Network')
-  'promo-power' = @('System Performance', 6, 'Power')
-  'promo-weather' = @('Weather Forecast', 7)
-  'promo-prayer' = @('Islamic Prayer Times', 5)
-  'promo-fx' = @('FX Rates', 5)
-  'promo-today' = @('Today calendar', 6)
-  'promo-ai-usage' = @('Local AI Coding Plan Usage', 6)
-  'promo-pomodoro' = @('Focus / Pomodoro Timer', 6)
+  'promo-media' = @('Media', 8)
+  'promo-volume-mixer' = @('Media', 6)
+  'promo-stats' = @('Stats', 7, 'CPU')
+  'promo-cpu-ready' = @('Stats', 5, 'CPU')
+  'promo-gpu' = @('Stats', 6, 'GPU')
+  'promo-memory' = @('Stats', 6, 'Memory')
+  'promo-drives' = @('Stats', 6, 'Drives')
+  'promo-network' = @('Stats', 6, 'Network')
+  'promo-power' = @('Stats', 6, 'Power')
+  'promo-games' = @('Stats', 6, 'Games')
+  'promo-weather' = @('Weather', 7)
+  'promo-prayer' = @('Prayer', 5)
+  'promo-fx' = @('FX rates', 5)
+  'promo-today' = @('Today', 6)
+  'promo-countdowns' = @('Countdowns', 6)
+  'promo-week' = @('Week', 6)
+  'promo-room' = @('Room', 6)
+  'promo-ai-usage' = @('AI usage', 6)
+  'promo-pomodoro' = @('Focus', 6)
 }
-$desktop = @('promo-hover', 'promo-compact-lyrics') + @($cards.Keys) + @('promo-theme', 'promo-mascot')
-$legacy = @('promo-idle-hover', 'promo-idle-media', 'promo-stats-tour')
+$desktop = @('promo-hover', 'promo-compact-lyrics') + @($cards.Keys) + @('promo-tab-tour', 'promo-stats-tour', 'promo-room-pet', 'promo-countdowns-habit', 'promo-theme', 'promo-mascot')
+$legacy = @('promo-idle-hover', 'promo-idle-media')
 $separate = @('promo-taskbar', 'promo-gaming', 'promo-notifications', 'promo-audio-switch', 'promo-auto-hide')
 if ($ListClips) {
   foreach ($name in $desktop) { [pscustomobject]@{ Clip = $name; Pass = 'Desktop' } }
@@ -42,6 +47,7 @@ if ($ListClips) {
   foreach ($name in $separate) { [pscustomobject]@{ Clip = $name; Pass = 'Separate' } }
   return
 }
+$Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($Gaming) {
   if (@($Only | Where-Object { $_ -ne 'promo-gaming' }).Count) { throw 'Run the gaming take by itself.' }
   $Only = @('promo-gaming')
@@ -112,6 +118,16 @@ function Invoke-DockButton($button) {
   $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+$script:activeTake = $null
+function Add-ClipEvent([string]$kind, [string]$label = '') {
+  if (-not $script:activeTake) { return }
+  $script:activeTake.Events.Add([pscustomobject]@{
+    t = [Math]::Round($script:activeTake.Timer.Elapsed.TotalSeconds, 3)
+    kind = $kind
+    label = $label
+  })
+}
+
 function Start-RegionClip([string]$name, [int]$seconds, [Drawing.Rectangle]$region, [int]$cursor = 1, [string]$filter = '') {
   $width = $region.Width - $region.Width % 2
   $height = $region.Height - $region.Height % 2
@@ -124,8 +140,10 @@ function Start-RegionClip([string]$name, [int]$seconds, [Drawing.Rectangle]$regi
   $arguments += @('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', '-preset', 'fast',
     '-movflags', '+faststart', ('"{0}"' -f $partial))
   $process = Start-Process -FilePath $ffmpeg -ArgumentList $arguments -PassThru -WindowStyle Hidden
-  $take = [pscustomobject]@{ Process = $process; Partial = $partial; Name = $name }
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  $take = [pscustomobject]@{ Process = $process; Partial = $partial; Name = $name; Timer = $timer; Events = [Collections.Generic.List[object]]::new() }
   $recordings.Add($take)
+  $script:activeTake = $take
   return $take
 }
 
@@ -138,12 +156,19 @@ function Start-Clip([string]$name, [int]$seconds, [int]$cursor = 1, [string]$fil
 
 function Finish-Clip($take) {
   $take.Process.WaitForExit()
+  if ($script:activeTake -eq $take) { $script:activeTake = $null }
   $file = Get-Item -LiteralPath $take.Partial -ErrorAction SilentlyContinue
   if ($take.Process.ExitCode -ne 0 -or -not $file -or $file.Length -lt 1024) {
     throw "FFmpeg did not finish '$($take.Name)'."
   }
   $output = Join-Path $OutDir "$($take.Name).mp4"
   Move-Item -LiteralPath $take.Partial -Destination $output -Force
+  $eventsPath = Join-Path $OutDir "$($take.Name).events.json"
+  if ($take.Events.Count -gt 0) {
+    [IO.File]::WriteAllText($eventsPath, (ConvertTo-Json -InputObject @($take.Events) -Compress))
+  } elseif (Test-Path -LiteralPath $eventsPath) {
+    Remove-Item -LiteralPath $eventsPath -Force
+  }
   Write-Host "Recorded $output"
 }
 
@@ -244,7 +269,7 @@ function Show-AppearanceControls {
   Move-Mouse $center ([int]($y + 275 * $scale)) 10
   for ($attempt = 0; $attempt -lt 10; $attempt++) {
     $top = Find-ControlById 'ThemeClassicRadio'
-    $bottom = Find-ControlById 'MascotShiroRadio'
+    $bottom = Find-ControlById 'MascotCombo'
     if ($top -and $bottom -and -not $top.Current.IsOffscreen -and -not $bottom.Current.IsOffscreen -and
         $top.Current.BoundingRectangle.Top -gt ($y + 104 * $scale) -and
         $bottom.Current.BoundingRectangle.Bottom -lt ($y + 337 * $scale)) {
@@ -258,21 +283,52 @@ function Show-AppearanceControls {
   throw 'Could not scroll Look & Mascot into view.'
 }
 
-function Select-StatsChip([string]$label, [switch]$NoSettle) {
-  $labels = @($label)
-  if ($label -eq 'Power') { $labels += 'Battery' }
-  $chip = Find-Controls 'ControlType.Text' | Where-Object {
-    $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and
-    -not $_.Current.BoundingRectangle.IsEmpty
-  } | Select-Object -First 1
-  if (-not $chip) { throw "The Stats '$label' chip is unavailable." }
-  Click-Rect $chip.Current.BoundingRectangle
-  if (-not $NoSettle) { Rest-Mouse }
-}
-
 function Test-EmptyAgenda {
   $empty = Find-ControlById 'AgendaEmptyText'
   $empty -and -not $empty.Current.IsOffscreen -and -not $empty.Current.BoundingRectangle.IsEmpty
+}
+
+function Test-EmptyCountdowns {
+  $empty = Find-ControlById 'CountdownEmpty'
+  $empty -and -not $empty.Current.IsOffscreen -and -not $empty.Current.BoundingRectangle.IsEmpty
+}
+
+function Get-CapsuleText {
+  $m = Find-ControlById 'CapsuleMarquee'
+  if (-not $m) { return '' }
+  $name = $m.Current.Name
+  if ($name) { return $name.Trim() }
+  $txt = $m.FindFirst([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Text))
+  if ($txt -and $txt.Current.Name) { return $txt.Current.Name.Trim() }
+  return ''
+}
+
+function Test-CapsuleShowingMedia {
+  $text = Get-CapsuleText
+  if ([string]::IsNullOrWhiteSpace($text)) { return $false }
+  if ($text -match '^\d{1,2}:\d{2}(\s*[AP]M)?$') { return $false }
+  if ($text -match '^CPU\s+\d+%') { return $false }
+  return $true
+}
+
+function Ensure-MediaPlaying {
+  if ((Read-DockSettings).IsStatsPinnedToCapsule) {
+    throw 'Unpin stats from the capsule in Quick Settings so the capsule can show lyrics.'
+  }
+  Away
+  Start-Sleep -Milliseconds 2500
+  if (Test-CapsuleShowingMedia) { return }
+  Open-Card 'Media'
+  $playBtn = Find-Control 'Play or pause' 'ControlType.Button'
+  if (-not $playBtn) { throw 'The Media Play/Pause button is unavailable.' }
+  Invoke-DockButton $playBtn
+  $script:startedPlayback = $true
+  Start-Sleep -Milliseconds 1200
+  Away
+  Start-Sleep -Milliseconds 2500
+  if (-not (Test-CapsuleShowingMedia)) {
+    throw 'The collapsed capsule is still showing the clock instead of lyrics. Start a track with synced lyrics in your player and retry.'
+  }
 }
 
 function Record-Card([string]$name, [string]$tab, [int]$seconds, [string]$module) {
@@ -296,17 +352,25 @@ function Record-Card([string]$name, [string]$tab, [int]$seconds, [string]$module
           throw 'Select an empty calendar day, or use -DemoCalendar with sample entries.'
         }
       }
+      'promo-countdowns' {
+        if (-not $DemoCalendar -and -not (Test-EmptyCountdowns)) {
+          throw 'Clear personal countdowns, or use -DemoCalendar with sample entries.'
+        }
+      }
     }
     $mask = Get-CardMask $name
     $take = Start-Clip $name $seconds 0 -filter $mask
     $take.Process.WaitForExit()
     Wait-ExpandedHeader -attempts 2
-    if ($name -in 'promo-ai-usage', 'promo-today') {
+    if ($name -in 'promo-ai-usage', 'promo-today', 'promo-countdowns') {
       if ($name -eq 'promo-ai-usage' -and $mask -ne (Get-CardMask $name)) {
         throw 'AI Usage refreshed during the take. Let the provider cards settle and retry.'
       }
       if ($name -eq 'promo-today' -and -not $DemoCalendar -and -not (Test-EmptyAgenda)) {
         throw 'The calendar was no longer empty after recording.'
+      }
+      if ($name -eq 'promo-countdowns' -and -not $DemoCalendar -and -not (Test-EmptyCountdowns)) {
+        throw 'Countdowns were no longer empty after recording.'
       }
     }
     Finish-Clip $take
@@ -320,7 +384,7 @@ function Record-Card([string]$name, [string]$tab, [int]$seconds, [string]$module
 
 function Record-IdleHover([string]$name, [string]$tab) {
   Open-Card $tab
-  if ($tab -eq 'System Performance') { Select-StatsChip 'CPU' }
+  if ((Resolve-TabName $tab) -eq 'Stats') { Select-StatsChip 'CPU' }
   Away
   Start-Sleep -Milliseconds 2200
   $take = Start-Clip $name 8
@@ -333,6 +397,7 @@ function Record-IdleHover([string]$name, [string]$tab) {
 $before = $null
 $enabledSnooze = $false
 $restoreMixer = $false
+$script:startedPlayback = $false
 $saved = Read-DockSettings
 try {
   if ($special -contains 'promo-taskbar') {
@@ -341,6 +406,11 @@ try {
       $_.Right - $_.Left -gt 20 -and $_.Bottom - $_.Top -gt 10 -and
       $screen.Contains([Drawing.Rectangle]::FromLTRB($_.Left, $_.Top, $_.Right, $_.Bottom))
     } | Sort-Object Left)
+    if ($Preflight) {
+      if (-not $strips.Count) { throw 'Preflight failed: no MochiDock readouts are visible on the primary taskbar.' }
+      Write-Host "[PASS] promo-taskbar ($($strips.Count) readout strip(s) visible on primary taskbar)"
+      return
+    }
     if (-not $strips.Count) { throw 'No MochiDock readouts are visible on the primary taskbar.' }
     $names = @()
     for ($i = 0; $i -lt $strips.Count; $i++) {
@@ -355,6 +425,12 @@ try {
   }
 
   if ($special -contains 'promo-gaming') {
+    if ($Preflight) {
+      $gameDock = Get-MainDock
+      if (-not $gameDock) { throw 'Preflight failed: no visible MochiDock window.' }
+      Write-Host '[PASS] promo-gaming (dock window visible; switch to borderless game when recording)'
+      return
+    }
     Wait-ForTake $GamingCountdown 'Switch to the borderless game and check that the FPS capsule is visible.'
     $gameDock = Get-MainDock
     if (-not $gameDock) { throw 'The gaming dock is not visible.' }
@@ -377,23 +453,184 @@ try {
   $y = $screen.Top
   $awayX = [Math]::Max($screen.Left, $dock.L - 150)
   $awayY = [Math]::Min($screen.Bottom - 1, $y + 700)
-  $Width -= $Width % 2
-  $Height -= $Height % 2
+  if (-not $PSBoundParameters.ContainsKey('Width')) { $Width = [int][Math]::Ceiling(660 * $scale) }
+  if (-not $PSBoundParameters.ContainsKey('Height')) { $Height = [int][Math]::Ceiling(420 * $scale) }
+  $Width += $Width % 2
+  $Height += $Height % 2
   $desktopRegion = [Drawing.Rectangle]::new($x, $y, $Width, $Height)
-  if (-not $screen.Contains($desktopRegion) -or $Width -lt [Math]::Ceiling(647 * $scale) -or $Height -lt [Math]::Ceiling(410 * $scale)) {
-    throw 'The capture rectangle does not fit the dock and its monitor. Adjust -Width and -Height.'
-  }
-  if (-not [Cap]::BackdropCovers($desktopRegion.Left, $desktopRegion.Top, $desktopRegion.Right, $desktopRegion.Bottom)) {
-    throw 'Open backdrop.ps1 on the dock monitor before taking desktop clips.'
-  }
-  $layout = Join-Path $OutDir 'promo-layout.json'
-  if (Test-Path -LiteralPath $layout) {
-    $previous = Get-Content -LiteralPath $layout -Raw | ConvertFrom-Json
-    if ([Math]::Abs($previous.scale - $scale) -gt 0.01 -or $previous.style -ne $saved.DockStyle) {
-      throw 'The capture folder contains a different dock size or style. Use a separate -OutDir for this layout.'
+  if (-not $Preflight) {
+    $minW = [int][Math]::Ceiling(647 * $scale)
+    $minH = [int][Math]::Ceiling(410 * $scale)
+    if (-not $screen.Contains($desktopRegion) -or $Width -lt $minW -or $Height -lt $minH) {
+      throw "The capture rectangle (${Width}x${Height} at ${x},${y}) does not fit the dock (scale $([Math]::Round($scale, 2)), min ${minW}x${minH}) and its monitor ($($screen.Width)x$($screen.Height)). Adjust -Width and -Height."
     }
+    if (-not [Cap]::BackdropCovers($desktopRegion.Left, $desktopRegion.Top, $desktopRegion.Right, $desktopRegion.Bottom)) {
+      throw 'Open backdrop.ps1 on the dock monitor before taking desktop clips.'
+    }
+    $layout = Join-Path $OutDir 'promo-layout.json'
+    if (Test-Path -LiteralPath $layout) {
+      $previous = Get-Content -LiteralPath $layout -Raw | ConvertFrom-Json
+      if ([Math]::Abs($previous.scale - $scale) -gt 0.01 -or $previous.style -ne $saved.DockStyle) {
+        throw 'The capture folder contains a different dock size or style. Use a separate -OutDir for this layout.'
+      }
+    }
+    [IO.File]::WriteAllText($layout, (@{ scale = $scale; style = $saved.DockStyle } | ConvertTo-Json -Compress))
   }
-  [IO.File]::WriteAllText($layout, (@{ scale = $scale; style = $saved.DockStyle } | ConvertTo-Json -Compress))
+
+  if ($Preflight) {
+    $missing = [Collections.Generic.List[string]]::new()
+    $checkedTabs = @{}
+    function Report-Check([string]$label, [bool]$ok, [string]$detail = '') {
+      if ($ok) {
+        Write-Host "[PASS] $label"
+      } else {
+        $msg = if ($detail) { "$label ($detail)" } else { $label }
+        Write-Warning "[MISSING] $msg"
+        $missing.Add($msg)
+      }
+    }
+    try {
+      Raise-Dock
+      Move-Mouse $center $hoverY 15
+      Wait-ExpandedHeader
+      Report-Check 'Expanded dock header' $true
+    } catch {
+      Report-Check 'Expanded dock header' $false $_.Exception.Message
+    }
+    try {
+      Assert-NoDockBanner
+      Report-Check 'No blocking welcome/update banner' $true
+    } catch {
+      Report-Check 'No blocking welcome/update banner' $false $_.Exception.Message
+    }
+    foreach ($name in $selected) {
+      if ($cards.Contains($name)) {
+        $card = $cards[$name]
+        $tab = $card[0]
+        $module = $card[2]
+        if (-not $checkedTabs.ContainsKey($tab)) {
+          try {
+            Open-Card $tab
+            $checkedTabs[$tab] = $true
+            Report-Check "Tab '$tab'" $true
+          } catch {
+            $checkedTabs[$tab] = $false
+            Report-Check "Tab '$tab'" $false $_.Exception.Message
+          }
+        }
+        if (-not $checkedTabs[$tab]) { continue }
+        Open-Card $tab
+        if ($module) {
+          $labels = @($module)
+          if ($module -eq 'Power') { $labels += 'Battery' }
+          $chip = Find-Controls 'ControlType.Text' | Where-Object {
+            $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and -not $_.Current.BoundingRectangle.IsEmpty
+          } | Select-Object -First 1
+          Report-Check "$name chip '$module'" ($null -ne $chip)
+          if ($chip) { Select-StatsChip $module }
+        }
+        switch ($name) {
+          'promo-volume-mixer' {
+            $mixerBtn = Find-ControlById 'MixerToggleButton'
+            Report-Check "$name MixerToggleButton" ($null -ne $mixerBtn -and -not $mixerBtn.Current.IsOffscreen)
+          }
+          'promo-weather' {
+            $change = Find-Control 'Change city' 'ControlType.Button'
+            Report-Check "$name 'Change city' button" ($null -ne $change -and -not $change.Current.IsOffscreen)
+          }
+          'promo-prayer' {
+            $countdown = Find-ControlById 'CountdownTextBlock'
+            Report-Check "$name CountdownTextBlock" ($null -ne $countdown -and -not $countdown.Current.IsOffscreen)
+          }
+          'promo-network' {
+            foreach ($lbl in 'Address', 'MAC') {
+              $el = Find-Control $lbl 'ControlType.Text'
+              Report-Check "$name '$lbl' row" ($null -ne $el -and -not $el.Current.IsOffscreen)
+            }
+          }
+        }
+      } elseif ($name -eq 'promo-compact-lyrics') {
+        Report-Check "$name stats not pinned to capsule" (-not $saved.IsStatsPinnedToCapsule) 'Unpin stats from capsule in Quick Settings'
+        try {
+          Open-Card 'Media'
+          $playBtn = Find-Control 'Play or pause' 'ControlType.Button'
+          Report-Check "$name Play/Pause button" ($null -ne $playBtn -and $playBtn.Current.IsEnabled) 'Load a track with synced lyrics in your media player'
+        } catch {
+          Report-Check "$name Media tab" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-tab-tour') {
+        foreach ($tab in 'Media', 'Stats', 'Weather', 'Prayer', 'FX rates', 'Room') {
+          if ($checkedTabs.ContainsKey($tab)) { continue }
+          try { Open-Card $tab; $checkedTabs[$tab] = $true; Report-Check "Tab '$tab'" $true }
+          catch { $checkedTabs[$tab] = $false; Report-Check "Tab '$tab'" $false $_.Exception.Message }
+        }
+      } elseif ($name -eq 'promo-stats-tour') {
+        try {
+          Open-Card 'Stats'
+          foreach ($chipName in 'CPU', 'GPU', 'Memory', 'Drives', 'Network', 'Power', 'Games') {
+            $labels = @($chipName); if ($chipName -eq 'Power') { $labels += 'Battery' }
+            $chip = Find-Controls 'ControlType.Text' | Where-Object {
+              $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and -not $_.Current.BoundingRectangle.IsEmpty
+            } | Select-Object -First 1
+            Report-Check "$name chip '$chipName'" ($null -ne $chip)
+          }
+        } catch {
+          Report-Check "$name Stats tab" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-room-pet') {
+        try {
+          Open-Card 'Room'
+          $mascotCtrl = Find-ControlById 'RoomMascot'
+          Report-Check "$name RoomMascot" ($null -ne $mascotCtrl -and -not $mascotCtrl.Current.IsOffscreen)
+        } catch {
+          Report-Check "$name Room tab" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-countdowns-habit') {
+        try {
+          Open-Card 'Countdowns'
+          $habit = Find-Controls 'ControlType.Button' | Where-Object {
+            $_.Current.Name -match ', (not )?done$' -and -not $_.Current.IsOffscreen
+          } | Select-Object -First 1
+          Report-Check "$name sample habit chip" ($null -ne $habit) 'Add 2-3 sample habits in Countdowns for this take'
+        } catch {
+          Report-Check "$name Countdowns tab" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-notifications') {
+        Report-Check "$name Snooze clear" ($saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) 'Clear Snooze in Quick Settings'
+      } elseif ($name -eq 'promo-audio-switch') {
+        try {
+          Open-Card 'Media'
+          $chip = Find-Controls 'ControlType.Button' | Where-Object {
+            $_.Current.Name -like 'Audio output:*' -and -not $_.Current.IsOffscreen
+          } | Select-Object -First 1
+          Report-Check "$name audio output chip" ($null -ne $chip)
+        } catch {
+          Report-Check "$name Media tab" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-auto-hide') {
+        Report-Check "$name Auto-hide mode" ($saved.DockVisibilityMode -eq 'AutoHide') "Current mode: $($saved.DockVisibilityMode)"
+      } elseif ($name -in 'promo-theme', 'promo-mascot') {
+        try {
+          Show-AppearanceControls
+          Report-Check "$name Look & Mascot scroll" $true
+          foreach ($id in 'ThemeClassicRadio', 'ThemePenguinRadio', 'MascotCombo') {
+            $ctrl = Find-ControlById $id
+            Report-Check "$name control '$id'" ($null -ne $ctrl -and -not $ctrl.Current.IsOffscreen)
+          }
+          $title = Find-Control 'MochiDock Preferences' 'ControlType.Text'
+          $update = Find-ControlById 'UpdateChip'
+          if (-not $update -or $update.Current.IsOffscreen) { $update = Find-ControlById 'UpdateChipAccent' }
+          Report-Check "$name quick-settings header mask" ($null -ne $title -and $null -ne $update -and -not $title.Current.IsOffscreen -and -not $update.Current.IsOffscreen)
+        } catch {
+          Report-Check "$name quick settings" $false $_.Exception.Message
+        }
+      }
+    }
+    try { Open-Card 'Media'; Away } catch {}
+    if ($missing.Count) { throw "Preflight failed: $($missing.Count) item(s) missing." }
+    Write-Host 'Preflight passed: all requested tabs and controls are ready.'
+    return
+  }
 
   if ($special.Count) {
     $name = $special[0]
@@ -404,7 +641,7 @@ try {
         Wait-ForTake $ManualCountdown 'Use a test inbox or demo source. Trigger a sample notice after Recording starts, then hover it.'
       }
       'promo-audio-switch' {
-        Open-Card 'Media Player'
+        Open-Card 'Media'
         Wait-ForTake $ManualCountdown 'After Recording starts, click the Media audio output chip to switch devices. Restore the original output after the take.'
       }
       'promo-auto-hide' {
@@ -436,7 +673,7 @@ try {
   }
 
   if (@($selected | Where-Object { $_ -in 'promo-hover', 'promo-idle-media', 'promo-media' }).Count) {
-    Open-Card 'Media Player'
+    Open-Card 'Media'
     $back = Find-Control 'Lyrics' 'ControlType.Button'
     if ($back -and -not $back.Current.IsOffscreen) {
       Invoke-DockButton $back
@@ -454,47 +691,95 @@ try {
       }
       switch ($name) {
         'promo-hover' {
-          Open-Card 'Media Player'
+          Open-Card 'Media'
           Away
           Start-Sleep -Milliseconds 2200
           $take = Start-Clip $name 9
           Start-Sleep -Milliseconds 1200
           Move-Mouse $center $hoverY 24 14
           Wait-ExpandedHeader
+          Add-ClipEvent 'hover' 'expand'
           Move-Mouse $center ($dock.T + [int][Math]::Max(7, 8 * $scale)) 4
           Start-Sleep -Milliseconds 3500
           Away
           Finish-Clip $take
         }
         'promo-compact-lyrics' {
-          Open-Card 'Media Player'
-          Away
-          Start-Sleep -Seconds 3
+          Open-Card 'Media'
+          Ensure-MediaPlaying
           Finish-Clip (Start-Clip $name 8 0)
         }
-        'promo-idle-hover' { Record-IdleHover $name 'System Performance' }
-        'promo-idle-media' { Record-IdleHover $name 'Media Player' }
-        'promo-stats-tour' {
-          Open-Card 'System Performance'
-          Select-StatsChip 'CPU'
-          $take = Start-Clip $name 15
-          foreach ($chip in 'GPU', 'Memory', 'Drives', 'Power') {
-            Start-Sleep -Milliseconds 2200
-            Select-StatsChip $chip -NoSettle
+        'promo-idle-hover' { Record-IdleHover $name 'Stats' }
+        'promo-idle-media' { Record-IdleHover $name 'Media' }
+        'promo-tab-tour' {
+          Open-Card 'Media'
+          $take = Start-Clip $name 16
+          foreach ($tab in 'Stats', 'Weather', 'Prayer', 'FX rates', 'Room', 'Media') {
+            Start-Sleep -Milliseconds 1400
+            Click-TabNamed $tab
+            Add-ClipEvent 'tab' $tab
             Move-Mouse $center ($y + 3) 10
           }
+          Start-Sleep -Milliseconds 1200
+          Finish-Clip $take
+        }
+        'promo-stats-tour' {
+          Open-Card 'Stats'
+          Select-StatsChip 'CPU'
+          $take = Start-Clip $name 18
+          foreach ($chip in 'GPU', 'Memory', 'Drives', 'Network', 'Power', 'Games') {
+            Start-Sleep -Milliseconds 1800
+            Select-StatsChip $chip -NoSettle
+            Add-ClipEvent 'chip' $chip
+            Move-Mouse $center ($y + 3) 10
+          }
+          Finish-Clip $take
+        }
+        'promo-room-pet' {
+          Open-Card 'Room'
+          $mascotCtrl = Find-ControlById 'RoomMascot'
+          if (-not $mascotCtrl -or $mascotCtrl.Current.IsOffscreen) { throw 'RoomMascot is unavailable.' }
+          $take = Start-Clip $name 7
+          Start-Sleep -Milliseconds 1100
+          Click-Rect $mascotCtrl.Current.BoundingRectangle
+          Add-ClipEvent 'pet' 'RoomMascot'
+          Move-Mouse $center ($y + 3) 10
+          Start-Sleep -Milliseconds 1600
+          Finish-Clip $take
+        }
+        'promo-countdowns-habit' {
+          Open-Card 'Countdowns'
+          if (-not $DemoCalendar -and -not (Test-EmptyCountdowns)) {
+            throw 'Clear personal countdowns, or use -DemoCalendar with sample entries.'
+          }
+          $habit = Find-Controls 'ControlType.Button' | Where-Object {
+            $_.Current.Name -match ', not done$' -and -not $_.Current.IsOffscreen
+          } | Select-Object -First 1
+          if (-not $habit) {
+            $habit = Find-Controls 'ControlType.Button' | Where-Object {
+              $_.Current.Name -match ', done$' -and -not $_.Current.IsOffscreen
+            } | Select-Object -First 1
+          }
+          if (-not $habit) { throw 'No habit chip found in Countdowns.' }
+          $take = Start-Clip $name 7
+          Start-Sleep -Milliseconds 1100
+          Click-Rect $habit.Current.BoundingRectangle
+          Add-ClipEvent 'habit' $habit.Current.Name
+          Move-Mouse $center ($y + 3) 10
+          Start-Sleep -Milliseconds 1600
           Finish-Clip $take
         }
         { $_ -in 'promo-theme', 'promo-mascot' } {
           Show-AppearanceControls
           if ($name -eq 'promo-theme') { Set-Theme 'default' } else { Set-Mascot 'mochi' }
           $mask = Get-AppearanceMask
-          $take = Start-Clip $name 12 0 -filter $mask
+          $duration = if ($name -eq 'promo-theme') { 13 } else { 16 }
+          $take = Start-Clip $name $duration 0 -filter $mask
           Start-Sleep -Milliseconds 800
           if ($name -eq 'promo-theme') {
-            foreach ($key in 'matcha', 'kuro-night', 'default') { Set-Theme $key }
+            foreach ($key in 'hojicha', 'matcha', 'kuro-night', 'penguin', 'default') { Set-Theme $key 1800; Add-ClipEvent 'theme' $key }
           } else {
-            foreach ($key in 'kuro', 'shiro', 'mochi') { Set-Mascot $key 2600 }
+            foreach ($key in 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma', 'mochi') { Set-Mascot $key 1900; Add-ClipEvent 'mascot' $key }
           }
           Finish-Clip $take
           Restore-Look $before
@@ -530,7 +815,11 @@ try {
   }
   if ($before) {
     try {
-      Open-Card 'Media Player'
+      Open-Card 'Media'
+      if ($script:startedPlayback) {
+        $playBtn = Find-Control 'Play or pause' 'ControlType.Button'
+        if ($playBtn) { Invoke-DockButton $playBtn }
+      }
       if ($restoreMixer) { Invoke-DockButton (Find-ControlById 'MixerToggleButton') }
       Away
     } catch { Write-Warning 'Could not return the dock to its prior Media view.' }

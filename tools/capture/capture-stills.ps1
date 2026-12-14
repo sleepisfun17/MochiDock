@@ -1,5 +1,5 @@
-param([Parameter(Mandatory)][ValidateSet('default', 'hojicha', 'kuro-night', 'matcha')][string]$Theme,
-      [ValidateSet('', 'auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro')][string]$Mascot = '',
+﻿param([Parameter(Mandatory)][ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme,
+      [ValidateSet('', 'auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma')][string]$Mascot = '',
       [switch]$Apply,
       [string]$OutDir = (Join-Path $PSScriptRoot '..\..\docs\images\live'))
 # Captures the running dock card by card into $OutDir as <card>-<theme>.png (<card>-<theme>-<mascot>.png when -Mascot names one).
@@ -27,13 +27,14 @@ try {
   Shot 'capsule-media'
   Move-Mouse ($dock.L + 340) 12 20; Start-Sleep -Milliseconds 1800
 
-  # Tabs are found by their ToolTip, so other optional tabs may be on or off.
-  $tabs = [ordered]@{ media = 'Media Player'; stats = 'System Performance'; weather = 'Weather Forecast'; pomodoro = 'Focus / Pomodoro Timer'
-                      prayer = 'Islamic Prayer Times'; today = 'Today calendar'; 'ai-usage' = 'Local AI Coding Plan Usage'; fx = 'FX Rates' }
+  # Tabs are found by AutomationProperties.Name (opening the More menu if overflowed), so other optional tabs may be on or off.
+  $tabs = [ordered]@{ media = 'Media'; stats = 'Stats'; weather = 'Weather'; pomodoro = 'Focus'
+                      prayer = 'Prayer'; today = 'Today'; countdowns = 'Countdowns'; week = 'Week'; room = 'Room'
+                      'ai-usage' = 'AI usage'; fx = 'FX rates' }
   $redactions = @{ today = @('システム'); 'ai-usage' = @('@') }
   foreach ($key in $tabs.Keys) {
     Click-TabNamed $tabs[$key]; Rest-Mouse
-    if ($key -eq 'stats') { Click-At ($dock.L + 85) 62; Rest-Mouse }   # the CPU chip, so Stats shows the live hardware page
+    if ($key -eq 'stats') { Select-StatsChip 'CPU' }   # the CPU chip, so Stats shows the live hardware page
     if ($key -in 'fx', 'weather', 'ai-usage') { Start-Sleep -Milliseconds 1200 }
     Shot $key $(if ($redactions.ContainsKey($key)) { $redactions[$key] } else { @() })
   }

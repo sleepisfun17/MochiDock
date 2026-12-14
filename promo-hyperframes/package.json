@@ -4,6 +4,12 @@
   "scripts": {
     "assets": "node prepare.mjs",
     "assets:current": "node prepare-current.mjs",
+    "v3:short:prep": "node prepare-v3.mjs --format short",
+    "v3:short:draft": "node prepare-v3.mjs --format short --draft && hyperframes render .work/v3-short-draft -o out/mochidock-v3-short-draft.mp4 --fps 30 --quality draft --video-frame-format png",
+    "v3:short": "node prepare-v3.mjs --format short && hyperframes render .work/v3-short -o out/mochidock-v3-short.mp4 --fps 30 --quality delivery --video-frame-format png",
+    "v3:tour:prep": "node prepare-v3.mjs --format tour",
+    "v3:tour:draft": "node prepare-v3.mjs --format tour --draft && hyperframes render .work/v3-tour-draft -o out/mochidock-v3-tour-draft.mp4 --fps 30 --quality draft --video-frame-format png",
+    "v3:tour": "node prepare-v3.mjs --format tour && hyperframes render .work/v3-tour -o out/mochidock-v3-tour.mp4 --fps 30 --quality delivery --video-frame-format png",
     "lint": "hyperframes lint",
     "studio": "hyperframes preview",
     "draft": "node prepare.mjs --draft && hyperframes render .work/draft -o out/mochidock-hyperframes-draft.mp4 --fps 30 --quality draft --video-frame-format png",
