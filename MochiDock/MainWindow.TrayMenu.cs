@@ -174,9 +174,10 @@ public partial class MainWindow
 
             if (insideTabPanel && tabButton != null)
             {
-                string? tip = tabButton.ToolTip as string;
+                string? tabName = System.Windows.Automation.AutomationProperties.GetName(tabButton);
+                if (string.IsNullOrWhiteSpace(tabName)) tabName = tabButton.ToolTip as string;
                 var tabDef = MochiDock.Core.HeaderTabOrder.All.FirstOrDefault(t =>
-                    !string.IsNullOrEmpty(tip) && string.Equals(t.Label, tip, StringComparison.OrdinalIgnoreCase));
+                    !string.IsNullOrEmpty(tabName) && string.Equals(t.Label, tabName, StringComparison.OrdinalIgnoreCase));
 
                 if (tabDef != null && tabDef.Id != MochiDock.Core.HeaderTabId.Prayer)
                 {
@@ -209,10 +210,15 @@ public partial class MainWindow
 
     private void HideHeaderTab(string settingProperty)
     {
+        var vmProp = typeof(MochiDock.ViewModels.MainViewModel).GetProperty(settingProperty);
+        if (vmProp != null && vmProp.PropertyType == typeof(bool) && vmProp.CanWrite)
+        {
+            vmProp.SetValue(_viewModel, false);
+            return;
+        }
         var prop = typeof(MochiDock.Models.AppSettings).GetProperty(settingProperty);
         if (prop == null || prop.PropertyType != typeof(bool)) return;
         _viewModel.UpdateSettings(x => prop.SetValue(x, false), MochiDock.ViewModels.SettingsApply.None);
-        _viewModel.ShowMedia();
     }
 
     private void TogglePinDockOpen()

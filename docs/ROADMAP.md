@@ -16,7 +16,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 - Games tab: add an .exe and a desktop shortcut, launch both (the game must not run as administrator), play for a few minutes and check the hours.
 - Riot switcher: sign in with "Stay signed in", save each account, then launch League and VALORANT from both accounts; check the client opens signed in and the game starts.
-- Settings: walk the reorganised pages in both a light and a dark theme.
+- Settings: walk the reorganized pages in both a light and a dark theme.
 - Full-screen YouTube in Zen Browser keeps the normal dock; a real game still switches to gaming mode.
 - Vertical monitor at 125%: taskbar readouts stay clear of the app icons.
 
@@ -53,7 +53,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 11. **Keyboard and Narrator (MD-14):** reach and use the dock, every card and the Settings window with the keyboard alone, and with Narrator on. Tray activation must give the dock keyboard focus, the WhatsApp recipient rows must be selectable with the keyboard, and the Today calendar must keep focus when it redraws.
 
 12. **Countdowns tab:** with a Google (.ics) calendar linked, in Default and Matcha:
-    - All-day events in the next 60 days are listed with the calendar's colour dot, holidays with flags and the birthday with the drawn purple cake. A calendar entry on a holiday's date with the same title is not repeated.
+    - All-day events in the next 60 days are listed with the calendar's Color dot, holidays with flags and the birthday with the drawn purple cake. A calendar entry on a holiday's date with the same title is not repeated.
     - The capsule never shows a countdown.
     - Tick and untick a habit chip, delete one from its right-click menu, and add one with "+" (finish with Enter, and once with Esc). Each time, moving the mouse away must collapse the dock.
     - Ticked chips, open chips, the "+" chip and the "New habit" box are all the same height, and ticked chips still react to hover.
@@ -65,7 +65,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
 14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a grey **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
 15. **Long romanized lyric lines** (0.6.6): with a lyric line whose romanized reading is wider than the capsule, the reading scrolls with the line's timing instead of ending in "…".
-16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The frame is centred (16:9 at 112 wide with a little trimmed from each side, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. Beside the 16:9 tile the audio output chip still shows enough of the device name to tell outputs apart, and its tooltip gives the full name.
+16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The frame is Centered (16:9 at 112 wide with a little trimmed from each side, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. Beside the 16:9 tile the audio output chip still shows enough of the device name to tell outputs apart, and its tooltip gives the full name.
 17. **Outlook helper start** (`[Unreleased]`; needs classic Outlook):
     - Run a build with the fix (installed, or republished to `Publish\`). Task Manager shows `MochiDock.OutlookHelper.exe` running from that copy's own folder (`C:\Program Files\MochiDock` when installed, `Publish\OutlookHelper` when portable), and new mail arrives.
     - Windows Event Viewer > Application gets no new ".NET Runtime" event 1023 for the helper.
@@ -143,7 +143,7 @@ For documentation-only changes, run only the last two.
 
 When you finish:
 - update docs/ROADMAP.md (move the item to done or note progress, and add the runtime checks your change needs);
-- update AGENTS.md and CHANGELOG.md ([Unreleased]) where behaviour changed;
+- update AGENTS.md and CHANGELOG.md ([Unreleased]) where behavior changed;
 - commit to main and report: the starting hash, the new commit hash(es), what changed, the check results, and the exact runtime checks the user should do.
 ```
 

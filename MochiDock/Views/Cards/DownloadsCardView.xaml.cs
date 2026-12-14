@@ -280,8 +280,8 @@ public partial class DownloadsCardView : UserControl
         }
         catch (OperationCanceledException)
         {
-            StatusTitleText.Text = "Download cancelled";
-            StatusLogText.Text = "The download was cancelled.";
+            StatusTitleText.Text = "Download canceled";
+            StatusLogText.Text = "The download was canceled.";
             StatusPercentText.Text = "";
             ShowResultActions(false, false);
         }

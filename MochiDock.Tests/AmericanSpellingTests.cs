@@ -6,7 +6,7 @@ namespace MochiDock.Tests;
 public class AmericanSpellingTests
 {
     private static readonly Regex BritishWords = new(
-        @"\b(colou?rs?|centres?|centred|maximised|minimised|organis(?:e|ed|ing)|cancelled|behaviour)\b",
+        @"\b(colou?rs?|centres?|centred|maximised|minimised|organis(?:e|ed|ing)|cancelled|grey|behaviour)\b",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly Regex UiAttribute = new(

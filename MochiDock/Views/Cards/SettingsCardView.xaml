@@ -165,7 +165,7 @@
                             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,6"
                                       SelectionChanged="Mascot_SelectionChanged" AutomationProperties.Name="Mascot">
                                 <ComboBoxItem Content="Auto (the theme's own)" Tag="Auto" ToolTip="The theme's own mascot"/>
-                                <ComboBoxItem Content="Mochi" Tag="Mochi" ToolTip="Grey Mochi"/>
+                                <ComboBoxItem Content="Mochi" Tag="Mochi" ToolTip="Gray Mochi"/>
                                 <ComboBoxItem Content="Matcha Mochi" Tag="MatchaMochi" ToolTip="Matcha Mochi (green)"/>
                                 <ComboBoxItem Content="Hojicha Mochi" Tag="HojichaMochi" ToolTip="Hojicha Mochi (tan)"/>
                                 <ComboBoxItem Content="Kuro" Tag="Kuro" ToolTip="Kuro, the black cat"/>
