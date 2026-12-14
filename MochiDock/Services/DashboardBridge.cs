@@ -237,8 +237,11 @@ public sealed class DashboardBridge : IDisposable
         var values = bars.Where(b => b.Value > 0).Select(b => RoundFx((double)b.Value)).ToList();
         if (values.Count < 2) return null;
         var sampled = DashboardProtocol.Downsample(values, DashboardProtocol.MaxChartPoints);
+        // Low / average / high from every bar, so the figures match the FX card.
+        var exact = bars.Where(b => b.Value > 0).Select(b => b.Value).ToList();
         return new DashboardFxChart(_chartPair, _chartSpan, sampled,
-            bars[0].At.ToString("o", CultureInfo.InvariantCulture), bars[^1].At.ToString("o", CultureInfo.InvariantCulture));
+            bars[0].At.ToString("o", CultureInfo.InvariantCulture), bars[^1].At.ToString("o", CultureInfo.InvariantCulture),
+            RoundFx((double)exact.Min()), RoundFx((double)exact.Average()), RoundFx((double)exact.Max()));
     }
 
     void RequestChart()

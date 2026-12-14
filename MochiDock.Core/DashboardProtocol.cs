@@ -26,8 +26,10 @@ public sealed record DashboardFx(string SelectedPair, IReadOnlyList<DashboardFxP
 /// <summary>
 /// History of the pair a dashboard asked for with "fx:chart:&lt;pair&gt;:&lt;span&gt;": values oldest first, at most
 /// <see cref="DashboardProtocol.MaxChartPoints"/>, rounded like the quotes; From/To are the first and last bar times (ISO 8601).
+/// Low/Avg/High are over every bar, not only the sampled ones, so they match the FX card.
 /// </summary>
-public sealed record DashboardFxChart(string Pair, string Span, IReadOnlyList<double> Values, string From, string To);
+public sealed record DashboardFxChart(string Pair, string Span, IReadOnlyList<double> Values, string From, string To,
+    double Low, double Avg, double High);
 
 public sealed record DashboardPrayer(string NextName, string NextTime, int? MinutesLeft, string City);
 
