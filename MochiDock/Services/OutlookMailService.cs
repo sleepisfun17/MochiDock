@@ -112,7 +112,7 @@ public class OutlookMailService : IMailService
                 FolderName = mail.FolderName,
                 ClientSource = "Outlook",
                 ReceivedTime = mail.ReceivedTime,
-                ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(mail.Subject, mail.Body)
+                ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(mail.Subject, mail.Body, mail.ReceivedTime)
             });
         }
         catch (Exception ex) { AppLog.Warn("Outlook", ex); }

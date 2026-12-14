@@ -12,8 +12,9 @@ internal static class FastingMenu
     /// <summary>Opens the menu at the pointer. False when the day offers nothing (Eid, Tashriq, Ramadan).</summary>
     public static bool Open(FrameworkElement target, MainViewModel owner, DateTime date)
     {
-        var actions = FastingPolicy.ActionsFor(date, owner.GetQadhaStatus(date), DateTime.Today,
-            owner.Fasting.Data.RamadanStartOffsetDays);
+        int offset = owner.Fasting.Data.RamadanStartOffsetDays;
+        string? status = FastingPolicy.IsRamadan(date, offset) ? owner.GetRamadanStatus(date) : owner.GetQadhaStatus(date);
+        var actions = FastingPolicy.ActionsFor(date, status, DateTime.Today, offset);
         if (actions.Count == 0) return false;
 
         var itemStyle = (Style)target.FindResource("ModernTrayMenuItemStyle");
@@ -23,7 +24,6 @@ internal static class FastingMenu
             PlacementTarget = target,
             Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
         };
-        var status = owner.GetQadhaStatus(date);
         menu.Items.Add(new MenuItem { Header = DateDisplay.Short(date), IsEnabled = false, Style = itemStyle });
         foreach (var action in actions)
         {
@@ -34,7 +34,13 @@ internal static class FastingMenu
             item.Click += (_, _) =>
             {
                 if (chosen == FastingAction.AutoPlan && !ConfirmRebuild(owner, target)) return;
+                bool wasFirstMissed = chosen == FastingAction.RamadanMissed && owner.GetRamadanStatus(date) != FastingPolicy.StatusMissed
+                    && !owner.Fasting.Data.RamadanDays.Values.Any(v => string.Equals(v, FastingPolicy.StatusMissed, StringComparison.OrdinalIgnoreCase));
                 owner.ApplyFastingAction(date, chosen);
+                if (wasFirstMissed)
+                    MochiDialog.Confirm(new DialogSpec("Missed Ramadan day",
+                        "Missed days are added to what you owe. Lower your count if you already included them.",
+                        ConfirmText: "OK", CancelText: ""), Window.GetWindow(target));
             };
             menu.Items.Add(item);
         }

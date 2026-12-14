@@ -513,7 +513,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             }
 
             // Fasting mark in the corner, apart from the event dots, so the whole plan shows at a glance.
-            if (MochiDock.Core.FastingPolicy.CalendarMark(qadhaStatus) is { } mark)
+            var dayStatus = isRamadan ? _owner?.GetRamadanStatus(day) : qadhaStatus;
+            if (MochiDock.Core.FastingPolicy.CalendarMark(dayStatus) is { } mark)
                 dayGrid.Children.Add(FastingMark(mark.Filled, mark.BrushKey, isCurrentMonth));
 
             // Clickable Transparent Button Overlay
@@ -524,7 +525,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             };
             if (fastingOffset is { } eidOffset)
             {
-                var note = MochiDock.Core.FastingPolicy.EidName(day, eidOffset) ?? (isRamadan ? "Ramadan" : null);
+                var note = MochiDock.Core.FastingPolicy.EidName(day, eidOffset)
+                    ?? (isRamadan ? (dayStatus != null ? $"Ramadan · {dayStatus}" : "Ramadan") : null);
                 if (note != null)
                 {
                     btn.ToolTip = btn.ToolTip is string tip ? tip + "\n" + note : note;

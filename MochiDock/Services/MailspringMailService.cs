@@ -213,7 +213,7 @@ public class MailspringMailService : IMailService
                         FolderName = accountEmail,
                         ClientSource = "Mailspring",
                         ReceivedTime = DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime,
-                        ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(subject, snippet)
+                        ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(subject, snippet, DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime)
                     };
 
                     EmailReceived?.Invoke(notif);

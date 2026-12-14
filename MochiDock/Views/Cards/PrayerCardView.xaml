@@ -275,6 +275,23 @@
                     </Grid>
                 </Border>
 
+                <StackPanel x:Name="RamadanSection" Visibility="Collapsed" Margin="0,0,0,6">
+                    <TextBlock x:Name="RamadanSectionTitle" Text="RAMADAN" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,0,0,2"/>
+                    <TextBlock x:Name="RamadanSummaryText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,0,0,4"/>
+                    <ItemsControl x:Name="RamadanChipsList" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="10.5"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <TextBlock x:Name="FastingListTitle" Text="PLANNED" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,0,0,3"/>
                 <ItemsControl x:Name="FastingSuggestionsList" Focusable="False">
                     <ItemsControl.ItemTemplate>
@@ -303,6 +320,20 @@
                                 <Border Background="Transparent" Padding="8,2" Tag="{Binding Date}" MouseRightButtonUp="FastingRow_RightClick">
                                     <CheckBox Style="{StaticResource ModernDarkCheckBox}" Content="{Binding Header}" IsChecked="{Binding Done, Mode=OneWay}" Tag="{Binding Date}" Click="FastCheck_Click" Margin="0"/>
                                 </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Expander>
+                <Expander x:Name="LastRamadanExpander" Visibility="Collapsed" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,4,0,0">
+                    <ItemsControl x:Name="LastRamadanChipsList" Focusable="False" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="10.5"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

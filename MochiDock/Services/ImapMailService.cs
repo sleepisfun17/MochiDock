@@ -208,7 +208,7 @@ public sealed class ImapMailService : IMailService
             AccountEmail = account.Address,
             ClientSource = ServiceName,
             ReceivedTime = message.Received,
-            ExtractedVerificationCode = CodeDetectionHelper.ExtractVerificationCode(subject, message.Preview)
+            ExtractedVerificationCode = CodeDetectionHelper.ExtractVerificationCode(subject, message.Preview, message.Received)
         });
     }
 

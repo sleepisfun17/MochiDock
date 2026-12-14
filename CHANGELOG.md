@@ -6,10 +6,11 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Added
 
-- **Ramadan and qadha fasting tracker** (off by default, Settings → Weather & Prayer): a Fasting page in the Prayer tab keeps the number of fasts still owed and spreads them over the best days before Ramadan (shorter fasts, Monday and Thursday, Ayyamul Bidh, days off; at most 2 in a row). Days you plan yourself stay when the plan is rebuilt. Planned fasts have a checkbox like tasks, planned days show a ring and done days a ticked disc on the Today calendar, Ramadan is tinted, with a right-click menu, and a capsule notice after Isha announces a fast planned for tomorrow. The log stays on this PC, outside the settings file.
+- **Ramadan and qadha fasting tracker** (off by default, Settings → Weather & Prayer): a Fasting page in the Prayer tab keeps the number of fasts still owed and spreads them over the best days before Ramadan (shorter fasts, Monday and Thursday, Ayyamul Bidh, days off; at most 2 in a row). Days you plan yourself stay when the plan is rebuilt. Planned fasts have a checkbox like tasks, planned days show a ring and done days a ticked disc on the Today calendar, Ramadan is tinted with day chips 1–30 (fasted/missed) and a right-click menu, and a capsule notice after Isha announces a fast planned for tomorrow. The log stays on this PC, outside the settings file.
 
 ### Fixed
 
+- **Verification code false positives on dates**: daily report emails (e.g. `1214` with `ソースコード` / `コードレビュー` or `source code` / `code review`) and unlabelled numbers matching the email's arrival date are no longer offered as verification codes.
 - **Dock closing while a pop-up is open**: moving the mouse to a confirmation or message from the dock no longer closes the dock, and those pop-ups now appear just under it.
 - **Stats pages no longer cut off at the bottom**: removed the extra minimum height on Network's "Last minute" box and compacted Games' "In front" telemetry into a 2×3 grid so recent sessions fit without hidden scrolling.
 

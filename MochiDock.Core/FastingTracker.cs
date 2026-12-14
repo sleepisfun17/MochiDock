@@ -34,7 +34,7 @@ public sealed record QadhaSummary(
     int PerWeekNeeded);
 
 /// <summary>What the right-click menu can do with a day's qadha fast.</summary>
-public enum FastingAction { Plan, Unplan, MarkDone, NotDone, AutoPlan }
+public enum FastingAction { Plan, Unplan, MarkDone, NotDone, AutoPlan, RamadanFasted, RamadanMissed, RamadanClear }
 
 public static class FastingPolicy
 {
@@ -44,8 +44,17 @@ public static class FastingPolicy
     /// </summary>
     public static IReadOnlyList<FastingAction> ActionsFor(DateTime date, string? status, DateTime today, int ramadanOffsetDays = 0)
     {
-        if (IsForbiddenFastingDay(date, ramadanOffsetDays) || IsRamadan(date, ramadanOffsetDays))
+        if (IsForbiddenFastingDay(date, ramadanOffsetDays))
             return Array.Empty<FastingAction>();
+
+        if (IsRamadan(date, ramadanOffsetDays))
+        {
+            var rActions = new List<FastingAction>();
+            if (!string.Equals(status, StatusFasted, StringComparison.OrdinalIgnoreCase)) rActions.Add(FastingAction.RamadanFasted);
+            if (!string.Equals(status, StatusMissed, StringComparison.OrdinalIgnoreCase)) rActions.Add(FastingAction.RamadanMissed);
+            if (!string.IsNullOrEmpty(status)) rActions.Add(FastingAction.RamadanClear);
+            return rActions;
+        }
 
         var actions = new List<FastingAction>();
         if (string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase)) actions.Add(FastingAction.NotDone);
@@ -128,15 +137,51 @@ public static class FastingPolicy
             FastingAction.MarkDone => planned ? "I fasted" : date.Date == today.Date ? "I fasted (wasn't planned)" : "I fasted this day",
             FastingAction.Unplan => "Remove from plan",
             FastingAction.NotDone => "Undo: I didn't fast",
+            FastingAction.RamadanFasted => "I fasted",
+            FastingAction.RamadanMissed => "I missed this day",
+            FastingAction.RamadanClear => "Clear",
             _ => "Rebuild automatic plan",
         };
     }
 
-    /// <summary>The calendar mark for a day: a hollow ring when planned, a filled one when done, else null.</summary>
+    /// <summary>The calendar mark for a day: a hollow ring when planned/missed, a filled one when done/fasted, else null.</summary>
     public static (bool Filled, string BrushKey)? CalendarMark(string? status) =>
-        string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) ? (true, "IslandPositiveBrush")
+        string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) || string.Equals(status, StatusFasted, StringComparison.OrdinalIgnoreCase)
+            ? (true, "IslandPositiveBrush")
         : string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase) ? (false, "IslandAccentBrush")
+        : string.Equals(status, StatusMissed, StringComparison.OrdinalIgnoreCase) ? (false, "IslandMutedInkBrush")
         : null;
+
+    /// <summary>Sets or clears a Ramadan day status ("Fasted", "Missed", or null).</summary>
+    public static void SetRamadanDay(FastingData data, DateTime date, string? status)
+    {
+        if (string.IsNullOrEmpty(status)) data.RamadanDays.Remove(Key(date));
+        else data.RamadanDays[Key(date)] = status;
+    }
+
+    /// <summary>
+    /// Returns the most recent or active Ramadan's Hijri year, its Gregorian dates, and whether it is folded
+    /// (true when more than 30 days have passed since Ramadan ended).
+    /// </summary>
+    public static (int HijriYear, IReadOnlyList<DateTime> Days, bool IsFolded) GetRamadanWindow(DateTime today, int ramadanOffsetDays = 0)
+    {
+        var (hy, hm, _) = GetHijriDate(today, ramadanOffsetDays);
+        int targetYear = hm >= 9 ? hy : hy - 1;
+        var days = new List<DateTime>();
+        // Scan backwards/around to find all days of targetYear's Ramadan (month 9).
+        var probe = today.Date;
+        if (hm > 9) probe = probe.AddDays(-((hm - 9) * 29));
+        else if (hm < 9) probe = probe.AddDays(-((hm + 3) * 29));
+        var start = probe.AddDays(-45);
+        var end = probe.AddDays(45);
+        for (var d = start; d <= end; d = d.AddDays(1))
+        {
+            var h = GetHijriDate(d, ramadanOffsetDays);
+            if (h.Year == targetYear && h.Month == 9) days.Add(d);
+        }
+        bool isFolded = days.Count > 0 && today.Date > days[^1].AddDays(30);
+        return (targetYear, days, isFolded);
+    }
 
     /// <summary>The theme brush behind a Ramadan day in the calendar.</summary>
     public const string RamadanTintBrushKey = "IslandAccentSubtleBrush";

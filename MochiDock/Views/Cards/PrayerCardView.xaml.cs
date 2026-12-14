@@ -363,10 +363,68 @@ public partial class PrayerCardView : UserControl
             : $"Ramadan start: Umm al-Qura {(offset > 0 ? "+" : "")}{offset}d";
 
         var yesterday = DateTime.Today.AddDays(-1);
-        YesterdayCheckRow.Visibility = ViewModel.GetQadhaStatus(yesterday) == MochiDock.Core.FastingPolicy.StatusPlanned
+        bool yesterdayRamadan = MochiDock.Core.FastingPolicy.IsRamadan(yesterday, offset)
+            && ViewModel.GetRamadanStatus(yesterday) == null;
+        bool yesterdayQadha = !MochiDock.Core.FastingPolicy.IsRamadan(yesterday, offset)
+            && ViewModel.GetQadhaStatus(yesterday) == MochiDock.Core.FastingPolicy.StatusPlanned;
+        YesterdayCheckRow.Visibility = (yesterdayRamadan || yesterdayQadha)
             ? Visibility.Visible : Visibility.Collapsed;
 
+        RefreshRamadanSection(offset);
         RefreshFastingList();
+    }
+
+    private void RefreshRamadanSection(int offset)
+    {
+        if (ViewModel == null) return;
+        var (hijriYear, days, isFolded) = MochiDock.Core.FastingPolicy.GetRamadanWindow(DateTime.Today, offset);
+        if (days.Count == 0)
+        {
+            RamadanSection.Visibility = Visibility.Collapsed;
+            LastRamadanExpander.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        int fasted = 0, missed = 0, unlogged = 0;
+        var positiveBrush = (System.Windows.Media.Brush)FindResource("IslandPositiveBrush");
+        var negativeBrush = (System.Windows.Media.Brush)FindResource("IslandNegativeBrush");
+        var defaultBg = (System.Windows.Media.Brush)FindResource("IslandSubCardBackgroundBrush");
+        var defaultBorder = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush");
+
+        var chips = days.Select((d, idx) =>
+        {
+            var st = ViewModel.GetRamadanStatus(d);
+            if (st == MochiDock.Core.FastingPolicy.StatusFasted) fasted++;
+            else if (st == MochiDock.Core.FastingPolicy.StatusMissed) missed++;
+            else unlogged++;
+
+            return new
+            {
+                Day = (idx + 1).ToString(CultureInfo.InvariantCulture),
+                Date = d,
+                Tip = $"{MochiDock.Core.DateDisplay.Short(d)} · {st ?? "Not logged"} (click to cycle)",
+                ChipBackground = st == MochiDock.Core.FastingPolicy.StatusFasted ? positiveBrush
+                    : st == MochiDock.Core.FastingPolicy.StatusMissed ? negativeBrush : defaultBg,
+                ChipBorder = st == MochiDock.Core.FastingPolicy.StatusFasted ? positiveBrush
+                    : st == MochiDock.Core.FastingPolicy.StatusMissed ? negativeBrush : defaultBorder,
+            };
+        }).ToList();
+
+        if (!isFolded)
+        {
+            RamadanSectionTitle.Text = $"RAMADAN {hijriYear}";
+            RamadanSummaryText.Text = $"{fasted} fasted · {missed} missed · {unlogged} not logged";
+            RamadanChipsList.ItemsSource = chips;
+            RamadanSection.Visibility = Visibility.Visible;
+            LastRamadanExpander.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            RamadanSection.Visibility = Visibility.Collapsed;
+            LastRamadanExpander.Header = $"Last Ramadan ({missed} missed)";
+            LastRamadanChipsList.ItemsSource = chips;
+            LastRamadanExpander.Visibility = Visibility.Visible;
+        }
     }
 
     private sealed record FastRow(DateTime Date, string Header, string Tags, bool Planned, bool Done, string? Tip)
@@ -475,14 +533,43 @@ public partial class PrayerCardView : UserControl
 
     private void YesterdayYes_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.MarkFastingDay(DateTime.Today.AddDays(-1), MochiDock.Core.FastingPolicy.StatusDone);
+        if (ViewModel == null) return;
+        var yesterday = DateTime.Today.AddDays(-1);
+        int offset = ViewModel.Fasting.Data.RamadanStartOffsetDays;
+        if (MochiDock.Core.FastingPolicy.IsRamadan(yesterday, offset))
+            ViewModel.MarkRamadanDay(yesterday, MochiDock.Core.FastingPolicy.StatusFasted);
+        else
+            ViewModel.MarkFastingDay(yesterday, MochiDock.Core.FastingPolicy.StatusDone);
         RefreshFastingUi();
     }
 
     private void YesterdayNo_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.MarkFastingDay(DateTime.Today.AddDays(-1), null);
-        ViewModel?.AutoPlanQadha();
+        if (ViewModel == null) return;
+        var yesterday = DateTime.Today.AddDays(-1);
+        int offset = ViewModel.Fasting.Data.RamadanStartOffsetDays;
+        if (MochiDock.Core.FastingPolicy.IsRamadan(yesterday, offset))
+        {
+            if (ViewModel.MarkRamadanDay(yesterday, MochiDock.Core.FastingPolicy.StatusMissed))
+                MochiDialog.Confirm(new DialogSpec("Missed Ramadan day",
+                    "Missed days are added to what you owe. Lower your count if you already included them.",
+                    ConfirmText: "OK", CancelText: ""), Window.GetWindow(this));
+        }
+        else
+        {
+            ViewModel.MarkFastingDay(yesterday, null);
+            _autoPlanFeedback = "1 fast not planned yet · Auto-plan";
+        }
+        RefreshFastingUi();
+    }
+
+    private void RamadanChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null || sender is not System.Windows.Controls.Button { Tag: DateTime date }) return;
+        if (ViewModel.ToggleRamadanDay(date))
+            MochiDialog.Confirm(new DialogSpec("Missed Ramadan day",
+                "Missed days are added to what you owe. Lower your count if you already included them.",
+                ConfirmText: "OK", CancelText: ""), Window.GetWindow(this));
         RefreshFastingUi();
     }
 

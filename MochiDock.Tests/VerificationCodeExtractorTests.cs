@@ -57,4 +57,20 @@ public class VerificationCodeExtractorTests
     [InlineData("인증번호 안내", "인증번호는 618293 입니다.", "618293")]
     public void ExtractsCjkAndFullWidthCodes(string subject, string body, string expected) =>
         Assert.Equal(expected, VerificationCodeExtractor.Extract(subject, body));
+
+    [Theory]
+    [InlineData("[日報]勾坂1214", "本日はソースコードの整理とコードレビューを行いました。")]
+    [InlineData("Daily report 1214", "Reviewed source code and barcode scanner today.")]
+    [InlineData("Your verification info", "See details below. " +
+        "Some unrelated long paragraph that has nothing to do with the number at the end of the message. 1214")]
+    public void DailyReportAndDistantNumbersAreNotCodes(string subject, string body) =>
+        Assert.Null(VerificationCodeExtractor.Extract(subject, body));
+
+    [Fact]
+    public void DateMatchingArrivalIsSkippedUnlessLabelled()
+    {
+        var dec14 = new DateTime(2026, 12, 14);
+        Assert.Null(VerificationCodeExtractor.Extract("Verification", "Your verification 1214", dec14));
+        Assert.Equal("1214", VerificationCodeExtractor.Extract("Verification", "Your verification code: 1214", dec14));
+    }
 }

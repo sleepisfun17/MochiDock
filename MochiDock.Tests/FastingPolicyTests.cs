@@ -160,7 +160,7 @@ public class FastingPolicyTests
         Assert.Equal([FastingAction.NotDone, FastingAction.AutoPlan],
             FastingPolicy.ActionsFor(today, FastingPolicy.StatusDone, today));
         var ramadan = FastingPolicy.FindNextRamadanStart(today);
-        Assert.Empty(FastingPolicy.ActionsFor(ramadan, null, today));
+        Assert.Equal([FastingAction.RamadanFasted, FastingAction.RamadanMissed], FastingPolicy.ActionsFor(ramadan, null, today));
     }
 
     [Fact]
@@ -192,5 +192,31 @@ public class FastingPolicyTests
     {
         var today = new DateTime(2026, 12, 14);
         Assert.Equal(expected, FastingPolicy.ActionLabel(FastingAction.MarkDone, today.AddDays(offset), status, today));
+    }
+
+    [Fact]
+    public void ActionsFor_RamadanDay_OffersFastedMissedAndClear()
+    {
+        var ramadanDay = new DateTime(2027, 2, 10);
+        Assert.True(FastingPolicy.IsRamadan(ramadanDay));
+        var unlogged = FastingPolicy.ActionsFor(ramadanDay, null, ramadanDay);
+        Assert.Equal(new[] { FastingAction.RamadanFasted, FastingAction.RamadanMissed }, unlogged);
+
+        var fasted = FastingPolicy.ActionsFor(ramadanDay, FastingPolicy.StatusFasted, ramadanDay);
+        Assert.Equal(new[] { FastingAction.RamadanMissed, FastingAction.RamadanClear }, fasted);
+    }
+
+    [Fact]
+    public void SetRamadanDay_MissedRaisesRemainingAndClearLowersIt()
+    {
+        var data = new FastingData { OpeningQadhaBalance = 2 };
+        var ramadanDay = new DateTime(2027, 2, 10);
+        Assert.Equal(2, FastingPolicy.ComputeQadhaSummary(data, ramadanDay).Remaining);
+
+        FastingPolicy.SetRamadanDay(data, ramadanDay, FastingPolicy.StatusMissed);
+        Assert.Equal(3, FastingPolicy.ComputeQadhaSummary(data, ramadanDay).Remaining);
+
+        FastingPolicy.SetRamadanDay(data, ramadanDay, null);
+        Assert.Equal(2, FastingPolicy.ComputeQadhaSummary(data, ramadanDay).Remaining);
     }
 }

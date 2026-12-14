@@ -5,7 +5,7 @@ Status as of 2026-12-14. Read this with [AGENTS.md](../AGENTS.md), which has the
 ## Where things stand
 
 - **Released:** v0.7.0-beta, tag `v0.7.0-beta`, published 2026-12-14.
-- **On `main` but not released yet:** 0.7.1-beta (themed pop-ups), the version set in the project and installer.
+- **On `main` but not released yet:** 0.7.2-beta (Stats clipping fix, Ramadan & qadha fasting tracker, dock pop-up focus fix, and verification code date filtering).
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)

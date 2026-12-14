@@ -11,16 +11,16 @@ public static class VerificationCodeExtractor
 {
     // A mail must mention a code at all; otherwise no number in it is treated as one.
     static readonly Regex TriggerKeywords = new(
-        @"\b(?:code|verification|verify|verifikasi|otp|passcode|security\s*code|pin|kode|one-time|auth|token)\b" +
-        @"|(?:認証コード|確認コード|セキュリティコード|コード|認証番号|確認番号|暗証番号|ワンタイム|パスコード|ログイン" +
+        @"\b(?:(?<!(?:source|bar|qr|zip|postal|area|country|color|colour|error|status|exit|return|http|promo|coupon|discount|referral)\s+)code(?!\s+(?:review|base|quality|style|block|snippet))|verification|verify|verifikasi|otp|passcode|security\s*code|pin|kode|one-time|auth|token)\b" +
+        @"|(?:認証コード|確認コード|セキュリティコード|(?<!\p{IsKatakana})コード(?!\p{IsKatakana})|認証番号|確認番号|暗証番号|ワンタイム|パスコード|ログイン" +
         @"|验证码|驗證碼|校验码|動態碼|动态码" +
         @"|인증\s*코드|인증\s*번호|보안\s*코드|코드)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // Words whose next few tokens are taken as "the code" ("code: 110445", "kode verifikasi Anda 5521", "OTP 849201", "コード「852010」").
     static readonly Regex LabelKeywords = new(
-        @"\b(?:code|otp|passcode|pin|kode|token)\b" +
-        @"|(?:認証コード|確認コード|セキュリティコード|コード|認証番号|確認番号|暗証番号|パスコード" +
+        @"\b(?:(?<!(?:source|bar|qr|zip|postal|area|country|color|colour|error|status|exit|return|http|promo|coupon|discount|referral)\s+)code(?!\s+(?:review|base|quality|style|block|snippet))|otp|passcode|pin|kode|token)\b" +
+        @"|(?:認証コード|確認コード|セキュリティコード|(?<!\p{IsKatakana})コード(?!\p{IsKatakana})|認証番号|確認番号|暗証番号|パスコード" +
         @"|验证码|驗證碼|校验码" +
         @"|인증\s*코드|인증\s*번호|코드)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -36,11 +36,11 @@ public static class VerificationCodeExtractor
 
     const int LabelledScore = 100, FormattedScore = 70, DigitsScore = 40;
     const int KeywordBeforeBonus = 30, KeywordAfterBonus = 10, RepeatedBonus = 15, SubjectBonus = 10, BracketBonus = 20;
-    const int KeywordWindow = 40, LabelLookahead = 3;
+    const int KeywordWindow = 80, LabelLookahead = 3;
 
     static readonly string[] CurrencyMarks = { "$", "€", "£", "¥", "￥", "rp", "idr", "usd", "jpy", "eur" };
 
-    public static string? Extract(string? subject, string? body)
+    public static string? Extract(string? subject, string? body, DateTime? receivedAt = null)
     {
         string cleanSubject = Clean(subject);
         string text = (cleanSubject + " \n " + Clean(body)).Trim();
@@ -73,15 +73,23 @@ public static class VerificationCodeExtractor
         }
 
         // Everything else that looks like a code, weighted by how close it is to a keyword.
+        string? mmdd = receivedAt?.ToString("MMdd");
+        string? yyyymmdd = receivedAt?.ToString("yyyyMMdd");
         foreach (var token in tokens)
         {
             if (!IsCode(text, token)) continue;
             if (Digits.IsMatch(token.Value))
             {
+                if (token.Value == mmdd || token.Value == yyyymmdd) continue;
+                bool nearBefore = keywordSpans.Any(k => k.End <= token.Index && token.Index - k.End <= KeywordWindow);
+                bool nearAfter = !nearBefore && keywordSpans.Any(k => k.Start >= token.Index + token.Length && k.Start - (token.Index + token.Length) <= KeywordWindow);
+                bool inBrackets = IsInCjkBrackets(text, token);
+                if (!nearBefore && !nearAfter && !inBrackets) continue;
+
                 int score = DigitsScore;
-                if (keywordSpans.Any(k => k.End <= token.Index && token.Index - k.End <= KeywordWindow)) score += KeywordBeforeBonus;
-                else if (keywordSpans.Any(k => k.Start >= token.Index + token.Length && k.Start - (token.Index + token.Length) <= KeywordWindow)) score += KeywordAfterBonus;
-                if (IsInCjkBrackets(text, token)) score += BracketBonus;
+                if (nearBefore) score += KeywordBeforeBonus;
+                else if (nearAfter) score += KeywordAfterBonus;
+                if (inBrackets) score += BracketBonus;
                 Offer(token, score);
             }
             else Offer(token, FormattedScore);

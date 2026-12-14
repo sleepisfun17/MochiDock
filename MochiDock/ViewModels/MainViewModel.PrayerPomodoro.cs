@@ -113,7 +113,26 @@ public partial class MainViewModel
             case MochiDock.Core.FastingAction.Unplan: MarkFastingDay(date, null); break;
             case MochiDock.Core.FastingAction.NotDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
             case MochiDock.Core.FastingAction.AutoPlan: AutoPlanQadha(); break;
+            case MochiDock.Core.FastingAction.RamadanFasted: MarkRamadanDay(date, MochiDock.Core.FastingPolicy.StatusFasted); break;
+            case MochiDock.Core.FastingAction.RamadanMissed: MarkRamadanDay(date, MochiDock.Core.FastingPolicy.StatusMissed); break;
+            case MochiDock.Core.FastingAction.RamadanClear: MarkRamadanDay(date, null); break;
         }
+    }
+
+    public string? GetRamadanStatus(DateTime date)
+    {
+        if (!EnableFastingTracker) return null;
+        string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return _fastingService.Data.RamadanDays.TryGetValue(key, out var st) ? st : null;
+    }
+
+    public bool MarkRamadanDay(DateTime date, string? status)
+    {
+        bool showMissedHint = string.Equals(status, MochiDock.Core.FastingPolicy.StatusMissed, StringComparison.OrdinalIgnoreCase)
+            && !_fastingService.Data.RamadanDays.Values.Any(v => string.Equals(v, MochiDock.Core.FastingPolicy.StatusMissed, StringComparison.OrdinalIgnoreCase));
+        MochiDock.Core.FastingPolicy.SetRamadanDay(_fastingService.Data, date, status);
+        SaveFasting();
+        return showMissedHint;
     }
 
     public string? GetQadhaStatus(DateTime date)
@@ -145,17 +164,22 @@ public partial class MainViewModel
         else MarkFastingDay(date, status == target ? null : target);
     }
 
-    public void ToggleRamadanDay(DateTime date)
+    public bool ToggleRamadanDay(DateTime date)
     {
         string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var map = _fastingService.Data.RamadanDays;
+        bool showMissedHint = false;
         if (!map.TryGetValue(key, out var cur) || string.IsNullOrEmpty(cur))
             map[key] = MochiDock.Core.FastingPolicy.StatusFasted;
         else if (cur == MochiDock.Core.FastingPolicy.StatusFasted)
+        {
+            showMissedHint = !map.Values.Any(v => string.Equals(v, MochiDock.Core.FastingPolicy.StatusMissed, StringComparison.OrdinalIgnoreCase));
             map[key] = MochiDock.Core.FastingPolicy.StatusMissed;
+        }
         else
             map.Remove(key);
         SaveFasting();
+        return showMissedHint;
     }
 
     // Called once a minute. A reminder that cannot be shown now (gaming, locked, another notice) is tried again next minute.
