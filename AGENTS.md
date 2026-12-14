@@ -288,6 +288,8 @@ CapsuleResolutionOverlay centers the monitor vector icon and label symmetrically
 
 The tray menu exposes a Display Resolution submenu with live checkmarks. Tray menu order: see the Advanced Settings window bullet in section 6 (`MainWindow.TrayMenu.cs`, `CreateModernTrayMenu`). Device-battery refresh is only in the battery widget's own menu and on the Battery page.
 
+Pop-ups are MochiDock's own window (`Views/MochiDialogWindow`, opened through `Views/MochiDialog.Confirm`/`Notify` with a `DialogSpec`), not `MessageBox`: themed, with the mascot; actions that cannot be undone set `DefaultCancel`; Ctrl+C copies the text; if the window cannot be shown it falls back to the Windows box. It is centered on a non-topmost owner (Settings), otherwise topmost mid-screen. The "already running" and startup-error boxes in `App.xaml.cs` stay native because they can appear before the app's resources load.
+
 `CreateTrayIcon` takes a theme `Nav*` key (non-shared resources) or one of the old PNG names. AppSettings.EnableGamingClickThrough controls WS_EX_TRANSPARENT via SolarPosition.ClickThrough.
 
 ### Settings card auto-save

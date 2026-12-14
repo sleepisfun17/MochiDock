@@ -27,11 +27,14 @@ public interface IUpdatesHost
     /// <summary>Shows <paramref name="text"/> as the capsule's update notice; a click on it opens the update.</summary>
     void ShowUpdateNotice(string text);
 
-    /// <summary>Asks the user to confirm the install; true on Yes.</summary>
-    bool ConfirmUpdate(string prompt);
+    /// <summary>Asks the user to confirm the install; true to install.</summary>
+    bool ConfirmUpdate(UpdatePrompt prompt);
     /// <summary>Closes MochiDock so the setup that was just started can replace it.</summary>
     void ShutdownForUpdate();
 }
+
+/// <summary>The install the user is asked to confirm: the new version and the titles of its release notes.</summary>
+public sealed record UpdatePrompt(string Version, IReadOnlyList<string> Highlights);
 
 /// <summary>
 /// Update check against GitHub Releases, the What's New banner, and the one-click update: only when the user asks (and confirms)
@@ -399,10 +402,8 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
         _confirmingUpdate = true;
         try
         {
-            string whatsNew = offer.Highlights is { Count: > 0 } items
-                ? "\n\nWhat's new:\n" + string.Join("\n", items.Select(h => $"• {h.Title}"))
-                : "";
-            confirmed = _host.ConfirmUpdate($"Install MochiDock {offer.Version} now?{whatsNew}\n\nMochiDock closes for about 20 seconds while the update installs, then starts again. Your settings are kept.");
+            var highlights = offer.Highlights is { Count: > 0 } items ? items.Select(h => h.Title).ToList() : new List<string>();
+            confirmed = _host.ConfirmUpdate(new UpdatePrompt(offer.Version.ToString(), highlights));
         }
         finally
         {

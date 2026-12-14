@@ -263,10 +263,9 @@ public partial class WhatsAppSectionView : SettingsSectionBase
     private void RegenerateToken_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;
-        var answer = System.Windows.MessageBox.Show(Window.GetWindow(this),
-            "Create a new secret? The current read-sync address stops working until you give the new address to the GOWA server.",
-            "Regenerate read-sync secret", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.OK) return;
+        if (!MochiDock.Views.MochiDialog.Confirm(new MochiDock.Views.DialogSpec("Regenerate read-sync secret?",
+                "The current read-sync address stops working until you give the new address to the GOWA server.",
+                ConfirmText: "Create new secret", DefaultCancel: true), Window.GetWindow(this))) return;
         string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         ViewModel.UpdateSettings(x => x.RemoteWebhookToken = token, SettingsApply.Gowa);
         _ = RefreshReadSyncUrlAsync();

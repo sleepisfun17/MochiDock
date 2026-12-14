@@ -29,14 +29,12 @@ public partial class MainViewModel : IUpdatesHost
         NotifyHardwareNotice();
     }
 
-    bool IUpdatesHost.ConfirmUpdate(string prompt)
-    {
-        var owner = System.Windows.Application.Current?.MainWindow;
-        var answer = owner is { IsVisible: true }
-            ? System.Windows.MessageBox.Show(owner, prompt, "Update MochiDock", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question)
-            : System.Windows.MessageBox.Show(prompt, "Update MochiDock", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
-        return answer == System.Windows.MessageBoxResult.Yes;
-    }
+    bool IUpdatesHost.ConfirmUpdate(UpdatePrompt prompt) => MochiDock.Views.MochiDialog.Confirm(
+        new MochiDock.Views.DialogSpec($"Update to MochiDock {prompt.Version}?",
+            "MochiDock closes for about 20 seconds while the update installs, then starts again.",
+            ConfirmText: "Update now", CancelText: "Not now", ListTitle: "What's new", List: prompt.Highlights,
+            Note: "Your settings are kept."),
+        System.Windows.Application.Current?.MainWindow);
 
     void IUpdatesHost.ShutdownForUpdate() => System.Windows.Application.Current?.Shutdown();
 

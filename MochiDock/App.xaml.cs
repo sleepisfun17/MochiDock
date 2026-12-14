@@ -220,7 +220,7 @@ public partial class App : System.Windows.Application
         var now = DateTime.UtcNow;
         if ((now - _lastPersistenceWarningUtc).TotalMinutes < 5) return;
         _lastPersistenceWarningUtc = now;
-        BeginOnUI(() => System.Windows.MessageBox.Show(message, "MochiDock could not save data", MessageBoxButton.OK, MessageBoxImage.Warning));
+        BeginOnUI(() => MochiDock.Views.MochiDialog.Notify("MochiDock could not save data", message));
     }
 
     protected override void OnExit(ExitEventArgs e)

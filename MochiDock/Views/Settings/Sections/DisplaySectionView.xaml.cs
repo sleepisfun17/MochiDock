@@ -300,12 +300,9 @@ public partial class DisplaySectionView : SettingsSectionBase
 
     private void AmdReboot_Click(object sender, RoutedEventArgs e)
     {
-        var answer = System.Windows.MessageBox.Show(
-            "Restart Windows now so the AMD display driver changes take effect?",
-            "Restart PC",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!MochiDock.Views.MochiDialog.Confirm(new MochiDock.Views.DialogSpec("Restart PC?",
+                "Restart Windows now so the AMD display driver changes take effect. Save your work first.",
+                ConfirmText: "Restart now", CancelText: "Not now", DefaultCancel: true), Window.GetWindow(this))) return;
 
         try
         {

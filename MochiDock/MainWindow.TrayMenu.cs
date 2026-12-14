@@ -361,7 +361,7 @@ public partial class MainWindow
         {
             startupItem.IsEnabled = false;
             try { _viewModel.RecordStartWithWindows(await StartupService.ToggleAsync()); }
-            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock startup"); }
+            catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("Couldn't change Start with Windows", ex.Message); }
             finally { startupItem.IsEnabled = true; }
         };
         _trayStartupItem = startupItem;
@@ -370,7 +370,7 @@ public partial class MainWindow
         files.Items.Add(Item("Reload settings", null, async () =>
         {
             try { await _viewModel.ReloadSettingsAsync(); PositionWindow(); }
-            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock settings"); }
+            catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("Couldn't reload settings", ex.Message); }
         }));
         files.Items.Add(Item("Show settings file", null, () => RevealInExplorer(SettingsService.SettingsFilePath)));
         files.Items.Add(Item("Open data folder", null, () => RevealInExplorer(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"))));

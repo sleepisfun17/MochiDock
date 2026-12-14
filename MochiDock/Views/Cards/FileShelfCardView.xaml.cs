@@ -85,12 +85,12 @@ public partial class FileShelfCardView : UserControl
     private async void TogglePhoneDrop_Click(object sender, RoutedEventArgs e)
     {
         try { if (ViewModel != null) await ViewModel.StartPhoneDropServerAsync(); }
-        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Phone drop could not start"); }
+        catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("Phone drop could not start", ex.Message); }
     }
     private async void StopPhoneDrop_Click(object sender, RoutedEventArgs e)
     {
         try { if (ViewModel != null) await ViewModel.StopPhoneDropServerAsync(); }
-        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Phone drop could not stop; retry Stop"); }
+        catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("Phone drop could not stop; retry Stop", ex.Message); }
     }
     private void ApproveDrop_Click(object sender, RoutedEventArgs e) => ViewModel?.AnswerDropProposal(true);
     private void RejectDrop_Click(object sender, RoutedEventArgs e) => ViewModel?.AnswerDropProposal(false);

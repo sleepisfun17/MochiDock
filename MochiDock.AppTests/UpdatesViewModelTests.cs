@@ -21,14 +21,14 @@ public sealed class UpdatesViewModelTests(WpfFixture wpf)
         public bool IsFirstRunWelcomeVisible { get; set; }
         public bool CapsuleFree { get; set; } = true;
         public List<string> Notices { get; } = new();
-        public List<string> Prompts { get; } = new();
+        public List<UpdatePrompt> Prompts { get; } = new();
         public bool Answer { get; set; }
         public bool ShutDown { get; private set; }
 
         public void UpdateSettings(Action<AppSettings> change, SettingsApply effects = SettingsApply.None) => change(Settings);
         public bool CanShowUpdateNotice() => CapsuleFree;
         public void ShowUpdateNotice(string text) => Notices.Add(text);
-        public bool ConfirmUpdate(string prompt) { Prompts.Add(prompt); return Answer; }
+        public bool ConfirmUpdate(UpdatePrompt prompt) { Prompts.Add(prompt); return Answer; }
         public void ShutdownForUpdate() => ShutDown = true;
     }
 
@@ -169,7 +169,7 @@ public sealed class UpdatesViewModelTests(WpfFixture wpf)
         vm.InstallAsync().GetAwaiter().GetResult();
 
         Assert.Single(host.Prompts);
-        Assert.Contains($"Install MochiDock {Newer} now?", host.Prompts[0]);
+        Assert.Equal(Newer, host.Prompts[0].Version);
         Assert.False(vm.IsConfirming);
         Assert.False(vm.IsDownloading);
         Assert.False(host.ShutDown);

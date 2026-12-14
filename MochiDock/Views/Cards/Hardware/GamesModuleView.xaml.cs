@@ -21,7 +21,7 @@ public partial class GamesModuleView : Grid
         try
         {
             var problem = await MochiDock.Services.RiotAccountService.Instance.LaunchAsync(game);
-            if (problem.Length > 0) System.Windows.MessageBox.Show(problem, "MochiDock", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            if (problem.Length > 0) MochiDock.Views.MochiDialog.Notify("MochiDock", problem);
         }
         finally { button.IsEnabled = true; }
     }

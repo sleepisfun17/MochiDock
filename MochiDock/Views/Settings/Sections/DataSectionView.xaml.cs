@@ -73,7 +73,7 @@ public partial class DataSectionView : SettingsSectionBase
         var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "MochiDock settings (*.json)|*.json", FileName = "MochiDock-settings.json" };
         if (dialog.ShowDialog() != true) return;
         try { SettingsService.Export(dialog.FileName, TasksService.Current?.ExportTasks() ?? new System.Text.Json.Nodes.JsonArray()); }
-        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "MochiDock settings"); }
+        catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("MochiDock settings", ex.Message, Window.GetWindow(this)); }
     }
 
     private async void Import_Click(object sender, RoutedEventArgs e)
@@ -121,9 +121,9 @@ public partial class DataSectionView : SettingsSectionBase
     private void ResetUsage_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel?.NetworkUsage is not { } usage) return;
-        var answer = System.Windows.MessageBox.Show("Reset the Today, Month, Year and All time network totals to zero? This cannot be undone.", "MochiDock network usage",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!MochiDock.Views.MochiDialog.Confirm(new MochiDock.Views.DialogSpec("Reset network usage totals?",
+                "Today, Month, Year and All time go back to zero. This cannot be undone.",
+                ConfirmText: "Reset totals", DefaultCancel: true), Window.GetWindow(this))) return;
         usage.Clear();
         UsageRow.Validation = "";
         UsageRow.Note = "Usage totals reset.";
