@@ -27,10 +27,10 @@ public class CapsuleNoticePolicyTests
     }
 
     [Fact]
-    public void OnlyADownloadIgnoresTheHardwareMute()
+    public void OnlyDownloadAndFastingIgnoreTheHardwareMute()
     {
         var kinds = Enum.GetValues<CapsuleNoticeKind>().Where(CapsuleNoticePolicy.IgnoresHardwareMute);
-        Assert.Equal(CapsuleNoticeKind.Download, Assert.Single(kinds));
+        Assert.Equal([CapsuleNoticeKind.Download, CapsuleNoticeKind.Fasting], kinds);
     }
 
     [Theory]

@@ -32,6 +32,7 @@ public sealed class FastingViewTests(WpfFixture wpf)
             ThemeService.ApplyTheme(new Window(), theme);
             foreach (string status in new[] { FastingPolicy.StatusPlanned, FastingPolicy.StatusDone })
                 Assert.IsAssignableFrom<Brush>(Application.Current.TryFindResource(FastingPolicy.CalendarMark(status)!.Value.BrushKey));
+            Assert.IsAssignableFrom<Brush>(Application.Current.TryFindResource(FastingPolicy.RamadanTintBrushKey));
         }
     });
 }

@@ -64,7 +64,7 @@ public static class SettingsSections
         new(OtherApps, "Discord & Other Apps", "Windows notification access, and which other apps go to the Apps card.", GroupMessaging,
             "discord other apps apps card windows notifications notification access permission denied allowed privacy all windows apps watch show notifications from line telegram slack teams recent add by name"),
         new(Location, "Weather & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
-            "location city weather check rain soon forecast prayer prayer times calculation method sound silent tone pre-prayer reminder"),
+            "location city weather check rain soon forecast prayer prayer times calculation method sound silent tone pre-prayer reminder fasting tracker reminder ramadan start qadha utang puasa"),
         new(Calendar, "Calendar", "Linked calendars, week start, holidays and event and task reminders.", GroupDaily,
             "calendar countdown count down google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia holidays reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks birthday party hat mochi"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,

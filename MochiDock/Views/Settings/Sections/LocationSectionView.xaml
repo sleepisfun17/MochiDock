@@ -47,6 +47,21 @@
                 <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
                     <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Fasting tracker" Description="Track Ramadan and qadha fasts in the Prayer tab and the Today calendar.">
+                    <CheckBox IsChecked="{Binding EnableFastingTracker, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Fasting reminder" Description="A capsule notice after Isha when a fast is planned for tomorrow.">
+                    <CheckBox IsChecked="{Binding EnableFastingReminder, Mode=TwoWay}" IsEnabled="{Binding EnableFastingTracker}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Ramadan start" Description="Move the calculated first day if your community starts earlier or later.">
+                    <ComboBox x:Name="RamadanOffsetCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" IsEnabled="{Binding EnableFastingTracker}" SelectionChanged="RamadanOffset_SelectionChanged">
+                        <ComboBoxItem Content="2 days earlier" Tag="-2"/>
+                        <ComboBoxItem Content="1 day earlier" Tag="-1"/>
+                        <ComboBoxItem Content="Calculated" Tag="0"/>
+                        <ComboBoxItem Content="1 day later" Tag="1"/>
+                        <ComboBoxItem Content="2 days later" Tag="2"/>
+                    </ComboBox>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>

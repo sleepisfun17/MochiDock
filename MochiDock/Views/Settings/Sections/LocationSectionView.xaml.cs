@@ -23,6 +23,15 @@ public partial class LocationSectionView : SettingsSectionBase
         if (!CityBox.IsKeyboardFocused) CityBox.Text = string.IsNullOrWhiteSpace(settings.WeatherCity) ? "Tokyo" : settings.WeatherCity;
         Select(MethodCombo, string.IsNullOrWhiteSpace(settings.PrayerCalculationMethod) ? "MWL" : settings.PrayerCalculationMethod);
         Select(SoundCombo, vm.PrayerSoundMode);
+        Select(RamadanOffsetCombo, vm.Fasting.Data.RamadanStartOffsetDays.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private void RamadanOffset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (RamadanOffsetCombo.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int days))
+            ViewModel.SetRamadanOffset(days);
     }
 
     private static void Select(ComboBox combo, string tag)

@@ -345,6 +345,10 @@ public class AppSettings
 
     // Prayer Times
     public bool EnablePrayerTimes { get; set; } = false;
+    /// <summary>The Ramadan and qadha fasting tracker in the Prayer tab and the Today calendar.</summary>
+    public bool EnableFastingTracker { get; set; } = false;
+    /// <summary>A capsule notice after Isha when the next day has a planned fast.</summary>
+    public bool EnableFastingReminder { get; set; } = true;
     public string PrayerCalculationMethod { get; set; } = "Kemenag"; // "Kemenag", "MWL", "ISNA", "Egypt", "UmmAlQura"
     public bool EnableAdhanAudio { get; set; } = false;
     public string PrayerAudioWavPath { get; set; } = "";

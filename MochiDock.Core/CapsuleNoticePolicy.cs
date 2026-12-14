@@ -22,6 +22,8 @@ public enum CapsuleNoticeKind
     Download,
     /// <summary>A new week started: last week's review is ready (the Week tab).</summary>
     WeekReview,
+    /// <summary>A qadha fast is planned for tomorrow.</summary>
+    Fasting,
 }
 
 /// <summary>The rules that depend only on the notice kind: when it needs hardware alerts on, the Hardware mute, and the tooltip.</summary>
@@ -37,8 +39,8 @@ public static class CapsuleNoticePolicy
     /// <summary>Kinds that show only while hardware alerts are on: the hardware family. The first-run welcome has no such switch.</summary>
     public static bool NeedsHardwareAlerts(CapsuleNoticeKind kind) => IsHardwareAlert(kind);
 
-    /// <summary>A download the user started is reported even when the Hardware notification category is muted.</summary>
-    public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind == CapsuleNoticeKind.Download;
+    /// <summary>A download the user started, and the fasting reminder (which follows the Prayer mute), ignore the Hardware mute.</summary>
+    public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind is CapsuleNoticeKind.Download or CapsuleNoticeKind.Fasting;
 
     /// <summary>What a click does, as the notice's tooltip.</summary>
     public static string ToolTip(CapsuleNoticeKind kind, bool canInstallUpdate) => kind switch
@@ -49,6 +51,7 @@ public static class CapsuleNoticePolicy
         CapsuleNoticeKind.WeekReview => "Open Week in review",
         CapsuleNoticeKind.Agenda => "Open Today",
         CapsuleNoticeKind.Weather => "Open Weather",
+        CapsuleNoticeKind.Fasting => "Open Prayer",
         CapsuleNoticeKind.AiUsage => "Open AI Usage",
         CapsuleNoticeKind.DeviceBattery => "Open Battery",
         _ => "Open Stats",

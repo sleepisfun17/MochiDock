@@ -43,7 +43,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6">
+        <StackPanel x:Name="FastingSwitch" Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6" Visibility="Collapsed">
             <Button x:Name="ScheduleTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Schedule" Tag="Selected" Click="ScheduleTab_Click" Margin="0,0,4,0"/>
             <Button x:Name="FastingTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Fasting" Click="FastingTab_Click"/>
         </StackPanel>

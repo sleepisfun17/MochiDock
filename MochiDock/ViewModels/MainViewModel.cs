@@ -545,6 +545,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (!string.Equals(_lastClockMinute, nowMinute, StringComparison.Ordinal))
             {
                 _lastClockMinute = nowMinute;
+                CheckFastingReminder();   // once a minute
                 OnPropertyChanged(nameof(CurrentTimeText));
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));
@@ -1787,6 +1788,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             case CapsuleNoticeKind.Update: ShowSettings(false); if (Updates.CanInstall) _ = Updates.InstallAsync(); break;
             case CapsuleNoticeKind.Agenda: AcknowledgeShownReminders(); ShowToday(false); break;
             case CapsuleNoticeKind.Weather: ShowWeather(false); break;
+            case CapsuleNoticeKind.Fasting: ShowPrayer(false); break;
             case CapsuleNoticeKind.AiUsage: ShowAiUsage(false); break;
             case CapsuleNoticeKind.DeviceBattery: SelectSystemModule("Battery"); ShowHardware(false); break;
             default: ShowHardware(false); break;   // hardware alerts and the PUBG result

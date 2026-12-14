@@ -10,7 +10,6 @@ public partial class MainViewModel
     private PrayerSchedule? _currentPrayerSchedule;
     private readonly DispatcherTimer _prayerTimer;
     private readonly FastingService _fastingService = new();
-    private string _lastQadhaReminderDate = "";
 
     public FastingService Fasting => _fastingService;
 
@@ -22,6 +21,31 @@ public partial class MainViewModel
         _fastingService.Save();
         FastingChanged?.Invoke();
     }
+
+    public bool EnableFastingTracker
+    {
+        get => _settings?.EnableFastingTracker ?? false;
+        set
+        {
+            if (_settings == null || _settings.EnableFastingTracker == value) return;
+            UpdateSettings(x => x.EnableFastingTracker = value);
+            OnPropertyChanged();
+            FastingChanged?.Invoke();
+        }
+    }
+
+    public bool EnableFastingReminder
+    {
+        get => _settings?.EnableFastingReminder ?? true;
+        set
+        {
+            if (_settings == null || _settings.EnableFastingReminder == value) return;
+            UpdateSettings(x => x.EnableFastingReminder = value);
+            OnPropertyChanged();
+        }
+    }
+
+    public void SetRamadanOffset(int days) => AdjustRamadanOffset(days - _fastingService.Data.RamadanStartOffsetDays);
 
     public bool HasFastingLocation => _prayerTimesService.Location != null;
 
@@ -98,6 +122,7 @@ public partial class MainViewModel
 
     public string? GetQadhaStatus(DateTime date)
     {
+        if (!EnableFastingTracker) return null;
         string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         return _fastingService.Data.QadhaDays.TryGetValue(key, out var st) ? st : null;
     }
@@ -136,17 +161,23 @@ public partial class MainViewModel
         SaveFasting();
     }
 
-    private void CheckQadhaEveningReminder()
+    // Called once a minute. A reminder that cannot be shown now (gaming, locked, another notice) is tried again next minute.
+    private void CheckFastingReminder()
     {
-        if (!_fastingService.Data.EveningReminderEnabled || DateTime.Now.Hour < 19) return;
-        var tomorrow = DateTime.Today.AddDays(1);
-        string key = tomorrow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (_lastQadhaReminderDate == key) return;
-        if (!_fastingService.Data.QadhaDays.TryGetValue(key, out var status) || status != MochiDock.Core.FastingPolicy.StatusPlanned) return;
+        if (!EnableFastingTracker || !EnableFastingReminder || !_settings.EnablePrayerTimes) return;
+        if (MochiDock.Core.FastingPolicy.ReminderDue(_fastingService.Data, DateTime.Now, _currentPrayerSchedule?.Isha.Time) is not { } day) return;
+        if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
+            IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Prayer")) return;
 
-        _lastQadhaReminderDate = key;
-        string imsak = _currentPrayerSchedule?.Imsak.FormattedTime ?? "05:00";
-        AppLog.Warn("Fasting", $"Qadha fast tomorrow · Imsak {imsak}");
+        string text = "Qadha fast tomorrow";
+        if (_prayerTimesService.Location is { } location &&
+            FastingDayLength.Imsak(location.Latitude, location.Longitude, location.Zone, _settings.PrayerCalculationMethod,
+                DateTime.Today.AddDays(1)) is { } imsak)
+            text += $" · Imsak {imsak:hh\\:mm}";
+        _fastingService.Data.LastReminderDate = day;
+        _fastingService.Save();
+        ShowCapsuleNotice(MochiDock.Core.CapsuleNoticeKind.Fasting, text, 15);
+        NotifyHardwareNotice();
     }
 
     // Pomodoro Widget

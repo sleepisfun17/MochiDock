@@ -111,8 +111,21 @@ public class FastingPolicyTests
     [Fact]
     public void CalendarMark_OnlyForPlannedAndDone()
     {
-        Assert.Equal("☾", FastingPolicy.CalendarMark(FastingPolicy.StatusPlanned)?.Glyph);
-        Assert.Equal("✓", FastingPolicy.CalendarMark(FastingPolicy.StatusDone)?.Glyph);
+        Assert.False(FastingPolicy.CalendarMark(FastingPolicy.StatusPlanned)?.Filled);
+        Assert.True(FastingPolicy.CalendarMark(FastingPolicy.StatusDone)?.Filled);
         Assert.Null(FastingPolicy.CalendarMark(null));
+    }
+
+    [Fact]
+    public void ReminderDue_AfterIsha_OncePerPlannedDay()
+    {
+        var data = new FastingData();
+        data.QadhaDays["2026-12-17"] = FastingPolicy.StatusPlanned;
+        var isha = new TimeSpan(17, 55, 0);
+        Assert.Null(FastingPolicy.ReminderDue(data, new DateTime(2026, 12, 16, 17, 0, 0), isha));
+        Assert.Equal("2026-12-17", FastingPolicy.ReminderDue(data, new DateTime(2026, 12, 16, 18, 0, 0), isha));
+        Assert.Null(FastingPolicy.ReminderDue(data, new DateTime(2026, 12, 15, 21, 0, 0), isha));
+        data.LastReminderDate = "2026-12-17";
+        Assert.Null(FastingPolicy.ReminderDue(data, new DateTime(2026, 12, 16, 21, 0, 0), isha));
     }
 }

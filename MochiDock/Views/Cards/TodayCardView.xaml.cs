@@ -430,6 +430,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 highlightBorder.SetResourceReference(Border.BorderBrushProperty, "IslandPositiveBrush");
             }
+            // Behind the selection border: the Ramadan tint, only while the fasting tracker is on.
+            int? fastingOffset = _owner is { EnableFastingTracker: true } ? _owner.Fasting.Data.RamadanStartOffsetDays : null;
+            bool isRamadan = fastingOffset is { } ramadanOffset && MochiDock.Core.FastingPolicy.IsRamadan(day, ramadanOffset);
+            if (isRamadan) dayGrid.Children.Add(RamadanTint(isCurrentMonth));
             dayGrid.Children.Add(highlightBorder);
 
             // Day Number Text
@@ -502,7 +506,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
             // Fasting mark in the corner, apart from the event dots, so the whole plan shows at a glance.
             if (MochiDock.Core.FastingPolicy.CalendarMark(qadhaStatus) is { } mark)
-                dayGrid.Children.Add(FastingMark(mark.Glyph, mark.BrushKey, isCurrentMonth));
+                dayGrid.Children.Add(FastingMark(mark.Filled, mark.BrushKey, isCurrentMonth));
 
             // Clickable Transparent Button Overlay
             var btn = new System.Windows.Controls.Button
@@ -510,6 +514,15 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 Style = (Style)FindResource("DayCellButtonStyle"),
                 Content = dayGrid
             };
+            if (fastingOffset is { } eidOffset)
+            {
+                var note = MochiDock.Core.FastingPolicy.EidName(day, eidOffset) ?? (isRamadan ? "Ramadan" : null);
+                if (note != null)
+                {
+                    btn.ToolTip = btn.ToolTip is string tip ? tip + "\n" + note : note;
+                    System.Windows.Automation.AutomationProperties.SetHelpText(btn, note);
+                }
+            }
             System.Windows.Automation.AutomationProperties.SetName(btn,
                 AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, isHoliday ? holidays.Count : 0, eventDotColors?.Count ?? 0, hasTask));
             if (isSelected) selectedBtn = btn;
@@ -534,7 +547,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             };
             btn.MouseRightButtonUp += (sender, args) =>
             {
-                if (_owner == null) return;
+                if (_owner is not { EnableFastingTracker: true }) return;
                 _selected = capturedDay;
                 var owner = _owner;
                 Render();
@@ -635,20 +648,45 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
     }
 
-    private static TextBlock FastingMark(string glyph, string brushKey, bool isCurrentMonth)
+    private static Border RamadanTint(bool isCurrentMonth)
     {
-        var mark = new TextBlock
+        var tint = new Border { CornerRadius = new CornerRadius(7), Opacity = isCurrentMonth ? 1.0 : 0.4, IsHitTestVisible = false };
+        tint.SetResourceReference(Border.BackgroundProperty, MochiDock.Core.FastingPolicy.RamadanTintBrushKey);
+        return tint;
+    }
+
+    // Drawn shapes, not font glyphs, so the mark stays smooth at this size: a ring when planned, a ticked disc when done.
+    private static FrameworkElement FastingMark(bool done, string brushKey, bool isCurrentMonth)
+    {
+        var mark = new Grid
         {
-            Text = glyph,
-            FontSize = 10,
-            FontWeight = FontWeights.Bold,
+            Width = 9,
+            Height = 9,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, -2, 3, 0),
+            Margin = new Thickness(0, 1, 2, 0),
             Opacity = isCurrentMonth ? 1.0 : 0.5,
+            UseLayoutRounding = false,
+            SnapsToDevicePixels = false,
             IsHitTestVisible = false
         };
-        mark.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        var circle = new System.Windows.Shapes.Ellipse();
+        circle.SetResourceReference(done ? System.Windows.Shapes.Shape.FillProperty : System.Windows.Shapes.Shape.StrokeProperty, brushKey);
+        if (!done) circle.StrokeThickness = 1.6;
+        mark.Children.Add(circle);
+        if (done)
+        {
+            var tick = new System.Windows.Shapes.Path
+            {
+                Data = System.Windows.Media.Geometry.Parse("M2.2,4.7 L3.9,6.4 L6.9,2.9"),
+                StrokeThickness = 1.3,
+                StrokeStartLineCap = System.Windows.Media.PenLineCap.Round,
+                StrokeEndLineCap = System.Windows.Media.PenLineCap.Round,
+                StrokeLineJoin = System.Windows.Media.PenLineJoin.Round
+            };
+            tick.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "IslandGroundBrush");
+            mark.Children.Add(tick);
+        }
         return mark;
     }
 
@@ -659,6 +697,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     // The agenda's fasting line: only for a planned or done day, or one of the suggested good days.
     private AgendaRow? QadhaRow(MainViewModel owner)
     {
+        if (!owner.EnableFastingTracker) return null;
         var status = owner.GetQadhaStatus(_selected);
         var suggestion = status == null && owner.GetUtangSummary().Remaining > 0
             ? owner.GetFastingSuggestions().FirstOrDefault(s => s.Date == _selected.Date) : null;

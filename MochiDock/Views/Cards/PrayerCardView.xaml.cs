@@ -425,6 +425,9 @@ public partial class PrayerCardView : UserControl
     private void OnFastingChanged()
     {
         _autoPlanFeedback = null;
+        bool enabled = ViewModel?.EnableFastingTracker == true;
+        FastingSwitch.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!enabled && FastingPanel.Visibility == Visibility.Visible) ScheduleTab_Click(this, new RoutedEventArgs());
         if (FastingPanel.Visibility == Visibility.Visible) RefreshFastingUi();
     }
 

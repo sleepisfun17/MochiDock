@@ -10,7 +10,8 @@ public sealed class FastingData
     public int OpeningUtangBalance { get; set; }
     public int RamadanStartOffsetDays { get; set; }
     public int MaxConsecutiveFastingDays { get; set; } = 2;
-    public bool EveningReminderEnabled { get; set; } = true;
+    /// <summary>The fast day last announced ("yyyy-MM-dd"), so a restart does not repeat the reminder.</summary>
+    public string LastReminderDate { get; set; } = "";
     public Dictionary<string, string> RamadanDays { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> QadhaDays { get; set; } = new(StringComparer.Ordinal);
 }
@@ -53,16 +54,38 @@ public static class FastingPolicy
         return actions;
     }
 
-    /// <summary>The calendar mark for a day: its glyph and theme brush, or null when there is nothing to show.</summary>
-    public static (string Glyph, string BrushKey)? CalendarMark(string? status) =>
-        string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) ? ("✓", "IslandPositiveBrush")
-        : string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase) ? ("☾", "IslandAccentBrush")
-        : null;
-
     public const string StatusFasted = "Fasted";
     public const string StatusMissed = "Missed";
     public const string StatusPlanned = "Planned";
     public const string StatusDone = "Done";
+
+    /// <summary>The calendar mark for a day: a hollow ring when planned, a filled one when done, else null.</summary>
+    public static (bool Filled, string BrushKey)? CalendarMark(string? status) =>
+        string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) ? (true, "IslandPositiveBrush")
+        : string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase) ? (false, "IslandAccentBrush")
+        : null;
+
+    /// <summary>The theme brush behind a Ramadan day in the calendar.</summary>
+    public const string RamadanTintBrushKey = "IslandAccentSubtleBrush";
+
+    /// <summary>"Eid al-Fitr" or "Eid al-Adha" on those days, else null.</summary>
+    public static string? EidName(DateTime date, int ramadanOffsetDays = 0)
+    {
+        var (_, month, day) = GetHijriDate(date, ramadanOffsetDays);
+        return month == 10 && day == 1 ? "Eid al-Fitr" : month == 12 && day == 10 ? "Eid al-Adha" : null;
+    }
+
+    /// <summary>
+    /// The fast day to announce now, or null. Due from Isha (20:00 when unknown) until midnight, when tomorrow is planned and
+    /// has not been announced yet.
+    /// </summary>
+    public static string? ReminderDue(FastingData data, DateTime now, TimeSpan? isha)
+    {
+        if (now.TimeOfDay < (isha ?? TimeSpan.FromHours(20))) return null;
+        string tomorrow = now.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (data.LastReminderDate == tomorrow) return null;
+        return data.QadhaDays.TryGetValue(tomorrow, out var status) && status == StatusPlanned ? tomorrow : null;
+    }
 
     public static string GetDayActionLabel(DateTime date, string? status, DateTime today)
     {
