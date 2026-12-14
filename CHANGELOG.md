@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.7.0-beta]
+
 ### Added
 
 - **Dock header right-click menu**: right-clicking the expanded dock header opens snooze, privacy screen, pin dock open, reset to top center, move to monitor and settings; right-clicking a tab button offers hiding that tab or opening Tab settings.
@@ -29,7 +31,6 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Full-screen video treated as a game**: playing YouTube or other media full screen (for example in Zen Browser) no longer switches the dock to gaming mode.
 - **Taskbar readouts covering app icons** on narrow or crowded taskbars: the readouts now shorten their labels, drop trailing blocks or hide, and each monitor can be set to Auto, right side only or off.
 - **Drop-downs and tooltips too big at a larger Interface size**: at 125% they showed at about 156% because the zoom was applied twice, and drop-down lists came out wider than their box. They now match the rest of the dock and the Settings window.
-
 - **Outlook helper failing over and over (portable and source builds)**: these copies held an incomplete `MochiDock.OutlookHelper.exe` beside the app, which MochiDock started instead of the complete one in `OutlookHelper\`. It failed about every 80 seconds, filling the Windows Application log, and no Outlook mail arrived. Only a complete helper is started now. If it keeps failing, MochiDock tries five times with growing pauses, then stops and says so in **Settings → Health**. The installed version was not affected by the incomplete copy.
 
 ## [0.6.9-beta]
