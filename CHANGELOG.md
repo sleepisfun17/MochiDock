@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.7.2-beta]
+
 ### Added
 
 - **Ramadan and qadha fasting tracker** (off by default, Settings → Weather & Prayer): a Fasting page in the Prayer tab keeps the number of fasts still owed and spreads them over the best days before Ramadan (shorter fasts, Monday and Thursday, Ayyamul Bidh, days off; at most 2 in a row). Days you plan yourself stay when the plan is rebuilt. Planned fasts have a checkbox like tasks, planned days show a ring and done days a ticked disc on the Today calendar, Ramadan is tinted with day chips 1–30 (fasted/missed) and a right-click menu, and a capsule notice after Isha announces a fast planned for tomorrow. The log stays on this PC, outside the settings file.
