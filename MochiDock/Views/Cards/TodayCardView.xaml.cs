@@ -74,6 +74,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             _owner.Tasks.CollectionChanged += Changed;
             _owner.PropertyChanged += OwnerPropertyChanged;
+            _owner.FastingChanged += Render;
             _feed = _owner.CalendarFeed;
             if (_feed != null)
             {
@@ -99,6 +100,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             _owner.Tasks.CollectionChanged -= Changed;
             _owner.PropertyChanged -= OwnerPropertyChanged;
+            _owner.FastingChanged -= Render;
         }
         foreach (var t in _subscriptions) t.PropertyChanged -= TaskChanged;
         _subscriptions.Clear();
@@ -459,6 +461,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             }
             dayGrid.Children.Add(dayText);
 
+            var qadhaStatus = _owner?.GetQadhaStatus(day);
             if ((isHoliday && isCurrentMonth) || hasEvent || hasTask)
             {
                 var dotsPanel = new StackPanel
@@ -497,6 +500,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 dayGrid.Children.Add(dotsPanel);
             }
 
+            // Fasting mark in the corner, apart from the event dots, so the whole plan shows at a glance.
+            if (MochiDock.Core.FastingPolicy.CalendarMark(qadhaStatus) is { } mark)
+                dayGrid.Children.Add(FastingMark(mark.Glyph, mark.BrushKey, isCurrentMonth));
+
             // Clickable Transparent Button Overlay
             var btn = new System.Windows.Controls.Button
             {
@@ -512,6 +519,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 btn.ToolTip = HolidayLabel.ToolTip(holidays);
             }
+            if (qadhaStatus != null && _owner != null)
+            {
+                string fasting = $"Qadha fast · {qadhaStatus}{FastLengthSuffix(day)}";
+                btn.ToolTip = btn.ToolTip is string holidayTip ? holidayTip + "\n" + fasting : fasting;
+                System.Windows.Automation.AutomationProperties.SetHelpText(btn, fasting);
+            }
 
             var capturedDay = day;
             btn.Click += (_, _) =>
@@ -519,6 +532,16 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 _selected = capturedDay;
                 Render();
             };
+            btn.MouseRightButtonUp += (sender, args) =>
+            {
+                if (_owner == null) return;
+                _selected = capturedDay;
+                var owner = _owner;
+                Render();
+                var cell = DaysPanel.Children.OfType<System.Windows.Controls.Button>().FirstOrDefault(c => Equals(c.Tag, capturedDay));
+                if (cell != null) args.Handled = FastingMenu.Open(cell, owner, capturedDay);
+            };
+            btn.Tag = capturedDay;
 
             DaysPanel.Children.Add(btn);
         }
@@ -591,6 +614,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             timed.Add((t.DueTime ?? DateTime.MaxValue, rowGroup, row));
         }
 
+        if (_owner != null && QadhaRow(_owner) is { } qadha)
+            timed.Add((_selected.Date, 0, qadha));
+
         var rows = timed.OrderBy(x => x.Group).ThenBy(x => x.Sort).Select(x => x.Row).ToList();
         TaskList.ItemsSource = rows;
         AgendaEmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -609,6 +635,51 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
     }
 
+    private static TextBlock FastingMark(string glyph, string brushKey, bool isCurrentMonth)
+    {
+        var mark = new TextBlock
+        {
+            Text = glyph,
+            FontSize = 10,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, -2, 3, 0),
+            Opacity = isCurrentMonth ? 1.0 : 0.5,
+            IsHitTestVisible = false
+        };
+        mark.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        return mark;
+    }
+
+    private string FastLengthSuffix(DateTime date) =>
+        _owner?.GetFastDurationForDate(date) is { } length && length > TimeSpan.Zero
+            ? $" · {(int)length.TotalHours}h {length.Minutes:00}m" : "";
+
+    // The agenda's fasting line: only for a planned or done day, or one of the suggested good days.
+    private AgendaRow? QadhaRow(MainViewModel owner)
+    {
+        var status = owner.GetQadhaStatus(_selected);
+        var suggestion = status == null && owner.GetUtangSummary().Remaining > 0
+            ? owner.GetFastingSuggestions().FirstOrDefault(s => s.Date == _selected.Date) : null;
+        if (status == null && suggestion == null) return null;
+
+        System.Windows.Media.Brush Brush(string key) => (System.Windows.Media.Brush)FindResource(key);
+        bool done = status == MochiDock.Core.FastingPolicy.StatusDone;
+        string detail = suggestion != null ? suggestion.Tags + FastLengthSuffix(_selected)
+            : (done ? "Done" : "Planned") + FastLengthSuffix(_selected);
+        return new AgendaRow
+        {
+            TimeText = "Fasting",
+            Title = suggestion != null ? "Good day for qadha" : "Qadha fast",
+            Detail = detail,
+            RowToolTip = "Right-click for fasting options",
+            TitleBrush = Brush(suggestion != null ? "IslandMutedInkBrush" : done ? "IslandPositiveBrush" : "IslandInkBrush"),
+            DetailBrush = Brush("IslandMutedInkBrush"),
+            TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
+        };
+    }
+
     private static string ActivityLabel(CalendarActivityKind kind) => kind switch
     {
         CalendarActivityKind.Working => "Working",
@@ -621,6 +692,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void AgendaRow_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement element || _owner == null) return;
+
+        if (element.DataContext is AgendaRow { TimeText: "Fasting" })
+        {
+            e.Handled = FastingMenu.Open(element, _owner, _selected);
+            return;
+        }
 
         if (element.DataContext is AgendaRow { Task: { } task })
         {

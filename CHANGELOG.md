@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Ramadan & Utang (Qadha) fasting tracker** inside the Prayer tab: tracks remaining utang days, suggests the best upcoming fasting days based on local Imsak-to-Maghrib duration, Monday/Thursday, Ayyamul Bidh, and weekends/public holidays (with a small penalty on standalone Fridays), supports ±1–2 day Ramadan start adjustment, and shows an evening-before capsule reminder.
+
 ### Fixed
 
 - **Stats pages no longer cut off at the bottom**: removed the extra minimum height on Network's "Last minute" box and compacted Games' "In front" telemetry into a 2×3 grid so recent sessions fit without hidden scrolling.

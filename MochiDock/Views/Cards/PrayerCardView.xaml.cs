@@ -23,7 +23,7 @@ public partial class PrayerCardView : UserControl
         InitializeComponent();
         Loaded += PrayerCardView_Loaded;
         IsVisibleChanged += (s, e) => { if (IsVisible) RedrawArc(); };
-        Unloaded += (s,e) => { if (_subscribedSchedule != null) _subscribedSchedule.PropertyChanged -= Schedule_PropertyChanged; if (ViewModel != null) ViewModel.PropertyChanged -= ViewModelChanged; };
+        Unloaded += (s,e) => { if (_subscribedSchedule != null) _subscribedSchedule.PropertyChanged -= Schedule_PropertyChanged; if (ViewModel != null) { ViewModel.PropertyChanged -= ViewModelChanged; ViewModel.FastingChanged -= OnFastingChanged; } };
         DataContextChanged += PrayerCardView_DataContextChanged;
         MochiDock.Services.ThemeService.RedrawOnThemeChange(this, RedrawArc);   // the arc copies theme brushes when drawn
     }
@@ -48,7 +48,7 @@ public partial class PrayerCardView : UserControl
     {
         MeasureCountdown();
         UpdateSoundButtonVisuals();
-        if (ViewModel != null) { ViewModel.PropertyChanged -= ViewModelChanged; ViewModel.PropertyChanged += ViewModelChanged; }
+        if (ViewModel != null) { ViewModel.PropertyChanged -= ViewModelChanged; ViewModel.PropertyChanged += ViewModelChanged; ViewModel.FastingChanged -= OnFastingChanged; ViewModel.FastingChanged += OnFastingChanged; OnFastingChanged(); }
         HookScheduleEvents();
         RedrawArc();
     }
@@ -326,5 +326,170 @@ public partial class PrayerCardView : UserControl
             button.Tag = active ? "Selected" : null;
             System.Windows.Automation.AutomationProperties.SetHelpText(button, active ? "Selected" : "");
         }
+    }
+
+    private void ScheduleTab_Click(object sender, RoutedEventArgs e)
+    {
+        ScheduleTabBtn.Tag = "Selected";
+        FastingTabBtn.Tag = null;
+        SchedulePanel.Visibility = Visibility.Visible;
+        FastingPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void FastingTab_Click(object sender, RoutedEventArgs e)
+    {
+        ScheduleTabBtn.Tag = null;
+        FastingTabBtn.Tag = "Selected";
+        SchedulePanel.Visibility = Visibility.Collapsed;
+        FastingPanel.Visibility = Visibility.Visible;
+        RefreshFastingUi();
+    }
+
+    private string? _autoPlanFeedback;
+
+    private void RefreshFastingUi()
+    {
+        if (ViewModel == null) return;
+        var summary = ViewModel.GetUtangSummary();
+        UtangSummaryText.Text = summary.Remaining == 0
+            ? $"0 utang left · {summary.DaysToRamadan} days to Ramadan"
+            : $"{summary.Remaining} left · {summary.DaysToRamadan} days to Ramadan · ~{summary.PerWeekNeeded}/week";
+        if (!UtangInputBox.IsKeyboardFocused)
+            UtangInputBox.Text = ViewModel.Fasting.Data.OpeningUtangBalance.ToString(CultureInfo.InvariantCulture);
+
+        int offset = ViewModel.Fasting.Data.RamadanStartOffsetDays;
+        RamadanOffsetText.Text = offset == 0
+            ? "Ramadan start: Umm al-Qura"
+            : $"Ramadan start: Umm al-Qura {(offset > 0 ? "+" : "")}{offset}d";
+
+        var yesterday = DateTime.Today.AddDays(-1);
+        YesterdayCheckRow.Visibility = ViewModel.GetQadhaStatus(yesterday) == MochiDock.Core.FastingPolicy.StatusPlanned
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        TodayCheckRow.Visibility = ViewModel.GetQadhaStatus(DateTime.Today) == MochiDock.Core.FastingPolicy.StatusPlanned
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        RefreshFastingList();
+    }
+
+    private sealed record FastRow(DateTime Date, string Header, string Tags, string ActionLabel);
+
+    private void RefreshFastingList()
+    {
+        if (ViewModel == null) return;
+        var today = DateTime.Today;
+        var data = ViewModel.Fasting.Data;
+        var logged = data.QadhaDays
+            .Select(kv => (Ok: DateTime.TryParseExact(kv.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d), Date: d, Status: kv.Value))
+            .Where(x => x.Ok)
+            .OrderBy(x => x.Date)
+            .ToList();
+
+        string Header(DateTime date)
+        {
+            var length = ViewModel.GetFastDurationForDate(date);
+            return MochiDock.Core.DateDisplay.Short(date)
+                + (length > TimeSpan.Zero ? $" · {(int)length.TotalHours}h {length.Minutes:00}m" : "");
+        }
+
+        FastRow Row(DateTime date, string status) => new(date, Header(date),
+            MochiDock.Core.FastingPolicy.BuildDayTags(date,
+                MochiDock.Core.FastingPolicy.IsDayOff(date, ViewModel.ShowJapanHolidays, ViewModel.ShowIndonesiaHolidays),
+                MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
+            MochiDock.Core.FastingPolicy.GetDayActionLabel(date, status, today));
+
+        var planned = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusPlanned).Select(x => Row(x.Date, x.Status)).ToList();
+        var done = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusDone).ToList();
+
+        // With nothing planned yet, offer the best days instead of an empty list.
+        bool suggesting = planned.Count == 0 && ViewModel.GetUtangSummary().Remaining > 0;
+        if (suggesting)
+            planned = ViewModel.GetFastingSuggestions().Select(s => Row(s.Date, s.Status)).ToList();
+        FastingListTitle.Text = !ViewModel.HasFastingLocation ? "SET YOUR PRAYER LOCATION FOR DAY LENGTHS"
+            : suggesting ? "GOOD DAYS" : $"PLANNED ({planned.Count})";
+        FastingSuggestionsList.ItemsSource = planned;
+
+        DoneFastsExpander.Header = $"Done ({done.Count})";
+        DoneFastsExpander.Visibility = done.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DoneFastsList.ItemsSource = done.Select(x => Row(x.Date, x.Status) with { Header = "✓ " + Header(x.Date) }).ToList();
+
+        FastingFeedbackText.Text = _autoPlanFeedback ?? $"{done.Count} done · {logged.Count - done.Count} planned";
+    }
+
+    private void FastingRow_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ViewModel != null && sender is FrameworkElement { Tag: DateTime date } row)
+            e.Handled = FastingMenu.Open(row, ViewModel, date);
+    }
+
+    private void OnFastingChanged()
+    {
+        _autoPlanFeedback = null;
+        if (FastingPanel.Visibility == Visibility.Visible) RefreshFastingUi();
+    }
+
+    private void UtangMinus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustUtangOpening(-1); RefreshFastingUi(); }
+    private void UtangPlus_Click(object sender, RoutedEventArgs e) { ViewModel?.AdjustUtangOpening(1); RefreshFastingUi(); }
+
+    private void UtangInput_LostFocus(object sender, RoutedEventArgs e) => CommitUtangInput();
+    private void UtangInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        CommitUtangInput();
+        e.Handled = true;
+    }
+
+    private void CommitUtangInput()
+    {
+        if (ViewModel == null) return;
+        if (int.TryParse((UtangInputBox.Text ?? "").Trim(), out int count))
+            ViewModel.SetUtangOpening(count);
+        RefreshFastingUi();
+    }
+
+    private void AutoPlan_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null) return;
+        ViewModel.AutoPlanUtang();
+        var todayKey = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var plannedDates = ViewModel.Fasting.Data.QadhaDays
+            .Where(kv => string.Equals(kv.Value, MochiDock.Core.FastingPolicy.StatusPlanned, StringComparison.OrdinalIgnoreCase) && string.CompareOrdinal(kv.Key, todayKey) >= 0)
+            .Select(kv => DateTime.TryParseExact(kv.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : (DateTime?)null)
+            .Where(d => d.HasValue)
+            .Select(d => d!.Value)
+            .OrderBy(d => d)
+            .ToList();
+        _autoPlanFeedback = plannedDates.Count > 0
+            ? $"{plannedDates.Count} planned · next {MochiDock.Core.DateDisplay.Short(plannedDates[0])}"
+            : "0 planned";
+        RefreshFastingUi();
+    }
+
+    private void SeeCalendar_Click(object sender, RoutedEventArgs e) => ViewModel?.ShowToday();
+
+    private void YesterdayYes_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.MarkFastingDay(DateTime.Today.AddDays(-1), MochiDock.Core.FastingPolicy.StatusDone);
+        RefreshFastingUi();
+    }
+
+    private void YesterdayNo_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.MarkFastingDay(DateTime.Today.AddDays(-1), null);
+        ViewModel?.AutoPlanUtang();
+        RefreshFastingUi();
+    }
+
+    private void TodayDone_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.MarkFastingDay(DateTime.Today, MochiDock.Core.FastingPolicy.StatusDone);
+        RefreshFastingUi();
+    }
+
+    private void ToggleQadhaDay_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null || sender is not System.Windows.Controls.Button { Tag: DateTime date }) return;
+        ViewModel.ToggleQadhaDay(date);
+        RefreshFastingUi();
     }
 }

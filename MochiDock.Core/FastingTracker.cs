@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace MochiDock.Core;
+
+public sealed class FastingData
+{
+    public int OpeningUtangBalance { get; set; }
+    public int RamadanStartOffsetDays { get; set; }
+    public int MaxConsecutiveFastingDays { get; set; } = 2;
+    public bool EveningReminderEnabled { get; set; } = true;
+    public Dictionary<string, string> RamadanDays { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> QadhaDays { get; set; } = new(StringComparer.Ordinal);
+}
+
+public sealed record QadhaSuggestion(
+    DateTime Date,
+    TimeSpan FastDuration,
+    int Score,
+    string Tags,
+    string Status);
+
+public sealed record UtangSummary(
+    int Remaining,
+    int DaysToRamadan,
+    int PerWeekNeeded);
+
+/// <summary>What the right-click menu can do with a day's qadha fast.</summary>
+public enum FastingAction { Plan, Unplan, MarkDone, NotDone, AutoPlan }
+
+public static class FastingPolicy
+{
+    /// <summary>
+    /// The menu for a day. Empty on days that cannot take a qadha fast (Ramadan, Eid, Tashriq, the doubtful day). A future day
+    /// cannot be marked done, and a past day cannot be planned.
+    /// </summary>
+    public static IReadOnlyList<FastingAction> ActionsFor(DateTime date, string? status, DateTime today, int ramadanOffsetDays = 0)
+    {
+        if (IsForbiddenFastingDay(date, ramadanOffsetDays) || IsRamadan(date, ramadanOffsetDays))
+            return Array.Empty<FastingAction>();
+
+        var actions = new List<FastingAction>();
+        if (string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase)) actions.Add(FastingAction.NotDone);
+        else
+        {
+            if (string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase)) actions.Add(FastingAction.Unplan);
+            else if (date.Date >= today.Date) actions.Add(FastingAction.Plan);
+            if (date.Date <= today.Date) actions.Add(FastingAction.MarkDone);
+        }
+        actions.Add(FastingAction.AutoPlan);
+        return actions;
+    }
+
+    /// <summary>The calendar mark for a day: its glyph and theme brush, or null when there is nothing to show.</summary>
+    public static (string Glyph, string BrushKey)? CalendarMark(string? status) =>
+        string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) ? ("✓", "IslandPositiveBrush")
+        : string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase) ? ("☾", "IslandAccentBrush")
+        : null;
+
+    public const string StatusFasted = "Fasted";
+    public const string StatusMissed = "Missed";
+    public const string StatusPlanned = "Planned";
+    public const string StatusDone = "Done";
+
+    public static string GetDayActionLabel(DateTime date, string? status, DateTime today)
+    {
+        if (date.Date > today.Date)
+            return string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase) ? "Planned ✓" : "Plan";
+        return string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase) ? "Done ✓" : "Mark done";
+    }
+
+    private static readonly UmAlQuraCalendar Hijri = new();
+
+    public static (int Year, int Month, int Day) GetHijriDate(DateTime date, int ramadanOffsetDays = 0)
+    {
+        var adjusted = date.Date.AddDays(-Math.Clamp(ramadanOffsetDays, -2, 2));
+        return (Hijri.GetYear(adjusted), Hijri.GetMonth(adjusted), Hijri.GetDayOfMonth(adjusted));
+    }
+
+    public static bool IsRamadan(DateTime date, int ramadanOffsetDays = 0) =>
+        GetHijriDate(date, ramadanOffsetDays).Month == 9;
+
+    public static bool IsForbiddenFastingDay(DateTime date, int ramadanOffsetDays = 0)
+    {
+        var (_, month, day) = GetHijriDate(date, ramadanOffsetDays);
+        if (month == 10 && day == 1) return true;                  // Eid al-Fitr
+        if (month == 12 && day is >= 10 and <= 13) return true;      // Eid al-Adha + Tashriq
+        if (month == 8 && day == 30) return true;                  // Doubtful day (30 Sha'ban)
+        return false;
+    }
+
+    public static bool IsAyyamulBidh(DateTime date, int ramadanOffsetDays = 0)
+    {
+        if (IsForbiddenFastingDay(date, ramadanOffsetDays)) return false;
+        var (_, _, day) = GetHijriDate(date, ramadanOffsetDays);
+        return day is 13 or 14 or 15;
+    }
+
+    public static bool IsDayOff(DateTime date, bool includeJpHolidays, bool includeIdHolidays)
+    {
+        if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return true;
+        return HolidayEngine.IsHoliday(date, includeJpHolidays, includeIdHolidays);
+    }
+
+    public static DateTime FindNextRamadanStart(DateTime fromDate, int ramadanOffsetDays = 0)
+    {
+        var d = fromDate.Date;
+        for (int i = 0; i < 400; i++)
+        {
+            var (_, m, day) = GetHijriDate(d, ramadanOffsetDays);
+            if (m == 9 && day == 1) return d;
+            d = d.AddDays(1);
+        }
+        return fromDate.Date.AddDays(354);
+    }
+
+    public static int ScoreQadhaDay(DateTime date, TimeSpan fastDuration, bool isDayOff, bool isAyyamulBidh, int ramadanOffsetDays = 0)
+    {
+        if (IsForbiddenFastingDay(date, ramadanOffsetDays) || IsRamadan(date, ramadanOffsetDays))
+            return int.MinValue;
+
+        int score = 1000 - Math.Clamp((int)fastDuration.TotalMinutes, 0, 900);
+        if (date.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Thursday) score += 40;
+        if (isAyyamulBidh) score += 35;
+        if (isDayOff) score += 30;
+        if (date.DayOfWeek == DayOfWeek.Friday) score -= 15; // small penalty; still included when needed
+        return score;
+    }
+
+    public static string BuildDayTags(DateTime date, bool isDayOff, bool isAyyamulBidh)
+    {
+        var tags = new List<string>();
+        if (date.DayOfWeek == DayOfWeek.Monday) tags.Add("Monday");
+        else if (date.DayOfWeek == DayOfWeek.Thursday) tags.Add("Thursday");
+        if (isAyyamulBidh) tags.Add("Ayyamul Bidh");
+        if (isDayOff) tags.Add("Day off");
+        return tags.Count > 0 ? string.Join(" · ", tags) : "Weekday";
+    }
+
+    public static UtangSummary ComputeUtangSummary(FastingData data, DateTime today, int bufferDays = 7)
+    {
+        int missedRamadan = data.RamadanDays.Values.Count(v => string.Equals(v, StatusMissed, StringComparison.OrdinalIgnoreCase));
+        int doneQadha = data.QadhaDays.Values.Count(v => string.Equals(v, StatusDone, StringComparison.OrdinalIgnoreCase));
+        int remaining = Math.Max(0, data.OpeningUtangBalance + missedRamadan - doneQadha);
+
+        var nextRamadan = FindNextRamadanStart(today, data.RamadanStartOffsetDays);
+        int daysToRamadan = Math.Max(0, (nextRamadan - today.Date).Days);
+        int effectiveDays = Math.Max(1, daysToRamadan - bufferDays);
+        int perWeek = remaining == 0 ? 0 : (int)Math.Ceiling(remaining * 7.0 / effectiveDays);
+        return new UtangSummary(remaining, daysToRamadan, perWeek);
+    }
+
+    public static IReadOnlyList<QadhaSuggestion> SuggestBestDays(
+        FastingData data,
+        DateTime today,
+        Func<DateTime, TimeSpan> getFastDuration,
+        bool includeJpHolidays,
+        bool includeIdHolidays,
+        int maxCount = 6,
+        int bufferDays = 7)
+    {
+        var nextRamadan = FindNextRamadanStart(today, data.RamadanStartOffsetDays);
+        var deadline = nextRamadan.AddDays(-bufferDays);
+        if (deadline <= today.Date) deadline = nextRamadan;
+
+        var candidates = new List<QadhaSuggestion>();
+        for (var d = today.Date.AddDays(1); d < deadline; d = d.AddDays(1))
+        {
+            TimeSpan dur = getFastDuration(d);
+            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays);
+            bool ayyam = IsAyyamulBidh(d, data.RamadanStartOffsetDays);
+            int score = ScoreQadhaDay(d, dur, dayOff, ayyam, data.RamadanStartOffsetDays);
+            if (score == int.MinValue) continue;
+
+            string key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            data.QadhaDays.TryGetValue(key, out var status);
+            if (string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase)) continue;
+
+            candidates.Add(new QadhaSuggestion(d, dur, score, BuildDayTags(d, dayOff, ayyam), status ?? ""));
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Score)
+            .ThenBy(c => c.Date)
+            .Take(maxCount)
+            .OrderBy(c => c.Date)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Spreads <paramref name="neededCount"/> planned fasts evenly across <c>[today+1 .. deadline)</c>
+    /// while enforcing <paramref name="maxConsecutive"/> (default 2) consecutive fasting days.
+    /// </summary>
+    public static IReadOnlyList<QadhaSuggestion> BuildEvenPlan(
+        FastingData data,
+        DateTime today,
+        Func<DateTime, TimeSpan> getFastDuration,
+        bool includeJpHolidays,
+        bool includeIdHolidays,
+        int neededCount,
+        int maxConsecutive = 2,
+        int bufferDays = 7)
+    {
+        if (neededCount <= 0) return Array.Empty<QadhaSuggestion>();
+        maxConsecutive = Math.Clamp(maxConsecutive, 1, 3);
+
+        var nextRamadan = FindNextRamadanStart(today, data.RamadanStartOffsetDays);
+        var deadline = nextRamadan.AddDays(-bufferDays);
+        if (deadline <= today.Date) deadline = nextRamadan;
+
+        var eligible = new List<QadhaSuggestion>();
+        for (var d = today.Date.AddDays(1); d < deadline; d = d.AddDays(1))
+        {
+            TimeSpan dur = getFastDuration(d);
+            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays);
+            bool ayyam = IsAyyamulBidh(d, data.RamadanStartOffsetDays);
+            int score = ScoreQadhaDay(d, dur, dayOff, ayyam, data.RamadanStartOffsetDays);
+            if (score == int.MinValue) continue;
+
+            string key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (data.QadhaDays.TryGetValue(key, out var st) && string.Equals(st, StatusDone, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            eligible.Add(new QadhaSuggestion(d, dur, score, BuildDayTags(d, dayOff, ayyam), StatusPlanned));
+        }
+
+        if (eligible.Count == 0) return Array.Empty<QadhaSuggestion>();
+
+        int target = Math.Min(neededCount, eligible.Count);
+        var chosen = new List<QadhaSuggestion>(target);
+        var chosenDates = new HashSet<DateTime>();
+
+        // Seed with any already-Done dates near today so we respect consecutive limits.
+        foreach (var kv in data.QadhaDays)
+        {
+            if (string.Equals(kv.Value, StatusDone, StringComparison.OrdinalIgnoreCase) &&
+                DateTime.TryParseExact(kv.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+            {
+                chosenDates.Add(dt.Date);
+            }
+        }
+
+        bool ViolatesConsecutive(DateTime d)
+        {
+            int run = 1;
+            for (var p = d.AddDays(-1); chosenDates.Contains(p); p = p.AddDays(-1)) run++;
+            for (var n = d.AddDays(1); chosenDates.Contains(n); n = n.AddDays(1)) run++;
+            return run > maxConsecutive;
+        }
+
+        double slotSize = (double)eligible.Count / target;
+        for (int i = 0; i < target; i++)
+        {
+            int start = (int)Math.Floor(i * slotSize);
+            int end = (int)Math.Floor((i + 1) * slotSize);
+            if (end <= start) end = Math.Min(eligible.Count, start + 1);
+
+            var pick = eligible
+                .Skip(start)
+                .Take(end - start)
+                .Where(c => !chosenDates.Contains(c.Date) && !ViolatesConsecutive(c.Date))
+                .OrderByDescending(c => c.Score)
+                .ThenBy(c => c.Date)
+                .FirstOrDefault();
+
+            if (pick != null)
+            {
+                chosen.Add(pick);
+                chosenDates.Add(pick.Date);
+            }
+        }
+
+        // Fill any remaining slots if a slot had no valid non-consecutive pick
+        if (chosen.Count < target)
+        {
+            foreach (var c in eligible.OrderByDescending(x => x.Score).ThenBy(x => x.Date))
+            {
+                if (chosen.Count >= target) break;
+                if (chosenDates.Contains(c.Date) || ViolatesConsecutive(c.Date)) continue;
+                chosen.Add(c);
+                chosenDates.Add(c.Date);
+            }
+        }
+
+        return chosen.OrderBy(c => c.Date).ToList();
+    }
+}

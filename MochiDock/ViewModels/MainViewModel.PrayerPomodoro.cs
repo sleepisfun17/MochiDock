@@ -9,6 +9,145 @@ public partial class MainViewModel
 {
     private PrayerSchedule? _currentPrayerSchedule;
     private readonly DispatcherTimer _prayerTimer;
+    private readonly FastingService _fastingService = new();
+    private string _lastQadhaReminderDate = "";
+
+    public FastingService Fasting => _fastingService;
+
+    /// <summary>Raised after the fasting log changed, so the Prayer card and the Today calendar redraw together.</summary>
+    public event Action? FastingChanged;
+
+    private void SaveFasting()
+    {
+        _fastingService.Save();
+        FastingChanged?.Invoke();
+    }
+
+    public bool HasFastingLocation => _prayerTimesService.Location != null;
+
+    public MochiDock.Core.UtangSummary GetUtangSummary() =>
+        MochiDock.Core.FastingPolicy.ComputeUtangSummary(_fastingService.Data, DateTime.Today);
+
+    public IReadOnlyList<MochiDock.Core.QadhaSuggestion> GetFastingSuggestions() =>
+        MochiDock.Core.FastingPolicy.SuggestBestDays(
+            _fastingService.Data,
+            DateTime.Today,
+            GetFastDurationForDate,
+            _settings.ShowJapanHolidays,
+            _settings.ShowIndonesiaHolidays);
+
+    /// <summary>Zero when no prayer location is known yet, or the day has no dawn there.</summary>
+    public TimeSpan GetFastDurationForDate(DateTime date) =>
+        _prayerTimesService.Location is { } location
+            ? FastingDayLength.Compute(location.Latitude, location.Longitude, location.Zone, _settings.PrayerCalculationMethod, date)
+            : TimeSpan.Zero;
+
+    public void SetUtangOpening(int count)
+    {
+        _fastingService.Data.OpeningUtangBalance = Math.Max(0, count);
+        SaveFasting();
+    }
+
+    public void AutoPlanUtang()
+    {
+        var summary = GetUtangSummary();
+        var map = _fastingService.Data.QadhaDays;
+        // Only future plans are redone; today and earlier stay until they are answered.
+        string today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var k in map.Where(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && string.CompareOrdinal(kv.Key, today) > 0)
+                             .Select(kv => kv.Key).ToList())
+            map.Remove(k);
+        int stillOpen = map.Count(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && kv.Key == today);
+
+        var plan = MochiDock.Core.FastingPolicy.BuildEvenPlan(
+            _fastingService.Data,
+            DateTime.Today,
+            GetFastDurationForDate,
+            _settings.ShowJapanHolidays,
+            _settings.ShowIndonesiaHolidays,
+            summary.Remaining - stillOpen,
+            _fastingService.Data.MaxConsecutiveFastingDays);
+
+        foreach (var item in plan)
+            map[item.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)] = MochiDock.Core.FastingPolicy.StatusPlanned;
+
+        SaveFasting();
+    }
+
+    public void MarkFastingDay(DateTime date, string? status)
+    {
+        string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (string.IsNullOrEmpty(status))
+            _fastingService.Data.QadhaDays.Remove(key);
+        else
+            _fastingService.Data.QadhaDays[key] = status;
+        SaveFasting();
+    }
+
+    public void ApplyFastingAction(DateTime date, MochiDock.Core.FastingAction action)
+    {
+        switch (action)
+        {
+            case MochiDock.Core.FastingAction.Plan: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
+            case MochiDock.Core.FastingAction.MarkDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusDone); break;
+            case MochiDock.Core.FastingAction.Unplan:
+            case MochiDock.Core.FastingAction.NotDone: MarkFastingDay(date, null); break;
+            case MochiDock.Core.FastingAction.AutoPlan: AutoPlanUtang(); break;
+        }
+    }
+
+    public string? GetQadhaStatus(DateTime date)
+    {
+        string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return _fastingService.Data.QadhaDays.TryGetValue(key, out var st) ? st : null;
+    }
+
+    public void AdjustUtangOpening(int delta)
+    {
+        _fastingService.Data.OpeningUtangBalance = Math.Max(0, _fastingService.Data.OpeningUtangBalance + delta);
+        SaveFasting();
+    }
+
+    public void AdjustRamadanOffset(int delta)
+    {
+        _fastingService.Data.RamadanStartOffsetDays = Math.Clamp(_fastingService.Data.RamadanStartOffsetDays + delta, -2, 2);
+        SaveFasting();
+    }
+
+    /// <summary>The row button: a future day is planned or unplanned; today or a past day is marked done or not done.</summary>
+    public void ToggleQadhaDay(DateTime date)
+    {
+        string? status = GetQadhaStatus(date);
+        bool future = date.Date > DateTime.Today;
+        string target = future ? MochiDock.Core.FastingPolicy.StatusPlanned : MochiDock.Core.FastingPolicy.StatusDone;
+        MarkFastingDay(date, status == target ? null : target);
+    }
+
+    public void ToggleRamadanDay(DateTime date)
+    {
+        string key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var map = _fastingService.Data.RamadanDays;
+        if (!map.TryGetValue(key, out var cur) || string.IsNullOrEmpty(cur))
+            map[key] = MochiDock.Core.FastingPolicy.StatusFasted;
+        else if (cur == MochiDock.Core.FastingPolicy.StatusFasted)
+            map[key] = MochiDock.Core.FastingPolicy.StatusMissed;
+        else
+            map.Remove(key);
+        SaveFasting();
+    }
+
+    private void CheckQadhaEveningReminder()
+    {
+        if (!_fastingService.Data.EveningReminderEnabled || DateTime.Now.Hour < 19) return;
+        var tomorrow = DateTime.Today.AddDays(1);
+        string key = tomorrow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (_lastQadhaReminderDate == key) return;
+        if (!_fastingService.Data.QadhaDays.TryGetValue(key, out var status) || status != MochiDock.Core.FastingPolicy.StatusPlanned) return;
+
+        _lastQadhaReminderDate = key;
+        string imsak = _currentPrayerSchedule?.Imsak.FormattedTime ?? "05:00";
+        AppLog.Warn("Fasting", $"Qadha fast tomorrow · Imsak {imsak}");
+    }
 
     // Pomodoro Widget
     public bool IsPomodoroInMainPill =>
