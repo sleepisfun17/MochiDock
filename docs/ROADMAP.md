@@ -5,7 +5,7 @@ Status as of 2026-12-14. Read this with [AGENTS.md](../AGENTS.md), which has the
 ## Where things stand
 
 - **Released:** v0.7.0-beta, tag `v0.7.0-beta`, published 2026-12-14.
-- **On `main` but not released yet:** the `[Unreleased]` section of [CHANGELOG.md](../CHANGELOG.md): themed pop-ups, planned as 0.7.1-beta.
+- **On `main` but not released yet:** 0.7.1-beta (themed pop-ups), the version set in the project and installer.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
@@ -14,7 +14,6 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 **0.7.0-beta features (2026-12-14):**
 
-- **Themed pop-ups (unreleased):** open the update prompt, a network-total reset and an error message; check the window comes to the front, Enter and Esc work and the dock behaves while it is open.
 - **Taskbar readouts after RDP:** connect over Remote Desktop, disconnect, sign in at the PC and check every enabled monitor still shows its readout; repeat after sleep.
 
 - Games tab: add an .exe and a desktop shortcut, launch both (the game must not run as administrator), play for a few minutes and check the hours.

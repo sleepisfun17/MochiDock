@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.7.1-beta]
+
 ### Changed
 
 - **Pop-ups in MochiDock's own style**: the update prompt, confirmations and error messages follow your theme and show your mascot, instead of the plain Windows box. The update prompt lists what's new, with **Update now** and **Not now**. The "already running" and startup-error messages are unchanged.
