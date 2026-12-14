@@ -9,7 +9,7 @@ public sealed class DockInteractionPolicyTests
     public void ShouldKeepExpanded_FalseWhenIdle()
     {
         Assert.False(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,
@@ -22,7 +22,7 @@ public sealed class DockInteractionPolicyTests
     public void ShouldKeepExpanded_TrueWhileEditingInDockEvenWhenWindowInactiveAndMouseOutside()
     {
         Assert.True(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,
@@ -35,7 +35,7 @@ public sealed class DockInteractionPolicyTests
     public void ShouldKeepExpanded_EditableTextFocusRequiresActiveWindow()
     {
         Assert.False(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,
@@ -44,7 +44,7 @@ public sealed class DockInteractionPolicyTests
             isEditableTextFocused: true));
 
         Assert.True(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,

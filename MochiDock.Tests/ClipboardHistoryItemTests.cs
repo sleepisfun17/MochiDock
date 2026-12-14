@@ -188,7 +188,7 @@ public class ClipboardHistoryItemTests
     public void DockInteractionPolicy_KeepsExpandedWhileDraggingInDock()
     {
         Assert.False(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,
@@ -198,7 +198,7 @@ public class ClipboardHistoryItemTests
             isDraggingInDock: false));
 
         Assert.True(DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: false,
+            isDialogOpen: false,
             isMouseOver: false,
             hasMouseCapture: false,
             hasOpenMenu: false,

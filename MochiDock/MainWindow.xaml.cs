@@ -162,7 +162,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.IsDockInteractionActive = () => MochiDock.Core.DockInteractionPolicy.ShouldKeepExpanded(
-            isConfirmingUpdate: _viewModel.Updates.IsConfirming,
+            isDialogOpen: _viewModel.Updates.IsConfirming || MochiDock.Views.MochiDialog.IsOpen,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
             hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false) || (_headerContextMenu?.IsOpen ?? false) || (_cardMenu?.IsOpen ?? false),

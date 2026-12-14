@@ -10,6 +10,11 @@ namespace MochiDock.Views;
 /// </summary>
 public static class MochiDialog
 {
+    private static int _open;
+
+    /// <summary>A pop-up is up. The dock stays open meanwhile: moving to the pop-up must not count as leaving it.</summary>
+    public static bool IsOpen => _open > 0;
+
     /// <summary>True when the user chose the confirm button.</summary>
     public static bool Confirm(DialogSpec spec, Window? owner = null)
     {
@@ -21,10 +26,23 @@ public static class MochiDialog
 
     private static bool Show(DialogSpec spec, Window? owner)
     {
+        _open++;
+        try
+        {
+            return ShowWindow(spec, owner);
+        }
+        finally
+        {
+            _open--;
+        }
+    }
+
+    private static bool ShowWindow(DialogSpec spec, Window? owner)
+    {
         try
         {
             var window = new MochiDialogWindow(spec);
-            // Centred on a normal window such as Settings; the dock is a strip at the top edge, so a dialog for it goes mid-screen.
+            // Centred on a normal window such as Settings; just under the open dock when the dock asks; otherwise mid-screen.
             if (owner is { IsVisible: true, Topmost: false })
             {
                 window.Owner = owner;
@@ -34,6 +52,8 @@ public static class MochiDialog
             {
                 window.Topmost = true;
                 window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                if (owner?.FindName("ExpandedBorder") is FrameworkElement { IsVisible: true, ActualHeight: > 0 } dock)
+                    PlaceUnder(window, dock);
             }
             return window.ShowDialog() == true;
         }
@@ -47,5 +67,22 @@ public static class MochiDialog
             var fallback = spec.DefaultCancel ? MessageBoxResult.Cancel : MessageBoxResult.OK;
             return System.Windows.MessageBox.Show(text, spec.Title, buttons, MessageBoxImage.None, fallback) == MessageBoxResult.OK;
         }
+    }
+
+    private static void PlaceUnder(Window window, FrameworkElement dock)
+    {
+        if (PresentationSource.FromVisual(dock)?.CompositionTarget is not { } target) return;
+        var pixels = dock.PointToScreen(new System.Windows.Point(dock.ActualWidth / 2, dock.ActualHeight));
+        var anchor = target.TransformFromDevice.Transform(pixels);
+        if (Window.GetWindow(dock) is not { } host) return;
+        if (MultiMonitorHelper.FromHandle(new System.Windows.Interop.WindowInteropHelper(host).Handle)?.WorkingArea is not { } screen) return;
+        var topLeft = target.TransformFromDevice.Transform(new System.Windows.Point(screen.Left, screen.Top));
+        var bottomRight = target.TransformFromDevice.Transform(new System.Windows.Point(screen.Right, screen.Bottom));
+
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = Math.Clamp(anchor.X - window.Width / 2, topLeft.X, Math.Max(topLeft.X, bottomRight.X - window.Width));
+        window.Top = anchor.Y;
+        // The height follows the text, so it is only known once laid out: lift the window if it would hang off the screen.
+        window.SizeChanged += (_, e) => window.Top = Math.Max(topLeft.Y, Math.Min(anchor.Y, bottomRight.Y - e.NewSize.Height));
     }
 }

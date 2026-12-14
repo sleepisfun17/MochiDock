@@ -6,7 +6,7 @@ namespace MochiDock.Core;
 public static class DockInteractionPolicy
 {
     public static bool ShouldKeepExpanded(
-        bool isConfirmingUpdate,
+        bool isDialogOpen,
         bool isMouseOver,
         bool hasMouseCapture,
         bool hasOpenMenu,
@@ -14,7 +14,7 @@ public static class DockInteractionPolicy
         bool isWindowActive,
         bool isEditableTextFocused,
         bool isDraggingInDock = false) =>
-        isConfirmingUpdate
+        isDialogOpen
         || isMouseOver
         || hasMouseCapture
         || hasOpenMenu
