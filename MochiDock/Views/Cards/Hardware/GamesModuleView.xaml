@@ -142,36 +142,46 @@
                 <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
             </Grid>
 
-            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DisplayGameTitle}" Foreground="{DynamicResource IslandInkBrush}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.DisplayGameTitle}" Foreground="{DynamicResource IslandInkBrush}" Margin="0,0,0,6" TextTrimming="CharacterEllipsis" />
 
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareSection}" Text="FPS" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CurrentFps}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
-            </Grid>
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareSection}" Text="GPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
-            </Grid>
+                <Grid Grid.Row="0" Grid.Column="0" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareSection}" Text="FPS" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CurrentFps}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Grid.Row="0" Grid.Column="2" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareSection}" Text="GPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
 
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareBody}" Text="GPU temperature" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuTempText}" ToolTip="{Binding HardwareStats.GpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
-            </Grid>
+                <Grid Grid.Row="1" Grid.Column="0" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="GPU temp" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.GpuTempText}" ToolTip="{Binding HardwareStats.GpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Grid.Row="1" Grid.Column="2" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="VRAM" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.VramUsedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
 
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareBody}" Text="Video memory" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.VramUsedText}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
-            </Grid>
-
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareSection}" Text="CPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
-            </Grid>
-
-            <Grid Margin="0,2">
-                <TextBlock Style="{StaticResource HardwareBody}" Text="CPU temperature" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuTempText}" ToolTip="{Binding HardwareStats.CpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                <Grid Grid.Row="2" Grid.Column="0" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareSection}" Text="CPU" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuUsage, StringFormat={}{0:0}%}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid Grid.Row="2" Grid.Column="2" Margin="0,2">
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="CPU temp" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.CpuTempText}" ToolTip="{Binding HardwareStats.CpuTempTooltip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
             </Grid>
 
             <Grid Margin="0,6,0,4" Visibility="{Binding HasRecentGameSessions, Converter={StaticResource BoolToVisibility}}">

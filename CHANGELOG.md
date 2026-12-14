@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stats pages no longer cut off at the bottom**: removed the extra minimum height on Network's "Last minute" box and compacted Games' "In front" telemetry into a 2×3 grid so recent sessions fit without hidden scrolling.
+
 ## [0.7.1-beta]
 
 ### Changed

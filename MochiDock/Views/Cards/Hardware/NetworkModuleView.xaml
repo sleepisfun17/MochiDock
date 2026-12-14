@@ -166,7 +166,7 @@
             <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource IslandSubCardBorderBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
         </Grid>
 
-        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8" MinHeight="85">
+        <Border Style="{StaticResource HardwareSubCardStyle}" Padding="10,8">
             <StackPanel>
                 <Grid Margin="0,2">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
