@@ -275,13 +275,6 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="TodayCheckRow" Visibility="Collapsed" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
-                    <Grid>
-                        <TextBlock x:Name="TodayCheckText" Text="Fasting today?" Style="{StaticResource CardBodyText}" FontSize="12" VerticalAlignment="Center"/>
-                        <Button HorizontalAlignment="Right" Style="{StaticResource ActionButton}" Content="Mark done" Click="TodayDone_Click" Padding="8,2" Width="84"/>
-                    </Grid>
-                </Border>
-
                 <TextBlock x:Name="FastingListTitle" Text="PLANNED" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,0,0,3"/>
                 <ItemsControl x:Name="FastingSuggestionsList" Focusable="False">
                     <ItemsControl.ItemTemplate>
@@ -296,7 +289,8 @@
                                         <TextBlock Text="{Binding Header}" Style="{StaticResource CardBodyText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Tags}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="10.5"/>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="{Binding ActionLabel}" Tag="{Binding Date}" Click="ToggleQadhaDay_Click" Padding="6,2" Width="84" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Plan" Visibility="{Binding PlanVisibility}" Tag="{Binding Date}" Click="ToggleQadhaDay_Click" Padding="6,2" Width="84" VerticalAlignment="Center"/>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ModernDarkCheckBox}" Visibility="{Binding CheckVisibility}" IsEnabled="{Binding CheckEnabled}" IsChecked="{Binding Done, Mode=OneWay}" Tag="{Binding Date}" Click="FastCheck_Click" Margin="0" VerticalAlignment="Center" ToolTip="Tick when you have fasted" AutomationProperties.Name="Fasted"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -307,7 +301,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="Transparent" Padding="8,2" Tag="{Binding Date}" MouseRightButtonUp="FastingRow_RightClick">
-                                    <TextBlock Text="{Binding Header}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandPositiveBrush}"/>
+                                    <CheckBox Style="{StaticResource ModernDarkCheckBox}" Content="{Binding Header}" IsChecked="{Binding Done, Mode=OneWay}" Tag="{Binding Date}" Click="FastCheck_Click" Margin="0"/>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

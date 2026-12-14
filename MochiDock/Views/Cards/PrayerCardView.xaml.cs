@@ -366,13 +366,15 @@ public partial class PrayerCardView : UserControl
         YesterdayCheckRow.Visibility = ViewModel.GetQadhaStatus(yesterday) == MochiDock.Core.FastingPolicy.StatusPlanned
             ? Visibility.Visible : Visibility.Collapsed;
 
-        TodayCheckRow.Visibility = ViewModel.GetQadhaStatus(DateTime.Today) == MochiDock.Core.FastingPolicy.StatusPlanned
-            ? Visibility.Visible : Visibility.Collapsed;
-
         RefreshFastingList();
     }
 
-    private sealed record FastRow(DateTime Date, string Header, string Tags, string ActionLabel);
+    private sealed record FastRow(DateTime Date, string Header, string Tags, bool Planned, bool Done)
+    {
+        public Visibility PlanVisibility => Planned || Done ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility CheckVisibility => Planned || Done ? Visibility.Visible : Visibility.Collapsed;
+        public bool CheckEnabled => Date <= DateTime.Today;
+    }
 
     private void RefreshFastingList()
     {
@@ -396,7 +398,7 @@ public partial class PrayerCardView : UserControl
             MochiDock.Core.FastingPolicy.BuildDayTags(date,
                 MochiDock.Core.FastingPolicy.IsDayOff(date, ViewModel.ShowJapanHolidays, ViewModel.ShowIndonesiaHolidays),
                 MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
-            MochiDock.Core.FastingPolicy.GetDayActionLabel(date, status, today));
+            status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone);
 
         var planned = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusPlanned).Select(x => Row(x.Date, x.Status)).ToList();
         var done = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusDone).ToList();
@@ -411,7 +413,7 @@ public partial class PrayerCardView : UserControl
 
         DoneFastsExpander.Header = $"Done ({done.Count})";
         DoneFastsExpander.Visibility = done.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        DoneFastsList.ItemsSource = done.Select(x => Row(x.Date, x.Status) with { Header = "✓ " + Header(x.Date) }).ToList();
+        DoneFastsList.ItemsSource = done.Select(x => Row(x.Date, x.Status)).ToList();
 
         FastingFeedbackText.Text = _autoPlanFeedback ?? $"{done.Count} done · {logged.Count - done.Count} planned";
     }
@@ -452,7 +454,7 @@ public partial class PrayerCardView : UserControl
 
     private void AutoPlan_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel == null) return;
+        if (ViewModel == null || !FastingMenu.ConfirmRebuild(ViewModel, this)) return;
         ViewModel.AutoPlanUtang();
         var todayKey = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var plannedDates = ViewModel.Fasting.Data.QadhaDays
@@ -483,10 +485,10 @@ public partial class PrayerCardView : UserControl
         RefreshFastingUi();
     }
 
-    private void TodayDone_Click(object sender, RoutedEventArgs e)
+    private void FastCheck_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.MarkFastingDay(DateTime.Today, MochiDock.Core.FastingPolicy.StatusDone);
-        RefreshFastingUi();
+        if (ViewModel != null && sender is System.Windows.Controls.CheckBox { Tag: DateTime date } box)
+            ViewModel.SetFasted(date, box.IsChecked == true);
     }
 
     private void ToggleQadhaDay_Click(object sender, RoutedEventArgs e)

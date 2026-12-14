@@ -46,9 +46,10 @@ public static class FastingPolicy
         if (string.Equals(status, StatusDone, StringComparison.OrdinalIgnoreCase)) actions.Add(FastingAction.NotDone);
         else
         {
-            if (string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase)) actions.Add(FastingAction.Unplan);
-            else if (date.Date >= today.Date) actions.Add(FastingAction.Plan);
+            bool planned = string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase);
+            if (!planned && date.Date >= today.Date) actions.Add(FastingAction.Plan);
             if (date.Date <= today.Date) actions.Add(FastingAction.MarkDone);
+            if (planned) actions.Add(FastingAction.Unplan);
         }
         actions.Add(FastingAction.AutoPlan);
         return actions;
@@ -58,6 +59,20 @@ public static class FastingPolicy
     public const string StatusMissed = "Missed";
     public const string StatusPlanned = "Planned";
     public const string StatusDone = "Done";
+
+    /// <summary>The menu wording, which says what the choice means for that day.</summary>
+    public static string ActionLabel(FastingAction action, DateTime date, string? status, DateTime today)
+    {
+        bool planned = string.Equals(status, StatusPlanned, StringComparison.OrdinalIgnoreCase);
+        return action switch
+        {
+            FastingAction.Plan => date.Date == today.Date ? "Plan to fast today" : "Plan a fast",
+            FastingAction.MarkDone => planned ? "I fasted" : date.Date == today.Date ? "I fasted (wasn't planned)" : "I fasted this day",
+            FastingAction.Unplan => "Remove from plan",
+            FastingAction.NotDone => "Undo: I didn't fast",
+            _ => "Rebuild all future plans",
+        };
+    }
 
     /// <summary>The calendar mark for a day: a hollow ring when planned, a filled one when done, else null.</summary>
     public static (bool Filled, string BrushKey)? CalendarMark(string? status) =>

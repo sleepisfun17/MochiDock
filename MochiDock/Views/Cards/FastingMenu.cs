@@ -23,24 +23,28 @@ internal static class FastingMenu
             PlacementTarget = target,
             Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
         };
+        var status = owner.GetQadhaStatus(date);
         menu.Items.Add(new MenuItem { Header = DateDisplay.Short(date), IsEnabled = false, Style = itemStyle });
         foreach (var action in actions)
         {
-            var item = new MenuItem { Header = Label(action), Style = itemStyle };
             var chosen = action;
-            item.Click += (_, _) => owner.ApplyFastingAction(date, chosen);
+            if (chosen == FastingAction.AutoPlan)
+                menu.Items.Add(new Separator { Style = (Style)target.FindResource("ModernTraySeparatorStyle") });
+            var item = new MenuItem { Header = FastingPolicy.ActionLabel(chosen, date, status, DateTime.Today), Style = itemStyle };
+            item.Click += (_, _) =>
+            {
+                if (chosen == FastingAction.AutoPlan && !ConfirmRebuild(owner, target)) return;
+                owner.ApplyFastingAction(date, chosen);
+            };
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
         return true;
     }
 
-    private static string Label(FastingAction action) => action switch
-    {
-        FastingAction.Plan => "Plan qadha",
-        FastingAction.Unplan => "Remove from plan",
-        FastingAction.MarkDone => "Mark done",
-        FastingAction.NotDone => "Not done",
-        _ => "Auto-plan again",
-    };
+    /// <summary>Asks before rebuilding replaces plans for later days, including ones added by hand.</summary>
+    public static bool ConfirmRebuild(MainViewModel owner, FrameworkElement source) =>
+        !owner.HasFuturePlans || MochiDialog.Confirm(new DialogSpec("Rebuild all future plans?",
+            "Every planned fast after today is replaced, including ones you added yourself. Fasts you have done are kept.",
+            ConfirmText: "Rebuild", DefaultCancel: true), Window.GetWindow(source));
 }

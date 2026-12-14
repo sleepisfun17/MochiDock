@@ -23,8 +23,14 @@ public sealed class AgendaRow
     public AgendaEvent? Event { get; init; }
     /// <summary>The task behind this row, or null for a calendar event.</summary>
     public Models.TodoTaskItem? Task { get; init; }
-    public bool IsDone => Task?.IsCompleted == true;
+    /// <summary>The planned or done fast behind this row.</summary>
+    public DateTime? FastDate { get; init; }
+    public bool FastDone { get; init; }
+    public bool IsDone => Task?.IsCompleted == true || FastDone;
     public Visibility TaskVisibility => Task == null ? Visibility.Collapsed : Visibility.Visible;
+    // Tasks and fasts share the checkbox. A fast on a later day cannot be ticked yet.
+    public Visibility CheckVisibility => Task != null || FastDate != null ? Visibility.Visible : Visibility.Collapsed;
+    public bool CheckEnabled => FastDate is not { } day || day <= DateTime.Today;
     public Visibility SnoozeVisibility => Task != null && !IsDone ? Visibility.Visible : Visibility.Collapsed;
     public TextDecorationCollection? TitleDecorations => IsDone ? TextDecorations.Strikethrough : null;
     public string? JoinUrl { get; init; }
@@ -220,6 +226,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void TaskCheck_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } }) _owner?.ToggleTask(task);
+        else if (sender is System.Windows.Controls.CheckBox { DataContext: AgendaRow { FastDate: { } day } } box)
+            _owner?.SetFasted(day, box.IsChecked == true);
     }
 
     private void EditTask_Click(object sender, RoutedEventArgs e)
@@ -710,10 +718,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         return new AgendaRow
         {
             TimeText = "Fasting",
+            FastDate = suggestion == null ? _selected.Date : null,
+            FastDone = done,
             Title = suggestion != null ? "Good day for qadha" : "Qadha fast",
             Detail = detail,
-            RowToolTip = "Right-click for fasting options",
-            TitleBrush = Brush(suggestion != null ? "IslandMutedInkBrush" : done ? "IslandPositiveBrush" : "IslandInkBrush"),
+            RowToolTip = suggestion != null ? "Right-click to plan" : "Tick when you have fasted · Right-click for options",
+            TitleBrush = Brush(suggestion != null || done ? "IslandMutedInkBrush" : "IslandInkBrush"),
             DetailBrush = Brush("IslandMutedInkBrush"),
             TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
         };

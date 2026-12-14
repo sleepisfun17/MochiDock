@@ -72,6 +72,20 @@ public partial class MainViewModel
         SaveFasting();
     }
 
+    /// <summary>A fast's checkbox: ticked is fasted, unticked goes back to planned, as a task does.</summary>
+    public void SetFasted(DateTime date, bool fasted) => MarkFastingDay(date,
+        fasted ? MochiDock.Core.FastingPolicy.StatusDone : MochiDock.Core.FastingPolicy.StatusPlanned);
+
+    /// <summary>Whether rebuilding would replace plans for later days.</summary>
+    public bool HasFuturePlans
+    {
+        get
+        {
+            string today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            return _fastingService.Data.QadhaDays.Any(kv => kv.Value == MochiDock.Core.FastingPolicy.StatusPlanned && string.CompareOrdinal(kv.Key, today) > 0);
+        }
+    }
+
     public void AutoPlanUtang()
     {
         var summary = GetUtangSummary();
@@ -114,8 +128,8 @@ public partial class MainViewModel
         {
             case MochiDock.Core.FastingAction.Plan: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
             case MochiDock.Core.FastingAction.MarkDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusDone); break;
-            case MochiDock.Core.FastingAction.Unplan:
-            case MochiDock.Core.FastingAction.NotDone: MarkFastingDay(date, null); break;
+            case MochiDock.Core.FastingAction.Unplan: MarkFastingDay(date, null); break;
+            case MochiDock.Core.FastingAction.NotDone: MarkFastingDay(date, MochiDock.Core.FastingPolicy.StatusPlanned); break;
             case MochiDock.Core.FastingAction.AutoPlan: AutoPlanUtang(); break;
         }
     }

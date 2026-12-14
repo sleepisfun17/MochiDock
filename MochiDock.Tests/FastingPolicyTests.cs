@@ -128,4 +128,14 @@ public class FastingPolicyTests
         data.LastReminderDate = "2026-12-17";
         Assert.Null(FastingPolicy.ReminderDue(data, new DateTime(2026, 12, 16, 21, 0, 0), isha));
     }
+
+    [Theory]
+    [InlineData(0, null, "I fasted (wasn't planned)")]
+    [InlineData(-1, null, "I fasted this day")]
+    [InlineData(0, FastingPolicy.StatusPlanned, "I fasted")]
+    public void ActionLabel_SaysWhatMarkingDoneMeans(int offset, string? status, string expected)
+    {
+        var today = new DateTime(2026, 12, 14);
+        Assert.Equal(expected, FastingPolicy.ActionLabel(FastingAction.MarkDone, today.AddDays(offset), status, today));
+    }
 }
