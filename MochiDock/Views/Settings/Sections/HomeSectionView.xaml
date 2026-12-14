@@ -37,10 +37,10 @@
                 <s:SettingRow Label="Interface size" Description="Makes MochiDock bigger or smaller.">
                     <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Size_Changed"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Dock position" Description="Snap the dock to the left, centre or right of the top edge.">
+                <s:SettingRow Label="Dock position" Description="Snap the dock to the left, center or right of the top edge.">
                     <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource ActionButton}" Content="Left" Tag="Left" Click="Position_Click" Margin="0,0,8,0"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Centre" Tag="Center" Click="Position_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Center" Tag="Center" Click="Position_Click" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource ActionButton}" Content="Right" Tag="Right" Click="Position_Click" Margin="0"/>
                     </StackPanel>
                 </s:SettingRow>

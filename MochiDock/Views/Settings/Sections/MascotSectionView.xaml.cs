@@ -48,7 +48,7 @@ public partial class MascotSectionView : SettingsSectionBase
     private readonly MascotTileItem[] _tiles =
     [
         new(MascotChoice.Auto, "Auto", "Follows theme", "Auto mascot", null),
-        new(MascotChoice.Mochi, "Mochi", "Classic grey", "Mochi", MascotKind.Mochi),
+        new(MascotChoice.Mochi, "Mochi", "Classic gray", "Mochi", MascotKind.Mochi),
         new(MascotChoice.MatchaMochi, "Matcha Mochi", "Matcha green", "Matcha Mochi", MascotKind.MatchaMochi),
         new(MascotChoice.HojichaMochi, "Hojicha Mochi", "Roasted tan", "Hojicha Mochi", MascotKind.HojichaMochi),
         new(MascotChoice.Kuro, "Kuro", "Black cat", "Kuro", MascotKind.Kuro),

@@ -6,6 +6,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Added
 
+- **Dock header right-click menu**: right-clicking the expanded dock header opens snooze, privacy screen, pin dock open, reset to top center, move to monitor and settings; right-clicking a tab button offers hiding that tab or opening Tab settings.
+- **Games in the tray menu** (when the Games tab is enabled).
 - **Games tab** (off by default, Settings → Tabs & Modules): launch your games and see today's, this week's, 30-day and all-time hours, a daily chart, average FPS and when you last played. Add games in Settings → Gaming; League and VALORANT appear when the Riot account switcher is on. All-time totals start from the history already recorded.
 - **Riot account switcher** (Settings → Gaming → Riot accounts, off by default): keep one Riot sign-in for League of Legends and one for VALORANT, then launch either from Settings or the Games card. It copies the Riot Client's own "Stay signed in" session, encrypted for your Windows account; no password is typed or stored. It refuses to switch while a Riot game is running, or when the signed-in account has not been saved. Riot does not officially support this.
 - **AMD custom scaled resolutions** (Settings → Display): add and remove custom resolutions for Radeon cards, with a backup of the registry values and a display-driver restart.
@@ -15,11 +17,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
-- **Quick settings in the dock reorganised**: snooze, the privacy screen and pin dock open sit in a row at the top; below are Alerts, Look and Privacy, coloured like the Settings sidebar. Monitor, position, badge style, desktop companion and pin stats moved to their Settings pages, one "›" link away. The tab count no longer reads more than its total.
-- **Settings reorganised** into Look, Alerts, Daily, PC, Privacy and System. New **Display** and **Privacy** pages; General is merged into **Theme & Dock**; the birthday moved to Calendar and gaming Do Not Disturb to Notifications; rarely used options sit under "More options". Saved settings are unchanged and old links still open the right page.
+- **Tray icon menu reorganized** into the same groups as Settings (`Dock`, `Alerts`, `Privacy`, `Display`), with everyday actions at the top and `Reset dock to top center` in the main list.
+- **American spelling** for all on-screen text (`color`, `center`, `maximized`, `canceled`, `gray`, `behavior`).
+- **Quick settings in the dock reorganized**: snooze, the privacy screen and pin dock open sit in a row at the top; below are Alerts, Look and Privacy, colored like the Settings sidebar. Monitor, position, badge style, desktop companion and pin stats moved to their Settings pages, one "›" link away. The tab count no longer reads more than its total.
+- **Settings reorganized** into Look, Alerts, Daily, PC, Privacy and System. New **Display** and **Privacy** pages; General is merged into **Theme & Dock**; the birthday moved to Calendar and gaming Do Not Disturb to Notifications; rarely used options sit under "More options". Saved settings are unchanged and old links still open the right page.
 
 ### Fixed
 
+- **Taskbar readouts missing on secondary monitors after RDP, unlock, sleep or display changes**: strips now stay visible on top and rebuild across a 15-second sweep when monitors reconnect.
 - **Full-screen video treated as a game**: playing YouTube or other media full screen (for example in Zen Browser) no longer switches the dock to gaming mode.
 - **Taskbar readouts covering app icons** on narrow or crowded taskbars: the readouts now shorten their labels, drop trailing blocks or hide, and each monitor can be set to Auto, right side only or off.
 - **Drop-downs and tooltips too big at a larger Interface size**: at 125% they showed at about 156% because the zoom was applied twice, and drop-down lists came out wider than their box. They now match the rest of the dock and the Settings window.

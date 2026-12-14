@@ -14,7 +14,7 @@
                 <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
                     <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
-                <s:SettingRow Label="CPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
+                <s:SettingRow Label="CPU temperature" Description="Orange colors the gaming readout. Red colors it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>
@@ -28,7 +28,7 @@
                         </StackPanel>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow Label="GPU temperature" Description="Orange colours the gaming readout. Red colours it red and triggers GPU temperature alerts, Mochi's hot face, and taskbar warnings (measured readings only).">
+                <s:SettingRow Label="GPU temperature" Description="Orange colors the gaming readout. Red colors it red and triggers GPU temperature alerts, Mochi's hot face, and taskbar warnings (measured readings only).">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Orange" Width="50" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandOrangeBrush}" VerticalAlignment="Center"/>

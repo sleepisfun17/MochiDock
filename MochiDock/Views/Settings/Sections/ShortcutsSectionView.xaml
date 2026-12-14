@@ -48,7 +48,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Window sizes" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Window size shortcuts" Description="Resize the window you are using to a set size and centre it on its screen, from anywhere. No AutoHotkey needed.">
+                <s:SettingRow Label="Window size shortcuts" Description="Resize the window you are using to a set size and center it on its screen, from anywhere. No AutoHotkey needed.">
                     <CheckBox x:Name="WindowSizesCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WindowSizes_Changed" Unchecked="WindowSizes_Changed" AutomationProperties.Name="Window size shortcuts"/>
                 </s:SettingRow>
                 <s:SettingRow x:Name="WindowSizesRow" Label="Sizes" Description="Width x height in pixels, frame included, for example 1920x1080. Click a shortcut box and press the keys. Untick a size to keep it without its shortcut." Validation="{Binding WindowSizeShortcutProblem}">

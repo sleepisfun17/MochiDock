@@ -763,7 +763,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         string norm = TaskbarStyle.NormalizeHexColor(raw);
         if (norm.Length == 0)
         {
-            row.Validation = "Enter a 6-digit hex colour such as #80CBC4, or clear for Auto.";
+            row.Validation = "Enter a 6-digit hex color such as #80CBC4, or clear for Auto.";
             box.Text = current;
             UpdateColorSwatch(swatch, current);
             return;

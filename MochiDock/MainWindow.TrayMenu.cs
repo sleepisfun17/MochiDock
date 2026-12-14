@@ -134,6 +134,8 @@ public partial class MainWindow
         return tb;
     }
 
+    private ContextMenu? _headerContextMenu;
+
     private void ExpandedHeader_MouseRightButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try
@@ -157,18 +159,29 @@ public partial class MainWindow
                 return item;
             }
 
-            bool onTabButton = false;
+            System.Windows.Controls.Button? tabButton = null;
+            bool insideTabPanel = false;
             for (var cur = e.OriginalSource as DependencyObject; cur != null && !ReferenceEquals(cur, ExpandedHeaderBar); cur = System.Windows.Media.VisualTreeHelper.GetParent(cur))
             {
-                if (cur is System.Windows.Controls.Button)
+                if (tabButton == null && cur is System.Windows.Controls.Button btn && !ReferenceEquals(btn, HeaderMoreButton))
+                    tabButton = btn;
+                if (cur is MochiDock.Controls.OverflowTabPanel)
                 {
-                    onTabButton = true;
+                    insideTabPanel = true;
                     break;
                 }
             }
 
-            if (onTabButton)
+            if (insideTabPanel && tabButton != null)
             {
+                string? tip = tabButton.ToolTip as string;
+                var tabDef = MochiDock.Core.HeaderTabOrder.All.FirstOrDefault(t =>
+                    !string.IsNullOrEmpty(tip) && string.Equals(t.Label, tip, StringComparison.OrdinalIgnoreCase));
+
+                if (tabDef != null && tabDef.Id != MochiDock.Core.HeaderTabId.Prayer)
+                {
+                    menu.Items.Add(Item($"Hide \"{tabDef.Label}\" tab", null, () => HideHeaderTab(tabDef.SettingPropertyName)));
+                }
                 menu.Items.Add(Item("Tab settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Tabs)));
             }
             else
@@ -184,12 +197,22 @@ public partial class MainWindow
                 menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
             }
 
+            menu.Closed += (_, _) => { if (ReferenceEquals(_headerContextMenu, menu)) _headerContextMenu = null; };
+            _headerContextMenu = menu;
             menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
             menu.PlacementTarget = ExpandedHeaderBar;
             menu.IsOpen = true;
             e.Handled = true;
         }
         catch (Exception ex) { AppLog.Warn("Window", ex); }
+    }
+
+    private void HideHeaderTab(string settingProperty)
+    {
+        var prop = typeof(MochiDock.Models.AppSettings).GetProperty(settingProperty);
+        if (prop == null || prop.PropertyType != typeof(bool)) return;
+        _viewModel.UpdateSettings(x => prop.SetValue(x, false), MochiDock.ViewModels.SettingsApply.None);
+        _viewModel.ShowMedia();
     }
 
     private void TogglePinDockOpen()

@@ -314,7 +314,7 @@ public sealed class AmdCustomResolutionService
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED
         {
-            return new AmdApplyResult(false, false, "Administrator permission prompt was cancelled.");
+            return new AmdApplyResult(false, false, "Administrator permission prompt was canceled.");
         }
         catch (Exception ex)
         {

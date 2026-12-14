@@ -444,7 +444,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
             await Task.Delay(400);   // let the setup start before this copy leaves
             _host.ShutdownForUpdate();
         }
-        catch (OperationCanceledException) { _updateStatus = "Update cancelled."; }
+        catch (OperationCanceledException) { _updateStatus = "Update canceled."; }
         catch (UpdateVerificationException ex) { _updateStatus = ex.Message; AppLog.Warn("Update", ex); }
         catch (Exception ex)
         {
