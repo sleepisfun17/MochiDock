@@ -22,7 +22,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
     const string ClassName = "MochiDockTaskbarReadout";
     const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPSIBLINGS = 0x04000000, WS_POPUP = 0x80000000;
     const uint WS_EX_LAYERED = 0x80000, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOPMOST = 8;
-    const uint SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+    const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
     const int WM_MOUSEMOVE = 0x0200, WM_MOUSELEAVE = 0x02A3, WM_RBUTTONUP = 0x0205, WM_LBUTTONUP = 0x0202, WM_NCHITTEST = 0x0084, HTCLIENT = 1, WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
     const uint TME_LEAVE = 0x00000002;
 
@@ -53,6 +53,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
     [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hwnd, ref Point pt);
     [DllImport("user32.dll", SetLastError = true)] static extern bool TrackMouseEvent(ref TrackMouseEventStruct tme);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
@@ -84,6 +85,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         public System.Windows.Rect? SecondaryClockRect;
         public DateTime CheckedUtc;
         public bool Running;
+        public int Generation;
     }
 
     private readonly record struct TaskbarEntry(IntPtr Hwnd, bool IsPrimary, string DeviceName, Rect Bounds);
@@ -95,6 +97,9 @@ public sealed class TaskbarReadoutWidget : IDisposable
     readonly WndProcDelegate wndProc; // kept in a field so the native callback is not garbage-collected
     readonly Dictionary<(IntPtr Taskbar, TaskbarZone Zone), StripWindow> strips = new();
     readonly Dictionary<(IntPtr Taskbar, TaskbarZone Zone), (int BlockCount, bool CompactLabels)> _fitHistory = new();
+    readonly List<DispatcherTimer> _rebuildTimers = new();
+    int _uiaGeneration;
+    string _lastLogSummary = "";
     readonly Dictionary<IntPtr, StripWindow> stripsByHwnd = new();
     readonly Dictionary<IntPtr, UiaCacheEntry> uiaCache = new();
     bool classRegistered, disposed;
@@ -119,7 +124,59 @@ public sealed class TaskbarReadoutWidget : IDisposable
         viewModel.Taskbar.BlocksChanged += Refresh;
         viewModel.Taskbar.StyleChanged += Refresh;
         viewModel.Battery.SettingsChanged += Refresh;   // the plate behind the text
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         Refresh();
+    }
+
+    void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock
+            or Microsoft.Win32.SessionSwitchReason.RemoteConnect
+            or Microsoft.Win32.SessionSwitchReason.ConsoleConnect)
+        {
+            ScheduleRebuildSweep($"SessionSwitch:{e.Reason}");
+        }
+    }
+
+    void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            ScheduleRebuildSweep("PowerResume");
+    }
+
+    void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        ScheduleRebuildSweep("DisplaySettingsChanged");
+
+    void ScheduleRebuildSweep(string reason)
+    {
+        if (disposed) return;
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (disposed) return;
+            AppLog.Warn("Taskbar", $"Rebuilding taskbar readouts ({reason}).");
+            _uiaGeneration++;
+            uiaCache.Clear();
+            _fitHistory.Clear();
+            HideAll();
+            Refresh();
+
+            foreach (var t in _rebuildTimers) t.Stop();
+            _rebuildTimers.Clear();
+            foreach (int delaySec in new[] { 1, 3, 6, 10, 15 })
+            {
+                var dt = new DispatcherTimer { Interval = TimeSpan.FromSeconds(delaySec) };
+                dt.Tick += (_, _) =>
+                {
+                    dt.Stop();
+                    _rebuildTimers.Remove(dt);
+                    if (!disposed) Tick();
+                };
+                _rebuildTimers.Add(dt);
+                dt.Start();
+            }
+        });
     }
 
     // At least one strip is needed while Left or Right blocks have content.
@@ -305,6 +362,21 @@ public sealed class TaskbarReadoutWidget : IDisposable
                 strips.Remove(obsolete);
             }
 
+            string logSummary = string.Join("; ", selectedIndices
+                .Where(i => (uint)i < (uint)allTaskbars.Count)
+                .Select(i =>
+                {
+                    var t = allTaskbars[i];
+                    bool hasL = wantedKeys.Contains((t.Hwnd, TaskbarZone.Left));
+                    bool hasR = wantedKeys.Contains((t.Hwnd, TaskbarZone.Right));
+                    return $"{t.DeviceName}:L={(hasL ? "on" : "off")},R={(hasR ? "on" : "off")}";
+                }));
+            if (!string.Equals(logSummary, _lastLogSummary, StringComparison.Ordinal))
+            {
+                _lastLogSummary = logSummary;
+                AppLog.Warn("Taskbar", $"Taskbar readouts: {logSummary}");
+            }
+
             if (hoverCard is { IsVisible: true } && hoveredStrip is { } hs)
             {
                 if (hs.Widget == IntPtr.Zero || hs.Hovered is not { } hk
@@ -380,11 +452,22 @@ public sealed class TaskbarReadoutWidget : IDisposable
     static void PositionStrip(StripWindow strip, int x, int y)
     {
         bool isNew = strip.LastWidth < 0;
-        if (!isNew && x == strip.LastX && y == strip.LastY && strip.Width == strip.LastWidth && strip.Height == strip.LastHeight)
+        bool movedOrResized = isNew || x != strip.LastX || y != strip.LastY || strip.Width != strip.LastWidth || strip.Height != strip.LastHeight;
+        if (!movedOrResized)
+        {
+            if (!IsWindowVisible(strip.Widget))
+            {
+                SetWindowPos(strip.Widget, IntPtr.Zero, x, y, strip.Width, strip.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            }
+            else
+            {
+                // Keep the strip on top of the taskbar in case Explorer repainted over it.
+                SetWindowPos(strip.Widget, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            }
             return;
+        }
 
-        uint flags = isNew ? (SWP_NOACTIVATE | SWP_SHOWWINDOW) : (SWP_NOZORDER | SWP_NOACTIVATE);
-        SetWindowPos(strip.Widget, IntPtr.Zero, x, y, strip.Width, strip.Height, flags);
+        SetWindowPos(strip.Widget, IntPtr.Zero, x, y, strip.Width, strip.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         strip.LastX = x;
         strip.LastY = y;
         strip.LastWidth = strip.Width;
@@ -423,10 +506,14 @@ public sealed class TaskbarReadoutWidget : IDisposable
         if (!needWidgets && !needTaskButtons && !needSecondaryClock) return entry;
 
         var interval = needTaskButtons ? TimeSpan.FromSeconds(2) : TimeSpan.FromSeconds(5);
+        if (entry.Running && DateTime.UtcNow - entry.CheckedUtc > TimeSpan.FromSeconds(5))
+            entry.Running = false;
         if (entry.Running || DateTime.UtcNow - entry.CheckedUtc < interval) return entry;
 
         entry.Running = true;
         entry.CheckedUtc = DateTime.UtcNow;
+        int gen = _uiaGeneration;
+        entry.Generation = gen;
         var handle = taskbar;
         var bounds = taskbarRect;
         _ = Task.Run(() =>
@@ -463,6 +550,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
             catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or COMException) { }
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
+                if (disposed || gen != _uiaGeneration) return;
                 if (needWidgets) entry.WidgetsRect = foundWidgets is { IsEmpty: false } wr ? wr : null;
                 if (needTaskButtons) entry.TaskButtonsRect = foundTasks is { IsEmpty: false } tr ? tr : null;
                 if (needSecondaryClock) entry.SecondaryClockRect = foundClock is { IsEmpty: false } cr ? cr : null;
@@ -837,6 +925,11 @@ public sealed class TaskbarReadoutWidget : IDisposable
         timer.Stop();
         hoverTimer.Stop();
         hoverRefreshTimer.Stop();
+        foreach (var t in _rebuildTimers) t.Stop();
+        _rebuildTimers.Clear();
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         viewModel.Taskbar.BlocksChanged -= Refresh;
         viewModel.Taskbar.StyleChanged -= Refresh;
         viewModel.Battery.SettingsChanged -= Refresh;

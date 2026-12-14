@@ -182,7 +182,7 @@
                 <s:SettingRow Label="Weather icon" Description="Draw the taskbar weather icon as a colour emoji or monochrome taskbar ink.">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="WeatherIconEmojiRadio" Style="{StaticResource ModernDarkRadioButton}" GroupName="TaskbarWeatherIcon" Checked="WeatherIcon_Checked" Margin="0,0,14,0">
-                            <TextBlock controls:Emoji.Text="⛅ Colour emoji" VerticalAlignment="Center"/>
+                            <TextBlock controls:Emoji.Text="⛅ Color emoji" VerticalAlignment="Center"/>
                         </RadioButton>
                         <RadioButton x:Name="WeatherIconMonoRadio" Style="{StaticResource ModernDarkRadioButton}" Content="☁ Monochrome" GroupName="TaskbarWeatherIcon" Checked="WeatherIcon_Checked"/>
                     </StackPanel>

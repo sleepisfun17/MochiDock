@@ -134,6 +134,98 @@ public partial class MainWindow
         return tb;
     }
 
+    private void ExpandedHeader_MouseRightButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            if (_windowClosed) return;
+            var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
+            var sepStyle = (Style)FindResource("ModernTraySeparatorStyle");
+            var menu = new ContextMenu { Style = (Style)FindResource("ModernTrayMenuStyle") };
+
+            MenuItem Item(string header, string? icon, Action act)
+            {
+                var item = new MenuItem { Header = header, Style = itemStyle };
+                if (icon != null) item.Icon = CreateTrayIcon(icon);
+                item.Click += (_, _) => act();
+                return item;
+            }
+            MenuItem Check(string header, bool isOn, Action act)
+            {
+                var item = new MenuItem { Header = header, Icon = CreateTrayCheck(isOn), Style = itemStyle };
+                item.Click += (_, _) => act();
+                return item;
+            }
+
+            bool onTabButton = false;
+            for (var cur = e.OriginalSource as DependencyObject; cur != null && !ReferenceEquals(cur, ExpandedHeaderBar); cur = System.Windows.Media.VisualTreeHelper.GetParent(cur))
+            {
+                if (cur is System.Windows.Controls.Button)
+                {
+                    onTabButton = true;
+                    break;
+                }
+            }
+
+            if (onTabButton)
+            {
+                menu.Items.Add(Item("Tab settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Tabs)));
+            }
+            else
+            {
+                menu.Items.Add(CreateSnoozeMenu(itemStyle));
+                string privacyKey = _viewModel.Settings.EnablePrivacyScreenHotkey &&
+                    MochiDock.Core.HotkeyParser.TryParse(_viewModel.Settings.PrivacyScreenHotkey, out var pk, out _) ? $" ({pk.Text})" : "";
+                menu.Items.Add(Item("Privacy screen" + privacyKey, "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
+                menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, TogglePinDockOpen));
+                menu.Items.Add(Item("Reset dock to top center", null, ResetDockToTopCenter));
+                menu.Items.Add(new Separator { Style = sepStyle });
+                menu.Items.Add(CreateMonitorSubmenu(itemStyle, "Move to monitor"));
+                menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
+            }
+
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            menu.PlacementTarget = ExpandedHeaderBar;
+            menu.IsOpen = true;
+            e.Handled = true;
+        }
+        catch (Exception ex) { AppLog.Warn("Window", ex); }
+    }
+
+    private void TogglePinDockOpen()
+    {
+        _viewModel.IsPinned = !_viewModel.IsPinned;
+        if (!_viewModel.IsPinned || _viewModel.IsExpanded) return;
+        _viewModel.PrepareHoverExpand();
+        _viewModel.IsExpanded = true;
+        ActivateForKeyboard();
+    }
+
+    private void ResetDockToTopCenter()
+    {
+        _viewModel.UpdateSettings(x => x.IslandHorizontalRatio = null);
+        PositionWindow();
+        EnsureWindowTopmost();
+        _viewModel.PrepareHoverExpand();
+        _viewModel.IsExpanded = true;
+        ActivateForKeyboard();
+    }
+
+    private MenuItem CreateMonitorSubmenu(Style itemStyle, string header = "Monitor")
+    {
+        var monitorMenu = new MenuItem { Header = header, Icon = CreateTrayIcon("NavMonitor"), Style = itemStyle };
+        var settings = _viewModel.Settings;
+        foreach (var m in MultiMonitorHelper.GetAllMonitors())
+        {
+            bool isCurrent = m.DeviceName.Equals(settings.TargetMonitor, StringComparison.OrdinalIgnoreCase) ||
+                             (string.IsNullOrEmpty(settings.TargetMonitor) && m.IsPrimary);
+            var item = new MenuItem { Header = m.DisplayLabel, Icon = CreateTrayCheck(isCurrent), Style = itemStyle };
+            item.Click += (_, _) => SwitchMonitor(m);
+            monitorMenu.Items.Add(item);
+        }
+        return monitorMenu;
+    }
+
     // "Start with Windows" in the open tray menu, so its check can follow the logon task once it has been read.
     private MenuItem? _trayStartupItem;
 
@@ -179,6 +271,8 @@ public partial class MainWindow
         menu.Items.Add(Item("Show dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
         menu.Items.Add(Item("Media", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
         menu.Items.Add(Item("Stats", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
+        if (settings.ShowGamesTab)
+            menu.Items.Add(Item("Games", "NavGames", () => { _viewModel.ShowGames(); ActivateForKeyboard(); }));
         bool waEnabled = settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {
@@ -187,61 +281,46 @@ public partial class MainWindow
         }));
         Sep();
 
-        // Dock
-        // Pinning a closed dock opens it, so "Pin dock open" always ends with the dock open.
-        menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, () =>
-        {
-            _viewModel.IsPinned = !_viewModel.IsPinned;
-            if (!_viewModel.IsPinned || _viewModel.IsExpanded) return;
-            _viewModel.PrepareHoverExpand();
-            _viewModel.IsExpanded = true;
-            ActivateForKeyboard();
-        }));
-        menu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
-        menu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        // Everyday actions (matches Quick Settings top row)
+        menu.Items.Add(CreateSnoozeMenu(itemStyle));
+        string privacyKey = settings.EnablePrivacyScreenHotkey && MochiDock.Core.HotkeyParser.TryParse(settings.PrivacyScreenHotkey, out var pk, out _) ? $" ({pk.Text})" : "";
+        menu.Items.Add(Item("Privacy screen" + privacyKey, "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
+        menu.Items.Add(Check("Pin dock open", _viewModel.IsPinned, TogglePinDockOpen));
+        menu.Items.Add(Item("Reset dock to top center", null, ResetDockToTopCenter));
+        Sep();
+
+        // Dock submenu
+        var dockMenu = Sub("Dock", "NavPin");
         var visibility = Sub("Dock visibility", "NavPin");
         var currentVis = MochiDock.Core.DockVisibilityPolicy.Parse(settings.DockVisibilityMode);
         visibility.Items.Add(Check("Always visible", currentVis == MochiDock.Core.DockVisibilityMode.Always, () => _viewModel.ApplyDockVisibilityMode("Always")));
         visibility.Items.Add(Check("Auto-hide", currentVis == MochiDock.Core.DockVisibilityMode.AutoHide, () => _viewModel.ApplyDockVisibilityMode("AutoHide")));
-        visibility.Items.Add(Check("Auto-hide when maximised", currentVis == MochiDock.Core.DockVisibilityMode.AutoHideMaximized, () => _viewModel.ApplyDockVisibilityMode("AutoHideMaximized")));
+        visibility.Items.Add(Check("Auto-hide when maximized", currentVis == MochiDock.Core.DockVisibilityMode.AutoHideMaximized, () => _viewModel.ApplyDockVisibilityMode("AutoHideMaximized")));
         visibility.Items.Add(Check("Mascot only", currentVis == MochiDock.Core.DockVisibilityMode.MascotOnly, () => _viewModel.ApplyDockVisibilityMode("MascotOnly")));
         visibility.Items.Add(Check("Minimal dot", currentVis == MochiDock.Core.DockVisibilityMode.MinimalDot, () => _viewModel.ApplyDockVisibilityMode("MinimalDot")));
-        menu.Items.Add(visibility);
-        // Back to the top centre of the dock monitor, brought to the front and opened.
-        menu.Items.Add(Item("Reset dock position", null, () =>
-        {
-            _viewModel.UpdateSettings(x => x.IslandHorizontalRatio = null);
-            PositionWindow();
-            EnsureWindowTopmost();
-            _viewModel.PrepareHoverExpand();
-            _viewModel.IsExpanded = true;
-            ActivateForKeyboard();
-        }));
-        Sep();
+        dockMenu.Items.Add(visibility);
+        dockMenu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
+        dockMenu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        menu.Items.Add(dockMenu);
 
-        // Notifications
-        menu.Items.Add(CreateSnoozeMenu(itemStyle));
-        menu.Items.Add(Check("Notification sounds", _viewModel.EnableSounds, () => _viewModel.EnableSounds = !_viewModel.EnableSounds));
-        menu.Items.Add(Check("Do not disturb while gaming", settings.EnableGamingDnd, () => _viewModel.UpdateSettings(x => x.EnableGamingDnd = !x.EnableGamingDnd, MochiDock.ViewModels.SettingsApply.CapsuleRefresh)));
-        Sep();
+        // Alerts submenu
+        var alertsMenu = Sub("Alerts", "NavBell");
+        alertsMenu.Items.Add(Check("Notification sounds", _viewModel.EnableSounds, () => _viewModel.EnableSounds = !_viewModel.EnableSounds));
+        alertsMenu.Items.Add(Check("Do not disturb while gaming", settings.EnableGamingDnd, () => _viewModel.UpdateSettings(x => x.EnableGamingDnd = !x.EnableGamingDnd, MochiDock.ViewModels.SettingsApply.CapsuleRefresh)));
+        menu.Items.Add(alertsMenu);
 
-        // Privacy. A shortcut is named only while it is on, so the menu never promises a key that does nothing.
-        string privacyKey = settings.EnablePrivacyScreenHotkey && MochiDock.Core.HotkeyParser.TryParse(settings.PrivacyScreenHotkey, out var pk, out _) ? $" ({pk.Text})" : "";
-        menu.Items.Add(Item("Privacy screen" + privacyKey, "NavMonitor", () => _privacyScreen.Activate(_viewModel)));
-        menu.Items.Add(Check("Exclude from screen capture", _viewModel.ExcludeFromScreenCapture, () => _viewModel.ExcludeFromScreenCapture = !_viewModel.ExcludeFromScreenCapture));
-        menu.Items.Add(Check("Hide in full-screen apps", _viewModel.HideInFullscreen, () => _viewModel.HideInFullscreen = !_viewModel.HideInFullscreen));
-        Sep();
+        // Privacy submenu
+        var privacyMenu = Sub("Privacy", "NavMonitor");
+        privacyMenu.Items.Add(Check("Exclude from screen capture", _viewModel.ExcludeFromScreenCapture, () => _viewModel.ExcludeFromScreenCapture = !_viewModel.ExcludeFromScreenCapture));
+        privacyMenu.Items.Add(Check("Hide in full-screen apps", _viewModel.HideInFullscreen, () => _viewModel.HideInFullscreen = !_viewModel.HideInFullscreen));
+        menu.Items.Add(privacyMenu);
 
-        // Display: which monitor the dock is on, and that monitor's resolution.
-        var monitorMenu = Sub("Monitor", "NavMonitor");
-        foreach (var m in MultiMonitorHelper.GetAllMonitors())
-        {
-            bool isCurrent = m.DeviceName.Equals(settings.TargetMonitor, StringComparison.OrdinalIgnoreCase) ||
-                             (string.IsNullOrEmpty(settings.TargetMonitor) && m.IsPrimary);
-            monitorMenu.Items.Add(Check(m.DisplayLabel, isCurrent, () => SwitchMonitor(m)));
-        }
-        menu.Items.Add(monitorMenu);
-        menu.Items.Add(CreateResolutionMenu(itemStyle, sepStyle));
+        // Display submenu: Monitor + Resolution
+        var displayMenu = Sub("Display", "NavMonitor");
+        var monitorMenu = CreateMonitorSubmenu(itemStyle);
+        displayMenu.Items.Add(monitorMenu);
+        displayMenu.Items.Add(CreateResolutionMenu(itemStyle, sepStyle));
+        menu.Items.Add(displayMenu);
         Sep();
 
         // Settings

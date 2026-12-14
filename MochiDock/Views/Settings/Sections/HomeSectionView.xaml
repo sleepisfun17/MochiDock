@@ -10,7 +10,7 @@
         </StackPanel>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Theme" Description="Colour palette for the dock, cards, and settings window.">
+                <s:SettingRow Label="Theme" Description="Color palette for the dock, cards, and settings window.">
                     <ComboBox x:Name="ThemeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Theme_Changed">
                         <ComboBoxItem Content="Default" Tag="Default"/>
                         <ComboBoxItem Content="Matcha" Tag="Matcha"/>
@@ -29,7 +29,7 @@
                     <ComboBox x:Name="VisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="Visibility_Changed">
                         <ComboBoxItem Content="Always visible" Tag="Always"/>
                         <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
-                        <ComboBoxItem Content="Auto-hide when maximised" Tag="AutoHideMaximized"/>
+                        <ComboBoxItem Content="Auto-hide when maximized" Tag="AutoHideMaximized"/>
                         <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
                         <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
                     </ComboBox>

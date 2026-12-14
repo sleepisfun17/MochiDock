@@ -1326,6 +1326,7 @@
                       MouseLeftButtonDown="ExpandedHeader_MouseLeftButtonDown"
                       MouseMove="ExpandedHeader_MouseMove"
                       MouseLeftButtonUp="ExpandedHeader_MouseLeftButtonUp"
+                      MouseRightButtonUp="ExpandedHeader_MouseRightButtonUp"
                       LostMouseCapture="DockDrag_LostMouseCapture">
 
                     <Grid.ColumnDefinitions>

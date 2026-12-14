@@ -190,7 +190,7 @@
                             <ComboBox Grid.Row="4" Grid.Column="1" x:Name="DockVisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Margin="0,6,0,0" Width="220" HorizontalAlignment="Left" SelectionChanged="DockVisibility_SelectionChanged">
                                 <ComboBoxItem Content="Always visible" Tag="Always"/>
                                 <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
-                                <ComboBoxItem Content="Auto-hide when maximised" Tag="AutoHideMaximized"/>
+                                <ComboBoxItem Content="Auto-hide when maximized" Tag="AutoHideMaximized"/>
                                 <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
                                 <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
                             </ComboBox>
