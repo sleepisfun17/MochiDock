@@ -4,8 +4,11 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.7.3-beta]
+
 ### Changed
 
+- Animations share one set of timings across the dock, cards, tabs and lists, and respect the Windows reduced-motion setting.
 - The place you typed is shown everywhere. The prayer card also shows the name the map lookup returned beside it.
 
 ### Fixed

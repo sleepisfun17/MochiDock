@@ -371,9 +371,9 @@ foreach($case in $cases){
    $parts=if($case.Name -eq "LongPairs"){@("Value","Symbols")}else{@("Value","Label","Symbols")}
    function Find-NamedChild($root,$childName){if($root -is [Windows.FrameworkElement] -and $root.Name -eq $childName){return $root};for($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($root);$i++){$found=Find-NamedChild ([Windows.Media.VisualTreeHelper]::GetChild($root,$i)) $childName;if($null -ne $found){return $found}};return $null}
    foreach($n in 1..3){$tile=$view.FindName("Pair$n");foreach($part in $parts){
-    $text=Find-NamedChild $tile "Tile$part";$probe=[Windows.Controls.TextBlock]::new();$probe.Text=$text.Text;$probe.FontFamily=$text.FontFamily;$probe.FontSize=$text.FontSize;$probe.FontWeight=$text.FontWeight
+    $slot=Find-NamedChild $tile "Tile$part";$text=if($slot -is [Windows.Controls.Grid]){$slot.Children[1]}else{$slot};$probe=[Windows.Controls.TextBlock]::new();$probe.Text=$text.Text;$probe.FontFamily=$text.FontFamily;$probe.FontSize=$text.FontSize;$probe.FontWeight=$text.FontWeight
     $probe.Measure([Windows.Size]::new([double]::PositiveInfinity,[double]::PositiveInfinity))
-    if($probe.DesiredSize.Width -gt $text.ActualWidth+0.5){throw "FX text clipped: $($case.Name) Pair$n$part '$($text.Text)' needs $($probe.DesiredSize.Width) has $($text.ActualWidth) ($theme $scale)"}
+    if($probe.DesiredSize.Width -gt $slot.ActualWidth+0.5){throw "FX text clipped: $($case.Name) Pair$n$part '$($text.Text)' needs $($probe.DesiredSize.Width) has $($slot.ActualWidth) ($theme $scale)"}
    }}
   $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new([int](592*$scale),[int](300*$scale),96*$scale,96*$scale,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($surface)
    $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap));$path=Join-Path $output "FX-$($case.Name)-$theme-$scale.png";$stream=[IO.File]::Create($path);try{$encoder.Save($stream)}finally{$stream.Dispose()}
