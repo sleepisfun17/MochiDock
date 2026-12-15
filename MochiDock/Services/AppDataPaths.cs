@@ -27,5 +27,5 @@ public static class AppDataPaths
     public static bool IsRedirected => _testRoot != null;
 
     /// <summary>Tests only (called from the test assembly's module initializer): sends every default data path under <paramref name="root"/>.</summary>
-    public static void RedirectForTests(string root) => _testRoot = Path.GetFullPath(root);
+    internal static void RedirectForTests(string root) => _testRoot = Path.GetFullPath(root);
 }

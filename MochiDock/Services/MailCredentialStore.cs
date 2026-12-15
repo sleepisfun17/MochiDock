@@ -18,6 +18,7 @@ public sealed class MailCredentialStore
 
     public MailCredentialStore(string? path = null, ISecretProtector? protector = null)
     {
+        if (path is not null) ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _path = path ?? Path.Combine(AppDataPaths.Local, "mail-imap.dat");
         _protector = protector ?? new DpapiProtector();
     }
@@ -29,7 +30,9 @@ public sealed class MailCredentialStore
         if (!File.Exists(_path)) return new(StringComparer.OrdinalIgnoreCase);
         var json = Encoding.UTF8.GetString(_protector.Unprotect(File.ReadAllBytes(_path)));
         var map = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? throw new JsonException("Credential store root cannot be null.");
-        return new Dictionary<string, string>(map, StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(map.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in map) result[kv.Key] = kv.Value;
+        return result;
     }
 
     private void WriteAll(Dictionary<string, string> map)
@@ -38,17 +41,37 @@ public sealed class MailCredentialStore
         DpapiProtector.WriteAtomicBytes(_path, _protector.Protect(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(map))));
     }
 
-    public string? Load(string address)
+    public string? Load(string address) => TryLoad(address, out var password, out _) ? password : null;
+
+    public bool TryLoad(string address, out string? password, out bool failed)
     {
+        password = null;
+        failed = false;
+        if (string.IsNullOrWhiteSpace(address)) return false;
         lock (_gate)
         {
-            try { return ReadAll().TryGetValue(address.Trim(), out var p) ? p : null; }
-            catch (Exception ex) { AppLog.Warn("Mail", ex); return null; }
+            try
+            {
+                if (ReadAll().TryGetValue(address.Trim(), out var p))
+                {
+                    password = p;
+                    return true;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Mail", ex);
+                failed = true;
+                return false;
+            }
         }
     }
 
     public void Save(string address, string password)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
         lock (_gate)
         {
             try

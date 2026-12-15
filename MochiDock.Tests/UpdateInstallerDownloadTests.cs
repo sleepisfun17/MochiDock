@@ -29,7 +29,8 @@ public class UpdateInstallerDownloadTests
         var body = Body(300_000);
         var reports = new List<long>();
         var installer = new UpdateInstaller(new HttpClient(new FakeServer(body)));
-        string path = await installer.DownloadAsync(AssetFor(body), new SyncProgress(p => reports.Add(p.Done)), CancellationToken.None);
+        var setup = await installer.DownloadAsync(AssetFor(body), new SyncProgress(p => reports.Add(p.Done)), CancellationToken.None);
+        string path = setup.Path;
         Assert.Equal(Target, path);
         Assert.Equal(body, await File.ReadAllBytesAsync(path));
         Assert.Equal(body.Length, reports.Last());

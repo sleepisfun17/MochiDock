@@ -429,7 +429,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(StatusText));
                 NotifyChip();
             });
-            string setup = await _updateInstaller.DownloadAsync(asset, progress, _downloadCts.Token);
+            var setup = await _updateInstaller.DownloadAsync(asset, progress, _downloadCts.Token);
             downloadDone = true;
             _downloadCts.Dispose();
             _downloadCts = null;
@@ -471,7 +471,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
     public void OpenReleasePage()
     {
         string? url = _availableUpdate?.Url;
-        if (url == null || !url.StartsWith(UpdateFeed.ReleasePrefix, StringComparison.Ordinal)) return;
+        if (!UpdateFeed.IsTrustedReleaseUrl(url)) return;
         ShellLauncher.OpenUri(url);
     }
 }

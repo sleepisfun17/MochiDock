@@ -102,7 +102,7 @@ public static class UpdateFeed
             if (!item.TryGetProperty("tag_name", out var tag) || !ReleaseVersion.TryParse(tag.GetString(), out var v)) continue;
             if ((Flag(item, "prerelease") || v.IsPrerelease) && !current.IsPrerelease) continue;
             string url = item.TryGetProperty("html_url", out var u) ? u.GetString() ?? "" : "";
-            if (!url.StartsWith(ReleasePrefix, StringComparison.Ordinal)) continue;
+            if (!IsTrustedReleaseUrl(url)) continue;
             if (best is null || v > best) { best = v; bestUrl = url; bestBody = Text(item, "body"); bestInstaller = Installer(item, v.ToString()); }
         }
         return best is not null && best > current
@@ -123,7 +123,7 @@ public static class UpdateFeed
             if (asset.ValueKind != JsonValueKind.Object) continue;
             if (Text(asset, "name") != expected) continue;
             string url = Text(asset, "browser_download_url");
-            if (!url.StartsWith(DownloadPrefix, StringComparison.Ordinal) || !url.EndsWith("/" + expected, StringComparison.Ordinal)) return null;
+            if (!IsTrustedDownloadUrl(url, expected)) return null;
             string digest = Text(asset, "digest");
             if (!digest.StartsWith("sha256:", StringComparison.Ordinal)) return null;
             string hash = digest["sha256:".Length..].ToLowerInvariant();
@@ -134,6 +134,20 @@ public static class UpdateFeed
         }
         return null;
     }
+
+    public static bool IsTrustedReleaseUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps &&
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+        uri.AbsolutePath.StartsWith("/sleepisfun17/MochiDock/releases/", StringComparison.Ordinal);
+
+    public static bool IsTrustedDownloadUrl(string? url, string expectedFileName) =>
+        !string.IsNullOrWhiteSpace(expectedFileName) &&
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps &&
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+        uri.AbsolutePath.StartsWith("/sleepisfun17/MochiDock/releases/download/", StringComparison.Ordinal) &&
+        uri.AbsolutePath.EndsWith("/" + expectedFileName, StringComparison.Ordinal);
 
     private static string Text(JsonElement item, string name) =>
         item.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() ?? "" : "";

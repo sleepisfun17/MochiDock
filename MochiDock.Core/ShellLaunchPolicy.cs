@@ -13,26 +13,33 @@ public static class ShellLaunchPolicy
         "http", "https", "mailto", "whatsapp", "discord", "mailspring",
     };
 
+    public readonly record struct SafeLaunchUri
+    {
+        internal SafeLaunchUri(string value) => Value = value;
+        public string Value { get; }
+        public override string ToString() => Value;
+    }
+
     /// <summary>
     /// The link as it is handed to the shell (escaped, so it cannot carry quotes or spaces), or false when it is not an
     /// absolute link with an allowed scheme. Web links must name a host.
     /// </summary>
-    public static bool TryNormalizeUri(string? text, out string uri)
+    public static bool TryNormalizeUri(string? text, out SafeLaunchUri uri)
     {
-        uri = "";
+        uri = default;
         if (string.IsNullOrWhiteSpace(text)) return false;
         text = text.Trim();
         if (text.Any(char.IsControl)) return false;
         if (!Uri.TryCreate(text, UriKind.Absolute, out var parsed) || !AllowedSchemes.Contains(parsed.Scheme)) return false;
         if (parsed.Scheme is "http" or "https" && string.IsNullOrEmpty(parsed.Host)) return false;
         var normalized = parsed.AbsoluteUri;
-        if (normalized.Contains('"') || normalized.Any(char.IsWhiteSpace)) return false;
-        uri = normalized;
+        if (normalized.Contains('"') || normalized.Any(char.IsWhiteSpace) || normalized.EndsWith('\\')) return false;
+        uri = new SafeLaunchUri(normalized);
         return true;
     }
 
     /// <summary>The Explorer arguments that open a link with its default app: the link, quoted.</summary>
-    public static string UriArguments(string normalizedUri) => Quote(normalizedUri);
+    public static string UriArguments(SafeLaunchUri normalizedUri) => Quote(normalizedUri.Value);
 
     /// <summary>Explorer arguments that open a folder, or null for a path that is not a full local or network path.</summary>
     public static string? OpenFolderArguments(string? path) => SafePath(path) is { } p ? Quote(p) : null;
@@ -45,7 +52,7 @@ public static class ShellLaunchPolicy
     {
         if (string.IsNullOrWhiteSpace(appUserModelId)) return null;
         var id = appUserModelId.Trim();
-        if (id.Any(char.IsControl) || id.Contains('"') || id[0] is '/' or '-' || id.Contains("..")) return null;
+        if (id.Any(char.IsControl) || id.Any(char.IsWhiteSpace) || id.Contains('"') || id.Contains('\\') || id[0] is '/' or '-' || id.Contains("..")) return null;
         return Quote(@"shell:AppsFolder\" + id);
     }
 

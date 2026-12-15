@@ -14,14 +14,14 @@ public class ShellLaunchPolicyTests
     public void WebMailAndKnownAppLinksAreAllowedAndEscaped(string text, string expected)
     {
         Assert.True(ShellLaunchPolicy.TryNormalizeUri(text, out var uri));
-        Assert.Equal(expected, uri);
+        Assert.Equal(expected, uri.Value);
     }
 
     [Fact]
     public void TheWhatsAppProtocolIsAllowed()
     {
         Assert.True(ShellLaunchPolicy.TryNormalizeUri("whatsapp:", out var uri));
-        Assert.StartsWith("whatsapp:", uri);
+        Assert.StartsWith("whatsapp:", uri.Value);
     }
 
     [Theory]
@@ -40,8 +40,11 @@ public class ShellLaunchPolicyTests
         Assert.False(ShellLaunchPolicy.TryNormalizeUri(text, out _));
 
     [Fact]
-    public void ALinkIsPassedToExplorerAsOneQuotedArgument() =>
-        Assert.Equal("\"https://quran.com/\"", ShellLaunchPolicy.UriArguments("https://quran.com/"));
+    public void ALinkIsPassedToExplorerAsOneQuotedArgument()
+    {
+        Assert.True(ShellLaunchPolicy.TryNormalizeUri("https://quran.com/", out var uri));
+        Assert.Equal("\"https://quran.com/\"", ShellLaunchPolicy.UriArguments(uri));
+    }
 
     [Theory]
     [InlineData(@"C:\Users\me\Downloads", "\"C:\\Users\\me\\Downloads\"")]

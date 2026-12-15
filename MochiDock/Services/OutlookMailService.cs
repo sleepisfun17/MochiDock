@@ -48,6 +48,7 @@ public class OutlookMailService : IMailService
         {
             _helperMissing = true;
             AppLog.Warn("Outlook", "MochiDock is elevated but the Outlook helper is missing or incomplete; Outlook cannot be reached from an elevated process.");
+            return;
         }
 
         _reader = new OutlookComReader(message => AppLog.Warn("Outlook", message));

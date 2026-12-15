@@ -31,7 +31,7 @@ public sealed class DeElevatedProcess : IDisposable
             exitCode = -1;
             return false;
         }
-        if (GetExitCodeProcess(_processHandle.DangerousGetHandle(), out uint code) && code != 259 /* STILL_ACTIVE */)
+        if (GetExitCodeProcess(_processHandle, out uint code) && code != 259 /* STILL_ACTIVE */)
         {
             exitCode = unchecked((int)code);
             return true;
@@ -43,27 +43,39 @@ public sealed class DeElevatedProcess : IDisposable
     public async Task<int> WaitForExitAsync(CancellationToken ct = default)
     {
         if (TryGetExitCode(out int done)) return done;
-        using var waitEvent = new ManualResetEvent(false) { SafeWaitHandle = new SafeWaitHandle(_processHandle.DangerousGetHandle(), ownsHandle: false) };
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var reg = ThreadPool.RegisterWaitForSingleObject(waitEvent, (state, _) => ((TaskCompletionSource)state!).TrySetResult(), tcs, -1, executeOnlyOnce: true);
-        using var ctr = ct.Register(() => tcs.TrySetCanceled(ct));
+        bool addedRef = false;
+        _processHandle.DangerousAddRef(ref addedRef);
         try
         {
-            await tcs.Task.ConfigureAwait(false);
+            using var waitHandle = new BorrowedWaitHandle(_processHandle);
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reg = ThreadPool.RegisterWaitForSingleObject(waitHandle, (state, _) => ((TaskCompletionSource)state!).TrySetResult(), tcs, -1, executeOnlyOnce: true);
+            using var ctr = ct.Register(() => tcs.TrySetCanceled(ct));
+            using var unregistered = new ManualResetEvent(false);
+            try
+            {
+                await tcs.Task.ConfigureAwait(false);
+            }
+            finally
+            {
+                if (!reg.Unregister(unregistered))
+                    unregistered.WaitOne(TimeSpan.FromSeconds(5));
+            }
+            return TryGetExitCode(out int code) ? code : -1;
         }
         finally
         {
-            reg.Unregister(null);
+            if (addedRef) _processHandle.DangerousRelease();
         }
-        return TryGetExitCode(out int code) ? code : -1;
     }
 
     public void Kill()
     {
+        if (_processHandle.IsInvalid || _processHandle.IsClosed) return;
         try
         {
-            using var process = Process.GetProcessById(ProcessId);
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!TryGetExitCode(out _))
+                TerminateProcess(_processHandle, 1);
         }
         catch { }
     }
@@ -75,8 +87,21 @@ public sealed class DeElevatedProcess : IDisposable
         _processHandle.Dispose();
     }
 
+    private sealed class BorrowedWaitHandle : WaitHandle
+    {
+        public BorrowedWaitHandle(SafeWaitHandle handle)
+        {
+            SafeWaitHandle = new SafeWaitHandle(handle.DangerousGetHandle(), ownsHandle: false);
+        }
+    }
+
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetExitCodeProcess(IntPtr hProcess, out uint lpExitCode);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetExitCodeProcess(SafeWaitHandle hProcess, out uint lpExitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool TerminateProcess(SafeWaitHandle hProcess, uint uExitCode);
 }
 
 /// <summary>
@@ -93,13 +118,13 @@ public static class DeElevatedProcessLauncher
         try
         {
             if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, out token))
-                return false;
+                return true;
             int size = sizeof(int);
             IntPtr buffer = Marshal.AllocHGlobal(size);
             try
             {
                 if (!GetTokenInformation(token, TokenElevation, buffer, size, out _))
-                    return false;
+                    return true;
                 return Marshal.ReadInt32(buffer) != 0;
             }
             finally
@@ -176,11 +201,12 @@ public static class DeElevatedProcessLauncher
 
             var startup = new STARTUPINFO { cb = Marshal.SizeOf<STARTUPINFO>() };
             string commandLine = string.IsNullOrEmpty(arguments) ? $"\"{exePath}\"" : $"\"{exePath}\" {arguments}";
+            char[] cmdBuffer = (commandLine + '\0').ToCharArray();
             string? cwd = workingDirectory ?? Path.GetDirectoryName(exePath);
-            if (!CreateProcessWithTokenW(token, 0, null, commandLine, CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startup, out var info))
+            if (!CreateProcessWithTokenW(token, 0, exePath, cmdBuffer, CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startup, out var info))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessWithTokenW failed.");
 
-            CloseHandle(info.hThread);
+            if (info.hThread != IntPtr.Zero) CloseHandle(info.hThread);
             return new DeElevatedProcess(info.dwProcessId, info.hProcess);
         }
         finally
@@ -234,6 +260,8 @@ public static class DeElevatedProcessLauncher
 
             IntPtr listSize = IntPtr.Zero;
             InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref listSize);
+            if (listSize == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "InitializeProcThreadAttributeList (size) failed.");
             attrList = Marshal.AllocHGlobal(listSize);
             if (!InitializeProcThreadAttributeList(attrList, 2, 0, ref listSize))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "InitializeProcThreadAttributeList failed.");
@@ -264,21 +292,33 @@ public static class DeElevatedProcessLauncher
             };
 
             string commandLine = string.IsNullOrEmpty(arguments) ? $"\"{exePath}\"" : $"\"{exePath}\" {arguments}";
+            char[] cmdBuffer = (commandLine + '\0').ToCharArray();
             string? cwd = workingDirectory ?? Path.GetDirectoryName(exePath);
-            if (!CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startupEx, out var info))
+            if (!CreateProcessW(exePath, cmdBuffer, IntPtr.Zero, IntPtr.Zero, true, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startupEx, out var info))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessW failed.");
 
-            CloseHandle(info.hThread);
+            if (info.hThread != IntPtr.Zero) CloseHandle(info.hThread);
 
-            var outStream = new FileStream(new SafeFileHandle(outRead, ownsHandle: true), FileAccess.Read);
-            outRead = IntPtr.Zero;
-            var errStream = new FileStream(new SafeFileHandle(errRead, ownsHandle: true), FileAccess.Read);
-            errRead = IntPtr.Zero;
+            FileStream? outStream = null, errStream = null;
+            try
+            {
+                outStream = new FileStream(new SafeFileHandle(outRead, ownsHandle: true), FileAccess.Read);
+                outRead = IntPtr.Zero;
+                errStream = new FileStream(new SafeFileHandle(errRead, ownsHandle: true), FileAccess.Read);
+                errRead = IntPtr.Zero;
 
-            var stdoutReader = new StreamReader(outStream, Encoding.UTF8);
-            var stderrReader = new StreamReader(errStream, Encoding.UTF8);
-            succeeded = true;
-            return new DeElevatedProcess(info.dwProcessId, info.hProcess, stdoutReader, stderrReader);
+                var stdoutReader = new StreamReader(outStream, Encoding.UTF8);
+                var stderrReader = new StreamReader(errStream, Encoding.UTF8);
+                succeeded = true;
+                return new DeElevatedProcess(info.dwProcessId, info.hProcess, stdoutReader, stderrReader);
+            }
+            catch
+            {
+                outStream?.Dispose();
+                errStream?.Dispose();
+                if (info.hProcess != IntPtr.Zero) CloseHandle(info.hProcess);
+                throw;
+            }
         }
         finally
         {
@@ -346,14 +386,16 @@ public static class DeElevatedProcessLauncher
     [DllImport("kernel32.dll")]
     private static extern void DeleteProcThreadAttributeList(IntPtr lpAttributeList);
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool CreateProcessW(string? lpApplicationName, StringBuilder lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, bool bInheritHandles, uint dwCreationFlags, IntPtr lpEnvironment, string? lpCurrentDirectory, ref STARTUPINFOEX lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessW(string? lpApplicationName, [In, Out] char[] lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandles, uint dwCreationFlags, IntPtr lpEnvironment, string? lpCurrentDirectory, ref STARTUPINFOEX lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
 
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int tokenInfoClass, IntPtr tokenInfo, int length, out int returnLength);
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool DuplicateTokenEx(IntPtr token, uint access, IntPtr attributes, int impersonationLevel, int tokenType, out IntPtr newToken);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool CreateProcessWithTokenW(IntPtr token, uint logonFlags, string? application, string commandLine, uint creationFlags,
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessWithTokenW(IntPtr token, uint logonFlags, string? application, [In, Out] char[] commandLine, uint creationFlags,
         IntPtr environment, string? currentDirectory, ref STARTUPINFO startupInfo, out PROCESS_INFORMATION processInformation);
 
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, PROCESS_CREATE_PROCESS = 0x0080, PROCESS_DUP_HANDLE = 0x0040;

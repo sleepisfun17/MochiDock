@@ -20,6 +20,7 @@ public static class OutlookHelperLocator
     /// <summary>The full path of the helper to start, or null when no complete copy is under <paramref name="appDirectory"/>.</summary>
     public static string? Find(string appDirectory, Func<string, bool> fileExists)
     {
+        if (string.IsNullOrWhiteSpace(appDirectory) || !Path.IsPathFullyQualified(appDirectory)) return null;
         foreach (string directory in new[] { appDirectory, Path.Combine(appDirectory, SubFolder) })
         {
             if (RequiredFiles.All(name => fileExists(Path.Combine(directory, name))))

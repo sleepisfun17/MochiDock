@@ -23,7 +23,7 @@ public static class ShellLauncher
             AppLog.Warn("Shell", "Refused to open a link that is not a web, mail or known app link.");
             return false;
         }
-        if (!DeElevatedProcessLauncher.IsElevated()) return ShellExecute(normalized);
+        if (!DeElevatedProcessLauncher.IsElevated()) return ShellExecute(normalized.Value);
         return StartExplorer(ShellLaunchPolicy.UriArguments(normalized));
     }
 
@@ -57,6 +57,14 @@ public static class ShellLauncher
     /// </summary>
     public static bool StartRegisteredApp(string exeName)
     {
+        if (string.IsNullOrWhiteSpace(exeName) ||
+            exeName.Any(char.IsControl) ||
+            Path.GetFileName(exeName) != exeName ||
+            !exeName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            AppLog.Warn("Shell", $"Refused invalid registered app name: {exeName}");
+            return false;
+        }
         if (!DeElevatedProcessLauncher.IsElevated()) return ShellExecute(exeName);
         var path = RegisteredAppPath(exeName);
         if (path == null) { AppLog.Warn("Shell", $"{exeName} is not registered with Windows."); return false; }

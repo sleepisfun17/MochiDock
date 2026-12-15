@@ -136,13 +136,16 @@ public sealed class OutlookHelperHost : IDisposable
                     await server.WaitForConnectionAsync(connectCts.Token);
                 }
 
+                if (!GetNamedPipeClientProcessId(server.SafePipeHandle, out uint clientPid) || clientPid != (uint)helperPid)
+                    throw new InvalidOperationException("Unexpected process connected to the Outlook helper pipe.");
+
                 var utf8 = new UTF8Encoding(false);
                 using var reader = new StreamReader(server, utf8);
                 using var writer = new StreamWriter(server, utf8) { AutoFlush = true };
 
                 using var helloCts = CancellationTokenSource.CreateLinkedTokenSource(token);
                 helloCts.CancelAfter(TimeSpan.FromSeconds(10));
-                var hello = OutlookPipeMessage.TryDecode(await reader.ReadLineAsync(helloCts.Token));
+                var hello = OutlookPipeMessage.TryDecode(await ReadLineBoundedAsync(reader, 262_144, helloCts.Token));
                 if (hello?.T != "hello" || hello.Secret is null
                     || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hello.Secret), Encoding.UTF8.GetBytes(secret)))
                 {
@@ -154,7 +157,7 @@ public sealed class OutlookHelperHost : IDisposable
                 connectedAt = Stopwatch.GetTimestamp();
 
                 string? line;
-                while ((line = await reader.ReadLineAsync(token)) != null)
+                while ((line = await ReadLineBoundedAsync(reader, 262_144, token)) != null)
                 {
                     var message = OutlookPipeMessage.TryDecode(line);
                     if (message is null) continue;
@@ -192,8 +195,32 @@ public sealed class OutlookHelperHost : IDisposable
         var security = new PipeSecurity();
         var user = WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("No current user SID.");
         security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, security);
     }
+
+    static async Task<string?> ReadLineBoundedAsync(StreamReader reader, int maxChars, CancellationToken ct)
+    {
+        var sb = new StringBuilder();
+        var buf = new char[1];
+        while (true)
+        {
+            int read = await reader.ReadAsync(buf.AsMemory(), ct);
+            if (read == 0) return sb.Length > 0 ? sb.ToString() : null;
+            char ch = buf[0];
+            if (ch == '\n')
+            {
+                if (sb.Length > 0 && sb[^1] == '\r') sb.Length--;
+                return sb.ToString();
+            }
+            if (sb.Length >= maxChars) throw new InvalidDataException("Outlook helper pipe message exceeded maximum length.");
+            sb.Append(ch);
+        }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle Pipe, out uint ClientProcessId);
 
     static void KillHelper(int pid)
     {

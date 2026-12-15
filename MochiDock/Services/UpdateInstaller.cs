@@ -8,6 +8,12 @@ using Microsoft.Win32;
 
 namespace MochiDock.Services;
 
+public sealed record VerifiedUpdateSetup
+{
+    internal VerifiedUpdateSetup(string path) => Path = path;
+    public string Path { get; }
+}
+
 /// <summary>The downloaded setup did not match what the release says it should be; it was deleted and not run.</summary>
 public sealed class UpdateVerificationException(string message) : Exception(message);
 
@@ -56,9 +62,15 @@ public sealed class UpdateInstaller
     /// Downloads the setup to the Updates folder, hashing as it goes, and returns its path once its size and SHA-256 match the release.
     /// A mismatch deletes the file and throws <see cref="UpdateVerificationException"/>; a cancel or failure leaves no partial file.
     /// </summary>
-    public async Task<string> DownloadAsync(UpdateInstallerAsset asset, IProgress<(long Done, long Total)>? progress, CancellationToken ct)
+    public async Task<VerifiedUpdateSetup> DownloadAsync(UpdateInstallerAsset asset, IProgress<(long Done, long Total)>? progress, CancellationToken ct)
     {
-        if (!asset.DownloadUrl.StartsWith(UpdateFeed.DownloadPrefix, StringComparison.Ordinal) || Path.GetFileName(asset.Name) != asset.Name)
+        if (string.IsNullOrWhiteSpace(asset.Name) ||
+            Path.GetFileName(asset.Name) != asset.Name ||
+            !asset.Name.StartsWith("MochiDock-Setup-", StringComparison.Ordinal) ||
+            !asset.Name.EndsWith(".exe", StringComparison.Ordinal) ||
+            !UpdateFeed.IsTrustedDownloadUrl(asset.DownloadUrl, asset.Name) ||
+            asset.Size <= 0 || asset.Size > UpdateFeed.MaxInstallerBytes ||
+            asset.Sha256.Length != 64 || !asset.Sha256.All(Uri.IsHexDigit))
             throw new UpdateVerificationException("The update does not come from MochiDock's releases, so it was not downloaded.");
         EnsureProtectedStagingFolder();
         string path = Path.Combine(Folder, asset.Name), partial = path + ".part";
@@ -66,7 +78,7 @@ public sealed class UpdateInstaller
         {
             using var response = await _http.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            if (response.RequestMessage?.RequestUri is { } final && final.Scheme != Uri.UriSchemeHttps)
+            if (response.RequestMessage?.RequestUri is not { Scheme: "https" })
                 throw new UpdateVerificationException("The update was not served over a secure connection, so it was not installed.");
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             long done = 0;
@@ -99,7 +111,7 @@ public sealed class UpdateInstaller
             if (!string.Equals(Convert.ToHexString(hash.GetHashAndReset()), asset.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new UpdateVerificationException("The download didn't match the release's checksum, so it was not installed.");
             File.Move(partial, path, overwrite: true);
-            return path;
+            return new VerifiedUpdateSetup(path);
         }
         catch
         {
@@ -109,13 +121,13 @@ public sealed class UpdateInstaller
     }
 
     /// <summary>Starts the verified setup silently; it closes MochiDock, installs over it and starts it again.</summary>
-    public static bool Launch(string setupPath)
+    public static bool Launch(VerifiedUpdateSetup setup)
     {
-        string fullSetup = Path.GetFullPath(setupPath);
+        string fullSetup = Path.GetFullPath(setup.Path);
         string expectedDir = Path.GetFullPath(Folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         if (!fullSetup.StartsWith(expectedDir, StringComparison.OrdinalIgnoreCase))
             throw new UpdateVerificationException("Refusing to launch an update outside the protected staging folder.");
-        if (!AppDataPaths.IsRedirected && ((File.GetAttributes(Folder) & FileAttributes.ReparsePoint) != 0 || (File.GetAttributes(fullSetup) & FileAttributes.ReparsePoint) != 0))
+        if (!AppDataPaths.IsRedirected && (IsReparsePoint(Path.GetDirectoryName(Folder)) || IsReparsePoint(Folder) || IsReparsePoint(fullSetup)))
             throw new UpdateVerificationException("Refusing to launch an update through a symbolic link or junction.");
         using var process = Process.Start(new ProcessStartInfo(fullSetup, SetupArguments) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(fullSetup) });
         return process != null;
@@ -129,28 +141,46 @@ public sealed class UpdateInstaller
             try
             {
                 if (!Directory.Exists(dir)) continue;
-                foreach (var file in Directory.EnumerateFiles(dir)) TryDelete(file);
+                if (IsReparsePoint(Path.GetDirectoryName(dir)) || IsReparsePoint(dir)) continue;
+                foreach (var file in Directory.EnumerateFiles(dir))
+                {
+                    if (IsReparsePoint(file)) continue;
+                    if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".part", StringComparison.OrdinalIgnoreCase))
+                        TryDelete(file);
+                }
             }
             catch (Exception ex) { AppLog.Warn("Update", ex); }
         }
     }
 
+    private static bool IsReparsePoint(string? path) =>
+        !string.IsNullOrEmpty(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
     private static void EnsureProtectedStagingFolder()
     {
         Directory.CreateDirectory(Folder);
         if (AppDataPaths.IsRedirected) return;
-        if ((File.GetAttributes(Folder) & FileAttributes.ReparsePoint) != 0)
+        if (IsReparsePoint(Path.GetDirectoryName(Folder)) || IsReparsePoint(Folder))
             throw new UpdateVerificationException("The update staging folder cannot be a symbolic link or junction.");
         if (!OperatingSystem.IsWindows()) return;
 
-        // Protect the staging folder with Administrators + SYSTEM Full Control only (no standard-user write access).
-        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW("D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)", 1 /* SDDL_REVISION_1 */, out IntPtr sd, out _))
+        // Protect the staging folder with Administrators as owner and Administrators + SYSTEM Full Control only.
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW("O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)", 1 /* SDDL_REVISION_1 */, out IntPtr sd, out _))
             throw new UpdateVerificationException($"Could not build ACL for update staging folder ({Marshal.GetLastWin32Error()}).");
         try
         {
+            if (!GetSecurityDescriptorOwner(sd, out IntPtr owner, out _) || owner == IntPtr.Zero)
+                throw new UpdateVerificationException("Could not extract owner for update staging folder.");
             if (!GetSecurityDescriptorDacl(sd, out bool daclPresent, out IntPtr dacl, out _) || !daclPresent)
                 throw new UpdateVerificationException("Could not extract DACL for update staging folder.");
-            uint err = SetNamedSecurityInfoW(Folder, 1 /* SE_FILE_OBJECT */, 0x00000004u /* DACL_SECURITY_INFORMATION */ | 0x80000000u /* PROTECTED_DACL_SECURITY_INFORMATION */, IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
+            uint err = SetNamedSecurityInfoW(
+                Folder,
+                1 /* SE_FILE_OBJECT */,
+                0x00000001u /* OWNER_SECURITY_INFORMATION */ | 0x00000004u /* DACL_SECURITY_INFORMATION */ | 0x80000000u /* PROTECTED_DACL_SECURITY_INFORMATION */,
+                owner,
+                IntPtr.Zero,
+                dacl,
+                IntPtr.Zero);
             if (err != 0)
                 throw new UpdateVerificationException($"Could not secure update staging folder (Win32 {err}).");
         }
@@ -161,10 +191,16 @@ public sealed class UpdateInstaller
     }
 
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(string stringSecurityDescriptor, uint stringSDRevision, out IntPtr securityDescriptor, out uint securityDescriptorSize);
 
     [DllImport("advapi32.dll", SetLastError = true)]
-    private static extern bool GetSecurityDescriptorDacl(IntPtr pSecurityDescriptor, out bool lpbDaclPresent, out IntPtr pDacl, out bool lpbDaclDefaulted);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSecurityDescriptorOwner(IntPtr pSecurityDescriptor, out IntPtr pOwner, [MarshalAs(UnmanagedType.Bool)] out bool lpbOwnerDefaulted);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSecurityDescriptorDacl(IntPtr pSecurityDescriptor, [MarshalAs(UnmanagedType.Bool)] out bool lpbDaclPresent, out IntPtr pDacl, [MarshalAs(UnmanagedType.Bool)] out bool lpbDaclDefaulted);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
     private static extern uint SetNamedSecurityInfoW(string pObjectName, int objectType, uint securityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);

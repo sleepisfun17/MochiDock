@@ -54,7 +54,7 @@ public class Batch4SecurityDownloadsTests
     public void UpdateInstallerStagesUnderProgramDataAndRejectsOutsidePathsOnLaunch()
     {
         Assert.StartsWith(AppDataPaths.ProgramData, UpdateInstaller.Folder, StringComparison.OrdinalIgnoreCase);
-        Assert.Throws<UpdateVerificationException>(() => UpdateInstaller.Launch(Path.Combine(Path.GetTempPath(), "evil.exe")));
+        Assert.Throws<UpdateVerificationException>(() => UpdateInstaller.Launch(new VerifiedUpdateSetup(Path.Combine(Path.GetTempPath(), "evil.exe"))));
 
         string legacyUpdates = Path.Combine(AppDataPaths.Local, "Updates");
         Directory.CreateDirectory(legacyUpdates);
