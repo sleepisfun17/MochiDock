@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -33,11 +34,23 @@ public sealed class RollingNumberTextBlock : Grid
         ClipToBounds = true;
         _outgoing.Typography.NumeralAlignment = FontNumeralAlignment.Tabular;
         _incoming.Typography.NumeralAlignment = FontNumeralAlignment.Tabular;
+        // The app has an implicit TextBlock style (12 pt body text) that beats an inherited TextElement.FontSize, so the inner blocks
+        // follow this control's own TextElement values through bindings, which an implicit style does not override.
+        foreach (var block in new[] { _outgoing, _incoming })
+        {
+            BindToSelf(block, TextBlock.FontSizeProperty, TextElement.FontSizeProperty);
+            BindToSelf(block, TextBlock.FontWeightProperty, TextElement.FontWeightProperty);
+            BindToSelf(block, TextBlock.FontFamilyProperty, TextElement.FontFamilyProperty);
+            BindToSelf(block, TextBlock.ForegroundProperty, TextElement.ForegroundProperty);
+        }
         _outgoing.RenderTransform = _outShift;
         _incoming.RenderTransform = _inShift;
         Children.Add(_outgoing);
         Children.Add(_incoming);
     }
+
+    private void BindToSelf(TextBlock block, DependencyProperty target, DependencyProperty source) =>
+        block.SetBinding(target, new System.Windows.Data.Binding { Source = this, Path = new PropertyPath(source) });
 
     private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
