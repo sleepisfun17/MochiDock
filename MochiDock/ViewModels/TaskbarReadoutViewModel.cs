@@ -601,11 +601,33 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         {
             var options = BuildOptions();
             if (!options.NeedsSampler || _stopped) { _timer.Stop(); return; }
-            _sample = _host.SampleTaskbar(options.Needs);
-            RefreshBlocks();
+            // Reading counters, adapters and sensors can block: sample on a pool thread, one at a time, and apply on the UI thread.
+            if (Interlocked.CompareExchange(ref _sampleRunning, 1, 0) != 0) return;
+            var needs = options.Needs;
+            var dispatcher = _timer.Dispatcher;
+            _ = Task.Run(() =>
+            {
+                TaskbarSample? result = null;
+                try { result = _host.SampleTaskbar(needs); }
+                catch (Exception ex) { AppLog.Warn("Taskbar", ex); }
+                try
+                {
+                    dispatcher.BeginInvoke(() =>
+                    {
+                        Volatile.Write(ref _sampleRunning, 0);
+                        // Dropped when the sampler was stopped (locked, display off, shutdown) while the read was in flight.
+                        if (result is null || _stopped || !_timer.IsEnabled) return;
+                        _sample = result;
+                        RefreshBlocks();
+                    });
+                }
+                catch (Exception ex) { AppLog.Warn("Taskbar", ex); }
+            });
         }
         catch (Exception ex) { AppLog.Warn("Taskbar", ex); }
     }
+
+    private int _sampleRunning;
 
     private TaskbarSnapshot BuildLiveSnapshot(TaskbarOptions options) => new()
     {

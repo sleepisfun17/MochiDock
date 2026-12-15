@@ -237,8 +237,40 @@ public sealed class BatteryViewModel : INotifyPropertyChanged
         if (!force && now - _lastPowerSampleUtc < PowerSampleInterval) return;
         _lastPowerSampleUtc = now;
         // A sensor or driver failure must never take the hardware tick down: the chip just shows "-".
-        try { LatestPower = SamplePower(); }
-        catch (Exception ex) { LatestPower = null; AppLog.Warn("Power", ex); }
+        PowerReading? reading;
+        try { reading = SamplePower(); }
+        catch (Exception ex) { reading = null; AppLog.Warn("Power", ex); }
+        ApplyPowerReading(reading);
+    }
+
+    private int _powerSampleRunning;
+
+    /// <summary>
+    /// Same as <see cref="SamplePowerTick"/> but reads the sensors (NVML, energy meter, battery rate) on a pool thread and
+    /// applies the result on the UI thread, so the hardware tick never blocks on a slow driver. One sample at a time.
+    /// </summary>
+    public void RequestPowerSample(bool force = false)
+    {
+        var now = DateTime.UtcNow;
+        if (!force && now - _lastPowerSampleUtc < PowerSampleInterval) return;
+        if (Interlocked.CompareExchange(ref _powerSampleRunning, 1, 0) != 0) return;
+        _lastPowerSampleUtc = now;
+        _ = Task.Run(() =>
+        {
+            PowerReading? reading;
+            try { reading = SamplePower(); }
+            catch (Exception ex) { reading = null; AppLog.Warn("Power", ex); }
+            App.BeginOnUI(() =>
+            {
+                Volatile.Write(ref _powerSampleRunning, 0);
+                ApplyPowerReading(reading);
+            });
+        });
+    }
+
+    private void ApplyPowerReading(PowerReading? reading)
+    {
+        LatestPower = reading;
         if (LatestPower != null) _powerHistory.Add(LatestPower.Watts, LatestPower.CpuW, LatestPower.GpuW);
         if (ShowPowerChip || PowerSampled != null)
         {

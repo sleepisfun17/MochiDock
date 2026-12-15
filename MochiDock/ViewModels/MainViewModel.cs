@@ -849,7 +849,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                             NoteFullSample();
                             UpdateMascotFromHardware(HardwareStats);
                             if (EnableHardwareAlerts) CheckHardwareAlerts();
-                            Battery.SamplePowerTick();
+                            Battery.RequestPowerSample();
                         }
                         else if (_mascotGpuHot || _mascotOverloaded)
                         {

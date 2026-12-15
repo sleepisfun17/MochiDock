@@ -81,9 +81,16 @@ public sealed class HardwareMonitorService : IDisposable
     /// One taskbar reading: CPU load (own GetSystemTimes delta), RAM, GPU load (NVML, or lazily created PDH GPU Engine wildcard counters),
     /// temperatures (sensor reader and NVML, refreshed at most every 2 s; the CPU one is the estimate marked as such when no sensor reading exists),
     /// disk activity (100 minus the PhysicalDisk % Idle Time counter, created on first use) and network bytes per second (the active adapters' counters,
-    /// the adapter list refreshed every 10 s). Call on the UI thread, like <see cref="GetLightSample"/>.
+    /// the adapter list refreshed every 10 s). Serialized by a lock; the taskbar view model calls it from a pool thread, one sample at a time.
     /// </summary>
     public MochiDock.Core.TaskbarSample SampleTaskbar(MochiDock.Core.TaskbarNeeds needs)
+    {
+        lock (_taskbarGate) return SampleTaskbarCore(needs);
+    }
+
+    private readonly object _taskbarGate = new();
+
+    private MochiDock.Core.TaskbarSample SampleTaskbarCore(MochiDock.Core.TaskbarNeeds needs)
     {
         double? cpu = null, gpu = null, ram = null, disk = null, down = null, up = null;
         double? cpuTemp = null, gpuTemp = null;
@@ -171,7 +178,7 @@ public sealed class HardwareMonitorService : IDisposable
     }
 
     /// <summary>Forget the taskbar sampler's last readings (after the PC was locked or the display off), so the first rates are not averaged over the pause.</summary>
-    public void ResetTaskbarSampling() { _taskbarCpu.Reset(); _taskbarNet.Reset(); _taskbarNetAdapterId = null; _taskbarTempsTicks = 0; _taskbarPdhGpuPrimed = false; }
+    public void ResetTaskbarSampling() { lock (_taskbarGate) { _taskbarCpu.Reset(); _taskbarNet.Reset(); _taskbarNetAdapterId = null; _taskbarTempsTicks = 0; _taskbarPdhGpuPrimed = false; } }
 
     private double? ReadTaskbarPdhGpuLoad()
     {
@@ -2213,9 +2220,12 @@ private float _lastGpuUsage;
         try { _vramCounter?.Dispose(); } catch { }
         try { _diskReadCounter?.Dispose(); } catch { }
         try { _diskWriteCounter?.Dispose(); } catch { }
-        try { _taskbarDiskIdle?.Dispose(); } catch { }
-        _taskbarDiskIdle = null;
-        CloseTaskbarPdhGpu();
+        lock (_taskbarGate)
+        {
+            try { _taskbarDiskIdle?.Dispose(); } catch { }
+            _taskbarDiskIdle = null;
+            CloseTaskbarPdhGpu();
+        }
         _cpuCounter = null;
         _gpuCounter = null;
         _vramCounter = null;

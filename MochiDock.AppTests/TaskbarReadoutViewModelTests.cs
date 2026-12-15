@@ -17,7 +17,8 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
     {
         public AppSettings Settings { get; } = new();
         public int Saves { get; private set; }
-        public int Samples { get; private set; }
+        public int Samples => Volatile.Read(ref _samples);
+        private int _samples;
         public bool BatteriesHidden { get; private set; }
         public bool Locked { get; set; }
         public WeatherInfo? Weather { get; set; }
@@ -48,7 +49,7 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
         public void ResetTaskbarSampling() { }
         public TaskbarSample SampleTaskbar(TaskbarNeeds needs)
         {
-            Samples++;
+            Interlocked.Increment(ref _samples);
             return new TaskbarSample { CpuPercent = 42 };
         }
         public string DetectedCpuName => "Test CPU";
@@ -88,6 +89,12 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
         Assert.Equal(1, host.Saves);
         Assert.Contains(nameof(TaskbarReadoutViewModel.ShowCpuLoad), changed);
         Assert.True(vm.IsSampling);
+        // The sample runs on a pool thread and is applied through the dispatcher: pump it until the block shows up.
+        for (int i = 0; i < 200 && !vm.Blocks.Any(b => b.Kind == TaskbarBlockKind.System); i++)
+        {
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Thread.Sleep(10);
+        }
         Assert.True(host.Samples >= 1);
         Assert.Contains(vm.Blocks, b => b.Kind == TaskbarBlockKind.System);
         Assert.True(blocksChanged >= 1);
