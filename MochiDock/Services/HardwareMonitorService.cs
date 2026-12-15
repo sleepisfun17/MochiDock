@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace MochiDock.Services;
 
-public class HardwareMonitorService : IDisposable
+public sealed class HardwareMonitorService : IDisposable
 {
     private readonly MochiDock.Core.NetworkHistory _networkHistory = new();
     private readonly MochiDock.Core.ProcessCpuSampler _processCpu = new();

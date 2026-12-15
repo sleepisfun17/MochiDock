@@ -23,6 +23,8 @@ public static class MediaDownloadService
         return ToolLocator.FindFfmpeg(AppDomain.CurrentDomain.BaseDirectory, localAppData, Environment.GetEnvironmentVariable("PATH"), File.Exists);
     }
 
+    private static readonly HttpClient s_http = new() { Timeout = TimeSpan.FromSeconds(60) };
+
     public static async Task<string?> EnsureYtDlpAsync(CancellationToken ct = default)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -36,11 +38,10 @@ public static class MediaDownloadService
 
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             const string baseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
-            var sums = await client.GetStringAsync(baseUrl + "SHA2-256SUMS", ct);
+            var sums = await s_http.GetStringAsync(baseUrl + "SHA2-256SUMS", ct);
             var expected = YtDlpCommand.FindExpectedHash(sums, "yt-dlp.exe");
-            var bytes = await client.GetByteArrayAsync(baseUrl + "yt-dlp.exe", ct);
+            var bytes = await s_http.GetByteArrayAsync(baseUrl + "yt-dlp.exe", ct);
             if (bytes.Length > 10000 && YtDlpCommand.HashMatches(bytes, expected))
             {
                 var tempPath = targetPath + ".download-" + Guid.NewGuid().ToString("N");

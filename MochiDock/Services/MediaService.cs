@@ -9,7 +9,7 @@ using System.Diagnostics;
 
 namespace MochiDock.Services;
 
-public class MediaService : IDisposable
+public sealed class MediaService : IDisposable
 {
     private readonly Dispatcher _dispatcher = System.Windows.Application.Current.Dispatcher;
     private readonly MediaSeekExecutor _seekExecutor=new();
