@@ -253,7 +253,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
     $daily=[double[]](1..30|ForEach-Object{($_ % 5)*1800})
     $tileType=$assembly.GetType('MochiDock.Views.Cards.GameTile')
     $tiles=New-List $tileType @(@('League of Legends','VALORANT','PUBG: BATTLEGROUNDS with a very long shortcut name','Biped 2','Minecraft','Stardew Valley')|ForEach-Object{
-     [Activator]::CreateInstance($tileType,@([string]$_,[string]$_,[string]'',$null,[Activator]::CreateInstance($statsType,@([double]5400,[double]38000,[double]120000,[double]900000,[datetime]$today,[double[]]$daily)),[double]142))})
+     [Activator]::CreateInstance($tileType,@([string]$_,[string]$_,[string]'',$null,[Activator]::CreateInstance($statsType,@([double]5400,[double]38000,[double]120000,[double]900000,[datetime]$today,[double[]]$daily)),[double]142,$null))})
     $model=[Activator]::CreateInstance($assembly.GetType('MochiDock.Views.Cards.GamesModel'),@(,$tiles))
    }else{
     $streak=[Activator]::CreateInstance($core.GetType('MochiDock.Core.CareStreakResult'),@(8,12))
