@@ -179,8 +179,9 @@ public static class DeviceBatteryScanner
                     : BatteryDeviceKind.Other;
                 var name = group.Select(x => x.Product).FirstOrDefault(p => p.Length > 0) ?? "HID device";
                 claimed.Add(group.Key);
+                Guid? containerId = c.ContainerId != Guid.Empty ? c.ContainerId : null;
                 yield return new DeviceBatteryReading($"hid:{group.Key.Vid:X4}:{group.Key.Pid:X4}", name, kind, "HID",
-                    HidBatteryScale.Percent(v.Value, v.Min, v.Max, group.Key.Vid), false, true, now);
+                    HidBatteryScale.Percent(v.Value, v.Min, v.Max, group.Key.Vid), false, true, now, ContainerId: containerId);
                 break;
             }
         }
@@ -203,19 +204,21 @@ public static class DeviceBatteryScanner
 
     static IEnumerable<DeviceBatteryReading> Bluetooth(List<DeviceBatteryReading> already, DateTimeOffset now)
     {
-        var known = already.Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var knownNames = already.Where(r => r.ContainerId is null).Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var knownContainers = already.Where(r => r.ContainerId is { } c && c != Guid.Empty).Select(r => r.ContainerId!.Value).ToHashSet();
         foreach (var group in HidNative.EnumerateBluetooth().Where(n => !n.HasProblem && n.Container != Guid.Empty).GroupBy(n => n.Container))
         {
+            if (knownContainers.Contains(group.Key)) continue;
             var battery = group.Select(n => n.Battery).FirstOrDefault(b => b is not null);
             if (battery is null) continue;
             var main = group.FirstOrDefault(n => n.InstanceId.Contains("\\DEV_", StringComparison.OrdinalIgnoreCase) && !n.InstanceId.StartsWith("BTHLEDEVICE", StringComparison.OrdinalIgnoreCase));
             var connected = main?.Connected ?? group.Select(n => n.Connected).FirstOrDefault(c => c is not null);
             var name = (main ?? group.First()).FriendlyName ?? "Bluetooth device";
             foreach (var suffix in NameSuffixes) if (name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) name = name[..^suffix.Length];
-            if (known.Contains(name)) continue;
+            if (knownNames.Contains(name)) continue;
             var cod = group.Select(n => n.ClassOfDevice).FirstOrDefault(c => c is not null);
             yield return new DeviceBatteryReading($"bt:{group.Key}", name, cod is { } code ? BluetoothClassOfDevice.Kind(code) : BatteryDeviceKind.Other,
-                "Bluetooth", battery, false, connected == true, now); // reported even when disconnected so the merge drops a stale copy at once
+                "Bluetooth", battery, false, connected == true, now, ContainerId: group.Key); // reported even when disconnected so the merge drops a stale copy at once
         }
     }
 }

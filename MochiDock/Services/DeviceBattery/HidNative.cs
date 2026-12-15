@@ -7,7 +7,7 @@ namespace MochiDock.Services.DeviceBattery;
 
 /// <summary>One top-level HID collection as seen by the Windows HID stack.</summary>
 public sealed record HidCollection(string Path, ushort Vid, ushort Pid, int Interface, ushort UsagePage, ushort Usage,
-    int InputLength, int FeatureLength, int InputValueCaps, int FeatureValueCaps, string Product, int OutputLength = 0);
+    int InputLength, int FeatureLength, int InputValueCaps, int FeatureValueCaps, string Product, int OutputLength = 0, Guid ContainerId = default);
 
 public readonly record struct HidValueCap(ushort UsagePage, ushort Usage, byte ReportId, ushort LinkCollection, int LogicalMin, int LogicalMax, bool Feature);
 
@@ -55,7 +55,7 @@ public static class HidNative
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr SetupDiGetClassDevsW(ref Guid guid, string? enumerator, IntPtr parent, uint flags);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr SetupDiGetClassDevsW(IntPtr guid, string? enumerator, IntPtr parent, uint flags);
     [DllImport("setupapi.dll", SetLastError = true)] static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr info, ref Guid guid, uint index, ref SpDeviceInterfaceData data);
-    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetupDiGetDeviceInterfaceDetailW(IntPtr set, ref SpDeviceInterfaceData data, IntPtr detail, uint size, out uint required, IntPtr info);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetupDiGetDeviceInterfaceDetailW(IntPtr set, ref SpDeviceInterfaceData data, IntPtr detail, uint size, out uint required, ref SpDevInfoData info);
     [DllImport("setupapi.dll", SetLastError = true)] static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref SpDevInfoData data);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SpDevInfoData data, StringBuilder id, uint size, out uint required);
     [DllImport("setupapi.dll", SetLastError = true)] static extern bool SetupDiGetDevicePropertyW(IntPtr set, ref SpDevInfoData data, ref DevPropKey key, out uint type, byte[] buffer, uint size, out uint required, uint flags);
@@ -76,7 +76,7 @@ public static class HidNative
             {
                 var data = new SpDeviceInterfaceData { Size = (uint)Marshal.SizeOf<SpDeviceInterfaceData>() };
                 if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref hid, index, ref data)) break;
-                var path = InterfacePath(set, ref data);
+                var path = InterfacePath(set, ref data, out var containerId);
                 if (path is null) continue;
                 using var handle = Open(path);
                 if (handle.IsInvalid) continue;
@@ -87,7 +87,7 @@ public static class HidNative
                 {
                     if (HidP_GetCaps(preparsed, out var caps) != StatusSuccess) continue;
                     result.Add(new HidCollection(path, attributes.VendorId, attributes.ProductId, InterfaceNumber(path), caps.UsagePage, caps.Usage,
-                        caps.InputReportByteLength, caps.FeatureReportByteLength, caps.NumberInputValueCaps, caps.NumberFeatureValueCaps, ProductString(handle), caps.OutputReportByteLength));
+                        caps.InputReportByteLength, caps.FeatureReportByteLength, caps.NumberInputValueCaps, caps.NumberFeatureValueCaps, ProductString(handle), caps.OutputReportByteLength, containerId));
                 }
                 finally { HidD_FreePreparsedData(preparsed); }
             }
@@ -96,15 +96,19 @@ public static class HidNative
         return result;
     }
 
-    static string? InterfacePath(IntPtr set, ref SpDeviceInterfaceData data)
+    static string? InterfacePath(IntPtr set, ref SpDeviceInterfaceData data, out Guid containerId)
     {
-        SetupDiGetDeviceInterfaceDetailW(set, ref data, IntPtr.Zero, 0, out var required, IntPtr.Zero);
+        containerId = Guid.Empty;
+        var devInfo = new SpDevInfoData { Size = (uint)Marshal.SizeOf<SpDevInfoData>() };
+        SetupDiGetDeviceInterfaceDetailW(set, ref data, IntPtr.Zero, 0, out var required, ref devInfo);
         if (required == 0) return null;
         var buffer = Marshal.AllocHGlobal((int)required);
         try
         {
             Marshal.WriteInt32(buffer, IntPtr.Size == 8 ? 8 : 6); // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W
-            return SetupDiGetDeviceInterfaceDetailW(set, ref data, buffer, required, out _, IntPtr.Zero) ? Marshal.PtrToStringUni(buffer + 4) : null;
+            if (!SetupDiGetDeviceInterfaceDetailW(set, ref data, buffer, required, out _, ref devInfo)) return null;
+            containerId = Property(set, ref devInfo, ContainerFmt, 2) is { Length: 16 } g ? new Guid(g) : Guid.Empty;
+            return Marshal.PtrToStringUni(buffer + 4);
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }

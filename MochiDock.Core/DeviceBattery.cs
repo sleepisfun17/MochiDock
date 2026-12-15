@@ -3,7 +3,7 @@ namespace MochiDock.Core;
 public enum BatteryDeviceKind { Other, Mouse, Keyboard, Headset, Gamepad, Phone }
 
 /// <summary>One wireless device battery reading. <paramref name="Percent"/> is null when the device is present but the level is unknown.</summary>
-public sealed record DeviceBatteryReading(string Key, string Name, BatteryDeviceKind Kind, string Via, int? Percent, bool Charging, bool Connected, DateTimeOffset ReadAtUtc, bool Stale = false);
+public sealed record DeviceBatteryReading(string Key, string Name, BatteryDeviceKind Kind, string Via, int? Percent, bool Charging, bool Connected, DateTimeOffset ReadAtUtc, bool Stale = false, Guid? ContainerId = null);
 
 /// <summary>One device slot of a Rongyuan receiver reply.</summary>
 public readonly record struct RongyuanSlot(bool Present, int? Percent);
@@ -545,7 +545,9 @@ public static class DeviceBatteryDedupe
 {
     public static IReadOnlyList<DeviceBatteryReading> Collapse(IReadOnlyList<DeviceBatteryReading> readings) =>
         readings
-            .GroupBy(r => (Normalize(r.Name), r.Kind))
+            .GroupBy(r => r.ContainerId is { } cid && cid != Guid.Empty
+                ? $"cid:{cid:N}"
+                : $"name:{Normalize(r.Name)}|{(int)r.Kind}")
             .Select(g => g.OrderByDescending(r => r.Connected)
                 .ThenBy(r => r.Stale)
                 .ThenByDescending(r => r.Via.Contains("cable", StringComparison.OrdinalIgnoreCase) || r.Charging)

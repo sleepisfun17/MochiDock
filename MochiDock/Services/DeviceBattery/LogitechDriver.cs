@@ -63,23 +63,25 @@ static class LogitechDriver
             using var longChannel = longCollection is null ? null : HidppChannel.Open(longCollection, true);
             var primary = longChannel ?? shortChannel;
             if (primary is null) continue;
-            var isReceiver = (longCollection ?? shortCollection)!.Product.Contains("Receiver", StringComparison.OrdinalIgnoreCase);
+            var primaryCol = (longCollection ?? shortCollection)!;
+            var isReceiver = primaryCol.Product.Contains("Receiver", StringComparison.OrdinalIgnoreCase);
+            Guid? containerId = !isReceiver && primaryCol.ContainerId != Guid.Empty ? primaryCol.ContainerId : null;
             var indices = isReceiver ? new byte[] { 1, 2, 3, 4, 5, 6 } : new byte[] { 0xFF };
             foreach (var index in indices)
             {
-                var reading = ReadDevice(group.Key.Pid, primary, shortChannel, index, isReceiver, now);
+                var reading = ReadDevice(group.Key.Pid, primary, shortChannel, index, isReceiver, now, containerId);
                 if (reading is not null) readings.Add(reading);
             }
         }
         return readings;
     }
 
-    static DeviceBatteryReading? ReadDevice(ushort pid, HidppChannel primary, HidppChannel? shortChannel, byte index, bool isReceiver, DateTimeOffset now)
+    static DeviceBatteryReading? ReadDevice(ushort pid, HidppChannel primary, HidppChannel? shortChannel, byte index, bool isReceiver, DateTimeOffset now, Guid? containerId)
     {
         var cacheKey = $"{pid:X4}:{index}";
         if (Cache.TryGetValue(cacheKey, out var known))
         {
-            if (ReadBattery(primary, index, known.BatteryFeature, known.BatteryIndex) is { } cached) return Reading(pid, index, known, cached, isReceiver, now);
+            if (ReadBattery(primary, index, known.BatteryFeature, known.BatteryIndex) is { } cached) return Reading(pid, index, known, cached, isReceiver, now, containerId);
             Cache.TryRemove(cacheKey, out _); // the device changed or fell asleep: rediscover from the ping on this scan
         }
 
@@ -105,13 +107,13 @@ static class LogitechDriver
         var info = new Known(name, kind, batteryFeature, batteryIndex, unit);
         if (ReadBattery(primary, index, batteryFeature, batteryIndex) is not { } battery) return null;
         Cache[cacheKey] = info;
-        return Reading(pid, index, info, battery, isReceiver, now);
+        return Reading(pid, index, info, battery, isReceiver, now, containerId);
     }
 
-    static DeviceBatteryReading Reading(ushort pid, byte index, Known known, (int? Percent, bool Charging) battery, bool isReceiver, DateTimeOffset now)
+    static DeviceBatteryReading Reading(ushort pid, byte index, Known known, (int? Percent, bool Charging) battery, bool isReceiver, DateTimeOffset now, Guid? containerId)
     {
         var key = known.Unit.Length > 0 ? $"logi:{known.Unit}" : $"logi:{pid:X4}:{index}";
-        return new DeviceBatteryReading(key, LogitechProtocol.DisplayName(known.Name), known.Kind, isReceiver ? "2.4 GHz receiver" : "USB cable", battery.Percent, battery.Charging, true, now);
+        return new DeviceBatteryReading(key, LogitechProtocol.DisplayName(known.Name), known.Kind, isReceiver ? "2.4 GHz receiver" : "USB cable", battery.Percent, battery.Charging, true, now, ContainerId: containerId);
     }
 
     static byte FeatureIndex(HidppChannel channel, byte index, ushort featureId)
