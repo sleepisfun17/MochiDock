@@ -719,7 +719,8 @@ public class GowaService : IWhatsAppClient
                 }
             }
         }
-        Start();
+        // Start waits on the lifecycle gate and kills/launches processes and touches files: keep that off the caller's (UI) thread.
+        await Task.Run(Start, CancellationToken.None).ConfigureAwait(false);
     }
 
     public void Start()
