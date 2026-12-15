@@ -11,7 +11,7 @@ const items = [
   { name: 'dock', src: 'promo-hover.mp4', h: 184, s: 0.9, d: 4.9 },
   { name: 'japanese-lyrics', src: 'promo-compact-lyrics.mp4', h: 74, s: 0.5, d: 4.5, compact: true },
   { name: 'volume-mixer', src: 'promo-volume-mixer.mp4', h: 304, s: 0.5, d: 4.5 },
-  { name: 'live-stats', src: 'promo-stats-tour.mp4', h: 356, s: 0.5, d: 18.0 },
+  { name: 'live-stats', src: 'promo-stats-tour.mp4', h: 356, s: 0.5, d: 16.0 },
   { name: 'network', src: 'promo-network.mp4', h: 356, s: 0.5, d: 4.5 },
   { name: 'power', src: 'promo-power.mp4', h: 356, s: 0.5, d: 4.5 },
   { name: 'gaming', src: 'promo-gaming.mp4', h: 0, s: 1.0, d: 5.0 },
