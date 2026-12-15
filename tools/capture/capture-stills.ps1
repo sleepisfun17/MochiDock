@@ -1,5 +1,5 @@
-﻿param([Parameter(Mandatory)][ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme,
-      [ValidateSet('', 'auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma')][string]$Mascot = '',
+﻿param([ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme = 'default',
+      [ValidateSet('', 'auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma')][string]$Mascot = 'mochi',
       [switch]$Apply,
       [string]$OutDir = (Join-Path $PSScriptRoot '..\..\docs\images\live'))
 # Captures the running dock card by card into $OutDir as <card>-<theme>.png (<card>-<theme>-<mascot>.png when -Mascot names one).

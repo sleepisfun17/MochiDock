@@ -56,13 +56,18 @@ Open the per-app volume mixer from the Media card to adjust or mute apps individ
   <img src="docs/media/mochidock-volume-mixer.webp" alt="MochiDock Media card showing per-app volume sliders and mute buttons" width="660">
 </p>
 
+<p align="center">
+  <img src="docs/media/mochidock-audio-switch.webp" alt="Switching audio output devices from the MochiDock Media card" width="660"><br>
+  <sub><b>Audio output switcher</b></sub>
+</p>
+
 ### Live stats, network & power
 
 Real-time **Stats** views for CPU (per-core bars, clocks, temps), GPU, Memory, Drives, Network (upload/download speed, usage trajectory, ping), Top Processes, 24-hour history, **Power & Batteries** (stacked desktop CPU/GPU/other wattage or laptop draw), and wireless mouse/keyboard/headset battery levels.
 
 <p align="center">
-  <img src="docs/media/mochidock-live-stats.webp" alt="The Stats card cycling through CPU, GPU, and memory while live charts and top processes update" width="660"><br>
-  <sub><b>Live Stats</b></sub>
+  <img src="docs/media/mochidock-live-stats.webp" alt="The Stats card cycling through CPU, GPU, Memory, Drives, Network, Power, and Games while live charts and top processes update" width="660"><br>
+  <sub><b>Live Stats (all 7 views)</b></sub>
 </p>
 
 <p align="center">
@@ -113,14 +118,63 @@ Optional daily modules you can switch on anytime from **Settings > Tabs & Module
 </p>
 
 <p align="center">
+  <img src="docs/media/mochidock-fasting.webp" alt="Ramadan and qadha fasting tracker inside the Prayer card" width="660"><br>
+  <sub><b>Ramadan &amp; qadha fasting tracker</b></sub>
+</p>
+
+<p align="center">
   <img src="docs/media/mochidock-fx-rates.webp" alt="FX Rates card showing USD/JPY, USD/IDR, and JPY/IDR quotes with a one-month trajectory chart" width="660"><br>
   <sub><b>FX Rates</b></sub>
+</p>
+
+### Daily & more
+
+Track your agenda, upcoming countdowns and daily habits, weekly focus/playtime review, your mascot's room, game launcher, and AI coding plan limits:
+
+<p align="center">
+  <img src="docs/media/mochidock-today.webp" alt="Today calendar and tasks card" width="660"><br>
+  <sub><b>Today</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-countdowns.webp" alt="Countdowns and daily habit chips" width="660"><br>
+  <sub><b>Countdowns &amp; habits</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-week.webp" alt="Week in review with focus minutes per day" width="660"><br>
+  <sub><b>Week in review</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-room.webp" alt="Mascot room with care streak, moods, and accessories" width="660"><br>
+  <sub><b>Mascot room</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-games.webp" alt="Games launcher and playtime card" width="660"><br>
+  <sub><b>Games</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-ai-usage.webp" alt="AI coding plan usage limits card" width="660"><br>
+  <sub><b>AI usage</b></sub>
 </p>
 
 ### Notifications & focus
 
 - **Multi-source inbox:** WhatsApp (multi-account with short aliases, quick replies & emoji reactions), Email (Gmail/IMAP app-password, Outlook Classic, Mailspring, one-click verification code copy), Discord, and all or selected Windows app notifications on the **Apps** card.
 - **Stay in control:** Color emoji support in the compact capsule, clear selection ring when multiple messages are queued, **Mute** per source (silences popups/sounds while keeping incoming messages stored in their tabs so you can review them later), 1h/8h **Snooze**, **Quiet hours**, and **Quiet while gaming** with allow-listed contacts.
+
+<p align="center">
+  <img src="docs/media/mochidock-notifications.webp" alt="Compact pill notification expanding on hover" width="660"><br>
+  <sub><b>Notifications</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-focus.webp" alt="Focus timer card" width="660"><br>
+  <sub><b>Focus timer</b></sub>
+</p>
 
 ---
 
@@ -129,13 +183,33 @@ Optional daily modules you can switch on anytime from **Settings > Tabs & Module
 Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night` (storm-night indigo), `Matcha` (warm oat and green), and `Penguin` (deep arctic charcoal with amber accents) in the dock's **Quick Settings** or searchable 6-group **Settings** window. Pair any theme with **Auto**, grey **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro** (electric black cat), **Shiro** (white cat), **Pengu** (penguin), **Usagi** (bunny), **Shiba** (Shiba Inu), or **Kuma** (bear), toggle the mouth separately for Kuro, Shiro, Pengu, Usagi, Shiba, and Kuma, and pick your status badge style (**3D charm**, **Speech bubble**, **3D sticker**, or **Off**). Turn on the **Desktop companion** to keep a draggable mascot on the desktop with speech bubbles for reminders and alerts.
 
 <p align="center">
-  <img src="docs/media/mochidock-themes.webp" alt="Switching between Default, Matcha, and Kuro Night themes in MochiDock Quick Settings" width="660"><br>
-  <sub><b>Theme switching in Quick Settings</b></sub>
+  <img src="docs/media/mochidock-themes.webp" alt="Switching between Default, Hojicha, Matcha, Kuro Night, and Penguin themes in MochiDock Quick Settings" width="660"><br>
+  <sub><b>Theme switching in Quick Settings (5 themes)</b></sub>
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-mascots.webp" alt="Switching from Kuro to Shiro in Quick Settings with spin transition" width="660"><br>
-  <sub><b>Mascot switching &amp; spin</b></sub>
+  <img src="docs/media/mochidock-mascots.webp" alt="Switching between all nine mascots in Quick Settings with spin transition" width="660"><br>
+  <sub><b>Mascot switching &amp; spin (9 mascots)</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-auto-hide.webp" alt="Auto-hide dock revealing from the top edge" width="660"><br>
+  <sub><b>Auto-hide</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-header-menu.webp" alt="Right-click header menu for quick tab and dock actions" width="660"><br>
+  <sub><b>Header right-click menu</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-popup.webp" alt="Mochi-themed pop-up anchored below the dock" width="660"><br>
+  <sub><b>Themed pop-ups</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-settings.webp" alt="Searchable 6-group MochiDock Settings window" width="660"><br>
+  <sub><b>Settings window</b></sub>
 </p>
 
 ![All nine mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba and Kuma) on the five theme grounds (Default, Hojicha, Kuro Night, Penguin and Matcha), each with its Idle, Music and Angry faces](docs/images/mascots-on-themes.png)
@@ -198,8 +272,12 @@ A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus d
 | **Notifications** | Compact pill notices that expand on hover; selection ring when several wait; per-source Mute keeps messages quietly stored in tabs; Apps card for all or selected Windows apps. | Email & Discord on, WhatsApp off, other apps none | Notifications, Email, WhatsApp |
 | **WhatsApp** | Multi-account messages, aliases, multi-line (`Shift+Enter`) & multi-reply flow, reactions, and read-sync via local or shared GOWA engine (starts nothing until enabled). | Off | WhatsApp |
 | **Email** | IMAP accounts (Gmail, Yahoo, iCloud with app password), Outlook Classic, Mailspring; verification code copy. | Ready, add an account | Email |
-| **Prayer times** | Location-aware Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders. | Off | Tabs & Modules, or Location & Prayer |
+| **Prayer times & fasting** | Location-aware Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders, plus Ramadan & qadha fasting tracker. | Off | Tabs & Modules, or Location & Prayer |
 | **Today & calendar** | Month calendar, up to 10 named, color-coded Google Calendar / `.ics` links (Work, Personal & more; [setup guide](docs/USER_GUIDE.md#connecting-google-calendar)), automatic & right-click mascot schedule badges (`Meeting`, `Eating`, `Gym`, `Working` with 45 min Coffee breaks), tasks with inline edit, snooze/reschedule & reminders, an optional quick-add task hotkey (`Ctrl+Alt+T`), optional Japan/Indonesia holidays. | Off | Tabs & Modules; links & holidays in Calendar |
+| **Countdowns & habits** | Upcoming all-day event, holiday, and birthday countdowns paired with daily tickable habit chips and streaks. | Off | Tabs & Modules |
+| **Week in review** | Weekly summary of focus minutes, tasks, and game playtime compared against the previous week. | Off | Tabs & Modules |
+| **Mascot room** | Interactive mascot room with petting, care streaks, today's mood breakdown, and unlockable accessories. | Off | Tabs & Modules |
+| **Games tab** | Game launcher, playtime chart, and average FPS history. | Off | Tabs & Modules; Gaming |
 | **FX rates** | Three currency pairs from 25 currencies (defaults USD/JPY, USD/IDR, JPY/IDR) with trajectory chart, no API key required. | Off | Tabs & Modules |
 | **AI usage** | Remaining quota tracking (with fractional % precision) for Claude, Codex, Antigravity, Cursor, Gemini, and GitHub Copilot, with optional low-usage alert. | Off | Tabs & Modules; providers in AI Usage |
 | **Taskbar readouts** | Custom Left/Right blocks beside the tray (CPU, GPU, memory, disk, network, prayer, weather, batteries) with themed hover cards & block menus. | Off | Taskbar |

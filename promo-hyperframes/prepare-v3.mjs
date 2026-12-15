@@ -47,6 +47,7 @@ const shortScenes = [
   { id: 'network', ch: 'stats', label: 'Live stats', heading: 'Network', em: 'up & down.', detail: '', h: 356, s: 0.5, d: 0.8, tr: 'cut' },
   { id: 'power', ch: 'stats', label: 'Live stats', heading: 'Power', em: 'draw in watts.', detail: '', h: 356, s: 0.5, d: 0.8, tr: 'cut' },
   { id: 'games', ch: 'stats', label: 'Live stats', heading: 'Game', em: 'FPS & telemetry.', detail: '', h: 356, s: 0.5, d: 1.4, tr: 'cut' },
+  { id: 'games-tab', ch: 'stats', label: 'Games', heading: 'Game launcher', em: '& playtime.', detail: '', h: 356, s: 0.5, d: 1.8, tr: 'slide' },
   { id: 'gaming', ch: 'stats', label: 'Gaming mode', heading: 'FPS overlay', em: 'while you play.', detail: '', h: 0, s: 1.0, d: 2.4, tr: 'zoom-out' },
   { id: 'today', ch: 'day', label: 'Your day', heading: 'Calendar', em: 'at a glance.', detail: '', h: 372, s: 0.5, d: 1.4, tr: 'slide' },
   { id: 'weather', ch: 'day', label: 'Your day', heading: 'Hourly', em: 'weather.', detail: '', h: 285, s: 0.5, d: 1.4, tr: 'slide' },
@@ -56,8 +57,8 @@ const shortScenes = [
   { id: 'countdowns', ch: 'new06', label: 'Countdowns', heading: 'Countdowns', em: '& daily habits.', detail: '', h: 356, s: 0.5, d: 2.2, tr: 'slide' },
   { id: 'week', ch: 'new06', label: 'Week', heading: 'Week in', em: 'review.', detail: '', h: 356, s: 0.5, d: 2.2, tr: 'slide' },
   { id: 'room', ch: 'new06', label: 'Room', heading: "Your mascot's", em: 'own room.', detail: 'Care streak, moods & accessories.', h: 356, s: 0.5, d: 2.5, tr: 'zoom-out', zoomTo: 'room-mascot' },
-  { id: 'theme', ch: 'look', label: 'Themes', heading: 'Five themes,', em: 'now with Penguin.', detail: '', h: 412, s: 1.0, d: 4.5, tr: 'slide', speed: 1.5, sound: 'pop' },
-  { id: 'mascot', ch: 'look', label: 'Mascots', heading: 'Ten mascots', em: 'to choose from.', detail: '', h: 412, s: 1.0, d: 5.5, tr: 'slide', speed: 1.5, sound: 'pop' },
+  { id: 'theme', ch: 'look', label: 'Themes', heading: 'Five themes,', em: 'crafted to match.', detail: '', h: 412, s: 1.0, d: 4.5, tr: 'slide', speed: 1.5, sound: 'pop' },
+  { id: 'mascot', ch: 'look', label: 'Mascots', heading: 'Nine mascots', em: 'to choose from.', detail: '', h: 412, s: 1.0, d: 5.5, tr: 'slide', speed: 1.5, sound: 'pop' },
 ];
 
 const tourScenes = [
@@ -69,20 +70,25 @@ const tourScenes = [
   { id: 'notifications', ch: 'music', label: 'Notifications', heading: 'See alerts', em: 'in the dock.', detail: '', h: 410, s: 0.5, d: 6.0, tr: 'slide' },
   { id: 'tab-tour', ch: 'day', label: 'Navigation', heading: 'Switch tabs', em: 'at a glance.', detail: 'Smooth transitions between every card.', h: 356, s: 0.5, d: 10.5, tr: 'slide' },
   { id: 'stats-tour', ch: 'stats', label: 'Live stats', heading: 'All 7 hardware', em: '& game views.', detail: 'CPU, GPU, Memory, Drives, Network, Power and Games.', h: 356, s: 0.5, d: 13.0, tr: 'slide' },
+  { id: 'games-tab', ch: 'stats', label: 'Games', heading: 'Game launcher', em: '& playtime.', detail: 'Launch games and track playtime and average FPS.', h: 356, s: 0.5, d: 3.8, tr: 'slide' },
   { id: 'taskbar', ch: 'stats', label: 'Taskbar readouts', heading: 'Keep live stats', em: 'on your taskbar.', detail: '', h: 0, s: 0.5, d: 3.6, tr: 'slide' },
   { id: 'gaming', ch: 'stats', label: 'Gaming mode', heading: 'See FPS and stats', em: 'while you play.', detail: '', h: 0, s: 1.0, d: 4.5, tr: 'zoom-out' },
   { id: 'today', ch: 'day', label: 'Today', heading: 'Your calendar', em: 'at a glance.', detail: '', h: 372, s: 0.5, d: 3.2, tr: 'slide' },
   { id: 'weather', ch: 'day', label: 'Weather', heading: 'Check the', em: 'hourly forecast.', detail: '', h: 285, s: 0.5, d: 3.2, tr: 'slide' },
   { id: 'prayer', ch: 'day', label: 'Prayer', heading: 'Prayer times', em: '& moon phase.', detail: '', h: 283, s: 0.5, d: 3.2, tr: 'slide' },
+  { id: 'fasting', ch: 'day', label: 'Fasting', heading: 'Ramadan &', em: 'qadha tracker.', detail: 'Plan and log fasting days.', h: 356, s: 0.5, d: 3.6, tr: 'slide' },
   { id: 'fx', ch: 'day', label: 'FX rates', heading: 'Follow exchange', em: 'rate changes.', detail: '', h: 370, s: 0.5, d: 3.2, tr: 'slide' },
   { id: 'pomodoro', ch: 'day', label: 'Focus', heading: 'Time a', em: 'focus session.', detail: '', h: 184, s: 0.5, d: 3.0, tr: 'slide' },
   { id: 'ai-usage', ch: 'day', label: 'AI usage', heading: 'Check your', em: 'plan limits.', detail: '', h: 412, s: 0.5, d: 3.2, tr: 'slide' },
   { id: 'countdowns-habit', fallback: 'countdowns', ch: 'new06', label: 'Countdowns', heading: 'Countdowns', em: '& daily habits.', detail: 'Tick habits and track upcoming days.', h: 356, s: 0.5, d: 4.2, tr: 'slide' },
   { id: 'week', ch: 'new06', label: 'Week', heading: 'Week in', em: 'review.', detail: 'Focus minutes, tasks and playtime.', h: 356, s: 0.5, d: 4.0, tr: 'slide' },
   { id: 'room-pet', fallback: 'room', ch: 'new06', label: 'Room', heading: "Your mascot's", em: 'own room.', detail: 'Pet your mascot, build streaks and unlock accessories.', h: 356, s: 0.5, d: 4.5, tr: 'zoom-out' },
+  { id: 'header-menu', ch: 'look', label: 'Quick actions', heading: 'Right-click', em: 'header menu.', detail: 'Jump to tabs, pin, or dock settings.', h: 260, s: 0.5, d: 3.5, tr: 'slide' },
+  { id: 'popup', ch: 'look', label: 'Themed dialogs', heading: 'Mochi-themed', em: 'pop-ups.', detail: '', h: 0, s: 0.5, d: 4.0, tr: 'slide', sound: 'pop' },
+  { id: 'settings', ch: 'look', label: 'Settings', heading: 'Organized', em: 'settings.', detail: 'Searchable preferences and system health.', h: 0, s: 0.5, d: 5.0, tr: 'slide' },
   { id: 'auto-hide', ch: 'look', label: 'Auto-hide', heading: 'Reveal the dock', em: 'at the top edge.', detail: '', h: 250, s: 0.3, d: 6.5, tr: 'slide' },
-  { id: 'theme', ch: 'look', label: 'Themes', heading: 'Five themes,', em: 'now with Penguin.', detail: '', h: 412, s: 1.0, d: 8.5, tr: 'slide', sound: 'pop' },
-  { id: 'mascot', ch: 'look', label: 'Mascots', heading: 'Ten mascots', em: 'to choose from.', detail: '', h: 412, s: 1.0, d: 11.0, tr: 'slide', sound: 'pop' },
+  { id: 'theme', ch: 'look', label: 'Themes', heading: 'Five themes,', em: 'crafted to match.', detail: '', h: 412, s: 1.0, d: 8.5, tr: 'slide', sound: 'pop' },
+  { id: 'mascot', ch: 'look', label: 'Mascots', heading: 'Nine mascots', em: 'to choose from.', detail: '', h: 412, s: 1.0, d: 11.0, tr: 'slide', sound: 'pop' },
 ];
 
 async function readJson(name, fallback) {
@@ -126,7 +132,7 @@ async function stageTaskbar(names, destination) {
 }
 
 function cropFor(id, height, source, scale, compact) {
-  if (id === 'taskbar') return [0, 0, source.width, source.height];
+  if (id === 'taskbar' || id === 'settings' || id === 'popup') return [0, 0, source.width, source.height];
   if (id === 'gaming') {
     const width = Math.min(source.width, 740);
     return [Math.round((source.width - width) / 2), 0, width, Math.min(source.height, 300)];

@@ -29,12 +29,11 @@ The [HyperFrames workflow](../../promo-hyperframes/README.md) makes the current 
 
 Start MochiDock yourself. Set dock visibility to **Always**, turn off **Exclude from screen capture**, dismiss any update banner, and enable Media, Stats, Weather, Focus, Prayer, Today, Countdowns, Week, Room, AI usage, and FX rates. Play a track with cover art and synced lyrics you can publish. Start a Focus timer with enough time left to show the countdown if you want a running timer in the take. Choose a calendar day with no entries and no personal countdowns, or prepare sample data and use `-DemoCalendar`.
 
-From the repository root, you can run a preflight check first (no backdrop required), then open the clean backdrop in one elevated PowerShell and run the capture in a second elevated PowerShell.
+From the repository root, run a preflight check first, then run the capture in one elevated PowerShell (`capture-promo.ps1` starts and closes `backdrop.ps1` automatically, and defaults to `-Theme default -Mascot mochi`):
 
 ```powershell
 pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1 -Preflight
-pwsh -NoProfile -STA -File tools/capture/backdrop.ps1
-pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1
+pwsh -NoProfile -STA -File tools/capture/capture-promo.ps1 -DemoCalendar
 ```
 
 This records hover, expanded Media, compact lyrics, the mixer, all seven Stats views (including Games), the daily cards, Room, themes, and mascots in `promo/clips/`. Leave the mouse alone while the script runs. The recorder enables Snooze if needed, restores it and the prior appearance afterward, and masks location, network address and account fields in the relevant clips. It keeps media artwork visible.

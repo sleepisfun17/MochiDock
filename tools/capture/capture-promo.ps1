@@ -12,7 +12,9 @@ param(
   [ValidateRange(5, 90)][int]$ManualSeconds = 15,
   [switch]$DemoCalendar,
   [switch]$ListClips,
-  [switch]$Preflight
+  [switch]$Preflight,
+  [ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme = 'default',
+  [ValidateSet('auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma')][string]$Mascot = 'mochi'
 )
 
 # The desktop pass uses the running dock and an open capture backdrop. The game and taskbar each need a separate pass without the backdrop.
@@ -30,17 +32,19 @@ $cards = [ordered]@{
   'promo-games' = @('Stats', 6, 'Games')
   'promo-weather' = @('Weather', 7)
   'promo-prayer' = @('Prayer', 5)
+  'promo-fasting' = @('Prayer', 6)
   'promo-fx' = @('FX rates', 5)
   'promo-today' = @('Today', 6)
   'promo-countdowns' = @('Countdowns', 6)
   'promo-week' = @('Week', 6)
   'promo-room' = @('Room', 6)
+  'promo-games-tab' = @('Games', 6)
   'promo-ai-usage' = @('AI usage', 6)
   'promo-pomodoro' = @('Focus', 6)
 }
-$desktop = @('promo-hover', 'promo-compact-lyrics') + @($cards.Keys) + @('promo-tab-tour', 'promo-stats-tour', 'promo-room-pet', 'promo-countdowns-habit', 'promo-theme', 'promo-mascot')
+$desktop = @('promo-hover', 'promo-compact-lyrics') + @($cards.Keys) + @('promo-header-menu', 'promo-tab-tour', 'promo-stats-tour', 'promo-room-pet', 'promo-countdowns-habit', 'promo-theme', 'promo-mascot')
 $legacy = @('promo-idle-hover', 'promo-idle-media')
-$separate = @('promo-taskbar', 'promo-gaming', 'promo-notifications', 'promo-audio-switch', 'promo-auto-hide')
+$separate = @('promo-taskbar', 'promo-gaming', 'promo-notifications', 'promo-audio-switch', 'promo-auto-hide', 'promo-popup', 'promo-settings')
 if ($ListClips) {
   foreach ($name in $desktop) { [pscustomobject]@{ Clip = $name; Pass = 'Desktop' } }
   foreach ($name in $legacy) { [pscustomobject]@{ Clip = $name; Pass = 'Legacy' } }
@@ -345,6 +349,12 @@ function Record-Card([string]$name, [string]$tab, [int]$seconds, [string]$module
           Rest-Mouse
         }
       }
+      'promo-fasting' {
+        $btn = Find-ControlById 'FastingTabBtn'
+        if (-not $btn -or $btn.Current.IsOffscreen) { throw 'FastingTabBtn is unavailable in Prayer.' }
+        Invoke-DockButton $btn
+        Rest-Mouse
+      }
       'promo-weather' { Start-Sleep -Seconds 3 }
       'promo-ai-usage' { Start-Sleep -Seconds 2 }
       'promo-today' {
@@ -398,6 +408,7 @@ $before = $null
 $enabledSnooze = $false
 $restoreMixer = $false
 $script:startedPlayback = $false
+$backdropProc = $null
 $saved = Read-DockSettings
 try {
   if ($special -contains 'promo-taskbar') {
@@ -465,7 +476,10 @@ try {
       throw "The capture rectangle (${Width}x${Height} at ${x},${y}) does not fit the dock (scale $([Math]::Round($scale, 2)), min ${minW}x${minH}) and its monitor ($($screen.Width)x$($screen.Height)). Adjust -Width and -Height."
     }
     if (-not [Cap]::BackdropCovers($desktopRegion.Left, $desktopRegion.Top, $desktopRegion.Right, $desktopRegion.Bottom)) {
-      throw 'Open backdrop.ps1 on the dock monitor before taking desktop clips.'
+      $screens = [Windows.Forms.Screen]::AllScreens
+      $monIdx = [Array]::IndexOf($screens, ($screens | Where-Object { $_.Bounds.Contains([Drawing.Point]::new($center, $dock.T)) } | Select-Object -First 1))
+      if ($monIdx -lt 0) { $monIdx = 0 }
+      $backdropProc = Start-Backdrop $monIdx $desktopRegion.Left $desktopRegion.Top $desktopRegion.Right $desktopRegion.Bottom
     }
     $layout = Join-Path $OutDir 'promo-layout.json'
     if (Test-Path -LiteralPath $layout) {
@@ -542,6 +556,10 @@ try {
             $countdown = Find-ControlById 'CountdownTextBlock'
             Report-Check "$name CountdownTextBlock" ($null -ne $countdown -and -not $countdown.Current.IsOffscreen)
           }
+          'promo-fasting' {
+            $fastBtn = Find-ControlById 'FastingTabBtn'
+            Report-Check "$name FastingTabBtn" ($null -ne $fastBtn -and -not $fastBtn.Current.IsOffscreen)
+          }
           'promo-network' {
             foreach ($lbl in 'Address', 'MAC') {
               $el = Find-Control $lbl 'ControlType.Text'
@@ -609,6 +627,18 @@ try {
         }
       } elseif ($name -eq 'promo-auto-hide') {
         Report-Check "$name Auto-hide mode" ($saved.DockVisibilityMode -eq 'AutoHide') "Current mode: $($saved.DockVisibilityMode)"
+      } elseif ($name -eq 'promo-settings') {
+        try {
+          Open-QuickSettings
+          $openBtn = Find-Control 'Open all settings' 'ControlType.Button'
+          Report-Check "$name 'Open all settings' button" ($null -ne $openBtn -and -not $openBtn.Current.IsOffscreen)
+        } catch {
+          Report-Check "$name Quick Settings" $false $_.Exception.Message
+        }
+      } elseif ($name -eq 'promo-popup') {
+        Report-Check "$name dock visible" ($null -ne (Get-MainDock))
+      } elseif ($name -eq 'promo-header-menu') {
+        Report-Check "$name expanded header" $true
       } elseif ($name -in 'promo-theme', 'promo-mascot') {
         try {
           Show-AppearanceControls
@@ -632,6 +662,16 @@ try {
     return
   }
 
+  if ($special -notcontains 'promo-auto-hide') {
+    $before = Get-Look
+    if ($before.Theme -ne $Theme) { Set-Theme $Theme }
+    if ($before.Mascot -ne $Mascot) { Set-Mascot $Mascot }
+    $actual = Get-Look
+    if ($actual.Theme -ne $Theme -or $actual.Mascot -ne $Mascot) {
+      throw "Could not switch look to $Theme / $Mascot (got $($actual.Theme) / $($actual.Mascot))."
+    }
+  }
+
   if ($special.Count) {
     $name = $special[0]
     [Cap]::RaiseTopmost($dock.H)
@@ -649,6 +689,48 @@ try {
         Away
         Start-Sleep -Seconds 2
       }
+      'promo-popup' {
+        Write-Host "Trigger a themed MochiDock pop-up within $ManualCountdown s (waiting for pop-up window)..."
+        $popupWin = $null
+        for ($i = 0; $i -lt ($ManualCountdown * 4); $i++) {
+          Start-Sleep -Milliseconds 250
+          $popupWin = Get-DockWindows | Where-Object { $_.Title -ne 'Mochi Dock' -and $_.Title -ne 'MochiDock Settings' } | Select-Object -First 1
+          if ($popupWin) { break }
+        }
+        if (-not $popupWin) { throw 'No themed pop-up window appeared.' }
+        [Cap]::RaiseTopmost($popupWin.H)
+        Start-Sleep -Milliseconds 300
+        $left = [Math]::Max($screen.Left, [Math]::Min($dock.L, $popupWin.L) - 8)
+        $top = [Math]::Max($screen.Top, [Math]::Min($dock.T, $popupWin.T))
+        $right = [Math]::Min($screen.Right, [Math]::Max($dock.R, $popupWin.R) + 8)
+        $bottom = [Math]::Min($screen.Bottom, [Math]::Max($dock.B, $popupWin.B) + 8)
+        $pw = ($right - $left) - (($right - $left) % 2)
+        $ph = ($bottom - $top) - (($bottom - $top) % 2)
+        $region = [Drawing.Rectangle]::new($left, $top, $pw, $ph)
+        Finish-Clip (Start-RegionClip 'promo-popup' 6 $region 1)
+        return
+      }
+      'promo-settings' {
+        Open-QuickSettings
+        $openBtn = Find-Control 'Open all settings' 'ControlType.Button'
+        if (-not $openBtn) { throw "'Open all settings' button not found." }
+        Invoke-DockButton $openBtn
+        Away
+        $sw = $null
+        for ($attempt = 0; $attempt -lt 15; $attempt++) {
+          Start-Sleep -Milliseconds 250
+          $sw = Get-DockWindows | Where-Object { $_.Title -eq 'MochiDock Settings' } | Select-Object -First 1
+          if ($sw) { break }
+        }
+        if (-not $sw) { throw 'MochiDock Settings window did not open.' }
+        [Cap]::RaiseTopmost($sw.H)
+        Start-Sleep -Milliseconds 500
+        $rw = ($sw.R - $sw.L) - (($sw.R - $sw.L) % 2)
+        $rh = ($sw.B - $sw.T) - (($sw.B - $sw.T) % 2)
+        $region = [Drawing.Rectangle]::new($sw.L, $sw.T, $rw, $rh)
+        Finish-Clip (Start-RegionClip 'promo-settings' 8 $region 1)
+        return
+      }
     }
     Write-Host 'Recording starts now.'
     $take = Start-Clip $name $ManualSeconds
@@ -662,7 +744,6 @@ try {
     return
   }
 
-  $before = Get-Look
   if ($saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) {
     Invoke-DockButton (Find-Control 'Snooze 1h' 'ControlType.Button')
     $enabledSnooze = $true
@@ -711,6 +792,19 @@ try {
         }
         'promo-idle-hover' { Record-IdleHover $name 'Stats' }
         'promo-idle-media' { Record-IdleHover $name 'Media' }
+        'promo-header-menu' {
+          Open-Card 'Media'
+          $take = Start-Clip $name 6
+          Start-Sleep -Milliseconds 800
+          RightClick-At $center $hoverY
+          Add-ClipEvent 'menu' 'header'
+          Start-Sleep -Milliseconds 2400
+          [Windows.Forms.SendKeys]::SendWait('{ESC}')
+          Start-Sleep -Milliseconds 600
+          Finish-Clip $take
+          Away
+          Start-Sleep -Milliseconds 800
+        }
         'promo-tab-tour' {
           Open-Card 'Media'
           $take = Start-Clip $name 16
@@ -725,14 +819,31 @@ try {
         }
         'promo-stats-tour' {
           Open-Card 'Stats'
+          Select-StatsChip 'Network'
+          # Read the Address/MAC boxes now; they are applied afterwards, timed from the logged chip clicks.
+          $netMask = Get-CardMask 'promo-network'
+          if (-not $netMask) { throw 'The Network privacy mask could not be built.' }
           Select-StatsChip 'CPU'
-          $take = Start-Clip $name 18
+          $take = Start-Clip $name 21
           foreach ($chip in 'GPU', 'Memory', 'Drives', 'Network', 'Power', 'Games') {
             Start-Sleep -Milliseconds 1800
             Select-StatsChip $chip -NoSettle
             Add-ClipEvent 'chip' $chip
             Move-Mouse $center ($y + 3) 10
           }
+          Start-Sleep -Milliseconds 1500
+          $events = @($take.Events)
+          $netEvent = $events | Where-Object { $_.label -eq 'Network' } | Select-Object -First 1
+          $nextEvent = $events | Where-Object { $_.label -eq 'Power' } | Select-Object -First 1
+          if (-not $netEvent -or -not $nextEvent) { throw 'The Network segment was not logged; the clip cannot be masked.' }
+          # Event times run from ffmpeg launch, slightly ahead of the first frame, so pad both ends generously.
+          $from = [Math]::Max(0, $netEvent.t - 0.15); $to = $nextEvent.t + 0.2
+          $timed = $netMask -replace 't=fill', ("t=fill:enable='between(t,{0},{1})'" -f $from.ToString([Globalization.CultureInfo]::InvariantCulture), $to.ToString([Globalization.CultureInfo]::InvariantCulture))
+          $take.Process.WaitForExit()
+          $masked = "$($take.Partial).masked.mp4"
+          & $ffmpeg -hide_banner -loglevel error -y -i $take.Partial -vf $timed -an -c:v libx264 -pix_fmt yuv420p -crf 14 -preset fast -movflags +faststart $masked
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $masked)) { throw 'Could not apply the Network privacy mask.' }
+          Move-Item -LiteralPath $masked -Destination $take.Partial -Force
           Finish-Clip $take
         }
         'promo-room-pet' {
@@ -797,6 +908,7 @@ try {
     if (-not $take.Process.HasExited) { $take.Process.Kill(); $take.Process.WaitForExit() }
     if (Test-Path -LiteralPath $take.Partial) { Remove-Item -LiteralPath $take.Partial }
   }
+  Stop-Backdrop $backdropProc
   if ($before) {
     try { Restore-Look $before } catch { Write-Warning "Appearance could not be restored. $($_.Exception.Message)" }
   }
@@ -813,6 +925,7 @@ try {
       if ((Read-DockSettings).SnoozeUntilTicks -gt [DateTime]::Now.Ticks) { throw 'Snooze is still active.' }
     } catch { Write-Warning "Clear Snooze in Quick Settings. $($_.Exception.Message)" }
   }
+  Stop-Backdrop $backdropProc
   if ($before) {
     try {
       Open-Card 'Media'

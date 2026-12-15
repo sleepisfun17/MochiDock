@@ -1,17 +1,16 @@
 # MochiDock HyperFrames promo
 
-## Current promo
+## Current promo (v3)
 
-Follow the [capture guide](../docs/images/README.md#promo-video-shorts--reels), then run these commands from `promo-hyperframes` with FFmpeg and FFprobe on PATH.
+Follow the [capture guide](../docs/images/README.md#promo-video-shorts--reels), then run these commands from `promo-hyperframes` with FFmpeg and FFprobe on PATH:
 
 ```powershell
 npm ci
-npm run assets:current
-npx hyperframes lint .work/current
-npx hyperframes render .work/current -o out/mochidock-promo.mp4 --fps 30 --quality delivery --video-frame-format png
+npm run v3:short
+npm run v3:tour
 ```
 
-The preparer reads `../promo/clips` by default and lists any footage it omits. For a different capture folder, run `npm run assets:current -- "<capture folder>"`. It brings in the desktop cards and available separate takes, combines the recorded taskbar strips, and leaves the end card version-free.
+`prepare-v3.mjs` reads `../promo/clips` by default (plus `.events.json` click logs for UI sounds) and builds both the 1080 × 1920 Short (`out/mochidock-v3-short.mp4`) and the 1920 × 1080 Full Tour (`out/mochidock-v3-tour.mp4`). Renders use `auto` browser GPU mode (faster than forced `--browser-gpu` on this machine). To export the README WebP/MP4/PNG/GIF sets from the raw clips, run `node extract-media-v3.mjs`.
 
 For a manual take where the action happens later in the clip, put `promo-trims.json` in the capture folder and rerun preparation. Keys are the clip name without `promo-` or `.mp4`. The times are in seconds.
 

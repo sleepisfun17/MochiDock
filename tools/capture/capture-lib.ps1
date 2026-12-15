@@ -78,6 +78,8 @@ public static class Cap {
   }
   public static void Down() { mouse_event(0x0002, 0, 0, 0, IntPtr.Zero); }
   public static void Up() { mouse_event(0x0004, 0, 0, 0, IntPtr.Zero); }
+  public static void RightDown() { mouse_event(0x0008, 0, 0, 0, IntPtr.Zero); }
+  public static void RightUp() { mouse_event(0x0010, 0, 0, 0, IntPtr.Zero); }
   public static void Wheel(int delta) { mouse_event(0x0800, 0, 0, delta, IntPtr.Zero); }
 }
 "@
@@ -105,7 +107,30 @@ function Get-MainDock([switch]$IncludeHidden) {
   Get-DockWindows | Where-Object { $_.Title -eq 'Mochi Dock' } | Select-Object -First 1
 }
 # The backdrop is topmost, so put the dock back above it (it is topmost too). Call once after starting the backdrop.
-function Raise-Dock { [Cap]::RaiseTopmost((Get-MainDock).H) }
+function Raise-Dock { $d = Get-MainDock; if ($d) { [Cap]::RaiseTopmost($d.H) } }
+
+function Start-Backdrop([int]$monitor = 0, [int]$left = 0, [int]$top = 0, [int]$right = 1, [int]$bottom = 1) {
+  if ([Cap]::BackdropCovers($left, $top, $right, $bottom)) { return $null }
+  $script = Join-Path $PSScriptRoot 'backdrop.ps1'
+  $exe = (Get-Process -Id $PID).Path
+  $proc = Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList @('-NoProfile', '-STA', '-File', "`"$script`"", '-Monitor', $monitor) -PassThru
+  for ($i = 0; $i -lt 100; $i++) {
+    Start-Sleep -Milliseconds 150
+    if ($proc.HasExited) { throw "Capture backdrop exited early (code $($proc.ExitCode))." }
+    if ([Cap]::BackdropCovers($left, $top, $right, $bottom)) {
+      Raise-Dock
+      return $proc
+    }
+  }
+  if ($proc -and -not $proc.HasExited) { $proc.Kill() }
+  throw 'Capture backdrop did not open in time.'
+}
+
+function Stop-Backdrop($proc) {
+  if ($proc -and -not $proc.HasExited) {
+    try { $proc.Kill(); $proc.WaitForExit(2000) | Out-Null } catch {}
+  }
+}
 
 # Captures the dock window, then crops to what the dock actually draws. The backdrop is a smooth gradient, so a plane fitted to the
 # four corners of the capture predicts it; any pixel further than $Tolerance from that plane belongs to the dock.
@@ -159,6 +184,11 @@ function Click-At([int]$x, [int]$y) {
   Move-Mouse $x $y
   Start-Sleep -Milliseconds 80
   [Cap]::Down(); Start-Sleep -Milliseconds 60; [Cap]::Up()
+}
+function RightClick-At([int]$x, [int]$y) {
+  Move-Mouse $x $y
+  Start-Sleep -Milliseconds 80
+  [Cap]::RightDown(); Start-Sleep -Milliseconds 60; [Cap]::RightUp()
 }
 
 $script:LegacyTabNames = @{
