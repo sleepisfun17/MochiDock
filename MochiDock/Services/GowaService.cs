@@ -25,6 +25,7 @@ public class GowaService : IWhatsAppClient
     private readonly object _seenGate = new();
     private const int MaxSeenMessageIds = 4096;
     private const int MaxWebhookBodyBytes = 256 * 1024;
+    private static readonly byte[] s_okResponseBytes = "{\"status\":\"ok\"}"u8.ToArray();
     private readonly SemaphoreSlim _webhookConcurrency = new(16, 16);
     // Phone number (or LID) -> display name, learned from senders and from the contact list, to name "@number" mentions.
     private readonly ConcurrentDictionary<string, string> _knownNames = new(StringComparer.OrdinalIgnoreCase);
@@ -818,13 +819,16 @@ public class GowaService : IWhatsAppClient
         // that run from another folder (a shared server on this PC, another install) are left alone.
         foreach (var p in Process.GetProcessesByName("windows-amd64"))
         {
-            try
+            using (p)
             {
-                string? path = p.MainModule?.FileName;
-                if (path != null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase))
-                    p.Kill(true);
+                try
+                {
+                    string? path = p.MainModule?.FileName;
+                    if (path != null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase))
+                        p.Kill(true);
+                }
+                catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Gowa", logEx); }
             }
-            catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Gowa", logEx); }
         }
 
         // Use persistent LocalAppData directory for GOWA session storage so rebuilding/cleaning Publish never logs out
@@ -1168,9 +1172,18 @@ public class GowaService : IWhatsAppClient
                         }
                         _ = ProcessWebhookRequestWithReleaseAsync(context, token);
                     }
-                    catch
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
                     {
                         break;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        if (token.IsCancellationRequested || !listener.IsListening) break;
+                        Log($"Webhook listener error: {ex.Message}");
                     }
                 }
             }, token);
@@ -1399,9 +1412,8 @@ public class GowaService : IWhatsAppClient
             }
 
             context.Response.StatusCode = 200;
-            var responseBytes = Encoding.UTF8.GetBytes("{\"status\":\"ok\"}");
             context.Response.ContentType = "application/json";
-            context.Response.OutputStream.Write(responseBytes, 0, responseBytes.Length);
+            await context.Response.OutputStream.WriteAsync(s_okResponseBytes, token).ConfigureAwait(false);
             context.Response.Close();
         }
         catch (Exception ex)

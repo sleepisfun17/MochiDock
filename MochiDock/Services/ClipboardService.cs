@@ -252,7 +252,7 @@ public class ClipboardService
 
         var dispatcher = App.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.HasShutdownStarted && !dispatcher.CheckAccess())
-            dispatcher.Invoke(Add);
+            dispatcher.BeginInvoke(Add);
         else
             Add();
     }
@@ -369,7 +369,7 @@ public class ClipboardService
 
         var dispatcher = App.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.HasShutdownStarted && !dispatcher.CheckAccess())
-            dispatcher.Invoke(Apply);
+            dispatcher.BeginInvoke(Apply);
         else
             Apply();
     }
@@ -382,11 +382,13 @@ public class ClipboardService
             .ToList();
 
         var dispatcher = App.Current?.Dispatcher;
-        List<PinnedClipboardEntry> pinned = dispatcher != null && !dispatcher.HasShutdownStarted && !dispatcher.CheckAccess()
-            ? dispatcher.Invoke(Snapshot)
-            : Snapshot();
+        if (dispatcher != null && !dispatcher.HasShutdownStarted && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(() => _pinnedStore.Save(Snapshot()));
+            return;
+        }
 
-        _pinnedStore.Save(pinned);
+        _pinnedStore.Save(Snapshot());
     }
 }
 
