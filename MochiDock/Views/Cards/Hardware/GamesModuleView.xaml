@@ -202,9 +202,9 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding Game}" ToolTip="{Binding Game}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                            <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding ShortGameName}" ToolTip="{Binding Game}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
                             <TextBlock Style="{StaticResource HardwareBody}" Grid.Column="1" ToolTip="{Binding RowToolTip}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular">
-                                <Run Text="{Binding AverageFps, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text=" / "/><Run Text="{Binding Low1Fps, Mode=OneWay, StringFormat={}{0:0}}"/>
+                                <Run Text="{Binding AverageFps, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text=" fps · " Foreground="{DynamicResource IslandMutedInkBrush}"/><Run Text="{Binding Low1Fps, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text=" low" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                             </TextBlock>
                         </Grid>
                     </DataTemplate>

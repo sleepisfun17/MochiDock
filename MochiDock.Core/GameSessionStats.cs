@@ -13,6 +13,21 @@ public sealed record GameSessionResult(
 public sealed class GameSessionRecord
 {
     public string Game { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ShortGameName
+    {
+        get
+        {
+            var name = Game.Trim();
+            foreach (string suffix in new[] { "-Win64-Shipping", "-WinGDK-Shipping", "-Win32-Shipping", "_Win64_Shipping", ".exe" })
+            {
+                if (name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    name = name[..^suffix.Length];
+            }
+            return name;
+        }
+    }
     public DateTime StartedAt { get; set; }
     public double Seconds { get; set; }
     public int Frames { get; set; }

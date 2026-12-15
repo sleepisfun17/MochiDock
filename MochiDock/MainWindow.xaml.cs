@@ -2063,6 +2063,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("ModernTrayMenuStyle"),
             PlacementTarget = HeaderMoreButton,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            LayoutTransform = new ScaleTransform(InterfaceScaleTransform.ScaleX, InterfaceScaleTransform.ScaleY),
         };
         foreach (var tab in HeaderTabsPanel.OverflowTabs.OfType<System.Windows.Controls.Button>())
         {
