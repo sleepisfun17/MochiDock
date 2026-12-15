@@ -4,6 +4,25 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.8.0]
+
+### Added
+
+- Auto-settling capsule notifications: new notifications take over the capsule briefly and then settle into the companion bubble with an unread badge; can be toggled in Settings → Notifications.
+- Games tab: per-game Recent sessions list with game icons, `fps · low` readout, and 30-session-per-game (300 total) history.
+- Wireless battery scanner: Windows `ContainerId` deduplication across HID/HID++ and Bluetooth.
+
+### Changed
+
+- Tab overflow menu (`...`) now scales with the dock's interface scale.
+- Backgrounded `GowaService.StartAsync`, taskbar readout sampling, and power sampling off the UI thread; cached monitor enumeration and throttled prayer schedule updates.
+
+### Fixed
+
+- Taskbar readout blinking caused by per-tick z-order raises.
+- Security and P/Invoke hardening across `UpdateInstaller`, `DeElevatedProcessLauncher`, `ShellLaunchPolicy`, `OutlookHelperHost`, and `MailCredentialStore`.
+- UI motion regressions in `TaskbarHoverCardWindow`, `CardSelectionMotion`, `RefreshFeedback`, `StaggerMotion`, and `ListReflow`.
+
 ## [0.7.3-beta]
 
 ### Changed
