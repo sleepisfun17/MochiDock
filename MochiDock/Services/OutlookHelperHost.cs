@@ -116,6 +116,7 @@ public sealed class OutlookHelperHost : IDisposable
             }
 
             int helperPid = 0;
+            DeElevatedProcess? helperProcess = null;
             long? connectedAt = null;
             try
             {
@@ -125,7 +126,7 @@ public sealed class OutlookHelperHost : IDisposable
 
                 // Checked before every start: files can disappear while the app runs (a republish over the same folder).
                 string helperPath = HelperPath ?? throw new FileNotFoundException(MissingProblem);
-                using var helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(helperPath, $"{pipeName} {secret}");
+                helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(helperPath, $"{pipeName} {secret}");
                 helperPid = helperProcess.ProcessId;
                 Volatile.Write(ref _activeHelperPid, helperPid);
                 AppLog.Warn("Outlook", "Started the non-elevated Outlook helper.");
@@ -172,7 +173,9 @@ public sealed class OutlookHelperHost : IDisposable
             {
                 Volatile.Write(ref _activeHelperPid, 0);
                 lock (_writeGate) _writer = null;
-                KillHelper(helperPid);
+                // Terminate through the handle we own, not a PID lookup that could hit a recycled PID.
+                helperProcess?.Kill();
+                helperProcess?.Dispose();
             }
 
             if (token.IsCancellationRequested) break;
@@ -221,21 +224,6 @@ public sealed class OutlookHelperHost : IDisposable
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle Pipe, out uint ClientProcessId);
-
-    static void KillHelper(int pid)
-    {
-        if (pid <= 0) return;
-        try
-        {
-            using var process = Process.GetProcessById(pid);
-            if (!process.HasExited)
-            {
-                process.Kill();
-                process.WaitForExit(2000);
-            }
-        }
-        catch { /* already gone */ }
-    }
 
     static void WaitOrKillHelper(int pid, int timeoutMs)
     {

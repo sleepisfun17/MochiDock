@@ -54,6 +54,8 @@ public sealed class TaskbarReadoutWidget : IDisposable
     [DllImport("user32.dll", SetLastError = true)] static extern bool TrackMouseEvent(ref TrackMouseEventStruct tme);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+    const uint GW_HWNDPREV = 3;
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
@@ -459,9 +461,10 @@ public sealed class TaskbarReadoutWidget : IDisposable
             {
                 SetWindowPos(strip.Widget, IntPtr.Zero, x, y, strip.Width, strip.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             }
-            else
+            else if (GetWindow(strip.Widget, GW_HWNDPREV) != IntPtr.Zero)
             {
-                // Keep the strip on top of the taskbar in case Explorer repainted over it.
+                // Something now sits above the strip (Explorer repainted over it): raise it again.
+                // Skipped when already topmost so the layered window is not re-composited every tick.
                 SetWindowPos(strip.Widget, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             }
             return;
@@ -521,6 +524,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
             System.Windows.Rect? foundWidgets = null;
             System.Windows.Rect? foundTasks = null;
             System.Windows.Rect? foundClock = null;
+            bool queryOk = true;
             try
             {
                 if (needWidgets || isWin11 || needSecondaryClock)
@@ -547,10 +551,11 @@ public sealed class TaskbarReadoutWidget : IDisposable
                     foundTasks = FindWin10TaskButtonsBounds(handle, bounds);
                 }
             }
-            catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or COMException) { }
+            catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or COMException) { queryOk = false; }
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
                 if (disposed || gen != _uiaGeneration) return;
+                if (!queryOk) { entry.Running = false; return; }   // transient UIA failure: keep the last known good bounds
                 if (needWidgets) entry.WidgetsRect = foundWidgets is { IsEmpty: false } wr ? wr : null;
                 if (needTaskButtons) entry.TaskButtonsRect = foundTasks is { IsEmpty: false } tr ? tr : null;
                 if (needSecondaryClock) entry.SecondaryClockRect = foundClock is { IsEmpty: false } cr ? cr : null;

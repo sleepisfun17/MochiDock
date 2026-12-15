@@ -67,9 +67,14 @@ public sealed class ImapMailService : IMailService
         lock (_gate) return _status.TryGetValue(address.Trim(), out var s) ? s : "";
     }
 
-    private void SetStatus(string address, string status)
+    private void SetStatus(string address, string status, CancellationToken ct)
     {
-        lock (_gate) _status[address] = status;
+        // A loop from a stopped/restarted generation must not write into the new generation's status map.
+        lock (_gate)
+        {
+            if (ct.IsCancellationRequested) return;
+            _status[address] = status;
+        }
         StatusChanged?.Invoke();
     }
 
@@ -143,8 +148,16 @@ public sealed class ImapMailService : IMailService
         {
             try
             {
-                string? password = _credentials.Load(account.Address);
-                if (string.IsNullOrEmpty(password)) { SetStatus(account.Address, "No password saved."); return; }
+                if (!_credentials.TryLoad(account.Address, out var password, out bool loadFailed))
+                {
+                    if (!loadFailed) { SetStatus(account.Address, "No password saved.", ct); return; }
+                    // Transient file lock / DPAPI hiccup: retry with the normal backoff instead of giving up.
+                    failures++;
+                    SetStatus(account.Address, "Cannot read the saved password. Retrying.", ct);
+                    await Delay(TimeSpan.FromSeconds(Math.Min(60, 5 * failures)), ct).ConfigureAwait(false);
+                    continue;
+                }
+                if (string.IsNullOrEmpty(password)) { SetStatus(account.Address, "No password saved.", ct); return; }
 
                 await using var session = await _factory.ConnectAsync(account, password, ct).ConfigureAwait(false);
                 uint currentValidity = session.UidValidity;
@@ -154,7 +167,7 @@ public sealed class ImapMailService : IMailService
                     last = await session.GetLatestUidAsync(ct).ConfigureAwait(false);
                 }
                 uidValidity = currentValidity;
-                SetStatus(account.Address, "Connected");
+                SetStatus(account.Address, "Connected", ct);
                 failures = 0;
 
                 bool checkImmediately = !resetBaseline;
@@ -166,6 +179,7 @@ public sealed class ImapMailService : IMailService
                     var fresh = await session.FetchAfterAsync(last!.Value, ct).ConfigureAwait(false);
                     foreach (var message in fresh.OrderBy(m => m.Uid))
                     {
+                        if (ct.IsCancellationRequested) return;
                         if (message.Uid <= last.Value) continue;
                         last = message.Uid;
                         Announce(account, message);
@@ -175,14 +189,14 @@ public sealed class ImapMailService : IMailService
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (ImapAuthException)
             {
-                SetStatus(account.Address, "Login rejected.");
+                SetStatus(account.Address, "Login rejected.", ct);
                 return;
             }
             catch (Exception ex)
             {
                 AppLog.Warn("Mail", ex);
                 failures++;
-                SetStatus(account.Address, "Cannot reach the server. Retrying.");
+                SetStatus(account.Address, "Cannot reach the server. Retrying.", ct);
             }
 
             try { await Delay(TimeSpan.FromSeconds(Math.Min(60, 5 * Math.Max(1, failures))), ct).ConfigureAwait(false); }
