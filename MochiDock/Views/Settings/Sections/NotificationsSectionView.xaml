@@ -10,6 +10,9 @@
                 <s:SettingRow Label="Notification sounds" Description="Play a sound with notifications.">
                     <CheckBox IsChecked="{Binding EnableSounds, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Auto-settle notifications" Description="A new notification shows in the capsule for a few seconds, then shrinks to a small bubble until you open or clear it.">
+                    <CheckBox IsChecked="{Binding AutoSettleNotifications, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
                 <s:SettingRow Label="Mute WhatsApp" Description="No pop-ups for WhatsApp messages.">
                     <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
                 </s:SettingRow>

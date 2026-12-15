@@ -204,7 +204,9 @@ public partial class MainWindow : Window
         {
             if (_viewModel.IsNotificationTakeover)
             {
-                if ((DateTime.UtcNow - _takeoverStart).TotalSeconds >= 12.0)
+                // Hovering the dock pauses the countdown so the message can be read.
+                if (IsMouseOver && _viewModel.AutoSettleNotifications) _takeoverStart = DateTime.UtcNow;
+                else if ((DateTime.UtcNow - _takeoverStart).TotalSeconds >= 12.0)
                 {
                     _takeoverTimeoutTimer.Stop();
                     _viewModel.EndNotificationTakeover();

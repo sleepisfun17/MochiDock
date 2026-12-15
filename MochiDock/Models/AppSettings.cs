@@ -342,6 +342,8 @@ public class AppSettings
     public bool EnableSyncedLyrics { get; set; } = true;
     // Short UI sounds (notification pop, mascot). Prayer audio has its own Tone / Silent setting.
     public bool EnableSounds { get; set; } = true;
+    /// <summary>A new notification shows in the capsule for a few seconds, then settles into a small bubble until it is read or cleared.</summary>
+    public bool AutoSettleNotifications { get; set; } = true;
 
     // Prayer Times
     public bool EnablePrayerTimes { get; set; } = false;

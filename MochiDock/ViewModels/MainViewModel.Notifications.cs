@@ -61,7 +61,7 @@ public partial class MainViewModel
         _rotationIndex = 0;
 
         bool isGaming = _hardwareService.IsGameRunning() || _wasGaming;
-        if (HasActiveMedia && !isGaming)
+        if ((HasActiveMedia && !isGaming) || (AutoSettleNotifications && !HasActiveMedia))
         {
             StartNotificationTakeover();
         }
@@ -114,7 +114,7 @@ public partial class MainViewModel
     public int NotificationCount => _notificationQueue.Count;
 
     public bool IsNotificationInMainPill =>
-        _notificationQueue.Count > 0 && (_isNotificationTakeover || (!HasActiveMedia && !IsStatsShownInCapsule));
+        _notificationQueue.Count > 0 && (_isNotificationTakeover || (!AutoSettleNotifications && !HasActiveMedia && !IsStatsShownInCapsule));
 
     public string RotationPositionText =>
         _notificationQueue.Count > 1 ? $"{_rotationIndex + 1}/{_notificationQueue.Count}" : "";
@@ -123,7 +123,7 @@ public partial class MainViewModel
         IsNotificationInMainPill && _notificationQueue.Count > 1;
 
     public bool HasCompanionBubble =>
-        _notificationQueue.Count > 0 && (HasActiveMedia || IsStatsShownInCapsule) && !_isNotificationTakeover && !_wasGaming && !_hardwareStats.IsGamingMode;
+        _notificationQueue.Count > 0 && (HasActiveMedia || IsStatsShownInCapsule || AutoSettleNotifications) && !_isNotificationTakeover && !_wasGaming && !_hardwareStats.IsGamingMode;
 
     public bool HasMultipleActivities =>
         ((HasActiveMedia ? 1 : 0) + _notificationQueue.Count + (IsStatsShownInCapsule ? 1 : 0)) > 1;

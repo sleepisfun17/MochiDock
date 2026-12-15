@@ -1300,6 +1300,18 @@ public partial class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public bool AutoSettleNotifications
+    {
+        get => _settings?.AutoSettleNotifications ?? true;
+        set
+        {
+            if (_settings == null || _settings.AutoSettleNotifications == value) return;
+            UpdateSettings(x => x.AutoSettleNotifications = value, SettingsApply.CapsuleRefresh);
+            OnPropertyChanged();
+            RaiseCapsuleStateChanged();
+        }
+    }
+
     public bool EnableSounds
     {
         get => _settings?.EnableSounds ?? true;
