@@ -166,7 +166,7 @@ public sealed class DashboardBridge : IDisposable
             TempC: w != null ? DashboardProtocol.RoundOne(w.Temperature) : null,
             Condition: w?.Condition ?? "",
             IconKind: w?.IconKind ?? "Clear",
-            City: !string.IsNullOrWhiteSpace(w?.ResolvedCityName) ? w!.ResolvedCityName : _viewModel.WeatherCityDisplay);
+            City: _viewModel.WeatherCityDisplay);
 
         // Live quotes live per pair in FxRatesService.Markets (the legacy State.Latest is no longer filled).
         var fxService = _viewModel.Fx;

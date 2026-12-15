@@ -79,7 +79,7 @@
                 </Grid>
 
                 <!-- City, Hijri date & current lunar phase -->
-                <TextBlock Text="{Binding CurrentPrayerSchedule.City}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                <TextBlock ToolTip="{Binding CurrentPrayerSchedule.PlaceToolTip}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"><Run Text="{Binding CurrentPrayerSchedule.PlaceName, Mode=OneWay}"/><Run Text="{Binding CurrentPrayerSchedule.FoundPlaceSuffix, Mode=OneWay}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="Normal"/></TextBlock>
                 <Grid Margin="0,4,0,0" ToolTip="{Binding CurrentPrayerSchedule.MoonPhaseToolTip, FallbackValue='Lunar phase'}">
                     <Grid.Style>
                         <Style TargetType="Grid">

@@ -758,7 +758,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                 if (ps.HasDhuha && !ps.IsActivePeriodDhuha)
                     rows.Add(new TaskbarHoverRow("Dhuha", ps.DhuhaRangeText));
 
-                var footerParts = new[] { ps.City, ps.HijriDate, ps.QiblaBearingText }
+                var footerParts = new[] { ps.PlaceName, ps.HijriDate, ps.QiblaBearingText }
                     .Where(s => !string.IsNullOrWhiteSpace(s) && !string.Equals(s, "Qibla unavailable", StringComparison.OrdinalIgnoreCase))
                     .ToArray();
                 if (footerParts.Length > 0)
@@ -842,7 +842,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             {
                 var w = _host.WeatherInfo;
                 if (w == null) return null;
-                string header = !string.IsNullOrWhiteSpace(w.ResolvedCityName) ? $"{w.ResolvedCityName} · {w.Condition}" : w.Condition;
+                string city = !string.IsNullOrWhiteSpace(S.WeatherCity) ? S.WeatherCity : w.ResolvedCityName;
+                string header = !string.IsNullOrWhiteSpace(city) ? $"{city} · {w.Condition}" : w.Condition;
                 rows.Add(new TaskbarHoverRow(header, "", TaskbarHoverRowKind.Section));
                 rows.Add(new TaskbarHoverRow("Now", $"{w.Temperature:0}°C · Wind {w.WindSpeed:0.0} m/s"));
                 if (w.DailyList.Count > 0)

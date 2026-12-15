@@ -91,7 +91,8 @@ public sealed class PrayerTimesService
             var today=await DailyAsync(location,date,method,token);
             var tomorrow=await DailyAsync(location,date.AddDays(1),method,token);
             if(version!=Interlocked.Read(ref _locationVersion))throw new OperationCanceledException("Location changed.");
-            var schedule=Build(today);
+            // A cached day keeps the names it was saved with; show the current ones.
+            var schedule=Build(today with{Location=location});
             schedule.TomorrowFajr=MochiDock.Core.PrayerTime.At(date.AddDays(1).AddTicks(tomorrow.Ticks[1]),zoneInfo);
             schedule.Clock=_clock;
             schedule.UpdateCountdown();
@@ -140,7 +141,7 @@ public sealed class PrayerTimesService
     }
     private PrayerSchedule Build(PrayerCacheEntry entry)
     {
-        var result=new PrayerSchedule{Date=entry.Date,Latitude=entry.Location.Latitude,Longitude=entry.Location.Longitude,City=entry.Location.Name,TimeZoneId=entry.Location.Zone,Source=entry.Source,HijriDate=entry.Hijri,Clock=_clock};
+        var result=new PrayerSchedule{Date=entry.Date,Latitude=entry.Location.Latitude,Longitude=entry.Location.Longitude,City=entry.Location.Name,TypedCity=entry.Location.City,TimeZoneId=entry.Location.Zone,Source=entry.Source,HijriDate=entry.Hijri,Clock=_clock};
         PrayerTimeItem[] items=[result.Imsak,result.Fajr,result.Sunrise,result.Dhuhr,result.Asr,result.Maghrib,result.Isha];
         for(int i=0;i<items.Length;i++)items[i].Time=TimeSpan.FromTicks(entry.Ticks[i]);
         result.QiblaBearingText=$"Qibla {MochiDock.Core.PrayerGeometry.QiblaBearing(result.Latitude,result.Longitude):0}°";

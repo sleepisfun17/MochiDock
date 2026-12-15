@@ -326,7 +326,7 @@ public partial class MainViewModel
             }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
         }
-        string cityPart = !string.IsNullOrWhiteSpace(city) ? city : (CurrentPrayerSchedule?.ResolvedLocation ?? "");
+        string cityPart = !string.IsNullOrWhiteSpace(city) ? city : (CurrentPrayerSchedule?.PlaceName ?? "");
         _prayerArrivalSubtitle = !string.IsNullOrWhiteSpace(cityPart) ? $"{timePart} · {cityPart}" : timePart;
         _prayerArrivalUntil = DateTimeOffset.UtcNow.AddSeconds(60);
         _prayerArrivalTimer?.Stop();
@@ -467,7 +467,7 @@ public partial class MainViewModel
                 _ = PlayPrayerEventAsync();
                 if (_settings.EnablePrayerTimes && _settings.ShowPrayerInCapsule && ShouldShowNotification("Prayer"))
                 {
-                    ShowPrayerArrival(prayer.Name, prayer.At, schedule.City);
+                    ShowPrayerArrival(prayer.Name, prayer.At, schedule.PlaceName);
                 }
             }
         }

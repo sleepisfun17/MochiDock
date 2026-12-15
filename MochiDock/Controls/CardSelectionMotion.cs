@@ -26,6 +26,20 @@ public static class CardSelectionMotion
         if (d is not FrameworkElement bar) return;
         bool selected = (bool)e.NewValue;
 
+        try { Apply(bar, selected); }
+        catch (InvalidOperationException ex)
+        {
+            // Decoration must not take the app down: WPF has refused to animate a locked transform here once.
+            var t = bar.RenderTransform;
+            MochiDock.Services.AppLog.Warn($"Selection motion (loaded={bar.IsLoaded}, frozen={t.IsFrozen}, sealed={t.IsSealed}, animations={MotionTokens.AnimationsEnabled})", ex);
+            bar.BeginAnimation(UIElement.OpacityProperty, null);
+            bar.Opacity = selected ? 1 : 0;
+            bar.RenderTransform = new ScaleTransform(1, selected ? 1 : 0.25);
+        }
+    }
+
+    private static void Apply(FrameworkElement bar, bool selected)
+    {
         if (bar.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
         {
             scale = bar.RenderTransform is ScaleTransform frozen ? frozen.Clone() : new ScaleTransform(1, selected ? 1 : 0.25);

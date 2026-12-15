@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- The place you typed is shown everywhere. The prayer card also shows the name the map lookup returned beside it.
+
+### Fixed
+
+- A failing selection animation on the Email, Discord, WhatsApp or Apps cards no longer closes MochiDock; it is logged instead.
+
 ## [0.7.2-beta]
 
 ### Added

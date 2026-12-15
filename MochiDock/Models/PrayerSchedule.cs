@@ -58,7 +58,14 @@ public class PrayerSchedule : INotifyPropertyChanged
     public double Longitude { get; set; }
     public string TimeZoneId { get; set; } = "";
     public DateTimeOffset NowUtc { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>The name the map lookup returned, often in the local language.</summary>
     public string City { get; set; } = "";
+    /// <summary>The place as the user typed it.</summary>
+    public string TypedCity { get; set; } = "";
+    public string PlaceName => string.IsNullOrWhiteSpace(TypedCity) ? City : TypedCity;
+    public string FoundPlaceSuffix => string.IsNullOrWhiteSpace(City) || string.Equals(City, PlaceName, StringComparison.OrdinalIgnoreCase)
+        ? "" : $" · {City}";
+    public string PlaceToolTip => PlaceName + FoundPlaceSuffix;
     public string ResolvedLocation { get; set; } = "";
     public string HijriDate { get; set; } = "";
     public string QiblaBearingText { get; set; } = "Qibla unavailable";
