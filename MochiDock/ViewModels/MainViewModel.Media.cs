@@ -299,7 +299,16 @@ public partial class MainViewModel
     private void ClearVisibleLyrics() { _displayedLyricSnapshot = null; _displayedLyricIndex = -2; CurrentLyricLine = ""; CurrentLyricRomaji = ""; PreviousLyricLine = ""; NextLyricLine = ""; if (CurrentLyricPieces.Count > 0) CurrentLyricPieces.Clear(); if (PreviousLyricPieces.Count > 0) PreviousLyricPieces.Clear(); if (NextLyricPieces.Count > 0) NextLyricPieces.Clear(); OnPropertyChanged(nameof(HasCurrentLyricRuby)); OnPropertyChanged(nameof(HasPreviousLyricRuby)); OnPropertyChanged(nameof(HasNextLyricRuby)); }
     private void OnTimelineUpdated(TimeSpan pos, TimeSpan dur)
     {
-        App.BeginOnUI(() =>
+        if (System.Windows.Application.Current?.Dispatcher.CheckAccess() == true)
+        {
+            ApplyTimelineUpdate(pos, dur);
+            return;
+        }
+        App.BeginOnUI(() => ApplyTimelineUpdate(pos, dur));
+    }
+
+    private void ApplyTimelineUpdate(TimeSpan pos, TimeSpan dur)
+    {
         {
             if (_currentMedia != null)
             {
@@ -385,7 +394,7 @@ public partial class MainViewModel
                     }
                 }
             }
-        });
+        }
     }
 
     public async Task<MochiDock.Core.MediaSeekResult> SeekMediaAsync(double seconds)

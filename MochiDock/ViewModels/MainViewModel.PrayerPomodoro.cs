@@ -435,6 +435,9 @@ public partial class MainViewModel
         catch (Exception ex) { if (generation == _prayerGeneration) { CurrentPrayerSchedule = null; PrayerError = ex.Message; } }
         OnPropertyChanged(nameof(PrayerError));
     }
+    private (string Id, TimeZoneInfo Tz)? _cachedPrayerTz;
+    private string? _lastPrayerCountdown;
+
     public void UpdatePrayerSchedule()
     {
         if (!_settings.EnablePrayerTimes) { PrayerAudio.Stop(); return; }
@@ -452,8 +455,17 @@ public partial class MainViewModel
             return;
         }
         schedule.UpdateCountdown();
-        NotifyPrayerPresentation();
-        var date = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(schedule.TimeZoneId)).Date;
+        if (!string.Equals(_lastPrayerCountdown, schedule.CountdownText, StringComparison.Ordinal))
+        {
+            _lastPrayerCountdown = schedule.CountdownText;
+            NotifyPrayerPresentation();
+        }
+        if (_cachedPrayerTz is not { } tzEntry || !string.Equals(tzEntry.Id, schedule.TimeZoneId, StringComparison.Ordinal))
+        {
+            tzEntry = (schedule.TimeZoneId, TimeZoneInfo.FindSystemTimeZoneById(schedule.TimeZoneId));
+            _cachedPrayerTz = tzEntry;
+        }
+        var date = TimeZoneInfo.ConvertTime(now, tzEntry.Tz).Date;
         if (date != schedule.Date.Date) { if ((now - _lastPrayerAttempt).TotalSeconds >= 30) _ = UpdatePrayerScheduleAsync(); return; }
         if (_isWorkstationLocked) { _prayerReminders.Reset(now); DismissPrayerArrival(); return; }
         if (_prayerArrivalUntil != default && now >= _prayerArrivalUntil) { DismissPrayerArrival(); }

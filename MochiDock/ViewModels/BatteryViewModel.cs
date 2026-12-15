@@ -240,13 +240,16 @@ public sealed class BatteryViewModel : INotifyPropertyChanged
         try { LatestPower = SamplePower(); }
         catch (Exception ex) { LatestPower = null; AppLog.Warn("Power", ex); }
         if (LatestPower != null) _powerHistory.Add(LatestPower.Watts, LatestPower.CpuW, LatestPower.GpuW);
-        var points = new System.Windows.Media.PointCollection();
-        foreach (var (x, y) in PowerChip.SparkPoints(_powerHistory.Samples(), _powerHistory.Capacity)) points.Add(new System.Windows.Point(x, y));
-        points.Freeze();
-        PowerChipSparkPoints = points;
+        if (ShowPowerChip || PowerSampled != null)
+        {
+            var points = new System.Windows.Media.PointCollection();
+            foreach (var (x, y) in PowerChip.SparkPoints(_powerHistory.Samples(), _powerHistory.Capacity)) points.Add(new System.Windows.Point(x, y));
+            points.Freeze();
+            PowerChipSparkPoints = points;
+            OnPropertyChanged(nameof(PowerChipSparkPoints));
+        }
         OnPropertyChanged(nameof(LatestPower));
         OnPropertyChanged(nameof(PowerChipText));
-        OnPropertyChanged(nameof(PowerChipSparkPoints));
         PowerSampled?.Invoke();
     }
 

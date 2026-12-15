@@ -766,6 +766,7 @@ public class HardwareMonitorService : IDisposable
     }
     private bool _isGamingMode = true;
     private long _cachedPing = -1;
+    private int _pingInFlight;
     private DateTime _lastPingTime = DateTime.MinValue;
 
     private long _lastBytesReceived = 0;
@@ -1696,13 +1697,15 @@ private float _lastGpuUsage;
                     PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, IntPtr.Zero);
                     if (bufSize == 0) return 0;
 
-                    IntPtr buffer = Marshal.AllocHGlobal((int)bufSize);
+                    byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent((int)bufSize);
+                    var pin = GCHandle.Alloc(rented, GCHandleType.Pinned);
                     try
                     {
+                        IntPtr buffer = pin.AddrOfPinnedObject();
                         if (PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, buffer) == 0)
                         {
                             double total = 0;
-                            int itemSize = Marshal.SizeOf(typeof(PDH_FMT_COUNTERVALUE_ITEM));
+                            int itemSize = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
                             for (int i = 0; i < itemCount; i++)
                             {
                                 var item = Marshal.PtrToStructure<PDH_FMT_COUNTERVALUE_ITEM>(IntPtr.Add(buffer, i * itemSize));
@@ -1715,7 +1718,11 @@ private float _lastGpuUsage;
                             return Math.Clamp(total, 0.0, 100.0);
                         }
                     }
-                    finally { Marshal.FreeHGlobal(buffer); }
+                    finally
+                    {
+                        pin.Free();
+                        System.Buffers.ArrayPool<byte>.Shared.Return(rented);
+                    }
                     return 0;
                 }
 
@@ -1821,18 +1828,28 @@ private float _lastGpuUsage;
         stats.NetPeakDownloadText = stats.FormatNetRate(_peakDownloadMbps * 1024.0 * 1024.0);
         stats.NetPeakUploadText = stats.FormatNetRate(_peakUploadMbps * 1024.0 * 1024.0);
 
-        if ((!stats.IsGamingActive || _capturing) && (DateTime.UtcNow - _lastPingTime).TotalSeconds >= 3.0)
+        if ((!stats.IsGamingActive || _capturing) && (DateTime.UtcNow - _lastPingTime).TotalSeconds >= 3.0 &&
+            Interlocked.CompareExchange(ref _pingInFlight, 1, 0) == 0)
         {
             _lastPingTime = DateTime.UtcNow;
             var capture = _capturing ? _fpsService : null;
             string host = PingHost;
-            Task.Run(async () =>
+            _ = Task.Run(async () =>
             {
-                _cachedPing = await _networkService.CheckPingAsync(host);
-                capture?.AddPing(_cachedPing >= 0 ? _cachedPing : null);
+                try
+                {
+                    long ping = await _networkService.CheckPingAsync(host);
+                    Volatile.Write(ref _cachedPing, ping);
+                    capture?.AddPing(ping >= 0 ? ping : null);
+                }
+                catch { }
+                finally
+                {
+                    Volatile.Write(ref _pingInFlight, 0);
+                }
             });
         }
-        stats.NetworkPingMs = _cachedPing;
+        stats.NetworkPingMs = Volatile.Read(ref _cachedPing);
     }
 
     /// <summary>Today, this month, this year and all-time totals for the Network module (empty text when no usage store is configured).</summary>
@@ -2080,6 +2097,8 @@ private float _lastGpuUsage;
                 finally { foreach (var p in allProcs) { try { p.Dispose(); } catch { } } }
                 foreach (var stalePid in _pidClassificationCache.Keys)
                     if (!livePids.Contains(stalePid)) _pidClassificationCache.TryRemove(stalePid, out _);
+                foreach (var stalePid in _lastProcIoTotal.Keys)
+                    if (!livePids.Contains(stalePid)) _lastProcIoTotal.TryRemove(stalePid, out _);
                 _processCpu.Retain(liveCpu);
 
                 _cachedTopProcesses = procMetaList

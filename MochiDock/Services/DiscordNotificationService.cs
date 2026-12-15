@@ -107,6 +107,8 @@ public class DiscordNotificationService
         _cts?.Cancel();
     }
 
+    private readonly HashSet<uint> _currentIds = new();
+
     private async Task PollLoopAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -117,9 +119,10 @@ public class DiscordNotificationService
                 {
                     var notifs = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
                     // Forget ids no longer in the action centre, so the set does not grow for the whole session.
-                    var currentIds = notifs.Select(x => x.Id).ToHashSet();
-                    _seenIds.IntersectWith(currentIds);
-                    foreach (var removedId in _discordToasts.TakeRemoved(currentIds))
+                    _currentIds.Clear();
+                    foreach (var n in notifs) _currentIds.Add(n.Id);
+                    _seenIds.IntersectWith(_currentIds);
+                    foreach (var removedId in _discordToasts.TakeRemoved(_currentIds))
                         MessageRemoved?.Invoke(removedId);
                     foreach (var n in notifs)
                     {
@@ -246,7 +249,14 @@ public class DiscordNotificationService
         try
         {
             var procs = Process.GetProcessesByName("Discord");
-            if (procs.Length > 0 && procs[0].MainWindowHandle is var hwnd && hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
+            try
+            {
+                if (procs.Length > 0 && procs[0].MainWindowHandle is var hwnd && hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
+            }
+            finally
+            {
+                foreach (var p in procs) p.Dispose();
+            }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }

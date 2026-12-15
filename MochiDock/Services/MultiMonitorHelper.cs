@@ -114,15 +114,33 @@ public static class MultiMonitorHelper
         };
     }
 
+    private static readonly object s_screenCacheGate = new();
+    private static List<MonitorScreen>? s_cachedScreens;
+    private static bool s_displayHooked;
+
     private static List<MonitorScreen> EnumerateScreens()
     {
-        var screens = new List<MonitorScreen>();
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
+        lock (s_screenCacheGate)
         {
-            if (ReadMonitor(hMon) is { } screen) screens.Add(screen);
-            return true;
-        }, IntPtr.Zero);
-        return screens;
+            if (!s_displayHooked)
+            {
+                s_displayHooked = true;
+                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+                {
+                    lock (s_screenCacheGate) s_cachedScreens = null;
+                };
+            }
+            if (s_cachedScreens is { } cached) return cached;
+
+            var screens = new List<MonitorScreen>();
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
+            {
+                if (ReadMonitor(hMon) is { } screen) screens.Add(screen);
+                return true;
+            }, IntPtr.Zero);
+            s_cachedScreens = screens;
+            return screens;
+        }
     }
 
     public static MonitorScreen? FromHandle(IntPtr hwnd)

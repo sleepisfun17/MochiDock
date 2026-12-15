@@ -538,12 +538,14 @@ public partial class MainViewModel : INotifyPropertyChanged
         Taskbar = new TaskbarReadoutViewModel(this);
         Updates = new UpdatesViewModel(this);
         _lastClockMinute = CurrentTimeText;
-        var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        clockTimer.Tick += (s, e) =>
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clockTimer.Tick += (s, e) =>
         {
+            bool minuteChanged = false;
             string nowMinute = CurrentTimeText;
             if (!string.Equals(_lastClockMinute, nowMinute, StringComparison.Ordinal))
             {
+                minuteChanged = true;
                 _lastClockMinute = nowMinute;
                 CheckFastingReminder();   // once a minute
                 OnPropertyChanged(nameof(CurrentTimeText));
@@ -574,7 +576,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(CurrentDayOfWeekUpper));
                 OnPropertyChanged(nameof(CurrentDateMonthText));
             }
-            if (_currentPrayerSchedule != null)
+            if (_currentPrayerSchedule != null && (minuteChanged || _activeCardType == IslandCardType.Prayer || _prayerArrivalUntil != default))
             {
                 UpdatePrayerSchedule();
                 if (_activeCardType == IslandCardType.Prayer)
@@ -583,7 +585,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 }
             }
         };
-        clockTimer.Start();
+        _clockTimer.Start();
 
         _prayerTimesService = prayerTimesService;
         _tasksService = tasksService;
@@ -1641,7 +1643,8 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     private readonly MochiDock.Core.HardwareAlertPolicy _hardwareAlerts=new();
     private readonly DispatcherTimer _hardwareNoticeTimer=new(){Interval=TimeSpan.FromSeconds(8)};
-    public void StopPresentationTimers(){StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    private readonly DispatcherTimer? _clockTimer;
+    public void StopPresentationTimers(){_clockTimer?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     private DateTimeOffset _hardwareNoticeUntil;
     private string _hardwareNoticeText="";
     // What the notice slot shows (its click target and tooltip), and the Stats module a sustained-heat notice is about.

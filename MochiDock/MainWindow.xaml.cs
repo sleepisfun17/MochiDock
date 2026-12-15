@@ -22,11 +22,11 @@ public partial class MainWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr GetWindowLongPtrW(IntPtr hWnd, int nIndex);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr SetWindowLongPtrW(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -395,8 +395,10 @@ public partial class MainWindow : Window
             IntPtr hwnd = helper.Handle;
             if (hwnd != IntPtr.Zero)
             {
-                int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_TOOLWINDOW);
+                Marshal.SetLastPInvokeError(0);
+                long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
+                if (exStyle != 0 || Marshal.GetLastPInvokeError() == 0)
+                    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW));
 
                 _hwndSource = HwndSource.FromHwnd(hwnd);
                 _hwndSource?.AddHook(HwndMessageHook);
@@ -837,18 +839,20 @@ public partial class MainWindow : Window
             IntPtr hwnd = helper.Handle;
             if (hwnd != IntPtr.Zero)
             {
-                int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-                if (MochiDock.Core.SolarPosition.ClickThrough(isGaming, _viewModel.IsExpanded, _viewModel.EffectiveGamingClickThrough))
+                Marshal.SetLastPInvokeError(0);
+                long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
+                if (exStyle != 0 || Marshal.GetLastPInvokeError() == 0)
                 {
-
-
-                    SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
-                    IsHitTestVisible = false;
-                }
-                else
-                {
-                    SetWindowLong(hwnd, GWL_EXSTYLE, (exStyle & ~WS_EX_TRANSPARENT & ~WS_EX_NOACTIVATE) | WS_EX_TOOLWINDOW);
-                    IsHitTestVisible = true;
+                    if (MochiDock.Core.SolarPosition.ClickThrough(isGaming, _viewModel.IsExpanded, _viewModel.EffectiveGamingClickThrough))
+                    {
+                        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+                        IsHitTestVisible = false;
+                    }
+                    else
+                    {
+                        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr((exStyle & ~WS_EX_TRANSPARENT & ~WS_EX_NOACTIVATE) | WS_EX_TOOLWINDOW));
+                        IsHitTestVisible = true;
+                    }
                 }
                 EnsureWindowTopmost();
             }
@@ -863,24 +867,25 @@ public partial class MainWindow : Window
             handled = true;
             return IntPtr.Zero;
         }
+        long wp = wParam.ToInt64();
         // Device arrival/removal (DBT_DEVNODES_CHANGED) and resume (PBT_APMRESUMEAUTOMATIC) refresh the wireless battery list.
-        if ((msg == 0x0219 && wParam.ToInt32() == 0x0007) || (msg == 0x0218 && wParam.ToInt32() == 0x0012))
+        if ((msg == 0x0219 && wp == 0x0007) || (msg == 0x0218 && wp == 0x0012))
             _viewModel.Battery.RequestDeviceRefresh(TimeSpan.FromSeconds(2));
-        if (msg == WM_HOTKEY && HandleWindowSizeHotkey(wParam.ToInt32()))
+        if (msg == WM_HOTKEY && wp is >= int.MinValue and <= int.MaxValue && HandleWindowSizeHotkey((int)wp))
         {
             handled = true;
         }
-        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_RESOLUTION)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_RESOLUTION)
         {
             handled = true;
             ToggleResolutionFromHotkey();
         }
-        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_PRIVACY_SCREEN)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_PRIVACY_SCREEN)
         {
             handled = true;
             _privacyScreen.Toggle(_viewModel);
         }
-        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_AUDIO_SWITCH)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_AUDIO_SWITCH)
         {
             handled = true;
             _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(1000);
@@ -889,12 +894,12 @@ public partial class MainWindow : Window
             bool muted = _viewModel.AudioService.IsMuted();
             ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
         }
-        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_QUICK_ADD_TASK)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_QUICK_ADD_TASK)
         {
             handled = true;
             OpenQuickAddTask();
         }
-        else if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_SCRIPT)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_SCRIPT)
         {
             handled = true;
             if (_viewModel.IsExpanded && _viewModel.ActiveCardType == IslandCardType.Script)
@@ -1819,6 +1824,7 @@ public partial class MainWindow : Window
         if (mode is MochiDock.Core.DockVisibilityMode.Always or MochiDock.Core.DockVisibilityMode.MinimalDot)
         {
             _topEdgePeeking = false;
+            _topEdgePeekTimer.Stop();
             return;
         }
 
@@ -1858,6 +1864,8 @@ public partial class MainWindow : Window
         if(_viewModel.IsAutoCollapseDeferred&&!_viewModel.IsPinned&&!(_viewModel.IsDockInteractionActive?.Invoke()??false)){_viewModel.IsAutoCollapseDeferred=false;_mouseLeaveTimer.Stop();_mouseLeaveTimer.Start();}
         IntPtr ownHwnd = new WindowInteropHelper(this).Handle;
         var visibilityMode = MochiDock.Core.DockVisibilityPolicy.Parse(_settings.DockVisibilityMode);
+        if (visibilityMode is not (MochiDock.Core.DockVisibilityMode.Always or MochiDock.Core.DockVisibilityMode.MinimalDot) && !_topEdgePeekTimer.IsEnabled)
+            _topEdgePeekTimer.Start();
         bool isNoticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible || _viewModel.IsHardwareNoticeVisible || CapsuleResolutionOverlay.Visibility == Visibility.Visible;
         bool isForegroundMaximized = visibilityMode == MochiDock.Core.DockVisibilityMode.AutoHideMaximized
             && MochiDock.Services.FullscreenPolicy.IsMaximizedOnMonitor(ownHwnd, _settings.TargetMonitor);
