@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.8.1]
+
+### Fixed
+
+- FX rate values on the FX rates tiles were drawn at 12 pt instead of 17 pt since the rolling-number change; they are back to their original size.
+
 ## [0.8.0]
 
 ### Added
