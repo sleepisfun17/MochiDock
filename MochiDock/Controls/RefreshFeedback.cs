@@ -134,30 +134,35 @@ public static class RefreshFeedback
         SetIsBusy(button, true);
         Exception? caught = null;
         string? error = null;
-        try { await work().ConfigureAwait(true); }
-        catch (Exception ex)
+        try
         {
-            caught = ex;
-            error = ex.Message;
-            AppLog.Warn("Refresh", ex);
-        }
-        var remaining = MinimumBusy - clock.Elapsed;
-        if (remaining > TimeSpan.Zero) await Task.Delay(remaining).ConfigureAwait(true);
+            try { await work().ConfigureAwait(true); }
+            catch (Exception ex)
+            {
+                caught = ex;
+                error = ex.Message;
+                AppLog.Warn("Refresh", ex);
+            }
+            var remaining = MinimumBusy - clock.Elapsed;
+            if (remaining > TimeSpan.Zero) await Task.Delay(remaining).ConfigureAwait(true);
 
-        var result = error is null ? $"Updated {DateTime.Now:HH:mm}" : "Could not refresh: " + error;
-        if (status is not null) status.Text = result;
-        else if (BindingOperations.GetBindingBase(button, FrameworkElement.ToolTipProperty) is null)
+            var result = error is null ? $"Updated {DateTime.Now:HH:mm}" : "Could not refresh: " + error;
+            if (status is not null) status.Text = result;
+            else if (BindingOperations.GetBindingBase(button, FrameworkElement.ToolTipProperty) is null)
+            {
+                var baseTip = button.GetValue(BaseToolTipProperty)?.ToString();
+                button.ToolTip = string.IsNullOrEmpty(baseTip) ? result : baseTip + "\n" + result;
+            }
+
+            if (error is null)
+            {
+                await ShowSuccessHoldWhileBusyAsync(button).ConfigureAwait(true);
+            }
+        }
+        finally
         {
-            var baseTip = button.GetValue(BaseToolTipProperty)?.ToString();
-            button.ToolTip = string.IsNullOrEmpty(baseTip) ? result : baseTip + "\n" + result;
+            SetIsBusy(button, false);
         }
-
-        if (error is null)
-        {
-            await ShowSuccessHoldWhileBusyAsync(button).ConfigureAwait(true);
-        }
-
-        SetIsBusy(button, false);
         if (caught != null) onError?.Invoke(caught);
     }
 

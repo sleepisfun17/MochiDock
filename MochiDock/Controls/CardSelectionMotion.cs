@@ -31,7 +31,7 @@ public static class CardSelectionMotion
         {
             // Decoration must not take the app down: WPF has refused to animate a locked transform here once.
             var t = bar.RenderTransform;
-            MochiDock.Services.AppLog.Warn($"Selection motion (loaded={bar.IsLoaded}, frozen={t.IsFrozen}, sealed={t.IsSealed}, animations={MotionTokens.AnimationsEnabled})", ex);
+            MochiDock.Services.AppLog.Warn($"Selection motion (loaded={bar.IsLoaded}, frozen={t?.IsFrozen}, sealed={t?.IsSealed}, animations={MotionTokens.AnimationsEnabled})", ex);
             bar.BeginAnimation(UIElement.OpacityProperty, null);
             bar.Opacity = selected ? 1 : 0;
             bar.RenderTransform = new ScaleTransform(1, selected ? 1 : 0.25);
@@ -40,9 +40,9 @@ public static class CardSelectionMotion
 
     private static void Apply(FrameworkElement bar, bool selected)
     {
-        if (bar.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
+        if (bar.RenderTransform is not ScaleTransform scale || scale.IsFrozen || scale.IsSealed)
         {
-            scale = bar.RenderTransform is ScaleTransform frozen ? frozen.Clone() : new ScaleTransform(1, selected ? 1 : 0.25);
+            scale = bar.RenderTransform is ScaleTransform locked ? locked.Clone() : new ScaleTransform(1, selected ? 1 : 0.25);
             bar.RenderTransform = scale;
         }
 
@@ -64,7 +64,7 @@ public static class CardSelectionMotion
 
             if (FindItemBorder(bar) is { RenderTransform: ScaleTransform existingItemScale } itemBorder)
             {
-                var itemScale = existingItemScale.IsFrozen ? existingItemScale.Clone() : existingItemScale;
+                var itemScale = existingItemScale.IsFrozen || existingItemScale.IsSealed ? existingItemScale.Clone() : existingItemScale;
                 if (!ReferenceEquals(itemScale, existingItemScale)) itemBorder.RenderTransform = itemScale;
                 foreach (var prop in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty })
                 {

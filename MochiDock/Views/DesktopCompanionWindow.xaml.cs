@@ -111,8 +111,10 @@ public partial class DesktopCompanionWindow : Window
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
 
+        Marshal.SetLastPInvokeError(0);
         long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+        if (exStyle != 0 || Marshal.GetLastPInvokeError() == 0)
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
         ApplyScreenCaptureAffinity(_viewModel.ExcludeFromScreenCapture);
         ApplySavedOrDefaultPosition();
     }

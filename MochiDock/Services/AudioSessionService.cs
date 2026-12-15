@@ -13,6 +13,7 @@ public sealed class AudioSessionService
     private const uint CLSCTX_ALL = 23;
     private const int AudioSessionStateExpired = 2;
     private static readonly Guid IID_IAudioSessionManager2 = typeof(IAudioSessionManager2).GUID;
+    private static readonly ERole[] s_roles = [ERole.eMultimedia, ERole.eCommunications];
 
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IAudioSessionManager2
@@ -133,10 +134,11 @@ public sealed class AudioSessionService
     {
         var seenDeviceIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        AudioEndpointService.IMMDeviceEnumerator? enumerator = null;
         try
         {
-            AudioEndpointService.IMMDeviceEnumerator enumerator = AudioEndpointService.CreateDeviceEnumerator();
-            foreach (var role in new[] { ERole.eMultimedia, ERole.eCommunications })
+            enumerator = AudioEndpointService.CreateDeviceEnumerator();
+            foreach (var role in s_roles)
             {
                 AudioEndpointService.IMMDevice? device = null;
                 IAudioSessionManager2? manager = null;
@@ -218,6 +220,10 @@ public sealed class AudioSessionService
         catch (Exception ex)
         {
             AppLog.Warn("AudioSession", ex);
+        }
+        finally
+        {
+            if (enumerator != null) Marshal.ReleaseComObject(enumerator);
         }
     }
 }

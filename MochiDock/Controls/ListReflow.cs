@@ -28,7 +28,7 @@ public sealed class ListReflow
     {
         if (_pending) return;
         _captured.Clear();
-        foreach (FrameworkElement child in _panel.Children)
+        foreach (var child in _panel.Children.OfType<FrameworkElement>())
         {
             if (child.ActualHeight > 0 && _keySelector(child) is { } key)
                 _captured[key] = VisualTreeHelper.GetOffset(child).Y;
@@ -44,7 +44,7 @@ public sealed class ListReflow
         {
             _pending = false;
             _panel.UpdateLayout();
-            foreach (FrameworkElement child in _panel.Children)
+            foreach (var child in _panel.Children.OfType<FrameworkElement>())
             {
                 if (_keySelector(child) is not { } key || !_captured.TryGetValue(key, out double oldY)) continue;
                 double delta = oldY - VisualTreeHelper.GetOffset(child).Y;

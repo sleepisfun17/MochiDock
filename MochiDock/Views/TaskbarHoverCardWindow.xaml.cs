@@ -24,10 +24,10 @@ public partial class TaskbarHoverCardWindow : Window
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr GetWindowLongPtrW(IntPtr hwnd, int nIndex);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int nIndex, IntPtr dwNewLong);
 
     [DllImport("user32.dll")]
@@ -38,6 +38,7 @@ public partial class TaskbarHoverCardWindow : Window
 
     private string? _contentKey;
     private long _hoverAnimGen;
+    private bool _isDismissing;
 
     public TaskbarHoverCardWindow()
     {
@@ -49,9 +50,13 @@ public partial class TaskbarHoverCardWindow : Window
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
+        Marshal.SetLastPInvokeError(0);
         long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
-        exStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST;
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
+        if (exStyle != 0 || Marshal.GetLastPInvokeError() == 0)
+        {
+            exStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
+        }
     }
 
     /// <summary>Updates content if changed, reveals the card with a fade when hidden, and clamps placement inside <paramref name="monitorBounds"/>.</summary>
@@ -101,12 +106,20 @@ public partial class TaskbarHoverCardWindow : Window
         }
 
         bool wasVisible = IsVisible;
+        bool wasDismissing = _isDismissing;
+        _isDismissing = false;
         ++_hoverAnimGen;
         if (!wasVisible)
         {
             RootGrid.BeginAnimation(OpacityProperty, null);
             RootGrid.Opacity = 0;
             Show();
+        }
+        else if (wasDismissing)
+        {
+            double currentOpacity = RootGrid.Opacity;
+            RootGrid.BeginAnimation(OpacityProperty, null);
+            RootGrid.Opacity = currentOpacity;
         }
 
         UpdateLayout();
@@ -129,7 +142,7 @@ public partial class TaskbarHoverCardWindow : Window
                 PositionOnMonitor(hwnd, anchorX, taskbarTop, taskbarBottom, monitorBounds, padL, padT, newW, newH, gapPx, scale);
         }
 
-        if (!wasVisible)
+        if (!wasVisible || wasDismissing)
         {
             if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
             {
@@ -137,7 +150,7 @@ public partial class TaskbarHoverCardWindow : Window
             }
             else
             {
-                var fade = new DoubleAnimation(0, 1, MochiDock.Controls.MotionTokens.PopoverOutDuration)
+                var fade = new DoubleAnimation(RootGrid.Opacity, 1, MochiDock.Controls.MotionTokens.PopoverInDuration)
                 {
                     EasingFunction = MochiDock.Controls.MotionTokens.EaseOut,
                 };
@@ -193,8 +206,10 @@ public partial class TaskbarHoverCardWindow : Window
     {
         long gen = ++_hoverAnimGen;
         if (!IsVisible) return;
+        _isDismissing = true;
         if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
         {
+            _isDismissing = false;
             RootGrid.BeginAnimation(OpacityProperty, null);
             Hide();
             return;
@@ -206,6 +221,7 @@ public partial class TaskbarHoverCardWindow : Window
         fade.Completed += (_, _) =>
         {
             if (gen != _hoverAnimGen) return;
+            _isDismissing = false;
             RootGrid.BeginAnimation(OpacityProperty, null);
             if (IsVisible) Hide();
         };

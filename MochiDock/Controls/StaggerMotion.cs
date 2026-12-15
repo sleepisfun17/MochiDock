@@ -27,8 +27,9 @@ public static class StaggerMotion
 
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not Panel panel || !(bool)e.NewValue) return;
-        panel.Loaded += OnPanelLoaded;
+        if (d is not Panel panel) return;
+        panel.Loaded -= OnPanelLoaded;
+        if ((bool)e.NewValue) panel.Loaded += OnPanelLoaded;
     }
 
     private static void OnPanelLoaded(object sender, RoutedEventArgs e)
@@ -49,16 +50,29 @@ public static class StaggerMotion
             child.RenderTransform = shift;
             child.Opacity = 0;
 
-            child.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, MotionTokens.ReflowDuration)
+            var fade = new DoubleAnimation(0, 1, MotionTokens.ReflowDuration)
             {
                 BeginTime = delay,
                 EasingFunction = MotionTokens.EaseOut,
-            });
-            shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(SlideDip, 0, MotionTokens.ReflowDuration)
+            };
+            fade.Completed += (_, _) =>
+            {
+                child.BeginAnimation(UIElement.OpacityProperty, null);
+                child.Opacity = 1;
+            };
+            child.BeginAnimation(UIElement.OpacityProperty, fade);
+
+            var slide = new DoubleAnimation(SlideDip, 0, MotionTokens.ReflowDuration)
             {
                 BeginTime = delay,
                 EasingFunction = MotionTokens.EaseOut,
-            });
+            };
+            slide.Completed += (_, _) =>
+            {
+                shift.BeginAnimation(TranslateTransform.YProperty, null);
+                shift.Y = 0;
+            };
+            shift.BeginAnimation(TranslateTransform.YProperty, slide);
             index++;
         }
     }
