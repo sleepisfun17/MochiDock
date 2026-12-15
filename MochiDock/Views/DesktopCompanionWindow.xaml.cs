@@ -78,6 +78,7 @@ public partial class DesktopCompanionWindow : Window
     private bool _bubbleBelow;
     private double _bubbleLeftPx;               // bubble body's left edge, screen pixels
     private MonitorRect? _bubbleWorkArea;
+    private long _speechAnimGen;
 
     public DesktopCompanionWindow(MainViewModel viewModel, Action openDockAction)
     {
@@ -320,15 +321,16 @@ public partial class DesktopCompanionWindow : Window
     /// <summary>A short fade and scale from the tail tip; skipped when Windows animations are off.</summary>
     private void PlayBubblePopIn()
     {
+        ++_speechAnimGen;
         BubbleRoot.BeginAnimation(OpacityProperty, null);
         BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         BubbleRoot.Opacity = 1;
         BubbleScale.ScaleX = BubbleScale.ScaleY = 1;
-        if (!SystemParameters.ClientAreaAnimation) return;
+        if (!MotionTokens.AnimationsEnabled) return;
 
-        var duration = TimeSpan.FromMilliseconds(PopInMs);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = MotionTokens.PopoverInDuration;
+        var ease = MotionTokens.EaseOut;
         BubbleRoot.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
         var scale = new DoubleAnimation(0.92, 1, duration) { EasingFunction = ease };
         BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
@@ -355,7 +357,28 @@ public partial class DesktopCompanionWindow : Window
     {
         _speechTimer.Stop();
         _speechOpensDock = false;
-        SpeechPopup.IsOpen = false;
+        if (!SpeechPopup.IsOpen) return;
+        long gen = ++_speechAnimGen;
+        if (!MotionTokens.AnimationsEnabled)
+        {
+            BubbleRoot.BeginAnimation(OpacityProperty, null);
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            SpeechPopup.IsOpen = false;
+            return;
+        }
+        var duration = MotionTokens.PopoverOutDuration;
+        var ease = MotionTokens.EaseExit;
+        var fade = new DoubleAnimation(0, duration) { EasingFunction = ease };
+        var scale = new DoubleAnimation(0.94, duration) { EasingFunction = ease };
+        fade.Completed += (_, _) =>
+        {
+            if (gen != _speechAnimGen || _closed) return;
+            SpeechPopup.IsOpen = false;
+        };
+        BubbleRoot.BeginAnimation(OpacityProperty, fade);
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+        BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
     }
 
     private void OnSpeechRequested(string text, int durationMs, bool opensDock)

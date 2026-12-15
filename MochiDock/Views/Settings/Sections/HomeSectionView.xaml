@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
-    <StackPanel>
+    <StackPanel controls:StaggerMotion.Enabled="True">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
             <Border Width="3" Height="12" CornerRadius="1.5" Margin="0,0,7,0" VerticalAlignment="Center" Background="{DynamicResource IslandBlueBrush}"/>
             <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Look" Margin="0" Foreground="{DynamicResource IslandBlueBrush}"/>

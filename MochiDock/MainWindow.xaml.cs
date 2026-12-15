@@ -805,18 +805,25 @@ public partial class MainWindow : Window
             RootVerticalTranslate.Y = 0;
         }
 
-        var duration = TimeSpan.FromMilliseconds(250);
-        var anim = new DoubleAnimation(this.Top, targetTop, duration)
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        anim.Completed += (s, e) =>
-        {
-            this.BeginAnimation(Window.TopProperty, null);
             this.Top = targetTop;
             EnsureWindowTopmost();
-        };
-        this.BeginAnimation(Window.TopProperty, anim);
+        }
+        else
+        {
+            var anim = new DoubleAnimation(this.Top, targetTop, MochiDock.Controls.MotionTokens.GamingShiftDuration)
+            {
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
+            };
+            anim.Completed += (s, e) =>
+            {
+                this.BeginAnimation(Window.TopProperty, null);
+                this.Top = targetTop;
+                EnsureWindowTopmost();
+            };
+            this.BeginAnimation(Window.TopProperty, anim);
+        }
 
         // Apply click-through when gaming so user cannot accidentally click or expand the island
         SetGamingClickThrough(isGaming);
@@ -1217,11 +1224,11 @@ public partial class MainWindow : Window
         double currentW = CompactPillBorder.ActualWidth > 0 ? CompactPillBorder.ActualWidth : CompactPillBorder.Width;
         if (double.IsNaN(currentW) || currentW <= 0) currentW = 125;
 
-        if (Math.Abs(currentW - targetW) > 1)
+        if (Math.Abs(currentW - targetW) > 1 && MochiDock.Controls.MotionTokens.AnimationsEnabled)
         {
-            var wAnim = new DoubleAnimation(currentW, targetW, TimeSpan.FromMilliseconds(180))
+            var wAnim = new DoubleAnimation(currentW, targetW, MochiDock.Controls.MotionTokens.ReflowDuration)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
             };
             CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
         }
@@ -1462,11 +1469,11 @@ public partial class MainWindow : Window
         double currentW = CompactPillBorder.ActualWidth > 0 ? CompactPillBorder.ActualWidth : CompactPillBorder.Width;
         if (double.IsNaN(currentW) || currentW <= 0) currentW = 125;
 
-        if (Math.Abs(currentW - 240) > 1)
+        if (Math.Abs(currentW - 240) > 1 && MochiDock.Controls.MotionTokens.AnimationsEnabled)
         {
-            var wAnim = new DoubleAnimation(currentW, 240, TimeSpan.FromMilliseconds(180))
+            var wAnim = new DoubleAnimation(currentW, 240, MochiDock.Controls.MotionTokens.ReflowDuration)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
             };
             CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
         }
@@ -1501,11 +1508,19 @@ public partial class MainWindow : Window
         }
 
         // Smooth progress animation to glide cleanly rather than jump abruptly
-        var anim = new DoubleAnimation(volume, TimeSpan.FromMilliseconds(100))
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        CapsuleVolumeProgress.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, anim);
+            CapsuleVolumeProgress.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
+            CapsuleVolumeProgress.Value = volume;
+        }
+        else
+        {
+            var anim = new DoubleAnimation(volume, MochiDock.Controls.MotionTokens.VolumeScrubDuration)
+            {
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
+            };
+            CapsuleVolumeProgress.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, anim);
+        }
         CapsuleVolumeText.Text = isMuted ? "MUTE" : $"{volume:0}%";
 
         _volumeOverlayTimer.Stop();
@@ -1551,14 +1566,17 @@ public partial class MainWindow : Window
 
         if (!_viewModel.IsExpanded)
         {
-            // Stage 1: Tactile "Nudge" swell (+14px width, +3px height)
-            _isHoverNudged = true;
-            double targetW = GetCurrentCompactTargetWidth() + 14;
-            double targetH = GetCurrentCompactTargetHeight() + 3;
-            var wAnim = new DoubleAnimation(targetW, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            var hAnim = new DoubleAnimation(targetH, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
-            CompactPillBorder.BeginAnimation(HeightProperty, hAnim);
+            if (MochiDock.Controls.MotionTokens.AnimationsEnabled)
+            {
+                // Stage 1: Tactile "Nudge" swell (+14px width, +3px height)
+                _isHoverNudged = true;
+                double targetW = GetCurrentCompactTargetWidth() + 14;
+                double targetH = GetCurrentCompactTargetHeight() + 3;
+                var wAnim = new DoubleAnimation(targetW, MochiDock.Controls.MotionTokens.NudgeDuration) { EasingFunction = MochiDock.Controls.MotionTokens.EaseOut };
+                var hAnim = new DoubleAnimation(targetH, MochiDock.Controls.MotionTokens.NudgeDuration) { EasingFunction = MochiDock.Controls.MotionTokens.EaseOut };
+                CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
+                CompactPillBorder.BeginAnimation(HeightProperty, hAnim);
+            }
 
             // Stage 2: Intentional Dwell Expansion after 320ms
             _hoverExpandTimer.Stop();
@@ -1576,10 +1594,20 @@ public partial class MainWindow : Window
             _isHoverNudged = false;
             double returnWidth = GetCurrentCompactTargetWidth();
             double returnHeight = GetCurrentCompactTargetHeight();
-            var wAnim = new DoubleAnimation(returnWidth, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            var hAnim = new DoubleAnimation(returnHeight, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
-            CompactPillBorder.BeginAnimation(HeightProperty, hAnim);
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+            {
+                CompactPillBorder.BeginAnimation(WidthProperty, null);
+                CompactPillBorder.BeginAnimation(HeightProperty, null);
+                CompactPillBorder.Width = returnWidth;
+                CompactPillBorder.Height = returnHeight;
+            }
+            else
+            {
+                var wAnim = new DoubleAnimation(returnWidth, MochiDock.Controls.MotionTokens.NudgeDuration) { EasingFunction = MochiDock.Controls.MotionTokens.EaseOut };
+                var hAnim = new DoubleAnimation(returnHeight, MochiDock.Controls.MotionTokens.NudgeDuration) { EasingFunction = MochiDock.Controls.MotionTokens.EaseOut };
+                CompactPillBorder.BeginAnimation(WidthProperty, wAnim);
+                CompactPillBorder.BeginAnimation(HeightProperty, hAnim);
+            }
         }
 
         if ((DateTime.UtcNow - _lastManualCloseTime).TotalMilliseconds >= 1200)
@@ -1855,7 +1883,7 @@ public partial class MainWindow : Window
                 _policyHidden = true;
                 _viewModel.SetHardwarePresentationSuppressed(true);
                 int animId = ++_visibilityAnimId;
-                if (instant)
+                if (instant || !MochiDock.Controls.MotionTokens.AnimationsEnabled)
                 {
                     RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
                     DockVisualRoot.BeginAnimation(OpacityProperty, null);
@@ -1865,13 +1893,13 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                var slideUp = new DoubleAnimation(-44, TimeSpan.FromMilliseconds(180))
+                var slideUp = new DoubleAnimation(-44, MochiDock.Controls.MotionTokens.ExitDuration)
                 {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                    EasingFunction = MochiDock.Controls.MotionTokens.EaseExit
                 };
-                var fadeOut = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(160))
+                var fadeOut = new DoubleAnimation(0.0, MochiDock.Controls.MotionTokens.ExitFastDuration)
                 {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                    EasingFunction = MochiDock.Controls.MotionTokens.EaseExit
                 };
                 fadeOut.Completed += (_, _) =>
                 {
@@ -1904,13 +1932,22 @@ public partial class MainWindow : Window
                 EnsureWindowTopmost();
             }
 
-            var slideDown = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(200))
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                DockVisualRoot.BeginAnimation(OpacityProperty, null);
+                RootVerticalTranslate.Y = 0;
+                DockVisualRoot.Opacity = 1.0;
+                return;
+            }
+
+            var slideDown = new DoubleAnimation(0.0, MochiDock.Controls.MotionTokens.EnterDuration)
+            {
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
             };
-            var fadeIn = new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180))
+            var fadeIn = new DoubleAnimation(1.0, MochiDock.Controls.MotionTokens.ReflowDuration)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut
             };
             RootVerticalTranslate.BeginAnimation(TranslateTransform.YProperty, slideDown);
             DockVisualRoot.BeginAnimation(OpacityProperty, fadeIn);

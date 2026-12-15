@@ -49,15 +49,18 @@ public static class TabLabelMotion
     static void Apply(TextBlock label, bool animate)
     {
         var text = new FormattedText(label.Text,CultureInfo.CurrentUICulture,label.FlowDirection,new Typeface(label.FontFamily,label.FontStyle,label.FontWeight,label.FontStretch),label.FontSize,System.Windows.Media.Brushes.Black,VisualTreeHelper.GetDpi(label).PixelsPerDip);
-        var duration=TimeSpan.FromMilliseconds(animate&&label.IsLoaded&&SystemParameters.ClientAreaAnimation?156:0);
+        bool active = GetActive(label);
+        var duration = animate && label.IsLoaded && MotionTokens.AnimationsEnabled
+            ? (active ? MotionTokens.TabDuration : MotionTokens.ExitFastDuration)
+            : TimeSpan.Zero;
         if (duration == TimeSpan.Zero)
         {
-            label.BeginAnimation(FrameworkElement.WidthProperty,null); label.Width=GetActive(label)?Math.Ceiling(text.WidthIncludingTrailingWhitespace):0;
-            label.BeginAnimation(UIElement.OpacityProperty,null); label.Opacity=GetActive(label)?1:0;
+            label.BeginAnimation(FrameworkElement.WidthProperty, null); label.Width = active ? Math.Ceiling(text.WidthIncludingTrailingWhitespace) : 0;
+            label.BeginAnimation(UIElement.OpacityProperty, null); label.Opacity = active ? 1 : 0;
             return;
         }
-        var ease=new CubicEase{EasingMode=EasingMode.EaseOut};
-        ElementSizeAnimation.AnimateWidth(label,GetActive(label)?Math.Ceiling(text.WidthIncludingTrailingWhitespace):0,duration,ease);
-        label.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(GetActive(label)?1:0,duration){EasingFunction=ease});
+        var ease = active ? MotionTokens.EaseOut : MotionTokens.EaseExit;
+        ElementSizeAnimation.AnimateWidth(label, active ? Math.Ceiling(text.WidthIncludingTrailingWhitespace) : 0, duration, ease);
+        label.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(active ? 1 : 0, duration) { EasingFunction = ease });
     }
 }

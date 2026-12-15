@@ -477,7 +477,7 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
         {
             double p = t / LineFadeSeconds;
             ContentPanel.Opacity = p;
-            TranslateTransform.Y = (1 - p) * 4;
+            TranslateTransform.Y = MotionTokens.AnimationsEnabled ? (1 - p) * 4 : 0;
         }
         else
         {
@@ -502,7 +502,7 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
         {
             double p = Math.Min(1, (t - visibleDuration) / LineFadeSeconds);
             ContentPanel.Opacity = 1 - p;
-            TranslateTransform.Y = -p * 4;
+            TranslateTransform.Y = MotionTokens.AnimationsEnabled ? -p * 4 : 0;
             if (p >= 1)
             {
                 int prevIndex = _lineIndex;

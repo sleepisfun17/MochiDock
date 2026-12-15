@@ -962,7 +962,13 @@
                             <Trigger Property="IsIndeterminate" Value="True">
                                 <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
-                                <Trigger.EnterActions>
+                            </Trigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                    <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <MultiDataTrigger.EnterActions>
                                     <BeginStoryboard x:Name="IndeterminateStoryboard">
                                         <Storyboard RepeatBehavior="Forever">
                                             <DoubleAnimation Storyboard.TargetName="IndeterminateTranslate"
@@ -970,11 +976,11 @@
                                                              From="-80" To="620" Duration="0:0:1.25"/>
                                         </Storyboard>
                                     </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
+                                </MultiDataTrigger.EnterActions>
+                                <MultiDataTrigger.ExitActions>
                                     <StopStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
-                                </Trigger.ExitActions>
-                            </Trigger>
+                                </MultiDataTrigger.ExitActions>
+                            </MultiDataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

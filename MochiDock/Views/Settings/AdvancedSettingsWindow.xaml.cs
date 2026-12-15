@@ -133,16 +133,7 @@ public partial class AdvancedSettingsWindow : Window
     {
         if (SectionHost.Content is not DependencyObject root) return;
         var row = FindRows(root).FirstOrDefault(r => string.Equals(r.Label, label, StringComparison.OrdinalIgnoreCase));
-        if (row == null) return;
-        for (DependencyObject? up = LogicalTreeHelper.GetParent(row); up != null; up = LogicalTreeHelper.GetParent(up))
-            if (up is System.Windows.Controls.Expander { IsExpanded: false } expander) expander.IsExpanded = true;
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (!ReferenceEquals(SectionHost.Content, root) || !row.IsVisible) return;
-            row.BringIntoView();
-            var blink = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(450)) { AutoReverse = false };
-            row.BeginAnimation(OpacityProperty, blink);
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        if (row != null) BringRowIntoViewAndHighlight(row, root);
     }
 
     // After a search picked a section, scroll to the first row whose label or description has every searched word, opening a
@@ -154,14 +145,22 @@ public partial class AdvancedSettingsWindow : Window
         var tokens = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var row = FindRows(root).FirstOrDefault(r => tokens.All(t =>
             (r.Label + " " + r.Description).Contains(t, StringComparison.OrdinalIgnoreCase)));
-        if (row == null) return;
+        if (row != null) BringRowIntoViewAndHighlight(row, root);
+    }
+
+    private void BringRowIntoViewAndHighlight(SettingRow row, DependencyObject root)
+    {
         for (DependencyObject? up = LogicalTreeHelper.GetParent(row); up != null; up = LogicalTreeHelper.GetParent(up))
             if (up is System.Windows.Controls.Expander { IsExpanded: false } expander) expander.IsExpanded = true;
         Dispatcher.BeginInvoke(() =>
         {
             if (!ReferenceEquals(SectionHost.Content, root) || !row.IsVisible) return;
             row.BringIntoView();
-            var blink = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(450)) { AutoReverse = false };
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled) return;
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, MochiDock.Controls.MotionTokens.EnterDuration)
+            {
+                EasingFunction = MochiDock.Controls.MotionTokens.EaseOut,
+            };
             row.BeginAnimation(OpacityProperty, blink);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }

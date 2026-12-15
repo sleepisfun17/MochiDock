@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.FxRatesCardView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:MochiDock.Controls"
     FontFamily="{DynamicResource IslandUiFont}">
     <UserControl.Resources>
         <Style x:Key="FxPairCardStyle" TargetType="RadioButton">
@@ -73,7 +74,7 @@
                         <TextBlock Text="{Binding ChangeText}" Foreground="{Binding ChangeForeground}" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
                     </Border>
                 </Grid>
-                <TextBlock x:Name="TileValue" Grid.Row="1" Text="{Binding ValueText}" ToolTip="{Binding ValueToolTip}" Margin="0,5,0,0" FontSize="17" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
+                <controls:RollingNumberTextBlock x:Name="TileValue" Grid.Row="1" Text="{Binding ValueText}" ToolTip="{Binding ValueToolTip}" Margin="0,5,0,0" TextElement.FontSize="17" TextElement.FontWeight="{DynamicResource IslandSmallLabelWeight}" TextElement.Foreground="{DynamicResource IslandInkBrush}"/>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>

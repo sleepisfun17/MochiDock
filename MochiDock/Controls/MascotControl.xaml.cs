@@ -429,9 +429,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     }
 
     public void PerformBlink()
-
     {
-
+        if (!AnimationsEnabled) return;
         var closeAnim = new DoubleAnimation(1.0, 0.08, TimeSpan.FromMilliseconds(75))
 
         {
@@ -477,27 +476,33 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 ShowEyes(Eyes.Happy);
                 ShowHeadset(HeadsetMood.Music);
                 if (_isCat) StartMusicNote();   // the cats wear no headset: a note floats up beside the head instead
-                var bounceAnim = new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(380))
+                if (AnimationsEnabled)
                 {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
-                // Dancing: a side sway at half the bounce rate (a canned rhythm; the app has no audio level to follow).
-                if (AnimationsEnabled) BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, Loop(-1.3, 1.3, 760, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    var bounceAnim = new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(380))
+                    {
+                        AutoReverse = true,
+                        RepeatBehavior = RepeatBehavior.Forever,
+                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                    };
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
+                    // Dancing: a side sway at half the bounce rate (a canned rhythm; the app has no audio level to follow).
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, Loop(-1.3, 1.3, 760, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                }
                 if (_isPenguin) { ShowPenguinChirp(true); StartPenguinWaddle(); }
                 break;
             case MascotMood.Sleeping:
                 ShowEyes(Eyes.Sleepy);
                 // Deep relaxed sleeping breathing sway (the "z" is the status badge)
-                var sleepBreathing = new DoubleAnimation(0, 1.8, TimeSpan.FromMilliseconds(1600))
+                if (AnimationsEnabled)
                 {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, sleepBreathing);
+                    var sleepBreathing = new DoubleAnimation(0, 1.8, TimeSpan.FromMilliseconds(1600))
+                    {
+                        AutoReverse = true,
+                        RepeatBehavior = RepeatBehavior.Forever,
+                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                    };
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, sleepBreathing);
+                }
                 break;
             case MascotMood.Focused:
                 FaceTransform.X = 0;
@@ -509,9 +514,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 break;
             case MascotMood.Happy:
                 ShowEyes(Eyes.Happy);
-                BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty,
-                    new DoubleAnimation(0, -1.5, TimeSpan.FromMilliseconds(300))
-                    { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) });
+                if (AnimationsEnabled)
+                {
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty,
+                        new DoubleAnimation(0, -1.5, TimeSpan.FromMilliseconds(300))
+                        { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) });
+                }
                 if (_isPenguin) ShowPenguinChirp(true);
                 if (_isUsagi) WiggleUsagiEars();
                 break;
@@ -1646,6 +1654,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         RightHappyEye.Visibility = Visibility.Visible;
 
 
+
+        if (!AnimationsEnabled) return;
 
         var ease = new ElasticEase { EasingMode = EasingMode.EaseOut, Oscillations = 2, Springiness = 4 };
 

@@ -47,8 +47,7 @@ public sealed class ReorderableCardList<TKey> where TKey : struct
     private readonly Panel _panel;
     private readonly string _format;
     private readonly Action<TKey, int> _move;
-    private readonly Dictionary<TKey, double> _captured = new();
-    private bool _animationPending;
+    private readonly MochiDock.Controls.ListReflow _reflow;
 
     private Border? _pressed;
     private Point _pressPoint;
@@ -65,6 +64,7 @@ public sealed class ReorderableCardList<TKey> where TKey : struct
         _panel = panel;
         _format = dragFormat;
         _move = move;
+        _reflow = new MochiDock.Controls.ListReflow(panel, el => el is Border { Tag: TKey k } ? k : null);
 
         // The gaps between cards must be hit-testable, or the drag drops out between rows.
         _panel.Background = Brushes.Transparent;
@@ -97,41 +97,10 @@ public sealed class ReorderableCardList<TKey> where TKey : struct
     }
 
     /// <summary>Records where the cards are. Call before rebuilding the panel.</summary>
-    public void CaptureLayout()
-    {
-        // Several rebuilds can run before the layout pass; the first capture is the one the user saw.
-        if (_animationPending) return;
-        _captured.Clear();
-        foreach (var card in _panel.Children.OfType<Border>())
-        {
-            if (card.Tag is TKey key && card.ActualHeight > 0)
-                _captured[key] = VisualTreeHelper.GetOffset(card).Y;
-        }
-    }
+    public void CaptureLayout() => _reflow.Capture();
 
     /// <summary>Slides the rebuilt cards from their captured places to the new ones.</summary>
-    public void AnimateFromCaptured()
-    {
-        if (_animationPending || _captured.Count == 0 || !SystemParameters.ClientAreaAnimation) return;
-        _animationPending = true;
-        _panel.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            _animationPending = false;
-            _panel.UpdateLayout();
-            foreach (var card in _panel.Children.OfType<Border>())
-            {
-                if (card.Tag is not TKey key || !_captured.TryGetValue(key, out double oldY)) continue;
-                double delta = oldY - VisualTreeHelper.GetOffset(card).Y;
-                if (Math.Abs(delta) < 0.5) continue;
-                var shift = new TranslateTransform(0, delta);
-                card.RenderTransform = shift;
-                shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(delta, 0, TimeSpan.FromMilliseconds(180))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                });
-            }
-        });
-    }
+    public void AnimateFromCaptured() => _reflow.Animate();
 
     private void Drag(Border card, TKey key, Point start)
     {

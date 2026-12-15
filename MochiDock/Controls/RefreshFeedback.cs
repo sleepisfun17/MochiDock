@@ -24,7 +24,11 @@ public static class RefreshFeedback
     /// <summary>Shortest time a button stays busy, so a refresh that finishes at once still shows something happened.</summary>
     public static readonly TimeSpan MinimumBusy = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>How long the ✓ success state is held after a clean refresh before restoring the idle label.</summary>
+    public static readonly TimeSpan SuccessHold = TimeSpan.FromMilliseconds(350);
+
     private const string Glyph = ""; // Segoe Fluent Icons "Refresh"
+    private const string CheckGlyph = ""; // Segoe Fluent Icons "CheckMark"
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     public static readonly DependencyProperty IsBusyProperty =
@@ -139,8 +143,6 @@ public static class RefreshFeedback
         }
         var remaining = MinimumBusy - clock.Elapsed;
         if (remaining > TimeSpan.Zero) await Task.Delay(remaining).ConfigureAwait(true);
-        SetIsBusy(button, false);
-        if (caught != null) onError?.Invoke(caught);
 
         var result = error is null ? $"Updated {DateTime.Now:HH:mm}" : "Could not refresh: " + error;
         if (status is not null) status.Text = result;
@@ -149,5 +151,50 @@ public static class RefreshFeedback
             var baseTip = button.GetValue(BaseToolTipProperty)?.ToString();
             button.ToolTip = string.IsNullOrEmpty(baseTip) ? result : baseTip + "\n" + result;
         }
+
+        if (error is null)
+        {
+            await ShowSuccessHoldWhileBusyAsync(button).ConfigureAwait(true);
+        }
+
+        SetIsBusy(button, false);
+        if (caught != null) onError?.Invoke(caught);
+    }
+
+    private static async Task ShowSuccessHoldWhileBusyAsync(Button button)
+    {
+        if (button.GetValue(SavedProperty) is not Saved saved) return;
+        if (saved.Spinner is { } spinner && spinner.RenderTransform is RotateTransform rotate)
+            rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+
+        var check = new TextBlock
+        {
+            Text = CheckGlyph,
+            FontFamily = IconFont,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        if (saved.Content is string text)
+        {
+            var label = text.TrimStart('↻', ' ', '⟳').TrimEnd();
+            if (label.Length > 0)
+            {
+                var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                check.Margin = new Thickness(0, 0, 6, 0);
+                panel.Children.Add(check);
+                panel.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+                button.Content = panel;
+            }
+            else
+            {
+                button.Content = check;
+            }
+        }
+        else
+        {
+            button.Content = check;
+        }
+
+        await Task.Delay(SuccessHold).ConfigureAwait(true);
     }
 }

@@ -749,18 +749,22 @@
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsAudioWaveformVisible}" Value="True">
-                                                        <DataTrigger.EnterActions>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsAudioWaveformVisible}" Value="True" />
+                                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim1">
                                                                 <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                                                     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.29" To="1.0" Duration="0:0:0.45" />
                                                                 </Storyboard>
                                                             </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
+                                                        </MultiDataTrigger.EnterActions>
+                                                        <MultiDataTrigger.ExitActions>
                                                             <StopStoryboard BeginStoryboardName="EqAnim1" />
-                                                        </DataTrigger.ExitActions>
-                                                    </DataTrigger>
+                                                        </MultiDataTrigger.ExitActions>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
@@ -773,18 +777,22 @@
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsAudioWaveformVisible}" Value="True">
-                                                        <DataTrigger.EnterActions>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsAudioWaveformVisible}" Value="True" />
+                                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim2">
                                                                 <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                                                     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.93" To="0.36" Duration="0:0:0.35" />
                                                                 </Storyboard>
                                                             </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
+                                                        </MultiDataTrigger.EnterActions>
+                                                        <MultiDataTrigger.ExitActions>
                                                             <StopStoryboard BeginStoryboardName="EqAnim2" />
-                                                        </DataTrigger.ExitActions>
-                                                    </DataTrigger>
+                                                        </MultiDataTrigger.ExitActions>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
@@ -797,18 +805,22 @@
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsAudioWaveformVisible}" Value="True">
-                                                        <DataTrigger.EnterActions>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsAudioWaveformVisible}" Value="True" />
+                                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim3">
                                                                 <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                                                     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.36" To="0.93" Duration="0:0:0.55" />
                                                                 </Storyboard>
                                                             </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
+                                                        </MultiDataTrigger.EnterActions>
+                                                        <MultiDataTrigger.ExitActions>
                                                             <StopStoryboard BeginStoryboardName="EqAnim3" />
-                                                        </DataTrigger.ExitActions>
-                                                    </DataTrigger>
+                                                        </MultiDataTrigger.ExitActions>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
@@ -821,18 +833,22 @@
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsAudioWaveformVisible}" Value="True">
-                                                        <DataTrigger.EnterActions>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsAudioWaveformVisible}" Value="True" />
+                                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim4">
                                                                 <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                                                     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.71" To="0.29" Duration="0:0:0.40" />
                                                                 </Storyboard>
                                                             </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
+                                                        </MultiDataTrigger.EnterActions>
+                                                        <MultiDataTrigger.ExitActions>
                                                             <StopStoryboard BeginStoryboardName="EqAnim4" />
-                                                        </DataTrigger.ExitActions>
-                                                    </DataTrigger>
+                                                        </MultiDataTrigger.ExitActions>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>

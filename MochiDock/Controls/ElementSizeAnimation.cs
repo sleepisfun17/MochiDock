@@ -18,7 +18,7 @@ public static class ElementSizeAnimation
         // These presentation widths are owned here (not data bound). A local base value
         // must remain finite even before the first tick and after FillBehavior.Stop.
         element.Width = target;
-        if (duration <= TimeSpan.Zero) return;
+        if (duration <= TimeSpan.Zero || !MotionTokens.AnimationsEnabled) return;
         element.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(current, target, duration)
         {
             EasingFunction = easing,

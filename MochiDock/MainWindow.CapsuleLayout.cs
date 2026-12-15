@@ -318,8 +318,24 @@ public partial class MainWindow
         bool heightChanged = Math.Abs(curHeight - targetHeight) >= 0.5;
         if (!widthChanged && !heightChanged) return;
 
-        var duration = TimeSpan.FromMilliseconds(200);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+        {
+            if (widthChanged)
+            {
+                CompactPillBorder.BeginAnimation(WidthProperty, null);
+                CompactPillBorder.Width = targetWidth;
+                if (!_isAdjustingVolume) CapsuleMarquee.UpdateMarquee(resetScroll: false);
+            }
+            if (heightChanged)
+            {
+                CompactPillBorder.BeginAnimation(HeightProperty, null);
+                CompactPillBorder.Height = targetHeight;
+            }
+            return;
+        }
+
+        var duration = MochiDock.Controls.MotionTokens.EnterDuration;
+        var ease = MochiDock.Controls.MotionTokens.EaseOut;
         if (enteringGaming) _gamingEntryEndsUtc = DateTime.UtcNow + duration;
 
         if (widthChanged)
@@ -383,8 +399,19 @@ public partial class MainWindow
             CompactContainer.Visibility = Visibility.Collapsed;
             ExpandedBorder.Visibility = Visibility.Visible;
 
-            var duration = TimeSpan.FromMilliseconds(220);
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+            {
+                ExpandedBorder.BeginAnimation(WidthProperty, null);
+                ExpandedBorder.BeginAnimation(HeightProperty, null);
+                ExpandedBorder.Width = w;
+                ExpandedBorder.Height = h;
+                if (!_windowClosed && _expansionTransition.Complete(generation) && _expansionTransition.Desired != expand)
+                    ApplyExpandState(_expansionTransition.Desired);
+                return;
+            }
+
+            var duration = MochiDock.Controls.MotionTokens.ExpandDuration;
+            var ease = MochiDock.Controls.MotionTokens.EaseOut;
 
             var wAnim = new DoubleAnimation(290, w, duration) { EasingFunction = ease };
             var hAnim = new DoubleAnimation(40, h, duration) { EasingFunction = ease };
@@ -401,8 +428,22 @@ public partial class MainWindow
         }
         else
         {
-            var duration = TimeSpan.FromMilliseconds(180);
-            var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+            {
+                ExpandedBorder.BeginAnimation(WidthProperty, null);
+                ExpandedBorder.BeginAnimation(HeightProperty, null);
+                if (!_windowClosed && _expansionTransition.Complete(generation))
+                {
+                    if (_expansionTransition.Desired) { ApplyExpandState(true); return; }
+                    ExpandedBorder.Visibility = Visibility.Collapsed;
+                    CompactContainer.Visibility = Visibility.Visible;
+                    UpdateCompactPillWidth();
+                }
+                return;
+            }
+
+            var duration = MochiDock.Controls.MotionTokens.ExitDuration;
+            var ease = MochiDock.Controls.MotionTokens.EaseExit;
 
             double returnWidth = GetCurrentCompactTargetWidth();
             var wAnim = new DoubleAnimation(ExpandedBorder.ActualWidth, returnWidth, duration) { EasingFunction = ease };
@@ -425,8 +466,16 @@ public partial class MainWindow
     private void AnimateExpandedDimensions(double targetW, double targetH)
     {
         if (_windowClosed || _expansionTransition.Running) return;
-        var duration = TimeSpan.FromMilliseconds(180);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+        {
+            ExpandedBorder.BeginAnimation(WidthProperty, null);
+            ExpandedBorder.BeginAnimation(HeightProperty, null);
+            ExpandedBorder.Width = targetW;
+            ExpandedBorder.Height = targetH;
+            return;
+        }
+        var duration = MochiDock.Controls.MotionTokens.ReflowDuration;
+        var ease = MochiDock.Controls.MotionTokens.EaseOut;
 
         var wAnim = new DoubleAnimation(ExpandedBorder.ActualWidth, targetW, duration) { EasingFunction = ease };
         var hAnim = new DoubleAnimation(ExpandedBorder.ActualHeight, targetH, duration) { EasingFunction = ease };

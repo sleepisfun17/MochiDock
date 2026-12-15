@@ -37,6 +37,7 @@ public partial class TaskbarHoverCardWindow : Window
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     private string? _contentKey;
+    private long _hoverAnimGen;
 
     public TaskbarHoverCardWindow()
     {
@@ -100,6 +101,7 @@ public partial class TaskbarHoverCardWindow : Window
         }
 
         bool wasVisible = IsVisible;
+        ++_hoverAnimGen;
         if (!wasVisible)
         {
             RootGrid.BeginAnimation(OpacityProperty, null);
@@ -129,11 +131,18 @@ public partial class TaskbarHoverCardWindow : Window
 
         if (!wasVisible)
         {
-            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110))
+            if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            };
-            RootGrid.BeginAnimation(OpacityProperty, fade);
+                RootGrid.Opacity = 1;
+            }
+            else
+            {
+                var fade = new DoubleAnimation(0, 1, MochiDock.Controls.MotionTokens.PopoverOutDuration)
+                {
+                    EasingFunction = MochiDock.Controls.MotionTokens.EaseOut,
+                };
+                RootGrid.BeginAnimation(OpacityProperty, fade);
+            }
         }
     }
 
@@ -182,8 +191,25 @@ public partial class TaskbarHoverCardWindow : Window
 
     public void Dismiss()
     {
-        RootGrid.BeginAnimation(OpacityProperty, null);
-        if (IsVisible) Hide();
+        long gen = ++_hoverAnimGen;
+        if (!IsVisible) return;
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled)
+        {
+            RootGrid.BeginAnimation(OpacityProperty, null);
+            Hide();
+            return;
+        }
+        var fade = new DoubleAnimation(0, MochiDock.Controls.MotionTokens.PopoverOutDuration)
+        {
+            EasingFunction = MochiDock.Controls.MotionTokens.EaseExit,
+        };
+        fade.Completed += (_, _) =>
+        {
+            if (gen != _hoverAnimGen) return;
+            RootGrid.BeginAnimation(OpacityProperty, null);
+            if (IsVisible) Hide();
+        };
+        RootGrid.BeginAnimation(OpacityProperty, fade);
     }
 
     private static FrameworkElement BuildRowElement(TaskbarHoverRow row)

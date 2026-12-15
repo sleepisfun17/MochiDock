@@ -171,56 +171,7 @@
                                     <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandWhatsAppSubtleBrush}" />
                                     <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource IslandWhatsAppBrush}" />
                                     <Setter TargetName="SelectedBadge" Property="Visibility" Value="Visible" />
-                                    <DataTrigger.EnterActions>
-                                        <BeginStoryboard>
-                                            <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="SelectionBar"
-                                                                 Storyboard.TargetProperty="Opacity"
-                                                                 To="1" Duration="0:0:0.18">
-                                                    <DoubleAnimation.EasingFunction>
-                                                        <CubicEase EasingMode="EaseOut" />
-                                                    </DoubleAnimation.EasingFunction>
-                                                </DoubleAnimation>
-                                                <DoubleAnimation Storyboard.TargetName="SelectionBar"
-                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                 From="0.25" To="1" Duration="0:0:0.22">
-                                                    <DoubleAnimation.EasingFunction>
-                                                        <CubicEase EasingMode="EaseOut" />
-                                                    </DoubleAnimation.EasingFunction>
-                                                </DoubleAnimation>
-                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ItemBorder"
-                                                                               Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
-                                                    <EasingDoubleKeyFrame KeyTime="0:0:0.07" Value="0.99" />
-                                                    <EasingDoubleKeyFrame KeyTime="0:0:0.20" Value="1">
-                                                        <EasingDoubleKeyFrame.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </EasingDoubleKeyFrame.EasingFunction>
-                                                    </EasingDoubleKeyFrame>
-                                                </DoubleAnimationUsingKeyFrames>
-                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ItemBorder"
-                                                                               Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
-                                                    <EasingDoubleKeyFrame KeyTime="0:0:0.07" Value="0.99" />
-                                                    <EasingDoubleKeyFrame KeyTime="0:0:0.20" Value="1">
-                                                        <EasingDoubleKeyFrame.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </EasingDoubleKeyFrame.EasingFunction>
-                                                    </EasingDoubleKeyFrame>
-                                                </DoubleAnimationUsingKeyFrames>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </DataTrigger.EnterActions>
-                                    <DataTrigger.ExitActions>
-                                        <BeginStoryboard>
-                                            <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="SelectionBar"
-                                                                 Storyboard.TargetProperty="Opacity"
-                                                                 To="0" Duration="0:0:0.14" />
-                                                <DoubleAnimation Storyboard.TargetName="SelectionBar"
-                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                 To="0.25" Duration="0:0:0.14" />
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </DataTrigger.ExitActions>
+                                    <Setter TargetName="SelectionBar" Property="controls:CardSelectionMotion.IsSelected" Value="True" />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
