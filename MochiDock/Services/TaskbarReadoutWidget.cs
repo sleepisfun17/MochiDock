@@ -54,8 +54,6 @@ public sealed class TaskbarReadoutWidget : IDisposable
     [DllImport("user32.dll", SetLastError = true)] static extern bool TrackMouseEvent(ref TrackMouseEventStruct tme);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
-    const uint GW_HWNDPREV = 3;
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
@@ -196,8 +194,6 @@ public sealed class TaskbarReadoutWidget : IDisposable
         try
         {
             if (!ShouldShow) { HideAll(); return; }
-            _diagTicks++;
-            LogDiagnostics();
 
             var allTaskbars = DiscoverTaskbars();
             if (allTaskbars.Count == 0) { HideAll(); return; }
@@ -431,7 +427,6 @@ public sealed class TaskbarReadoutWidget : IDisposable
             if (strip.Widget == IntPtr.Zero && !CreateStripWindow(strip, taskbar))
                 return null;
 
-            _diagRedraws++;
             Present(strip.Widget, surface);
             strip.RenderKey = renderKey;
             var previousHovered = strip.Hovered;
@@ -454,44 +449,15 @@ public sealed class TaskbarReadoutWidget : IDisposable
         return strip;
     }
 
-    // Blink diagnostics: how often the strips are raised, moved, resized and redrawn, written to the log once a minute
-    // (only when something happened). UI thread only.
-    static int _diagTicks, _diagRaises, _diagMoves, _diagResizes, _diagShows, _diagRedraws;
-    static DateTime _diagLastLogUtc = DateTime.UtcNow;
-
-    static void LogDiagnostics()
-    {
-        var now = DateTime.UtcNow;
-        if ((now - _diagLastLogUtc).TotalSeconds < 60) return;
-        double minutes = (now - _diagLastLogUtc).TotalMinutes;
-        if (_diagRaises + _diagMoves + _diagResizes + _diagShows + _diagRedraws > 0)
-            AppLog.Warn("Taskbar", $"Strip activity over {minutes:0.0} min: ticks={_diagTicks}, raised={_diagRaises}, moved={_diagMoves}, resized={_diagResizes}, re-shown={_diagShows}, redrawn={_diagRedraws}");
-        _diagTicks = _diagRaises = _diagMoves = _diagResizes = _diagShows = _diagRedraws = 0;
-        _diagLastLogUtc = now;
-    }
-
     static void PositionStrip(StripWindow strip, int x, int y)
     {
         bool isNew = strip.LastWidth < 0;
         bool movedOrResized = isNew || x != strip.LastX || y != strip.LastY || strip.Width != strip.LastWidth || strip.Height != strip.LastHeight;
-        if (movedOrResized)
-        {
-            if (!isNew && (x != strip.LastX || y != strip.LastY)) _diagMoves++;
-            if (!isNew && (strip.Width != strip.LastWidth || strip.Height != strip.LastHeight)) _diagResizes++;
-        }
         if (!movedOrResized)
         {
             if (!IsWindowVisible(strip.Widget))
             {
-                _diagShows++;
                 SetWindowPos(strip.Widget, IntPtr.Zero, x, y, strip.Width, strip.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-            }
-            else if (GetWindow(strip.Widget, GW_HWNDPREV) != IntPtr.Zero)
-            {
-                // Something now sits above the strip (Explorer repainted over it): raise it again.
-                // Skipped when already topmost so the layered window is not re-composited every tick.
-                _diagRaises++;
-                SetWindowPos(strip.Widget, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             }
             return;
         }
