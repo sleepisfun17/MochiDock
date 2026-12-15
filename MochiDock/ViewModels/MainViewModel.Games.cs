@@ -15,8 +15,24 @@ public partial class MainViewModel
     public double? AverageFpsFor(IEnumerable<string> names)
     {
         var keys = names.Select(GameProfiles.Key).ToHashSet();
-        var mine = RecentGameSessions.Where(s => keys.Contains(GameProfiles.Key(s.Game)) && s.AverageFps > 0).ToList();
+        var mine = SessionsFor(names, 5).Where(s => s.AverageFps > 0).ToList();
         return mine.Count == 0 ? null : mine.Average(s => s.AverageFps);
+    }
+
+    /// <summary>The newest recorded sessions of a game (matched by any of its names, ignoring case and .exe), newest first, with their trend text filled in.</summary>
+    public IReadOnlyList<GameSessionRecord> SessionsFor(IEnumerable<string> names, int max = GameSessionFormat.PerGameCap)
+    {
+        var keys = names.Select(GameProfiles.Key).Where(k => k.Length > 0).ToHashSet();
+        var all = _gameSessions.Sessions;
+        var result = new List<GameSessionRecord>();
+        for (int i = 0; i < all.Count && result.Count < max; i++)
+        {
+            if (!keys.Contains(GameProfiles.Key(all[i].Game))) continue;
+            var trend = GameTrend.Compare(all[i], all.Skip(i + 1));
+            all[i].TrendText = trend == null ? "" : GameTrend.Line(trend);
+            result.Add(all[i]);
+        }
+        return result;
     }
 
     /// <summary>Every name playtime has been recorded under, for matching a shortcut by hand.</summary>

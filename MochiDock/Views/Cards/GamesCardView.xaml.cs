@@ -19,7 +19,7 @@ using UserControl = System.Windows.Controls.UserControl;
 namespace MochiDock.Views.Cards;
 
 /// <summary>One game on the Games tab. <see cref="Riot"/> is set for the built-in Riot account tiles, <see cref="Path"/> for added games.</summary>
-public sealed record GameTile(string Key, string Name, string Path, RiotGame? Riot, GameStats Stats, double? Fps);
+public sealed record GameTile(string Key, string Name, string Path, RiotGame? Riot, GameStats Stats, double? Fps, IReadOnlyList<GameSessionRecord>? Sessions = null);
 
 public sealed record GamesModel(IReadOnlyList<GameTile> Tiles);
 
@@ -70,9 +70,9 @@ public partial class GamesCardView : UserControl
         var tiles = new List<GameTile>();
         if (vm.Settings.EnableRiotSwitcher)
             foreach (var (game, name) in new[] { (RiotGame.LeagueOfLegends, "League of Legends"), (RiotGame.Valorant, "VALORANT") })
-                tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game))));
+                tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game)), vm.SessionsFor(GameShortcuts.Names(game))));
         foreach (var shortcut in vm.Settings.GameShortcuts)
-            tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut))));
+            tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut)), vm.SessionsFor(GameShortcuts.Names(shortcut))));
         Render(new GamesModel(tiles));
     }
 
@@ -167,6 +167,47 @@ public partial class GamesCardView : UserControl
         var foot = Text(fps + LastPlayed(tile.Stats.LastPlayed), "CardCaptionText", "IslandMutedInkBrush");
         foot.Margin = new Thickness(0, 8, 0, 0);
         Detail.Children.Add(foot);
+
+        if (tile.Sessions is { Count: > 0 } sessions)
+        {
+            var heading = Text("RECENT SESSIONS", "CardSectionLabel");
+            heading.Margin = new Thickness(0, 14, 0, 4);
+            Detail.Children.Add(heading);
+            foreach (var session in sessions.Take(SessionRowsShown)) Detail.Children.Add(SessionRow(tile, session));
+            if (sessions.Count > SessionRowsShown)
+                Detail.Children.Add(Text($"+{sessions.Count - SessionRowsShown} older sessions kept", "CardCaptionText", "IslandMutedInkBrush"));
+        }
+    }
+
+    private const int SessionRowsShown = 8;
+
+    // One finished session: the game's icon, when it was played and for how long, then average FPS and 1% low. The tooltip has the match line and the trend.
+    private static UIElement SessionRow(GameTile tile, GameSessionRecord session)
+    {
+        var row = new Grid { Margin = new Thickness(0, 3, 0, 3), ToolTip = session.RowToolTip };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var icon = Icon(tile, 20);
+        row.Children.Add(icon);
+
+        string when = session.StartedAt.Date == DateTime.Today ? "Today" : session.StartedAt.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : DateDisplay.Short(session.StartedAt);
+        var text = Text($"{when} {session.StartedAt:t} · {GameSessionFormat.Duration(session.Seconds)}", "CardCaptionText", "IslandSecondaryInkBrush");
+        text.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+
+        var fps = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        fps.SetResourceReference(StyleProperty, "CardCaptionText");
+        fps.SetResourceReference(TextBlock.ForegroundProperty, "IslandInkBrush");
+        fps.Inlines.Add(new System.Windows.Documents.Run($"{session.AverageFps:0}"));
+        var unit = new System.Windows.Documents.Run($" fps · {session.Low1Fps:0} low");
+        unit.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "IslandMutedInkBrush");
+        fps.Inlines.Add(unit);
+        Grid.SetColumn(fps, 2);
+        row.Children.Add(fps);
+        return row;
     }
 
     private async void Play(GameTile tile, Button button)
@@ -213,14 +254,15 @@ public partial class GamesCardView : UserControl
     }
 
     // The program's own icon, or its first letter when it has none (the Riot tiles).
-    private static FrameworkElement Icon(GameTile tile)
+    private static FrameworkElement Icon(GameTile tile, double size = 28)
     {
         var margin = new Thickness(0, 0, 8, 0);
-        if (tile.Path.Length > 0 && LoadIcon(tile.Path) is { } source) return new Image { Source = source, Width = 28, Height = 28, Margin = margin };
+        if (tile.Path.Length > 0 && LoadIcon(tile.Path) is { } source) return new Image { Source = source, Width = size, Height = size, Margin = margin };
         var letter = Text(tile.Name.Length > 0 ? tile.Name[..1].ToUpperInvariant() : "?", "CardHeadingText");
         letter.HorizontalAlignment = HorizontalAlignment.Center;
         letter.VerticalAlignment = VerticalAlignment.Center;
-        var badge = new Border { Child = letter, Width = 28, Height = 28, CornerRadius = new CornerRadius(7), Margin = margin };
+        if (size < 28) letter.FontSize = 11;
+        var badge = new Border { Child = letter, Width = size, Height = size, CornerRadius = new CornerRadius(size / 4), Margin = margin };
         badge.SetResourceReference(Border.BackgroundProperty, "IslandHighlightSubtleBrush");
         return badge;
     }

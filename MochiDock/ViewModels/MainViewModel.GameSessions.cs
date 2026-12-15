@@ -13,9 +13,9 @@ public partial class MainViewModel
     private GameSessionRecord? _pendingGameSession;
     private DateTime _pendingGameSessionAt;
     private string _pendingTrendLine = "";
-    private const int RecentSessionsShown = 2;
+    private const int RecentSessionsShown = 1;
 
-    /// <summary>The latest finished game sessions (newest first), shown in the Games module of the Stats tab.</summary>
+    /// <summary>The latest finished game session, shown as one line in the Games module of the Stats tab. The Games tab lists each game's own sessions.</summary>
     public ObservableCollection<GameSessionRecord> RecentGameSessions { get; } = new();
     public bool HasRecentGameSessions => RecentGameSessions.Count > 0;
 

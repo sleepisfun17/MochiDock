@@ -120,9 +120,9 @@ public class GameSessionStatsTests
         Assert.Equal("5m 07s", GameSessionFormat.Duration(307));
 
         var history = new List<GameSessionRecord>();
-        for (int i = 0; i < 60; i++) history = GameSessionFormat.AddToHistory(history, new GameSessionRecord { Game = "G" + i });
+        for (int i = 0; i < GameSessionFormat.HistoryCap + 10; i++) history = GameSessionFormat.AddToHistory(history, new GameSessionRecord { Game = "G" + i });
         Assert.Equal(GameSessionFormat.HistoryCap, history.Count);
-        Assert.Equal("G59", history[0].Game);      // newest first
+        Assert.Equal("G" + (GameSessionFormat.HistoryCap + 9), history[0].Game);      // newest first
     }
 
     [Fact]
@@ -217,5 +217,29 @@ public class GameSessionStatsTests
         Assert.True(ping[3].Warn);
         Assert.Empty(GameSessionFormat.PingStats(new GameSessionRecord()));
         Assert.Empty(GameSessionFormat.GpuStats(new GameSessionRecord()));
+    }
+}
+
+public class GameSessionHistoryCapTests
+{
+    [Fact]
+    public void OneBusyGameCannotPushOutAnotherGamesHistory()
+    {
+        var history = new List<GameSessionRecord>();
+        history = GameSessionFormat.AddToHistory(history, new GameSessionRecord { Game = "Rare.exe" });
+        for (int i = 0; i < GameSessionFormat.PerGameCap + 20; i++)
+            history = GameSessionFormat.AddToHistory(history, new GameSessionRecord { Game = "Busy" });
+
+        Assert.Equal(GameSessionFormat.PerGameCap, history.Count(r => r.Game == "Busy"));
+        Assert.Single(history, r => r.Game == "Rare.exe");
+    }
+
+    [Fact]
+    public void SessionsOfTheSameGameCountTogetherIgnoringCaseAndExe()
+    {
+        var history = new List<GameSessionRecord>();
+        for (int i = 0; i < GameSessionFormat.PerGameCap + 5; i++)
+            history = GameSessionFormat.AddToHistory(history, new GameSessionRecord { Game = i % 2 == 0 ? "valorant" : "VALORANT.exe" });
+        Assert.Equal(GameSessionFormat.PerGameCap, history.Count);
     }
 }

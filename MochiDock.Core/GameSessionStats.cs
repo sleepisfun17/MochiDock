@@ -227,7 +227,10 @@ public sealed class GameSessionHardware
 /// <summary>Text for session records and the capped, newest-first history.</summary>
 public static class GameSessionFormat
 {
-    public const int HistoryCap = 50;
+    /// <summary>Most sessions kept in all (the file stays small); each game keeps at most <see cref="PerGameCap"/> of them.</summary>
+    public const int HistoryCap = 300;
+    /// <summary>Most sessions kept for one game, so a game played rarely keeps its history while another is played daily.</summary>
+    public const int PerGameCap = 30;
     /// <summary>Only the newest sessions keep their graph points, which bounds the size of the history file.</summary>
     public const int TimelinesKept = 10;
 
@@ -304,10 +307,20 @@ public static class GameSessionFormat
         return stats;
     }
 
-    /// <summary>The new record first, the list capped at <see cref="HistoryCap"/>.</summary>
+    /// <summary>The new record first, the list capped per game and in all.</summary>
     public static List<GameSessionRecord> AddToHistory(IEnumerable<GameSessionRecord> existing, GameSessionRecord added)
     {
-        var history = new[] { added }.Concat(existing).Take(HistoryCap).ToList();
+        var counts = new Dictionary<string, int>();
+        var history = new List<GameSessionRecord>();
+        foreach (var record in new[] { added }.Concat(existing))
+        {
+            string key = GameProfiles.Key(record.Game);
+            counts.TryGetValue(key, out int n);
+            if (n >= PerGameCap) continue;
+            counts[key] = n + 1;
+            history.Add(record);
+            if (history.Count >= HistoryCap) break;
+        }
         for (int i = TimelinesKept; i < history.Count; i++) history[i].Timeline = null;
         return history;
     }
