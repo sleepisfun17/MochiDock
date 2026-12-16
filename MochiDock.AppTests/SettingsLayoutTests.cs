@@ -46,7 +46,7 @@ public sealed class SettingsLayoutTests(WpfFixture wpf)
     });
 
     [Fact]
-    public void EveryQuickSettingsRowSharesOneHeightAndOneLeftEdge() => wpf.Run(() =>
+    public void QuickSettingsRowsShareOneLeftEdgeAndFitTheirControls() => wpf.Run(() =>
     {
         Load();
         var view = new SettingsCardView();
@@ -63,7 +63,8 @@ public sealed class SettingsLayoutTests(WpfFixture wpf)
             lefts.Add(control.TranslatePoint(default, view).X);
         }
         Assert.All(lefts, x => Assert.Equal(lefts[0], x, 0.5));
-        Assert.All(grids.SelectMany(g => g.RowDefinitions), r => Assert.Equal(34, r.ActualHeight, 0.5));
+        // 26 for a row of checkboxes or radios, 32 for one with a dropdown or buttons, so the space between controls stays even.
+        Assert.All(grids.SelectMany(g => g.RowDefinitions), r => Assert.Contains(Math.Round(r.ActualHeight), new[] { 26d, 32d }));
     });
 
     private static void Load()

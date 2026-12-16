@@ -11,7 +11,7 @@
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
                 <s:SettingRow Label="Theme" Description="Color palette for the dock, cards, and settings window.">
-                    <ComboBox x:Name="ThemeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Theme_Changed">
+                    <ComboBox x:Name="ThemeCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="Theme_Changed">
                         <ComboBoxItem Content="Default" Tag="Default"/>
                         <ComboBoxItem Content="Matcha" Tag="Matcha"/>
                         <ComboBoxItem Content="Hojicha" Tag="Hojicha"/>
@@ -20,13 +20,13 @@
                     </ComboBox>
                 </s:SettingRow>
                 <s:SettingRow Label="Dock style" Description="Floating pill below the top edge, or Notch anchored to the top of the screen.">
-                    <ComboBox x:Name="DockStyleCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="DockStyle_Changed">
+                    <ComboBox x:Name="DockStyleCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="DockStyle_Changed">
                         <ComboBoxItem Content="Floating" Tag="Floating"/>
                         <ComboBoxItem Content="Notch" Tag="Notch"/>
                     </ComboBox>
                 </s:SettingRow>
                 <s:SettingRow Label="Dock visibility" Description="When the compact dock is shown.">
-                    <ComboBox x:Name="VisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" SelectionChanged="Visibility_Changed">
+                    <ComboBox x:Name="VisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="Visibility_Changed">
                         <ComboBoxItem Content="Always visible" Tag="Always"/>
                         <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
                         <ComboBoxItem Content="Auto-hide when maximized" Tag="AutoHideMaximized"/>
@@ -35,7 +35,7 @@
                     </ComboBox>
                 </s:SettingRow>
                 <s:SettingRow Label="Interface size" Description="Makes MochiDock bigger or smaller.">
-                    <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Size_Changed"/>
+                    <ComboBox x:Name="SizeCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="Size_Changed"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Dock position" Description="Snap the dock to the left, center or right of the top edge.">
                     <StackPanel Orientation="Horizontal">
@@ -65,7 +65,17 @@
                 </s:SettingRow>
                 <s:SettingRow Label="Snooze" Description="Hold all notifications for a while.">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="SnoozeText" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="SnoozeText" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <Button Style="{StaticResource ActionButton}" Content="1 hour" Tag="1" Click="Snooze_Click" Margin="0"/>
                         <Button Style="{StaticResource ActionButton}" Content="8 hours" Tag="8" Click="Snooze_Click" Margin="8,0,0,0"/>
                         <Button Style="{StaticResource ActionButton}" Content="Clear" Tag="0" Click="Snooze_Click" Margin="8,0,0,0"/>

@@ -11,7 +11,7 @@ namespace MochiDock.Views.Settings;
 /// </summary>
 public sealed class SettingRowPanel : System.Windows.Controls.Panel
 {
-    public const double MinTextWidth = 240;
+    public const double MinTextWidth = 200;
     private const double Gap = 24, StackedGap = 8, MinControlWidth = 120;
     private bool _stacked;
 

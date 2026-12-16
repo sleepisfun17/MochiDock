@@ -100,7 +100,7 @@
             <StackPanel VerticalAlignment="Top" Margin="3,2,5,3">
 
                 <!-- Alerts -->
-                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,6" Margin="0,0,0,6" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -112,14 +112,14 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Reminders ›" Margin="4,0,0,0" Click="OpenCalendarSettings_Click" ToolTip="Open Calendar in Settings" />
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,4,0,0">
+                        <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Notify" Style="{StaticResource QuickRowLabel}"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
@@ -139,7 +139,7 @@
                 </Border>
 
                 <!-- Look -->
-                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,6" Margin="0,0,0,6" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -152,16 +152,16 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Taskbar ›" Margin="4,0,0,0" Click="OpenTaskbarSettings_Click" ToolTip="Open Taskbar in Settings" />
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,4,0,0">
+                        <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
+                                <RowDefinition Height="Auto" MinHeight="32"/>
+                                <RowDefinition Height="Auto" MinHeight="32"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource QuickRowLabel}"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
@@ -201,7 +201,7 @@
                 </Border>
 
                 <!-- Screen -->
-                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,6" Margin="0,0,0,6" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -213,16 +213,16 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Capsule ›" Margin="4,0,0,0" Click="OpenCapsuleSettings_Click" ToolTip="Open Capsule in Settings (pin stats)" />
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,4,0,0">
+                        <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="32"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
+                                <RowDefinition Height="Auto" MinHeight="32"/>
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="QuickDisplayLabel" Grid.Row="0" Text="Display" Style="{StaticResource QuickRowLabel}"/>
                             <!-- The buttons carry a 6 bottom margin for wrapping; cancel it so they centre on the label. -->
@@ -251,7 +251,7 @@
                 </Border>
 
                 <!-- Privacy -->
-                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,6" Margin="0,0,0,6" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -262,13 +262,13 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" Margin="4,0,0,0" Click="OpenPrivacySettings_Click" ToolTip="Open Privacy in Settings" />
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,4,0,0">
+                        <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="26"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Screen" Style="{StaticResource QuickRowLabel}"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
