@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         _viewModel.Updates.PropertyChanged += Updates_PropertyChanged;
         _viewModel.SettingsChanged += OnSettingsChanged;
         _viewModel.ResolutionPresetRequested += ApplyResolutionPreset;
+        _viewModel.ResolutionTargetsProvider = GetResolutionTargets;
         _viewModel.GameProfileResolutionRequested += ApplyGameProfileResolution;
         _viewModel.WhatsApp.Messages.CollectionChanged += (s, e) =>
         {
@@ -1145,6 +1146,7 @@ public partial class MainWindow : Window
         if (!_resolutionService.ApplyResolution(target.Width, target.Height, screen?.DeviceName)) return;
         PositionWindow();
         ShowResolutionNotice(MochiDock.Core.DisplayResolutionPolicy.FormatLabel(target.Width, target.Height));
+        _viewModel.NotifyResolutionChanged();
     }
 
     /// <summary>The dock monitor's current size, its native size (largest mode) and the gaming size it offers; null where unknown.</summary>
@@ -1179,6 +1181,7 @@ public partial class MainWindow : Window
             PositionWindow();
             string ratio = MochiDock.Core.DisplayResolutionPolicy.GetAspectRatio(newW, newH);
             ShowResolutionNotice($"{newW}×{newH} ({ratio}) @ {freq}Hz");
+            _viewModel.NotifyResolutionChanged();
         }
     }
 

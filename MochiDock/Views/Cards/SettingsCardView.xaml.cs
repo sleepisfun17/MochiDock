@@ -42,16 +42,25 @@ public partial class SettingsCardView : UserControl
         if (ReferenceEquals(_subscribed, ViewModel)) return;
         Unsubscribe();
         _subscribed = ViewModel;
-        if (_subscribed != null) _subscribed.SettingsChanged += OnSettingsChanged;
+        if (_subscribed != null)
+        {
+            _subscribed.SettingsChanged += OnSettingsChanged;
+            _subscribed.ResolutionChanged += OnResolutionChanged;
+        }
     }
 
     private void Unsubscribe()
     {
-        if (_subscribed != null) _subscribed.SettingsChanged -= OnSettingsChanged;
+        if (_subscribed != null)
+        {
+            _subscribed.SettingsChanged -= OnSettingsChanged;
+            _subscribed.ResolutionChanged -= OnResolutionChanged;
+        }
         _subscribed = null;
     }
 
     private void OnSettingsChanged(SettingsApply effects) => Dispatcher.BeginInvoke(LoadPreferences);
+    private void OnResolutionChanged() => Dispatcher.BeginInvoke(UpdateResolutionUi);
 
     private void ReloadAllSettings()
     {
@@ -127,6 +136,7 @@ public partial class SettingsCardView : UserControl
             UpdateQuickScaleText();
             UpdateSnoozeUi();
             UpdateTabsSummary(settings);
+            UpdateResolutionUi();
         }
         finally
         {
@@ -215,6 +225,55 @@ public partial class SettingsCardView : UserControl
         if (_isLoadingPreferences || ViewModel == null) return;
         bool on = DesktopCompanionCheck.IsChecked == true;
         ViewModel.UpdateSettings(s => s.EnableDesktopCompanion = on, SettingsApply.Companion);
+    }
+
+    private (int Width, int Height)? _quickNativeTarget;
+    private (int Width, int Height)? _quickGamingTarget;
+
+    private void UpdateResolutionUi()
+    {
+        if (ViewModel == null) return;
+        var (current, native, gaming) = ViewModel.GetResolutionTargets();
+        _quickNativeTarget = native;
+        _quickGamingTarget = gaming;
+        bool wasLoading = _isLoadingPreferences;
+        _isLoadingPreferences = true;
+        try
+        {
+            QuickNativeResRadio.IsEnabled = native != null;
+            QuickNativeResRadio.Content = native is { } n ? $"Native ({n.Width}×{n.Height})" : "Native";
+            QuickNativeResRadio.IsChecked = current != null && native != null && current == native;
+
+            if (gaming is { } g)
+            {
+                QuickGamingResRadio.Visibility = Visibility.Visible;
+                QuickGamingResRadio.Content = $"Gaming ({g.Width}×{g.Height})";
+                QuickGamingResRadio.IsChecked = current != null && current == g;
+                PickGamingResLink.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                QuickGamingResRadio.Visibility = Visibility.Collapsed;
+                QuickGamingResRadio.IsChecked = false;
+                PickGamingResLink.Visibility = Visibility.Visible;
+            }
+        }
+        finally
+        {
+            _isLoadingPreferences = wasLoading;
+        }
+    }
+
+    private void QuickNativeRes_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingPreferences || ViewModel == null || _quickNativeTarget is not { } n) return;
+        ViewModel.RequestResolutionPreset(n.Width, n.Height, $"Native ({n.Width}×{n.Height})");
+    }
+
+    private void QuickGamingRes_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingPreferences || ViewModel == null || _quickGamingTarget is not { } g) return;
+        ViewModel.RequestResolutionPreset(g.Width, g.Height, $"Gaming ({g.Width}×{g.Height})");
     }
 
     private void QuickSetting_Changed(object sender, RoutedEventArgs e)

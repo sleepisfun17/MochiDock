@@ -153,6 +153,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
@@ -200,6 +201,12 @@
                             <WrapPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
                                 <CheckBox x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Desktop companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" />
                                 <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Pin stats to capsule" IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="7" Text="Resolution" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                            <WrapPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
+                                <RadioButton x:Name="QuickNativeResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Native" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickNativeRes_Checked" />
+                                <RadioButton x:Name="QuickGamingResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Gaming" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickGamingRes_Checked" />
+                                <Button x:Name="PickGamingResLink" Style="{StaticResource QuickSectionLinkButton}" Content="Pick a gaming size ›" Click="OpenDisplaySettings_Click" Visibility="Collapsed" />
                             </WrapPanel>
                         </Grid>
                     </StackPanel>

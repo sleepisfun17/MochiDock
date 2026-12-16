@@ -117,6 +117,12 @@ public partial class MainViewModel
     public event Action? PrivacyScreenRequested;
     public void RequestPrivacyScreen() => PrivacyScreenRequested?.Invoke();
 
+    public Func<((int Width, int Height)? Current, (int Width, int Height)? Native, (int Width, int Height)? Gaming)>? ResolutionTargetsProvider { get; set; }
+    public event Action? ResolutionChanged;
+    public void NotifyResolutionChanged() => ResolutionChanged?.Invoke();
+    public ((int Width, int Height)? Current, (int Width, int Height)? Native, (int Width, int Height)? Gaming) GetResolutionTargets() =>
+        ResolutionTargetsProvider?.Invoke() ?? (null, null, null);
+
     public void RequestResolutionPreset(int width, int height, string label) => ResolutionPresetRequested?.Invoke(width, height, label);
 
     /// <summary>
