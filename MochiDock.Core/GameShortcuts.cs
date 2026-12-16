@@ -13,6 +13,8 @@ public sealed class GameShortcut
     public string Path { get; set; } = "";
     /// <summary>The name its playtime is recorded under when that differs from <see cref="Name"/>; empty matches by name and file name.</summary>
     public string RecordedAs { get; set; } = "";
+    /// <summary>Optional custom icon path (.png, .jpg, .ico, .exe); empty uses the automatic icon.</summary>
+    public string IconPath { get; set; } = "";
 }
 
 /// <summary>What the Games tab shows about one game.</summary>

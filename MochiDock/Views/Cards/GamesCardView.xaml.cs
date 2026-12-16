@@ -253,11 +253,12 @@ public partial class GamesCardView : UserControl
         return border;
     }
 
-    // The program's own icon, or its first letter when it has none (the Riot tiles).
+    // The program's own icon, or its first letter when it has none.
     private static FrameworkElement Icon(GameTile tile, double size = 28)
     {
         var margin = new Thickness(0, 0, 8, 0);
-        if (tile.Path.Length > 0 && LoadIcon(tile.Path) is { } source) return new Image { Source = source, Width = size, Height = size, Margin = margin };
+        if (ResolveIconSource(tile) is { } iconPath && LoadIcon(iconPath) is { } source)
+            return new Image { Source = source, Width = size, Height = size, Margin = margin };
         var letter = Text(tile.Name.Length > 0 ? tile.Name[..1].ToUpperInvariant() : "?", "CardHeadingText");
         letter.HorizontalAlignment = HorizontalAlignment.Center;
         letter.VerticalAlignment = VerticalAlignment.Center;
@@ -265,6 +266,57 @@ public partial class GamesCardView : UserControl
         var badge = new Border { Child = letter, Width = size, Height = size, CornerRadius = new CornerRadius(size / 4), Margin = margin };
         badge.SetResourceReference(Border.BackgroundProperty, "IslandHighlightSubtleBrush");
         return badge;
+    }
+
+    private static string? ResolveIconSource(GameTile tile)
+    {
+        if (tile.Path.Length > 0)
+        {
+            if (tile.Path.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && File.Exists(tile.Path))
+            {
+                try
+                {
+                    foreach (var line in File.ReadLines(tile.Path))
+                    {
+                        if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var iconFile = Environment.ExpandEnvironmentVariables(line["IconFile=".Length..].Trim().Trim('"'));
+                            if (File.Exists(iconFile)) return iconFile;
+                        }
+                    }
+                }
+                catch { }
+            }
+            return tile.Path;
+        }
+        if (tile.Riot is { } riot) return FindRiotExe(riot);
+        return null;
+    }
+
+    private static string? FindRiotExe(RiotGame game)
+    {
+        try
+        {
+            var installs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games", "RiotClientInstalls.json");
+            if (!File.Exists(installs)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(installs));
+            if (!doc.RootElement.TryGetProperty("associated_client", out var clients) || clients.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            string folderHint = game == RiotGame.LeagueOfLegends ? "League of Legends" : "VALORANT";
+            string[] candidates = game == RiotGame.LeagueOfLegends
+                ? ["LeagueClient.exe", Path.Combine("Game", "League of Legends.exe")]
+                : ["VALORANT.exe", Path.Combine("ShooterGame", "Binaries", "Win64", "VALORANT-Win64-Shipping.exe")];
+            foreach (var prop in clients.EnumerateObject())
+            {
+                if (!prop.Name.Contains(folderHint, StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (var rel in candidates)
+                {
+                    var full = Path.Combine(prop.Name, rel);
+                    if (File.Exists(full)) return full;
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     private static ImageSource? LoadIcon(string path)
