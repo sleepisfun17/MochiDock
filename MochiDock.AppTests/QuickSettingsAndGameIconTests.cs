@@ -48,4 +48,35 @@ public sealed class QuickSettingsAndGameIconTests(WpfFixture wpf)
         Assert.Contains("Pin stats to capsule", labels);
         Assert.DoesNotContain("Pin dock open", labels);
     });
+
+    [Fact]
+    public void TheDisplayButtonsAreCentredOnTheirLabel() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        var view = new SettingsCardView();
+        var picker = (FrameworkElement)view.FindName("QuickMonitorPicker");
+        var label = (FrameworkElement)view.FindName("QuickDisplayLabel");
+        picker.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        try
+        {
+            view.Measure(new Size(620, 900));
+            view.Arrange(new Rect(0, 0, 620, 900));
+            view.UpdateLayout();
+
+            var button = Descendants(picker).OfType<System.Windows.Controls.Button>().First();
+            double Centre(FrameworkElement e) => e.TranslatePoint(new Point(0, e.ActualHeight / 2), view).Y;
+            Assert.Equal(Centre(label), Centre(button), 1.0);
+        }
+        finally { picker.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)); }
+    });
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var deeper in Descendants(child)) yield return deeper;
+        }
+    }
 }
