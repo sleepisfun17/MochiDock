@@ -11,8 +11,7 @@ namespace MochiDock.Services;
 
 public class FileShelfService
 {
-    private static readonly string DropFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock", "PairedDrop");
+    private static readonly string DropFolder = Path.Combine(AppDataPaths.Local, "PairedDrop");
 
     public ObservableCollection<ShelfFileItem> ShelfFiles { get; } = new();
 

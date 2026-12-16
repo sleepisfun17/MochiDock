@@ -4,6 +4,7 @@ Add-Type -AssemblyName PresentationFramework
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
+& (Join-Path $PSScriptRoot 'use-scratch-data.ps1') $assembly
 # GamingReadout.Update takes the user's temperature colour limits; use the defaults of a new settings object.
 $defaultSettings=[Activator]::CreateInstance($assembly.GetType('MochiDock.Models.AppSettings'))
 $thresholdType=$assembly.GetType('MochiDock.Controls.GamingReadout').GetMethod('Update').GetParameters()[2].ParameterType

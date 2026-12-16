@@ -5,6 +5,7 @@ $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $bin=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 [void][Reflection.Assembly]::LoadFrom((Join-Path $bin 'MochiDock.Core.dll'))
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path $bin 'MochiDock.dll'))
+& (Join-Path $PSScriptRoot 'use-scratch-data.ps1') $assembly
 if($Dump){
  $hid=$assembly.GetType('MochiDock.Services.DeviceBattery.HidNative')
  foreach($c in $hid.GetMethod('Enumerate').Invoke($null,@())|Sort-Object Vid,Pid,Interface){

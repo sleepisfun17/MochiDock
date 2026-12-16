@@ -20,6 +20,9 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MochiDock.AppTests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.Data.Sqlite" />

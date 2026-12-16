@@ -40,3 +40,33 @@ public class TestDataIsolationTests
         Assert.False(File.Exists(path) && File.ReadAllText(path).Contains(settings.RemoteWebhookToken));
     }
 }
+
+public class DataPathSourceTests
+{
+    [Fact]
+    public void OnlyAppDataPathsBuildsTheDataFolders()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "AGENTS.md"))) root = root.Parent;
+        Assert.NotNull(root);
+        var direct = new System.Text.RegularExpressions.Regex(@"SpecialFolder\.(Local)?ApplicationData\)\s*,\s*""MochiDock""");
+        var offenders = Directory.EnumerateFiles(Path.Combine(root.FullName, "MochiDock"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f) != "AppDataPaths.cs" && direct.IsMatch(File.ReadAllText(f)))
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void EveryHarnessThatLoadsTheAppRedirectsItsData()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "AGENTS.md"))) root = root.Parent;
+        Assert.NotNull(root);
+        var offenders = Directory.EnumerateFiles(Path.Combine(root.FullName, "tools", "verify"), "verify-*.ps1")
+            .Where(f => { var s = File.ReadAllText(f); return s.Contains("MochiDock.dll") && !s.Contains("use-scratch-data.ps1"); })
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.Empty(offenders);
+    }
+}

@@ -10,8 +10,7 @@ namespace MochiDock.Services;
 
 public class TasksService
 {
-    private static readonly string AppDataDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MochiDock");
+    private static readonly string AppDataDir = AppDataPaths.Roaming;
     private static readonly string TasksPath = Path.Combine(AppDataDir, "tasks.json");
 
     private readonly DispatcherTimer _countdownTimer;

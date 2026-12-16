@@ -129,7 +129,7 @@ public partial class DataSectionView : SettingsSectionBase
         UsageRow.Note = "Usage totals reset.";
     }
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e) =>
-        Reveal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"));
+        Reveal(MochiDock.Services.AppDataPaths.Local);
 
     private void OpenLogs_Click(object sender, RoutedEventArgs e)
     {

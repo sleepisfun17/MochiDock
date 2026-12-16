@@ -32,7 +32,7 @@ public static class MediaDownloadService
         var existing = ToolLocator.FindYtDlp(appDir, localAppData, Environment.GetEnvironmentVariable("PATH"), File.Exists);
         if (!string.IsNullOrEmpty(existing)) return existing;
 
-        var localFolder = Path.Combine(localAppData, "MochiDock");
+        var localFolder = AppDataPaths.Local;
         Directory.CreateDirectory(localFolder);
         var targetPath = Path.Combine(localFolder, "yt-dlp.exe");
 

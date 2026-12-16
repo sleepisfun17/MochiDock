@@ -40,7 +40,7 @@ public sealed class DeviceBatteryService : IDisposable
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
         this.startupDelays = startupDelays ?? DefaultStartupDelays;
         this.statsPath = statsPath ?? (scan == null
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock", "device-battery-stats.json")
+            ? Path.Combine(AppDataPaths.Local, "device-battery-stats.json")
             : null);
         LoadTracker();
         timer = new(_ => Trigger(), null, Timeout.Infinite, Timeout.Infinite);

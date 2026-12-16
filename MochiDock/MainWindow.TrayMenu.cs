@@ -373,7 +373,7 @@ public partial class MainWindow
             catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("Couldn't reload settings", ex.Message); }
         }));
         files.Items.Add(Item("Show settings file", null, () => RevealInExplorer(SettingsService.SettingsFilePath)));
-        files.Items.Add(Item("Open data folder", null, () => RevealInExplorer(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MochiDock"))));
+        files.Items.Add(Item("Open data folder", null, () => RevealInExplorer(MochiDock.Services.AppDataPaths.Local)));
         menu.Items.Add(files);
         Sep();
 

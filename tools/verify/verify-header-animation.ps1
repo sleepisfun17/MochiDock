@@ -6,6 +6,7 @@ Add-Type -AssemblyName WindowsBase
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dll = Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0/MochiDock.dll"
 $assembly = [Reflection.Assembly]::LoadFrom($dll)
+& (Join-Path $PSScriptRoot 'use-scratch-data.ps1') $assembly
 $animate = $assembly.GetType('MochiDock.Controls.ElementSizeAnimation').GetMethod('AnimateWidth')
 
 # Verify that the former To-only animation fails for WPF's default Auto width.

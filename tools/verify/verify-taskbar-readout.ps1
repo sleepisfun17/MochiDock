@@ -9,6 +9,7 @@ $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $directory=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 $dllPath=Join-Path $directory 'MochiDock.dll'
 $assembly=[Reflection.Assembly]::LoadFrom($dllPath)
+& (Join-Path $PSScriptRoot 'use-scratch-data.ps1') $assembly
 $core=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.Core.dll'))
 [AppDomain]::CurrentDomain.add_AssemblyResolve({param($s,$e) if($e.Name.StartsWith('MochiDock.Core')){return $core} if($e.Name.StartsWith('MochiDock')){return $assembly} return $null})
 

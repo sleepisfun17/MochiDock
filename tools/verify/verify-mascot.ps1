@@ -7,6 +7,7 @@ Add-Type -AssemblyName PresentationFramework
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $directory=Join-Path $repo "MochiDock/bin/$Configuration/net10.0-windows10.0.19041.0"
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.dll'))
+& (Join-Path $PSScriptRoot 'use-scratch-data.ps1') $assembly
 $core=[Reflection.Assembly]::LoadFrom((Join-Path $directory 'MochiDock.Core.dll'))
 [AppDomain]::CurrentDomain.add_AssemblyResolve({param($s,$e) if($e.Name.StartsWith('MochiDock')){return $assembly} if($e.Name.StartsWith('MochiDock.Core')){return $core} return $null})
 $app=[Windows.Application]::new();$app.ShutdownMode=[Windows.ShutdownMode]::OnExplicitShutdown
