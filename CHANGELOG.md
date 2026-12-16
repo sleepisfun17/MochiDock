@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.9.0]
+
 ### Added
 
 - Quick settings: choose the dock's display, switch between the native and gaming resolution, turn the desktop companion on or off and pin stats to the capsule.
@@ -11,7 +13,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
-- Quick settings: every row has the same height and left edge, and the old Look group is split into Look and Screen.
+- Quick settings: rows share one left edge and sit closer together, and the old Look group is split into Look and Screen.
+- Settings > Home: the dropdowns are one width.
 
 ### Fixed
 
