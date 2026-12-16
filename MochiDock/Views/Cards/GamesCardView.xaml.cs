@@ -19,7 +19,7 @@ using UserControl = System.Windows.Controls.UserControl;
 namespace MochiDock.Views.Cards;
 
 /// <summary>One game on the Games tab. <see cref="Riot"/> is set for the built-in Riot account tiles, <see cref="Path"/> for added games.</summary>
-public sealed record GameTile(string Key, string Name, string Path, RiotGame? Riot, GameStats Stats, double? Fps, IReadOnlyList<GameSessionRecord>? Sessions = null);
+public sealed record GameTile(string Key, string Name, string Path, RiotGame? Riot, GameStats Stats, double? Fps, IReadOnlyList<GameSessionRecord>? Sessions = null, string IconPath = "");
 
 public sealed record GamesModel(IReadOnlyList<GameTile> Tiles);
 
@@ -72,7 +72,7 @@ public partial class GamesCardView : UserControl
             foreach (var (game, name) in new[] { (RiotGame.LeagueOfLegends, "League of Legends"), (RiotGame.Valorant, "VALORANT") })
                 tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game)), vm.SessionsFor(GameShortcuts.Names(game))));
         foreach (var shortcut in vm.Settings.GameShortcuts)
-            tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut)), vm.SessionsFor(GameShortcuts.Names(shortcut))));
+            tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut)), vm.SessionsFor(GameShortcuts.Names(shortcut)), shortcut.IconPath));
         Render(new GamesModel(tiles));
     }
 
@@ -86,7 +86,16 @@ public partial class GamesCardView : UserControl
         Tiles.Visibility = selected == null ? Visibility.Visible : Visibility.Collapsed;
         Detail.Visibility = selected != null ? Visibility.Visible : Visibility.Collapsed;
         if (selected != null) ShowDetail(selected);
-        else foreach (var tile in model.Tiles) Tiles.Children.Add(Tile(tile));
+        else
+        {
+            foreach (var tile in model.Tiles) Tiles.Children.Add(Tile(tile));
+            if (model.Tiles.Count > 0 && DataContext is MainViewModel)
+            {
+                var addMore = new Button { Content = "+ Add game", Style = (Style)FindResource("ActionButton"), Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center };
+                addMore.Click += (_, _) => AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Tiles.Children.Add(addMore);
+            }
+        }
     }
 
     private UIElement Tile(GameTile tile)
@@ -270,6 +279,8 @@ public partial class GamesCardView : UserControl
 
     private static string? ResolveIconSource(GameTile tile)
     {
+        if (!string.IsNullOrWhiteSpace(tile.IconPath) && File.Exists(tile.IconPath))
+            return tile.IconPath;
         if (tile.Path.Length > 0)
         {
             if (tile.Path.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && File.Exists(tile.Path))
@@ -325,12 +336,31 @@ public partial class GamesCardView : UserControl
         ImageSource? source = null;
         try
         {
-            if (File.Exists(path) && System.Drawing.Icon.ExtractAssociatedIcon(path) is { } icon)
-                using (icon)
+            if (File.Exists(path))
+            {
+                string ext = Path.GetExtension(path);
+                if (ext.Equals(".png", StringComparison.OrdinalIgnoreCase) || ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) || ext.Equals(".bmp", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".ico", StringComparison.OrdinalIgnoreCase))
                 {
-                    source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                    source.Freeze();
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(path);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelWidth = 64;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    source = bmp;
                 }
+                else if (System.Drawing.Icon.ExtractAssociatedIcon(path) is { } icon)
+                {
+                    using (icon)
+                    {
+                        source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                        source.Freeze();
+                    }
+                }
+            }
         }
         catch (Exception ex) { AppLog.Warn("Games", ex); }
         return Icons[path] = source;

@@ -351,6 +351,16 @@ public partial class GamingSectionView : SettingsSectionBase
             line.Children.Add(match);
             line.Children.Add(ShortcutButton("Up", index > 0, list => (list[index - 1], list[index]) = (list[index], list[index - 1])));
             line.Children.Add(ShortcutButton("Down", index < vm.Settings.GameShortcuts.Count - 1, list => (list[index + 1], list[index]) = (list[index], list[index + 1])));
+            var iconBtn = new Button { Content = "Icon…", Margin = new Thickness(8, 0, 0, 0), ToolTip = string.IsNullOrEmpty(shortcut.IconPath) ? "Choose a custom icon" : shortcut.IconPath };
+            iconBtn.SetResourceReference(StyleProperty, "ActionButton");
+            iconBtn.Click += (_, _) =>
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Images and programs|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe" };
+                if (dlg.ShowDialog() == true) ChangeShortcuts(list => list[index].IconPath = dlg.FileName);
+            };
+            line.Children.Add(iconBtn);
+            if (!string.IsNullOrEmpty(shortcut.IconPath))
+                line.Children.Add(ShortcutButton("Reset icon", true, list => list[index].IconPath = ""));
             line.Children.Add(ShortcutButton("Remove", true, list => list.RemoveAt(index)));
             ShortcutPanel.Children.Add(line);
         }
