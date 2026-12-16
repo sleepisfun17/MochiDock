@@ -22,6 +22,9 @@ public sealed class MonitorPicker : UserControl
     private MainViewModel? _subscribed;
     private bool _displayEventsHooked;
 
+    /// <summary>Fixed height for the display buttons; NaN keeps their own.</summary>
+    public double ButtonHeight { get; set; } = double.NaN;
+
     public MonitorPicker()
     {
         _note.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
@@ -72,6 +75,7 @@ public sealed class MonitorPicker : UserControl
             var label = monitor.DisplayLabel.Split(':')[0].Trim() + (monitors.Count > 1 && monitor.IsPrimary ? " · Primary" : "");
             var button = DisplayMonitorButton.Create(label, current);
             button.Margin = new Thickness(0, 0, 8, 6);
+            button.Height = ButtonHeight;
             button.Click += (_, _) =>
             {
                 // The primary display is stored as "" so the choice follows the primary if the app moves to another PC.

@@ -1,0 +1,91 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using MochiDock.Views.Cards;
+using MochiDock.Views.Settings;
+using Xunit;
+using Size = System.Windows.Size;
+using Point = System.Windows.Point;
+
+namespace MochiDock.AppTests;
+
+[Collection(WpfCollection.Name)]
+public sealed class SettingsLayoutTests(WpfFixture wpf)
+{
+    // Width of a section at the Settings window's minimum size (760 less the sidebar, scroller padding and scroll bar).
+    private const double NarrowestSection = 460;
+
+    [Theory]
+    [InlineData(NarrowestSection)]
+    [InlineData(600)]
+    public void NoSettingsRowSqueezesItsTextOrCutsOffItsControl(double width) => wpf.Run(() =>
+    {
+        Load();
+        var problems = new List<string>();
+        int rows = 0;
+        foreach (var type in typeof(SettingRow).Assembly.GetTypes().Where(t => t.Namespace == "MochiDock.Views.Settings.Sections" && typeof(FrameworkElement).IsAssignableFrom(t) && !t.IsAbstract))
+        {
+            var view = (FrameworkElement)Activator.CreateInstance(type)!;
+            Layout(view, width);
+            foreach (var panel in Descendants(view).OfType<SettingRowPanel>().Where(p => p.IsVisible || p.ActualWidth > 0))
+            {
+                rows++;
+                var row = (SettingRow)panel.TemplatedParent;
+                var text = (FrameworkElement)panel.Children[0];
+                if (text.ActualWidth < Math.Min(SettingRowPanel.MinTextWidth, panel.ActualWidth) - 0.5)
+                    problems.Add($"{type.Name} '{row.Label}': text is {text.ActualWidth:0} wide");
+                foreach (var element in Descendants(panel.Children[1]).OfType<FrameworkElement>().Where(e => e is System.Windows.Controls.Control or TextBlock && e.ActualWidth > 0))
+                {
+                    double right = element.TranslatePoint(new Point(element.ActualWidth, 0), panel).X;
+                    if (right > panel.ActualWidth + 0.5) { problems.Add($"{type.Name} '{row.Label}': {element.GetType().Name} ends {right - panel.ActualWidth:0} past the row"); break; }
+                }
+            }
+        }
+        Assert.True(rows > 50, $"only {rows} rows were laid out");
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    });
+
+    [Fact]
+    public void EveryQuickSettingsRowSharesOneHeightAndOneLeftEdge() => wpf.Run(() =>
+    {
+        Load();
+        var view = new SettingsCardView();
+        Layout(view, 620);
+        var labels = Descendants(view).OfType<TextBlock>().Where(t => t.Style == view.FindResource("QuickRowLabel")).ToList();
+        Assert.Equal(11, labels.Count);
+        var grids = labels.Select(l => (Grid)l.Parent).Distinct().ToList();
+        var lefts = new List<double>();
+        foreach (var label in labels)
+        {
+            var grid = (Grid)label.Parent;
+            int index = Grid.GetRow(label);
+            var control = grid.Children.Cast<FrameworkElement>().Single(c => Grid.GetRow(c) == index && Grid.GetColumn(c) == 1);
+            lefts.Add(control.TranslatePoint(default, view).X);
+        }
+        Assert.All(lefts, x => Assert.Equal(lefts[0], x, 0.5));
+        Assert.All(grids.SelectMany(g => g.RowDefinitions), r => Assert.Equal(34, r.ActualHeight, 0.5));
+    });
+
+    private static void Load()
+    {
+        AppResources.Load();
+        Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MochiDock;component/Views/Settings/SettingsResources.xaml", UriKind.Relative) });
+    }
+
+    private static void Layout(FrameworkElement view, double width)
+    {
+        view.Measure(new Size(width, double.PositiveInfinity));
+        view.Arrange(new Rect(0, 0, width, view.DesiredSize.Height));
+        view.UpdateLayout();
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var deeper in Descendants(child)) yield return deeper;
+        }
+    }
+}

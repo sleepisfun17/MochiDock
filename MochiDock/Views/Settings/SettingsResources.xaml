@@ -61,19 +61,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type s:SettingRow}">
                     <Border x:Name="Divider" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto" MinWidth="120"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,24,0" VerticalAlignment="Center">
+                        <s:SettingRowPanel>
+                            <StackPanel>
                                 <TextBlock Text="{TemplateBinding Label}" Style="{StaticResource SettingsRowLabel}"/>
                                 <TextBlock Text="{TemplateBinding Description}" Style="{StaticResource SettingsRowDescription}"/>
                                 <TextBlock Text="{TemplateBinding Note}" Style="{StaticResource SettingsRowNote}"/>
                                 <TextBlock Text="{TemplateBinding Validation}" Style="{StaticResource SettingsRowValidation}"/>
                             </StackPanel>
-                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                        </Grid>
+                            <ContentPresenter HorizontalAlignment="Right"/>
+                        </s:SettingRowPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsLast" Value="True">

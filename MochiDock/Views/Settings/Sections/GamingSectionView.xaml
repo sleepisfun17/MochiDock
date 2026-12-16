@@ -108,30 +108,26 @@
                     <TextBlock Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,4,0,4" Text="Setup: sign in to the Riot Client with &quot;Stay signed in&quot; ticked, then press Save current sign-in for that game. For the other account, press Add another account: do not sign out in the Riot Client, that cancels the saved sign-in. Sign-ins expire after a while; sign in and save again when one does."/>
                     <s:SettingRow x:Name="RiotLeagueRow" Label="League of Legends account" Description="The Riot sign-in used to launch League of Legends.">
                         <StackPanel>
-                            <TextBlock x:Name="RiotLeagueText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="LeagueOfLegends" Click="RiotSave_Click" Margin="0"/>
-                                <Button x:Name="RiotLeagueLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="LeagueOfLegends" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
-                                <Button x:Name="RiotLeagueForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="LeagueOfLegends" Click="RiotForget_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="LeagueOfLegends" Click="RiotIcon_Click" Margin="0"/>
-                                <Button x:Name="RiotLeagueIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="LeagueOfLegends" Click="RiotIconReset_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
+                            <TextBlock x:Name="RiotLeagueText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                            <WrapPanel HorizontalAlignment="Right" Margin="0,0,-8,-6">
+                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="LeagueOfLegends" Click="RiotSave_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotLeagueLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="LeagueOfLegends" Click="RiotLaunch_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotLeagueForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="LeagueOfLegends" Click="RiotForget_Click" Margin="0,0,8,6"/>
+                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="LeagueOfLegends" Click="RiotIcon_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotLeagueIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="LeagueOfLegends" Click="RiotIconReset_Click" Margin="0,0,8,6"/>
+                            </WrapPanel>
                         </StackPanel>
                     </s:SettingRow>
                     <s:SettingRow x:Name="RiotValorantRow" Label="VALORANT account" Description="The Riot sign-in used to launch VALORANT.">
                         <StackPanel>
-                            <TextBlock x:Name="RiotValorantText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="Valorant" Click="RiotSave_Click" Margin="0"/>
-                                <Button x:Name="RiotValorantLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="Valorant" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
-                                <Button x:Name="RiotValorantForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="Valorant" Click="RiotForget_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="Valorant" Click="RiotIcon_Click" Margin="0"/>
-                                <Button x:Name="RiotValorantIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="Valorant" Click="RiotIconReset_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
+                            <TextBlock x:Name="RiotValorantText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                            <WrapPanel HorizontalAlignment="Right" Margin="0,0,-8,-6">
+                                <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="Valorant" Click="RiotSave_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotValorantLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="Valorant" Click="RiotLaunch_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotValorantForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="Valorant" Click="RiotForget_Click" Margin="0,0,8,6"/>
+                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="Valorant" Click="RiotIcon_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="RiotValorantIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="Valorant" Click="RiotIconReset_Click" Margin="0,0,8,6"/>
+                            </WrapPanel>
                         </StackPanel>
                     </s:SettingRow>
                     <s:SettingRow x:Name="RiotAddRow" Label="Another account" Description="Closes the Riot Client and opens it at the login screen. The account signed in now stays saved. Tick &quot;Stay signed in&quot; with the new one, then save it above.">

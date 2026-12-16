@@ -38,7 +38,17 @@
                             <Button Style="{StaticResource ActionButton}" Content="8 hours" Click="Snooze8_Click" Margin="8,0,0,0"/>
                             <Button x:Name="ClearSnoozeBtn" Style="{StaticResource ActionButton}" Content="Resume" Click="ClearSnooze_Click" Margin="8,0,0,0"/>
                         </StackPanel>
-                        <TextBlock x:Name="SnoozeStatusText" Style="{StaticResource CardCaptionText}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="SnoozeStatusText" HorizontalAlignment="Right" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Quiet hours" Description="Silence notifications every day between the start and end time. A window that crosses midnight is fine; equal times mean no quiet period.">

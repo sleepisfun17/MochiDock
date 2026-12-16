@@ -11,17 +11,17 @@
                         <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"/>
                         <TextBlock Text="{Binding Updates.InstallHint}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" MaxWidth="300" Margin="0,0,0,6"
                                    Visibility="{Binding Updates.HasInstallHint, Converter={StaticResource BoolToVisibility}}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding Updates.IsChipInteractive}" Margin="0"/>
-                            <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="8,0,0,0"
+                        <WrapPanel Margin="0,0,0,-6">
+                            <Button Style="{StaticResource ActionButton}" Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding Updates.IsChipInteractive}" Margin="0,0,8,6"/>
+                            <Button Style="{StaticResource ActionButton}" Content="What's new" Click="WhatsNew_Click" Margin="0,0,8,6"
                                     Visibility="{Binding Updates.HasCurrentReleaseHighlights, Converter={StaticResource BoolToVisibility}}"/>
-                            <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="8,0,0,0"
+                            <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Update now" Click="InstallUpdate_Click" Margin="0,0,8,6"
                                     Visibility="{Binding Updates.CanInstall, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Install the update now"/>
-                            <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="8,0,0,0"
+                            <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelUpdate_Click" Margin="0,0,8,6"
                                     Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisibility}}"/>
-                            <Button Style="{StaticResource ActionButton}" Content="View release" Click="ViewRelease_Click" Margin="8,0,0,0"
+                            <Button Style="{StaticResource ActionButton}" Content="View release" Click="ViewRelease_Click" Margin="0,0,8,6"
                                     Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
-                        </StackPanel>
+                        </WrapPanel>
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Check for updates automatically" Description="At startup and every 4 hours. Only a generic request to GitHub is sent; nothing about you or your PC.">

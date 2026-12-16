@@ -8,6 +8,10 @@
              mc:Ignorable="d"
              FontFamily="{DynamicResource IslandUiFont}">
     <UserControl.Resources>
+        <!-- Every quick settings row: the same label column, row height and control height. -->
+        <Style x:Key="QuickRowLabel" TargetType="TextBlock" BasedOn="{StaticResource CardBodyText}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style x:Key="QuickSectionLinkButton" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}" />
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}" />
@@ -95,7 +99,7 @@
             <!-- 3-DIP inset so the keyboard focus ring (drawn 2 DIPs outside each control) is not clipped by the scroll viewport. -->
             <StackPanel VerticalAlignment="Top" Margin="3,2,5,3">
 
-                <!-- 1. Alerts -->
+                <!-- Alerts -->
                 <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
@@ -108,23 +112,33 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Reminders ›" Margin="4,0,0,0" Click="OpenCalendarSettings_Click" ToolTip="Open Calendar in Settings" />
                             </StackPanel>
                         </Grid>
-                        <WrapPanel Margin="0,6,0,0">
-                            <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Notification sounds" IsChecked="{Binding EnableSounds, Mode=TwoWay}" />
-                            <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Quiet while gaming" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" AutomationProperties.Name="Do not disturb while gaming" ToolTip="Do not disturb while gaming" />
-                            <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Event and task reminders" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" />
-                        </WrapPanel>
-                        <Border Height="1" Background="{DynamicResource IslandSubCardBorderBrush}" Opacity="0.6" Margin="0,6,0,6" />
-                        <WrapPanel>
-                            <TextBlock Text="Mute" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                            <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,0,14,0" Content="WhatsApp" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute WhatsApp" ToolTip="Mute WhatsApp" />
-                            <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,0,14,0" Content="Email" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute email" ToolTip="Mute email" />
-                            <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,0,14,0" Content="Discord" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute Discord" ToolTip="Mute Discord" />
-                            <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,0,14,0" Content="Other apps" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute other apps" ToolTip="Mute other apps" />
-                        </WrapPanel>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Notify" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,10,2" Content="Notification sounds" IsChecked="{Binding EnableSounds, Mode=TwoWay}" />
+                                <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,10,2" Content="Quiet while gaming" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" AutomationProperties.Name="Do not disturb while gaming" ToolTip="Do not disturb while gaming" />
+                                <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Event and task reminders" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Text="Mute" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                                <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="WhatsApp" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute WhatsApp" ToolTip="Mute WhatsApp" />
+                                <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Email" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute email" ToolTip="Mute email" />
+                                <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Discord" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute Discord" ToolTip="Mute Discord" />
+                                <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Other apps" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute other apps" ToolTip="Mute other apps" />
+                            </WrapPanel>
+                        </Grid>
                     </StackPanel>
                 </Border>
 
-                <!-- 2. Look -->
+                <!-- Look -->
                 <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
@@ -134,37 +148,31 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Dock ›" Margin="4,0,0,0" Click="OpenAppearanceSettings_Click" ToolTip="Open Theme and Dock in Settings (position and more)" />
-                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Display ›" Margin="4,0,0,0" Click="OpenDisplaySettings_Click" ToolTip="Open Display in Settings (monitor)" />
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Mascot ›" Margin="4,0,0,0" Click="OpenMascotSettings_Click" ToolTip="Open Mascot in Settings (badge, desktop companion)" />
-                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Capsule ›" Margin="4,0,0,0" Click="OpenCapsuleSettings_Click" ToolTip="Open Capsule in Settings (pin stats)" />
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Taskbar ›" Margin="4,0,0,0" Click="OpenTaskbarSettings_Click" ToolTip="Open Taskbar in Settings" />
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,8,0,0">
+                        <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78"/>
+                                <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
-                            <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                            <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                 <RadioButton x:Name="ThemeClassicRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Default" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeHojichaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeKuroNightRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro Night" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemePenguinRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Penguin" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                             </WrapPanel>
-                            <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
-                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,6"
+                            <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource QuickRowLabel}"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Height="28" VerticalAlignment="Center" Width="220" HorizontalAlignment="Left"
                                       SelectionChanged="Mascot_SelectionChanged" AutomationProperties.Name="Mascot">
                                 <ComboBoxItem Content="Auto (the theme's own)" Tag="Auto" ToolTip="The theme's own mascot"/>
                                 <ComboBoxItem Content="Mochi" Tag="Mochi" ToolTip="Gray Mochi"/>
@@ -177,43 +185,72 @@
                                 <ComboBoxItem Content="Shiba" Tag="Shiba" ToolTip="Shiba (Golden Shiba)"/>
                                 <ComboBoxItem Content="Kuma" Tag="Kuma" ToolTip="Kuma (Cocoa Bear)"/>
                             </ComboBox>
-                            <TextBlock Grid.Row="2" Text="Dock style" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
-                            <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                            <TextBlock Grid.Row="2" Text="Size" Style="{StaticResource QuickRowLabel}"/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Height="28" Padding="0" Click="ScaleDown_Click" AutomationProperties.Name="Smaller interface" />
+                                <TextBlock x:Name="QuickScaleText" Style="{StaticResource CardBodyText}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="+" Width="28" Height="28" Padding="0" Margin="8,0,0,0" Click="ScaleUp_Click" AutomationProperties.Name="Bigger interface" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="3" Text="Extras" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">
+                                <CheckBox x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Desktop companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" />
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Pin stats to capsule" IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" />
+                            </WrapPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Screen -->
+                <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="3" Height="11" CornerRadius="1.5" Margin="0,0,6,0" VerticalAlignment="Center" Background="{DynamicResource IslandHighlightBrush}" />
+                                <TextBlock Text="Screen" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandHighlightBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Display ›" Margin="4,0,0,0" Click="OpenDisplaySettings_Click" ToolTip="Open Display in Settings (monitor)" />
+                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Capsule ›" Margin="4,0,0,0" Click="OpenCapsuleSettings_Click" ToolTip="Open Capsule in Settings (pin stats)" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="QuickDisplayLabel" Grid.Row="0" Text="Display" Style="{StaticResource QuickRowLabel}"/>
+                            <!-- The buttons carry a 6 bottom margin for wrapping; cancel it so they centre on the label. -->
+                            <controls:MonitorPicker Grid.Row="0" Grid.Column="1" x:Name="QuickMonitorPicker" ButtonHeight="28" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,-6"/>
+                            <TextBlock Grid.Row="1" Text="Resolution" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                                <RadioButton x:Name="QuickNativeResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Native" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickNativeRes_Checked" />
+                                <RadioButton x:Name="QuickGamingResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Gaming" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickGamingRes_Checked" />
+                                <Button x:Name="PickGamingResLink" Style="{StaticResource QuickSectionLinkButton}" Content="Pick a gaming size ›" Click="OpenDisplaySettings_Click" Visibility="Collapsed" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="2" Text="Dock style" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
                                 <RadioButton x:Name="DockFloatingRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Floating" GroupName="QuickDockStyleGroup" Margin="0,0,14,0" Checked="DockStyle_Checked" />
                                 <RadioButton x:Name="DockNotchRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Notch" GroupName="QuickDockStyleGroup" Margin="0,0,14,0" Checked="DockStyle_Checked" />
                             </WrapPanel>
-                            <TextBlock Grid.Row="3" Text="Size" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0"/>
-                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Padding="0,3" Click="ScaleDown_Click" AutomationProperties.Name="Smaller interface" />
-                                <TextBlock x:Name="QuickScaleText" Style="{StaticResource CardBodyText}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="+" Width="28" Padding="0,3" Margin="8,0,0,0" Click="ScaleUp_Click" AutomationProperties.Name="Bigger interface" />
-                            </StackPanel>
-                            <TextBlock Grid.Row="4" Text="Visibility" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="DockVisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Margin="0,6,0,0" Width="220" HorizontalAlignment="Left" SelectionChanged="DockVisibility_SelectionChanged">
+                            <TextBlock Grid.Row="3" Text="Visibility" Style="{StaticResource QuickRowLabel}"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="DockVisibilityCombo" Style="{StaticResource ModernDarkComboBox}" Height="28" VerticalAlignment="Center" Width="220" HorizontalAlignment="Left" SelectionChanged="DockVisibility_SelectionChanged">
                                 <ComboBoxItem Content="Always visible" Tag="Always"/>
                                 <ComboBoxItem Content="Auto-hide" Tag="AutoHide"/>
                                 <ComboBoxItem Content="Auto-hide when maximized" Tag="AutoHideMaximized"/>
                                 <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
                                 <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
                             </ComboBox>
-                            <TextBlock x:Name="QuickDisplayLabel" Grid.Row="5" Text="Display" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                            <!-- The buttons carry a 6 bottom margin for wrapping; cancel it so they centre on the label. -->
-                            <controls:MonitorPicker x:Name="QuickMonitorPicker" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Left" Margin="0,6,0,-6"/>
-                            <WrapPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
-                                <CheckBox x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Desktop companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" />
-                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Pin stats to capsule" IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" />
-                            </WrapPanel>
-                            <TextBlock Grid.Row="6" Text="Resolution" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                            <WrapPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
-                                <RadioButton x:Name="QuickNativeResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Native" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickNativeRes_Checked" />
-                                <RadioButton x:Name="QuickGamingResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Gaming" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickGamingRes_Checked" />
-                                <Button x:Name="PickGamingResLink" Style="{StaticResource QuickSectionLinkButton}" Content="Pick a gaming size ›" Click="OpenDisplaySettings_Click" Visibility="Collapsed" />
-                            </WrapPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
 
-                <!-- 3. Privacy -->
+                <!-- Privacy -->
                 <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
                     <StackPanel>
                         <Grid>
@@ -225,10 +262,20 @@
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="More ›" Margin="4,0,0,0" Click="OpenPrivacySettings_Click" ToolTip="Open Privacy in Settings" />
                             </StackPanel>
                         </Grid>
-                        <WrapPanel Margin="0,6,0,0">
-                            <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Exclude from screen capture" IsChecked="{Binding ExcludeFromScreenCapture, Mode=TwoWay}" />
-                            <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Hide in full-screen apps" IsChecked="{Binding HideInFullscreen, Mode=TwoWay}" />
-                        </WrapPanel>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" MinHeight="34"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Screen" Style="{StaticResource QuickRowLabel}"/>
+                            <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Exclude from screen capture" IsChecked="{Binding ExcludeFromScreenCapture, Mode=TwoWay}" />
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Hide in full-screen apps" IsChecked="{Binding HideInFullscreen, Mode=TwoWay}" />
+                            </WrapPanel>
+                        </Grid>
                     </StackPanel>
                 </Border>
 
