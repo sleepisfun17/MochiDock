@@ -37,7 +37,7 @@
                     <TextBox x:Name="UrlTextBox"
                              MinHeight="34"
                              Padding="8,6"
-                             FontSize="12"
+                             FontSize="{StaticResource IslandBodyFontSize}"
                              Background="{DynamicResource IslandSurfaceBrush}"
                              Foreground="{DynamicResource IslandInkBrush}"
                              BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
@@ -71,7 +71,7 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <!-- The implicit TextBlock style forces IslandInkBrush, so take the button's own foreground explicitly. -->
                                 <Image Source="{StaticResource IconDownload}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="Download" FontSize="12" FontWeight="{DynamicResource IslandHeadingWeight}"/>
+                                <TextBlock Text="Download" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandHeadingWeight}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -90,7 +90,7 @@
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock x:Name="StatusTitleText" Text="Ready for download" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
+                    <TextBlock x:Name="StatusTitleText" Text="Ready for download" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
                     <TextBlock x:Name="StatusPercentText" Text="" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandPositiveBrush}" HorizontalAlignment="Right"/>
                 </Grid>
 
@@ -119,13 +119,13 @@
             <TextBlock Grid.Column="0"
                        Text="{Binding DownloadDirectoryDisplay, StringFormat='Save to: {0}'}"
                        ToolTip="{Binding DownloadDirectoryDisplay}"
-                       FontSize="11"
+                       FontSize="{StaticResource IslandCaptionFontSize}"
                        Foreground="{DynamicResource IslandMutedInkBrush}"
                        TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center"
                        Margin="0,0,8,0"/>
-            <Button Grid.Column="1" Content="Change…" Click="ChooseFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="11" ToolTip="Choose download folder"/>
-            <Button Grid.Column="2" Content="Reset" Click="ResetFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="11" Margin="6,0,0,0" ToolTip="Reset to PairedDrop folder"
+            <Button Grid.Column="1" Content="Change…" Click="ChooseFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" ToolTip="Choose download folder"/>
+            <Button Grid.Column="2" Content="Reset" Click="ResetFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="6,0,0,0" ToolTip="Reset to PairedDrop folder"
                     Visibility="{Binding HasCustomDownloadDirectory, Converter={StaticResource BoolToVisibility}}"/>
         </Grid>
     </Grid>

@@ -20,10 +20,10 @@
             <!-- Play / Pause & WPM -->
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="PlayPauseButton" Style="{DynamicResource IslandPrimaryButtonStyle}" MinWidth="32" Height="28" Padding="0" Click="PlayPause_Click" ToolTip="Start / Pause teleprompter scrolling" AutomationProperties.Name="Start or pause teleprompter">
-                    <TextBlock x:Name="PlayPauseIcon" Text="▶" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    <TextBlock x:Name="PlayPauseIcon" Text="▶" FontSize="{StaticResource IslandCaptionFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
                 <Button Style="{DynamicResource IslandSecondaryButtonStyle}" Width="28" Height="28" Padding="0" Margin="8,0,0,0" Click="ResetScroll_Click" ToolTip="Reset scroll to top" AutomationProperties.Name="Reset scroll to top">
-                    <TextBlock Text="⏮" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="⏮" FontSize="{StaticResource IslandCaptionFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Button>
             </StackPanel>
 
@@ -34,15 +34,15 @@
                     <ColumnDefinition Width="*" MinWidth="48"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Speed: " FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="0" Text="Speed: " FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
                 <Slider Grid.Column="1" x:Name="WpmSlider" Minimum="60" Maximum="300" Value="150" VerticalAlignment="Center" ValueChanged="WpmSlider_ValueChanged"/>
-                <TextBlock Grid.Column="2" x:Name="WpmText" Text="150 WPM" FontSize="11" FontWeight="{DynamicResource IslandHeadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <TextBlock Grid.Column="2" x:Name="WpmText" Text="150 WPM" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandHeadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
             </Grid>
 
             <!-- Reading Stats -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,3" Margin="0,0,8,0">
-                    <TextBlock x:Name="ReadingEstimateText" Text="0m 00s (0 words)" FontSize="11" Foreground="{DynamicResource IslandInkBrush}"/>
+                    <TextBlock x:Name="ReadingEstimateText" Text="0m 00s (0 words)" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandInkBrush}"/>
                 </Border>
                 <CheckBox x:Name="ExcludeCaptureCheck" Margin="0" Content="Hide from capture" ToolTip="Hide the dock from screen sharing and recording (OBS, Teams, Zoom). Same switch as Settings, General, Exclude from screen capture." VerticalAlignment="Center" Checked="ExcludeCaptureCheck_Changed" Unchecked="ExcludeCaptureCheck_Changed"/>
             </StackPanel>
@@ -81,7 +81,7 @@
 
         <!-- Bottom bar info / hotkey hint -->
         <Grid Grid.Row="2" Margin="0,6,0,0">
-            <TextBlock Text="Tip: Drag &amp; drop a .txt/.md file here. Hotkey: Alt+Shift+S toggles teleprompter mode." FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,70,0"/>
+            <TextBlock Text="Tip: Drag &amp; drop a .txt/.md file here. Hotkey: Alt+Shift+S toggles teleprompter mode." FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,70,0"/>
             <Button Style="{DynamicResource IslandSecondaryButtonStyle}" HorizontalAlignment="Right" Padding="6,2" Click="ClearText_Click">
                 <TextBlock Text="Clear"/>
             </Button>

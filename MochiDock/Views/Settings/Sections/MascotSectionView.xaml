@@ -129,7 +129,7 @@
                                                             HorizontalAlignment="Center" Margin="0,4,0,8" Loaded="TileMascot_Loaded"/>
                                     <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="{DynamicResource IslandSmallStrongWeight}"
                                                Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="10.5"
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="{StaticResource IslandSmallFontSize}"
                                                Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </RadioButton>

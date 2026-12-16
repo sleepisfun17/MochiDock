@@ -187,7 +187,7 @@ Compact numeric rows use stable numeral-band alignment through CompactTextLine /
 
 ### Hardware and header text styles
 
-Hardware/header text styles live in MochiDock/Views/TypographyResources.xaml. Preserve inherited Grayscale/Ideal/Fixed rendering; avoid local ClearType overrides. The isolated tools/verify/verify-typography.ps1 and tools/verify/verify-card-design.ps1 harnesses check rendered fonts/layouts without launching MochiDock. Run render harnesses after compilation, not concurrently with it: loaded DLLs can lock output. Live DPI and visual checks remain human-operated.
+Hardware/header text styles live in MochiDock/Views/TypographyResources.xaml. It also holds the shared sizes (`IslandBadge`/`Small`/`Caption`/`Body`/`Title`/`Heading` `FontSize`: 10, 10.5, 11, 12, 13, 15); XAML names one instead of writing the number, and nothing is drawn below 10 (`FontSizeTokenTests`). Preserve inherited Grayscale/Ideal/Fixed rendering; avoid local ClearType overrides. The isolated tools/verify/verify-typography.ps1 and tools/verify/verify-card-design.ps1 harnesses check rendered fonts/layouts without launching MochiDock. Run render harnesses after compilation, not concurrently with it: loaded DLLs can lock output. Live DPI and visual checks remain human-operated.
 
 ### Optional cards and network peaks
 

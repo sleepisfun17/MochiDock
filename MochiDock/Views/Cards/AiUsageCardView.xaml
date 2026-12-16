@@ -20,8 +20,8 @@
             </StackPanel>
             <Button x:Name="RefreshButton" Grid.Column="1" Style="{DynamicResource IslandSecondaryButtonStyle}" Click="Refresh_Click" ToolTip="Re-read usage now (also refreshes by itself while this tab is open)" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="↻ " FontSize="11" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="RefreshLabel" Text="Refresh" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Text="↻ " FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="RefreshLabel" Text="Refresh" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
         </Grid>

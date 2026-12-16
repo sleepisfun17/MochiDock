@@ -24,9 +24,9 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                 <Border Background="{DynamicResource IslandEmailBadgeBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Email.Current.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" MaxWidth="110" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Email.Current.FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" MaxWidth="110" TextTrimming="CharacterEllipsis" />
                 </Border>
-                <TextBlock Text="{Binding Email.Current.Sender}" ToolTip="{Binding Email.Current.Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Email.Current.Sender}" ToolTip="{Binding Email.Current.Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Email.Current.FormattedTime, StringFormat=' · {0}'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
             </StackPanel>
 
@@ -75,23 +75,23 @@
                                         <StackPanel Grid.Column="0">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                                 <Border Background="{DynamicResource IslandEmailBadgeBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                                    <TextBlock Text="{Binding FolderName}" Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                                                 </Border>
-                                                <TextBlock Text="{Binding Sender}" ToolTip="{Binding Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,6,0" TextTrimming="CharacterEllipsis" MaxWidth="150" />
-                                                <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Sender}" ToolTip="{Binding Sender}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,6,0" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                                <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center" />
                                                 <Border x:Name="SelectedBadge" Visibility="Collapsed" Background="{DynamicResource IslandAccentFillBrush}"
                                                         CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
                                                     <TextBlock Text="Selected" Style="{StaticResource CardBadgeText}" Foreground="{DynamicResource IslandAccentButtonInkBrush}" />
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock controls:Emoji.Text="{Binding Subject}" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,0,0,2" />
-                                            <TextBlock controls:Emoji.Text="{Binding BodyPreview}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" LineHeight="16" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock controls:Emoji.Text="{Binding Subject}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,0,0,2" />
+                                            <TextBlock controls:Emoji.Text="{Binding BodyPreview}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" LineHeight="16" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
 
                                         <!-- Dismiss Single Email Button -->
                                         <Button Grid.Column="1" VerticalAlignment="Top" Margin="6,0,0,0" Click="DismissItem_Click"
                                                 Style="{StaticResource IslandIconButton}" ToolTip="Dismiss email" AutomationProperties.Name="Dismiss email">
-                                            <TextBlock Text="✕" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                            <TextBlock Text="✕" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                                         </Button>
                                     </Grid>
                                 </Grid>
@@ -142,11 +142,11 @@
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="{StaticResource IconClipboard}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    <TextBlock Text="Code:" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Code:" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" Margin="0,0,6,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="CodeDisplayLabel" Text="{Binding Email.Current.ExtractedVerificationCode}"
-                               Foreground="{DynamicResource IslandAccentBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock x:Name="CopyStatusText" Text="Copy Code" Foreground="{DynamicResource IslandAccentBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}"
+                <TextBlock x:Name="CopyStatusText" Text="Copy Code" Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
         </Border>

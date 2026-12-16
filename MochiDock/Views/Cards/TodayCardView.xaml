@@ -58,7 +58,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" Content="‹" Click="Previous" Style="{StaticResource IslandSecondaryButtonStyle}" Width="24" Height="24" Padding="0" ToolTip="Previous month" AutomationProperties.Name="Previous month"/>
-                    <TextBlock Grid.Column="1" x:Name="MonthLabel" Foreground="{DynamicResource IslandInkBrush}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" x:Name="MonthLabel" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Content="›" Click="Next" Style="{StaticResource IslandSecondaryButtonStyle}" Width="24" Height="24" Padding="0" ToolTip="Next month" AutomationProperties.Name="Next month"/>
                 </Grid>
 
@@ -90,14 +90,14 @@
 
                 <!-- Row 1: Fixed-height holiday banner (never shifts list layout) -->
                 <Border Grid.Row="1" x:Name="HolidayBanner" Background="{DynamicResource IslandWarningSubtleBrush}" CornerRadius="6" Padding="8,3" Margin="0,3,0,3" VerticalAlignment="Center">
-                    <TextBlock x:Name="HolidayBannerText" Foreground="{DynamicResource IslandWarningBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HolidayBannerText" Foreground="{DynamicResource IslandWarningBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 </Border>
 
                 <!-- Row 2: Agenda (calendar events + tasks due that day); scrolls, never changes the card height -->
                 <Border Grid.Row="2" Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,4,0,6">
                     <Grid>
                         <ScrollViewer Style="{DynamicResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,6">
-                            <ItemsControl x:Name="TaskList" FontFamily="{DynamicResource IslandUiFont}" FontSize="12" Focusable="False" Grid.IsSharedSizeScope="True">
+                            <ItemsControl x:Name="TaskList" FontFamily="{DynamicResource IslandUiFont}" FontSize="{StaticResource IslandBodyFontSize}" Focusable="False" Grid.IsSharedSizeScope="True">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border CornerRadius="5" Padding="3,2" Margin="0,1,0,1" BorderThickness="1" ToolTip="{Binding RowToolTip}"
@@ -127,11 +127,11 @@
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
                                                     <Ellipse Width="6" Height="6" Fill="{Binding CalendarDotBrush}" Visibility="{Binding CalendarDotVisibility}" VerticalAlignment="Top" Margin="0,4,5,0"/>
                                                     <CheckBox IsChecked="{Binding IsDone, Mode=OneWay}" Click="TaskCheck_Click" Visibility="{Binding CheckVisibility}" IsEnabled="{Binding CheckEnabled}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Top" Margin="0,0,5,0" ToolTip="Mark done" AutomationProperties.Name="{Binding Title, StringFormat='Mark {0} done'}"/>
-                                                    <TextBlock Text="{Binding TimeText}" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Top" Margin="0,1,8,0"/>
+                                                    <TextBlock Text="{Binding TimeText}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Top" Margin="0,1,8,0"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{Binding TitleBrush}" FontWeight="{Binding TitleWeight}" TextDecorations="{Binding TitleDecorations}"/>
-                                                    <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{Binding DetailBrush}" Visibility="{Binding DetailVisibility}"/>
+                                                    <TextBlock Text="{Binding Title}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis" Foreground="{Binding TitleBrush}" FontWeight="{Binding TitleWeight}" TextDecorations="{Binding TitleDecorations}"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" Foreground="{Binding DetailBrush}" Visibility="{Binding DetailVisibility}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                                                     <Button Content="Join" Tag="{Binding JoinUrl}" Click="JoinMeeting_Click" Visibility="{Binding JoinVisibility}" ToolTip="Open the meeting link"
@@ -153,7 +153,7 @@
                                                         </Viewbox>
                                                     </Button>
                                                     <Button Content="✕" Click="DeleteTask_Click" Visibility="{Binding TaskVisibility}" ToolTip="Delete task" AutomationProperties.Name="Delete task"
-                                                            Style="{StaticResource IslandIconButton}" Width="20" Height="20" FontSize="10" Margin="3,0,0,0" VerticalAlignment="Top"/>
+                                                            Style="{StaticResource IslandIconButton}" Width="20" Height="20" FontSize="{StaticResource IslandBadgeFontSize}" Margin="3,0,0,0" VerticalAlignment="Top"/>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -161,12 +161,12 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                        <TextBlock x:Name="AgendaEmptyText" Text="Nothing scheduled" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <TextBlock x:Name="AgendaEmptyText" Text="Nothing scheduled" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
                     </Grid>
                 </Border>
 
                 <!-- Row 3: Calendar feed status (click opens Settings when not connected) -->
-                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" FontSize="11" TextTrimming="CharacterEllipsis" Margin="2,0,2,6"
+                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" Margin="2,0,2,6"
                            Cursor="Hand" Focusable="True" KeyboardNavigation.IsTabStop="True"
                            MouseLeftButtonUp="CalendarStatus_Click" KeyDown="CalendarStatus_KeyDown">
                     <TextBlock.Style>
@@ -193,8 +193,8 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="EditBannerText" FontSize="11" Foreground="{DynamicResource IslandAccentBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Content="Cancel" Click="CancelEdit_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="11" Margin="8,0,0,0" ToolTip="Cancel editing (Esc)"/>
+                        <TextBlock x:Name="EditBannerText" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandAccentBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="Cancel" Click="CancelEdit_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="8,0,0,0" ToolTip="Cancel editing (Esc)"/>
                     </Grid>
                     <Grid>
                         <Grid.ColumnDefinitions>

@@ -94,11 +94,11 @@
 
                                     <!-- Text Preview & Timestamp -->
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="CopyItem_Click">
-                                        <TextBlock controls:Emoji.Text="{Binding PreviewText}" Foreground="{DynamicResource IslandInkBrush}" FontSize="12" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding TooltipText}"
+                                        <TextBlock controls:Emoji.Text="{Binding PreviewText}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding TooltipText}"
                                                    Visibility="{Binding IsExpanded, Converter={StaticResource InverseBoolToVisibility}}" />
                                         <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,4,2"
                                                       Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="{Binding Text}" Foreground="{DynamicResource IslandInkBrush}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Text}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextWrapping="Wrap" />
                                         </ScrollViewer>
                                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                             <TextBlock Text="{Binding FormattedTime}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
@@ -177,7 +177,7 @@
                                     </Button>
 
                                     <!-- Copy button -->
-                                    <Button Grid.Column="4" Style="{StaticResource IslandPrimaryButtonStyle}" Content="Copy" Click="CopyItem_Click" Padding="8,3" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                    <Button Grid.Column="4" Style="{StaticResource IslandPrimaryButtonStyle}" Content="Copy" Click="CopyItem_Click" Padding="8,3" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                                 </Grid>
                             </Border>
                             <Border x:Name="TopDropIndicator" VerticalAlignment="Top" Height="2" CornerRadius="1" Background="{DynamicResource IslandAccentFillBrush}" IsHitTestVisible="False" Visibility="Collapsed" />

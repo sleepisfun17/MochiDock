@@ -58,8 +58,8 @@
         <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" Padding="8" Margin="0,0,0,6">
             <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasDropProposal}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
             <StackPanel>
-                <TextBlock Text="Allow these files? Request expires in 60 seconds." Foreground="{DynamicResource IslandWarningBrush}" FontSize="11"/>
-                <ScrollViewer MaxHeight="72"><TextBlock Text="{Binding DropProposalText}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap" FontSize="11"/></ScrollViewer>
+                <TextBlock Text="Allow these files? Request expires in 60 seconds." Foreground="{DynamicResource IslandWarningBrush}" FontSize="{StaticResource IslandCaptionFontSize}"/>
+                <ScrollViewer MaxHeight="72"><TextBlock Text="{Binding DropProposalText}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap" FontSize="{StaticResource IslandCaptionFontSize}"/></ScrollViewer>
                 <StackPanel Orientation="Horizontal"><Button Style="{StaticResource ActionButton}" Content="Approve" Click="ApproveDrop_Click" Margin="0,5,0,0"/><Button Style="{StaticResource ActionButton}" Content="Reject" Click="RejectDrop_Click" Margin="8,5,0,0"/></StackPanel>
             </StackPanel>
         </Border>
@@ -79,13 +79,13 @@
 
                                 <!-- Ext badge -->
                                 <Border Grid.Column="0" Width="32" Height="32" CornerRadius="6" Background="{DynamicResource IslandControlBackgroundBrush}" Margin="0,0,8,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding ExtensionBadge}" Foreground="{DynamicResource IslandAccentBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ExtensionBadge}" Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
 
                                 <!-- File Name & Size -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding FileName}" ToolTip="{Binding FileName}" Foreground="{DynamicResource IslandInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
-                                    <TextBlock Text="{Binding FormattedSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding FileName}" ToolTip="{Binding FileName}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                                    <TextBlock Text="{Binding FormattedSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" Margin="0,2,0,0" />
                                 </StackPanel>
 
                                 <!-- Reveal in Explorer -->

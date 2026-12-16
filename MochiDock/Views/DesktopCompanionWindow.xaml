@@ -69,7 +69,7 @@
                         VerticalAlignment="Top"
                         SizeChanged="SpeechContent_SizeChanged">
                     <TextBlock x:Name="SpeechText"
-                               FontSize="12"
+                               FontSize="{StaticResource IslandBodyFontSize}"
                                FontWeight="{DynamicResource IslandBodyWeight}"
                                Foreground="{DynamicResource IslandInkBrush}"
                                TextWrapping="Wrap"

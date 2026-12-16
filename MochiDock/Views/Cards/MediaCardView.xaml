@@ -59,7 +59,7 @@
                 </Grid>
 
                 <!-- Artist -->
-                <TextBlock Text="{Binding CurrentMedia.Artist}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding CurrentMedia.Artist}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" />
 
                 <!-- Interactive Timeline Progress Bar & Scrubber -->
                 <Grid Margin="0,0,2,6" Visibility="{Binding CurrentMedia.CanSeek, Converter={StaticResource BoolToVisibility}}">
@@ -74,7 +74,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Current Position -->
-                    <TextBlock Grid.Row="0" Grid.Column="0" x:Name="SeekPositionLabel" Text="0:00" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" x:Name="SeekPositionLabel" Text="0:00" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center" HorizontalAlignment="Left" />
 
                     <!-- Scrubber Slider -->
                     <Slider Grid.Row="0" Grid.Column="1" x:Name="TrackSlider"
@@ -90,9 +90,9 @@
                             VerticalAlignment="Center" />
 
                     <!-- Total Duration -->
-                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding CurrentMedia.DurationString}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding CurrentMedia.DurationString}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                    <TextBlock x:Name="SeekErrorText" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,3,0,0" Foreground="{DynamicResource IslandNegativeBrush}" FontSize="11" TextWrapping="Wrap">
+                    <TextBlock x:Name="SeekErrorText" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,3,0,0" Foreground="{DynamicResource IslandNegativeBrush}" FontSize="{StaticResource IslandCaptionFontSize}" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>
@@ -161,7 +161,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Image Grid.Column="0" Width="12" Height="12" Source="pack://application:,,,/Assets/Icons/headphone.png" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock Grid.Column="1" Margin="5,0,0,0" Text="{Binding CurrentAudioDeviceName}" FontSize="11" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Margin="5,0,0,0" Text="{Binding CurrentAudioDeviceName}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
 
@@ -206,8 +206,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Vertical" Margin="0,0,8,2" HorizontalAlignment="Left">
-                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource InactiveLyricBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource InactiveLyricRomajiBrush}" FontSize="11" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
+                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource InactiveLyricBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource InactiveLyricRomajiBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
                                            Visibility="{Binding HasReading, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </DataTemplate>
@@ -224,8 +224,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Vertical" Margin="0,0,9,3" HorizontalAlignment="Left">
-                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource ActiveLyricBrush}" FontSize="15" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource ActiveLyricRomajiBrush}" FontSize="12" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
+                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource ActiveLyricBrush}" FontSize="{StaticResource IslandHeadingFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource ActiveLyricRomajiBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
                                            Visibility="{Binding HasReading, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </DataTemplate>
@@ -242,8 +242,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Vertical" Margin="0,0,8,2" HorizontalAlignment="Left">
-                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource InactiveLyricBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource InactiveLyricRomajiBrush}" FontSize="11" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
+                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource InactiveLyricBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding Romaji}" Foreground="{DynamicResource InactiveLyricRomajiBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandBodyWeight}" HorizontalAlignment="Left" Margin="0,1,0,0"
                                            Visibility="{Binding HasReading, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </DataTemplate>
@@ -254,8 +254,8 @@
             <!-- When No Synced Lyrics Available -->
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch" Visibility="{Binding HasLyrics, Converter={StaticResource InverseBoolToVisibility}}">
                 <Image Source="{StaticResource IconNote}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="22" Height="22" HorizontalAlignment="Center" Opacity="0.55" Margin="0,0,0,5"/>
-                <TextBlock Text="{Binding LyricsStatusText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" />
-                <TextBlock Text="{Binding PlainLyrics}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Stretch" Margin="4,3,4,0" />
+                <TextBlock Text="{Binding LyricsStatusText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding PlainLyrics}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" HorizontalAlignment="Stretch" Margin="4,3,4,0" />
             <Button Content="Retry lyrics" Click="RetryLyrics_Click" Visibility="{Binding CanRetryLyrics, Converter={StaticResource BoolToVisibility}}" HorizontalAlignment="Center" Margin="0,8,0,0" Style="{StaticResource ActionButton}"/></StackPanel>
         </Grid>
         </ScrollViewer>
@@ -270,7 +270,7 @@
                     </Style>
                 </StackPanel.Style>
                 <Button Content="−" Click="LyricsOffsetLater_Click" Style="{StaticResource IslandIconButton}" Margin="0" ToolTip="Show lyrics later" AutomationProperties.Name="Show lyrics later"/>
-                <Button Content="{Binding LyricsOffsetText}" Click="LyricsOffsetReset_Click" Style="{StaticResource IslandIconButton}" Width="Auto" Height="Auto" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" Padding="6,2" MinWidth="64" Margin="2,0" ToolTip="Reset lyric timing offset" AutomationProperties.Name="Reset lyric timing offset"/>
+                <Button Content="{Binding LyricsOffsetText}" Click="LyricsOffsetReset_Click" Style="{StaticResource IslandIconButton}" Width="Auto" Height="Auto" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="6,2" MinWidth="64" Margin="2,0" ToolTip="Reset lyric timing offset" AutomationProperties.Name="Reset lyric timing offset"/>
                 <Button Content="+" Click="LyricsOffsetEarlier_Click" Style="{StaticResource IslandIconButton}" Margin="0" ToolTip="Show lyrics earlier" AutomationProperties.Name="Show lyrics earlier"/>
             </StackPanel>
         </Grid>
@@ -334,7 +334,7 @@
                                     </Button>
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding DisplayName}"
-                                               FontSize="11"
+                                               FontSize="{StaticResource IslandCaptionFontSize}"
                                                Foreground="{DynamicResource IslandInkBrush}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"

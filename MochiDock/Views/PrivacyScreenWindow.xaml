@@ -102,7 +102,7 @@
                                     VerticalAlignment="Center" />
                     <TextBlock x:Name="MediaTextBlock"
                                Foreground="#DCDCE6"
-                               FontSize="12"
+                               FontSize="{StaticResource IslandBodyFontSize}"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -239,7 +239,7 @@
                              PasswordChanged="PinBox_PasswordChanged" />
                 <TextBlock x:Name="PinErrorText"
                            Text="Incorrect PIN"
-                           FontSize="11"
+                           FontSize="{StaticResource IslandCaptionFontSize}"
                            Foreground="{DynamicResource IslandNegativeBrush}"
                            HorizontalAlignment="Center"
                            Visibility="Collapsed"

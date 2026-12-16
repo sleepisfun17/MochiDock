@@ -189,7 +189,7 @@
                                     <TextBlock Text="W" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="4" Text="{Binding SubtotalText}" Style="{StaticResource CardBodyText}" MinWidth="56" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <Button Grid.Column="5" Content="&#x00D7;" FontSize="15" Style="{StaticResource ActionButton}" Click="RemoveComponent_Click" Padding="0" Width="24" Height="24" AutomationProperties.Name="Remove this part" Margin="4,0,0,0" ToolTip="Remove this part"
+                                <Button Grid.Column="5" Content="&#x00D7;" FontSize="{StaticResource IslandHeadingFontSize}" Style="{StaticResource ActionButton}" Click="RemoveComponent_Click" Padding="0" Width="24" Height="24" AutomationProperties.Name="Remove this part" Margin="4,0,0,0" ToolTip="Remove this part"
                                         Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}"/>
                             </Grid>
                         </DataTemplate>

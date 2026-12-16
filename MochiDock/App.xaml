@@ -159,7 +159,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -190,7 +190,7 @@
 
         <Style x:Key="SettingsGroupHeader" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
-            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontSize" Value="{StaticResource IslandSmallFontSize}"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandHighlightBrush}"/>
             <Setter Property="Margin" Value="2,10,0,4"/>
@@ -202,7 +202,7 @@
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
             <Setter Property="Background" Value="{DynamicResource IslandActionButtonBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}" />
             <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -301,7 +301,7 @@
             <Setter Property="Background" Value="{DynamicResource IslandChipBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}"/>
             <Setter Property="Padding" Value="8,3"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="Template">
@@ -384,7 +384,7 @@
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,0,10,6" />
             <Setter Property="Template">
@@ -473,7 +473,7 @@
             <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}"/>
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,0,12,0" />
             <Setter Property="Template">
@@ -874,13 +874,13 @@
 <Style TargetType="PasswordBox" BasedOn="{StaticResource ModernDarkPasswordBox}"/>
 <Style TargetType="ComboBox" BasedOn="{StaticResource ModernDarkComboBox}"/>
 <Style TargetType="CheckBox" BasedOn="{StaticResource ModernDarkCheckBox}"/>
-<Style TargetType="ContextMenu"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/><Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}"/></Style>
+<Style TargetType="ContextMenu"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}"/><Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/><Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}"/></Style>
 
         <!-- Rounded ToolTip: no default boxy chrome or system shadow -->
         <Style TargetType="ToolTip">
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/>
             <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource IslandSubCardBorderBrush}"/>

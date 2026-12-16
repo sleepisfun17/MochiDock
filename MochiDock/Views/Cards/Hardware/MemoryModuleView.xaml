@@ -40,7 +40,7 @@
             <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid Width="42" Height="40">
                     <controls:CircularProgressRing Width="40" Height="40" Progress="{Binding HardwareStats.RamUsagePercent}" StrokeThickness="3.2" TrackBrush="{DynamicResource IslandGaugeTrackBrush}" ProgressBrush="{DynamicResource IslandStatusBrush}" />
-                    <TextBlock FontSize="10.5" Style="{StaticResource HardwareGaugeValue}" Text="{Binding HardwareStats.RamPressureText}" ToolTip="{Binding HardwareStats.RamPressureTooltip}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock FontSize="{StaticResource IslandSmallFontSize}" Style="{StaticResource HardwareGaugeValue}" Text="{Binding HardwareStats.RamPressureText}" ToolTip="{Binding HardwareStats.RamPressureTooltip}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
                 <TextBlock Style="{StaticResource HardwareGaugeCaption}" Text="Pressure" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
             </StackPanel>

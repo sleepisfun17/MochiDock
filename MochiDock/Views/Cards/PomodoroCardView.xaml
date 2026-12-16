@@ -26,7 +26,7 @@
                 <!-- Center Content: Countdown + State -->
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="{Binding PomodoroTimeDisplay}" Foreground="{DynamicResource IslandInkBrush}" FontSize="26" FontWeight="{DynamicResource IslandHeadingWeight}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding PomodoroStateText}" Foreground="{DynamicResource IslandRedBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding PomodoroStateText}" Foreground="{DynamicResource IslandRedBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" Margin="0,2,0,0" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -46,7 +46,7 @@
 
                 <!-- Quick Reset / Stop Button -->
                 <Button Grid.Column="1" Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
-                    <TextBlock Text="✕" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <TextBlock Text="✕" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                 </Button>
             </Grid>
 
@@ -55,8 +55,8 @@
                 <!-- Play / Pause Button -->
                 <Button Style="{StaticResource IslandPrimaryButtonStyle}" Click="TogglePlay_Click" ToolTip="Start or pause" Margin="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PomodoroPlayPauseIcon}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding PomodoroPlayPauseLabel}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PomodoroPlayPauseIcon}" FontSize="{StaticResource IslandCaptionFontSize}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PomodoroPlayPauseLabel}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 

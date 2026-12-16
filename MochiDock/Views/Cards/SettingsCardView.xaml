@@ -15,7 +15,7 @@
         <Style x:Key="QuickSectionLinkButton" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}" />
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}" />
             <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}" />
             <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}" />
             <Setter Property="Background" Value="Transparent" />

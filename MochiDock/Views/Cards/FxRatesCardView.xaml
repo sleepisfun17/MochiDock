@@ -35,7 +35,7 @@
         <Style x:Key="FxSpanRadioStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
-            <Setter Property="FontSize" Value="9.5"/>
+            <Setter Property="FontSize" Value="{StaticResource IslandBadgeFontSize}"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}"/>
@@ -67,11 +67,11 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border Margin="0,0,5,0" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
-                        <TextBlock x:Name="TileSymbols" Text="{Binding Symbols}" FontFamily="Segoe UI" FontSize="9.5" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
+                        <TextBlock x:Name="TileSymbols" Text="{Binding Symbols}" FontFamily="Segoe UI" FontSize="{StaticResource IslandBadgeFontSize}" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}"/>
                     </Border>
-                    <TextBlock x:Name="TileLabel" Grid.Column="1" Text="{Binding Label}" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TileLabel" Grid.Column="1" Text="{Binding Label}" Margin="0,0,4,0" TextTrimming="CharacterEllipsis" FontSize="{StaticResource IslandSmallFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
                     <Border Grid.Column="2" CornerRadius="4" Padding="5,1" Background="{Binding BadgeBackground}">
-                        <TextBlock Text="{Binding ChangeText}" Foreground="{Binding ChangeForeground}" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
+                        <TextBlock Text="{Binding ChangeText}" Foreground="{Binding ChangeForeground}" FontSize="{StaticResource IslandSmallFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
                     </Border>
                 </Grid>
                 <controls:RollingNumberTextBlock x:Name="TileValue" Grid.Row="1" Text="{Binding ValueText}" ToolTip="{Binding ValueToolTip}" Margin="0,5,0,0" TextElement.FontSize="17" TextElement.FontWeight="{DynamicResource IslandSmallLabelWeight}" TextElement.Foreground="{DynamicResource IslandInkBrush}"/>
@@ -88,12 +88,12 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="2,0,2,6">
             <Border x:Name="HeaderTrendBadge" DockPanel.Dock="Right" CornerRadius="4" Padding="5,1" Background="{DynamicResource IslandChipBackgroundBrush}">
-                <TextBlock x:Name="HeaderTrend" Text="— (24h)" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
+                <TextBlock x:Name="HeaderTrend" Text="— (24h)" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}"/>
             </Border>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Segoe UI is used intentionally on the currency symbol badges below for ¥/$/Rp glyph coverage -->
                 <Border Width="17" Height="13" Margin="0,0,6,0" CornerRadius="2" Background="{DynamicResource IslandAccentSubtleBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="1">
-                    <TextBlock Text="¥" FontFamily="Segoe UI" FontSize="9" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                    <TextBlock Text="¥" FontFamily="Segoe UI" FontSize="{StaticResource IslandBadgeFontSize}" FontWeight="{DynamicResource IslandSmallStrongWeight}" Foreground="{DynamicResource IslandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
                 </Border>
                 <TextBlock Text="FX rates" Style="{StaticResource CardHeadingText}"/>
             </StackPanel>
@@ -114,7 +114,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="ChartTitle" Text="7-Day Trajectory: JPY / IDR" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ChartTitle" Text="7-Day Trajectory: JPY / IDR" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
                         <Border Margin="10,0,0,0" Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="Span7DRadio" Content="7D" GroupName="FxSpanGroup" Style="{StaticResource FxSpanRadioStyle}" Checked="Span_Checked" Tag="7D" IsChecked="True"/>
@@ -123,7 +123,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <TextBlock x:Name="ChartRange" Grid.Column="1" Text="Low: —  ·  Avg: —  ·  High: —" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource IslandAccentBrush}"/>
+                    <TextBlock x:Name="ChartRange" Grid.Column="1" Text="Low: —  ·  Avg: —  ·  High: —" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource IslandSmallFontSize}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource IslandAccentBrush}"/>
                 </Grid>
                 <Grid Grid.Row="1" Margin="0,5,0,0">
                     <Canvas x:Name="ChartReferenceLayer" IsHitTestVisible="False" ClipToBounds="True">
@@ -131,7 +131,7 @@
                               Stroke="{DynamicResource IslandSecondaryInkBrush}" StrokeThickness="1" StrokeDashArray="3,3" Opacity="0.5"/>
                         <Border x:Name="AvgBadge" Visibility="Collapsed" CornerRadius="4" Padding="5,1"
                                 Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
-                            <TextBlock x:Name="AvgBadgeText" Text="Avg" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                            <TextBlock x:Name="AvgBadgeText" Text="Avg" FontSize="{StaticResource IslandSmallFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
                         </Border>
                     </Canvas>
                     <Canvas x:Name="Chart" SizeChanged="Chart_SizeChanged" ClipToBounds="True" Background="Transparent"
@@ -157,22 +157,22 @@
                                 <Border CornerRadius="6" Padding="7,4"
                                         Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1.2">
                                     <StackPanel>
-                                        <TextBlock x:Name="HoverDate" FontSize="10.5" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
-                                        <TextBlock x:Name="HoverValue" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
+                                        <TextBlock x:Name="HoverDate" FontSize="{StaticResource IslandSmallFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                                        <TextBlock x:Name="HoverValue" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
                         </Border>
                     </Canvas>
-                    <TextBlock x:Name="ChartEmpty" Text="Loading 7-day trajectory…" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <TextBlock x:Name="ChartEmpty" Text="Loading 7-day trajectory…" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </Grid>
             </Grid>
         </Border>
 
         <Grid Grid.Row="3" Margin="2,5,2,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBlock x:Name="SourceText" Text="Automatic keyless rates · waiting for data" FontSize="10.5" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <Button x:Name="RefreshButton" Grid.Column="1" Content="↻" Margin="8,0,0,0" Click="Refresh_Click" Style="{StaticResource IslandIconButton}" FontSize="12" ToolTip="Refresh rates (available once per minute)" AutomationProperties.Name="Refresh exchange rates"/>
+            <TextBlock x:Name="SourceText" Text="Automatic keyless rates · waiting for data" FontSize="{StaticResource IslandSmallFontSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Button x:Name="RefreshButton" Grid.Column="1" Content="↻" Margin="8,0,0,0" Click="Refresh_Click" Style="{StaticResource IslandIconButton}" FontSize="{StaticResource IslandBodyFontSize}" ToolTip="Refresh rates (available once per minute)" AutomationProperties.Name="Refresh exchange rates"/>
         </Grid>
     </Grid>
 </UserControl>

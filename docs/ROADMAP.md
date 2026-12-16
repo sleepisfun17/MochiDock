@@ -85,15 +85,13 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-1. **Release the next version**, once the runtime checks above pass. Follow "Releasing a version" in [docs/README.md](README.md): bump `<Version>` and `MyAppVersion`, turn `[Unreleased]` into the version section, tag and push. The Release workflow makes a draft; the user publishes it.
-2. **Dock follows the active monitor** (medium): an option to move the dock to the monitor with the foreground window.
-3. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
-4. **Translations** (large): Japanese and Indonesian.
-5. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
-   - About 200 `FontSize` literals in `MochiDock/Views` bypass the styles in `Views/TypographyResources.xaml`. Some badges are 9 to 10.5 pt ("Selected" in Apps, Discord and Email, "Replying" in WhatsApp, FX labels, mascot tile captions). Add a shared badge text style and move the literals to the shared styles.
+1. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
+   - Done: XAML uses the shared text sizes, with 10 as the smallest. Left: the 11.5, 12.5, 13.5 and display sizes are still numbers.
    - Copy-pasted blocks that should be templates: the three FX currency rows (`FxRatesCardView.xaml`), the 10 mascot tiles (`MascotSectionView.xaml`), and the six Hardware pages' column layout and "Collecting…" placeholder (`HardwareCardView.xaml`).
    - `TaskbarSectionView.xaml.cs` fills combo boxes and saves through event handlers instead of binding, and repeats the offset −/+/reset handlers three times; a shared stepper control would remove them.
    - Fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and fixed-height clipped chart boxes in Hardware (100 and 152 px) only work at the dock's fixed width and text size.
+2. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
+3. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
 

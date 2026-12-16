@@ -11,7 +11,7 @@
 
     <UserControl.Resources>
         <Style x:Key="ReactionChipButton" TargetType="Button" BasedOn="{StaticResource IslandChipButtonStyle}">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}" />
         </Style>
 
     </UserControl.Resources>
@@ -43,24 +43,24 @@
                 <Border Grid.Column="0" Background="{DynamicResource IslandChipBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Image Width="11" Height="11" Source="pack://application:,,,/Assets/Icons/whatsapp.png" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,4,0" VerticalAlignment="Center" />
-                        <TextBlock Text="WhatsApp" Foreground="{DynamicResource IslandWhatsAppBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                        <TextBlock Text="WhatsApp" Foreground="{DynamicResource IslandWhatsAppBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
                 <!-- Account badge: shown only when more than one WhatsApp account is linked -->
                 <Border Grid.Column="1" Background="{DynamicResource IslandChipBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
                         Visibility="{Binding WhatsApp.HasMultipleAccounts, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding WhatsApp.Current.AccountName}" Foreground="{DynamicResource IslandInfoBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding WhatsApp.Current.AccountName}" Foreground="{DynamicResource IslandInfoBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                 </Border>
                 <!-- Group Indicator Badge (Visible if Group) -->
                 <Border Grid.Column="2" Background="{DynamicResource IslandChipBackgroundBrush}" BorderBrush="{DynamicResource IslandChipBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
                         Visibility="{Binding WhatsApp.Current.IsGroup, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconGroup}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/><TextBlock Text="Group" Foreground="{DynamicResource IslandInfoBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="{StaticResource IconGroup}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0"/><TextBlock Text="Group" Foreground="{DynamicResource IslandInfoBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" /></StackPanel>
                 </Border>
                 <TextBlock Grid.Column="3"
                            Text="{Binding WhatsApp.Current.Sender}"
                            ToolTip="{Binding WhatsApp.Current.Sender}"
                            Foreground="{DynamicResource IslandInkBrush}" 
-                           FontSize="13" 
+                           FontSize="{StaticResource IslandTitleFontSize}" 
                            FontWeight="{DynamicResource IslandSmallLabelWeight}"
                            TextTrimming="CharacterEllipsis" 
                            VerticalAlignment="Center" />
@@ -136,22 +136,22 @@
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                                 <TextBlock Text="{Binding SenderName}"
                                                            Foreground="{DynamicResource IslandWhatsAppBrush}"
-                                                           FontSize="11"
+                                                           FontSize="{StaticResource IslandCaptionFontSize}"
                                                            FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                                                 <TextBlock Text="{Binding AccountName, StringFormat=' · {0}'}"
                                                            Foreground="{DynamicResource IslandMutedInkBrush}"
-                                                           FontSize="11"
+                                                           FontSize="{StaticResource IslandCaptionFontSize}"
                                                            Visibility="{Binding DataContext.WhatsApp.HasMultipleAccounts, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
                                             <TextBlock controls:Emoji.Text="{Binding Message}" 
                                                        FontFamily="{DynamicResource IslandUiFont}"
                                                        Foreground="{DynamicResource IslandInkBrush}" 
-                                                       FontSize="12" 
+                                                       FontSize="{StaticResource IslandBodyFontSize}" 
                                                        LineHeight="17"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" HorizontalAlignment="Right" />
                                             <Border x:Name="SelectedBadge" Visibility="Collapsed" Background="{DynamicResource IslandWhatsAppBrush}"
                                                     CornerRadius="4" Padding="5,1" Margin="0,4,0,0" HorizontalAlignment="Right">
                                                 <TextBlock Text="Replying" Style="{StaticResource CardBadgeText}" Foreground="{DynamicResource IslandWhatsAppInkBrush}" />
@@ -182,7 +182,7 @@
 
         <!-- Row 2: Quick Emoji Reaction Chips Bar with Official Fluent 3D Emoji Assets -->
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
-            <TextBlock Text="React: " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <TextBlock Text="React: " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center" Margin="0,0,4,0" />
             <!-- Like / Thumbs Up -->
             <Button Style="{StaticResource ReactionChipButton}" IsEnabled="{Binding WhatsApp.CanSendReply}" Click="Reaction_Click" Tag="👍" ToolTip="Like" AutomationProperties.Name="React Like">
                 <Image Width="14" Height="14" Source="pack://application:,,,/Assets/Icons/like.png" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -210,7 +210,7 @@
             <TextBlock Text="{Binding WhatsApp.SentStatusText}"
                        Visibility="{Binding WhatsApp.IsReplyGraceActive, Converter={StaticResource BoolToVisibility}}"
                        Foreground="{DynamicResource IslandWhatsAppBrush}"
-                       FontSize="10.5"
+                       FontSize="{StaticResource IslandSmallFontSize}"
                        Margin="2,0,0,3" />
             <TextBlock Text="{Binding WhatsApp.SendErrorText}"
                        Visibility="{Binding WhatsApp.HasSendError, Converter={StaticResource BoolToVisibility}}"

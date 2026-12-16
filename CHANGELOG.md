@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- The smallest text (9 to 9.5 pt, such as the FX currency labels) is now 10 pt.
+
 ## [0.9.0]
 
 ### Added

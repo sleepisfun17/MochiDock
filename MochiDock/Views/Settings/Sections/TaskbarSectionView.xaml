@@ -15,8 +15,8 @@
                 <TextBlock Style="{StaticResource CardCaptionText}" Text="Shows how your Left and Right taskbar strips look on a dark or light Windows taskbar."/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="PreviewDarkBtn" Style="{StaticResource MonitorSelectionButton}" Content="Dark" Padding="10,4" FontSize="11" Tag="Selected" Click="PreviewTheme_Click" AutomationProperties.Name="Preview on dark taskbar"/>
-                <Button x:Name="PreviewLightBtn" Style="{StaticResource MonitorSelectionButton}" Content="Light" Padding="10,4" FontSize="11" Margin="8,0,0,0" Click="PreviewTheme_Click" AutomationProperties.Name="Preview on light taskbar"/>
+                <Button x:Name="PreviewDarkBtn" Style="{StaticResource MonitorSelectionButton}" Content="Dark" Padding="10,4" FontSize="{StaticResource IslandCaptionFontSize}" Tag="Selected" Click="PreviewTheme_Click" AutomationProperties.Name="Preview on dark taskbar"/>
+                <Button x:Name="PreviewLightBtn" Style="{StaticResource MonitorSelectionButton}" Content="Light" Padding="10,4" FontSize="{StaticResource IslandCaptionFontSize}" Margin="8,0,0,0" Click="PreviewTheme_Click" AutomationProperties.Name="Preview on light taskbar"/>
             </StackPanel>
         </Grid>
         <Border x:Name="PreviewBar" Height="52" CornerRadius="8" Padding="8,0" Margin="0,0,0,14"

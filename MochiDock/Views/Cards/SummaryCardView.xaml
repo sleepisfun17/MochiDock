@@ -50,7 +50,7 @@
                         <Image Source="pack://application:,,,/Assets/Icons/whatsapp.png" Width="14" Height="14" Margin="0,0,6,0"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock Text="{Binding SummaryWhatsAppCount, StringFormat='{}{0} WhatsApp'}"
-                                   Foreground="{DynamicResource IslandWhatsAppBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource IslandWhatsAppBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
 
@@ -62,14 +62,14 @@
                         <Image Source="pack://application:,,,/Assets/Icons/email.png" Width="14" Height="14" Margin="0,0,6,0"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock Text="{Binding SummaryEmailCount, StringFormat='{}{0} Mail'}"
-                                   Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource IslandEmailBadgeInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
             </StackPanel>
 
             <!-- Detailed Message / Summary Text (the lock and morning summaries) -->
             <TextBlock Text="{Binding SummaryDetails}"
-                       FontSize="12"
+                       FontSize="{StaticResource IslandBodyFontSize}"
                        Foreground="{DynamicResource IslandInkBrush}"
                        TextWrapping="Wrap"
                        LineHeight="16" />
@@ -100,7 +100,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                            <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Bottom">
+                                            <TextBlock Text="{Binding Value}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Bottom">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />
@@ -118,7 +118,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <!-- Sentences: the match, the trend, what you missed -->
-                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap"
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="{StaticResource IslandBodyFontSize}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap"
                                        Visibility="{Binding IsPlain, Converter={StaticResource BoolToVisibility}}" />
                         </Grid>
                     </DataTemplate>

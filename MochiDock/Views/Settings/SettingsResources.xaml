@@ -14,7 +14,7 @@
     <!-- SettingsGroupHeader (the heading above a group of rows) is defined once, in App.xaml. -->
 
     <Style x:Key="SettingsRowLabel" TargetType="TextBlock" BasedOn="{StaticResource CardBodyText}">
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="{StaticResource IslandTitleFontSize}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
@@ -83,7 +83,7 @@
 
     <Style x:Key="SettingsSidebarItem" TargetType="ListBoxItem">
         <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="{StaticResource IslandTitleFontSize}"/>
         <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/>
         <Setter Property="Foreground" Value="{DynamicResource IslandSecondaryInkBrush}"/>
         <Setter Property="Margin" Value="0,0,0,2"/>

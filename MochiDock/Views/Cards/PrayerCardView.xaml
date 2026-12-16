@@ -73,13 +73,13 @@
                 <Grid Margin="0,2,0,2"><Grid.ColumnDefinitions><ColumnDefinition x:Name="CountdownColumn" Width="158"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding CurrentPrayerSchedule.CountdownFullText}" Foreground="{DynamicResource IslandInkBrush}" x:Name="CountdownTextBlock" FontSize="30" FontWeight="Medium" Typography.NumeralAlignment="Tabular" FontFamily="{DynamicResource IslandUiFont}" />
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock x:Name="NextPrayerScheduledTime" Text="{Binding CurrentPrayerSchedule.NextPrayer.FormattedTime}" Foreground="{DynamicResource IslandInkBrush}" FontSize="15" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" />
-                        <TextBlock Text="{Binding CurrentPrayerSchedule.NextPrayerDayText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" />
+                        <TextBlock x:Name="NextPrayerScheduledTime" Text="{Binding CurrentPrayerSchedule.NextPrayer.FormattedTime}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandHeadingFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="{Binding CurrentPrayerSchedule.NextPrayerDayText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" />
                     </StackPanel>
                 </Grid>
 
                 <!-- City, Hijri date & current lunar phase -->
-                <TextBlock ToolTip="{Binding CurrentPrayerSchedule.PlaceToolTip}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="12" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"><Run Text="{Binding CurrentPrayerSchedule.PlaceName, Mode=OneWay}"/><Run Text="{Binding CurrentPrayerSchedule.FoundPlaceSuffix, Mode=OneWay}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="Normal"/></TextBlock>
+                <TextBlock ToolTip="{Binding CurrentPrayerSchedule.PlaceToolTip}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"><Run Text="{Binding CurrentPrayerSchedule.PlaceName, Mode=OneWay}"/><Run Text="{Binding CurrentPrayerSchedule.FoundPlaceSuffix, Mode=OneWay}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="Normal"/></TextBlock>
                 <Grid Margin="0,4,0,0" ToolTip="{Binding CurrentPrayerSchedule.MoonPhaseToolTip, FallbackValue='Lunar phase'}">
                     <Grid.Style>
                         <Style TargetType="Grid">
@@ -101,7 +101,7 @@
                                             ShadowBrush="{DynamicResource IslandControlBackgroundBrush}"
                                             OutlineBrush="{DynamicResource IslandMutedInkBrush}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CurrentPrayerSchedule.HijriDate}" Foreground="{DynamicResource IslandHighlightBrush}" FontSize="11" TextTrimming="CharacterEllipsis">
+                        <TextBlock Text="{Binding CurrentPrayerSchedule.HijriDate}" Foreground="{DynamicResource IslandHighlightBrush}" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                     <Style.Triggers>
@@ -115,7 +115,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding CurrentPrayerSchedule.MoonPhaseSummary}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CurrentPrayerSchedule.MoonPhaseSummary}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -124,11 +124,11 @@
             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                 <!-- Top Header Info: Imsak, Sunrise/Terbit, Qibla Bearing -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,4,3">
-                    <TextBlock Text="Imsak " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" />
-                    <TextBlock Text="{Binding CurrentPrayerSchedule.Imsak.FormattedTime}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,8,0" />
-                    <TextBlock Text="Shuruq " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="11" />
-                    <TextBlock Text="{Binding CurrentPrayerSchedule.Sunrise.FormattedTime}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding CurrentPrayerSchedule.QiblaBearingText}" Foreground="{DynamicResource IslandQiblaBrush}" FontSize="11" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <TextBlock Text="Imsak " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" />
+                    <TextBlock Text="{Binding CurrentPrayerSchedule.Imsak.FormattedTime}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,8,0" />
+                    <TextBlock Text="Shuruq " Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" />
+                    <TextBlock Text="{Binding CurrentPrayerSchedule.Sunrise.FormattedTime}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding CurrentPrayerSchedule.QiblaBearingText}" Foreground="{DynamicResource IslandQiblaBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                 </StackPanel>
 
                 <!-- Visual-only active prayer / Dhuha period banner -->
@@ -152,7 +152,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <TextBlock Text="{Binding CurrentPrayerSchedule.ActivePeriodStatusText}" FontSize="11" ToolTip="{Binding CurrentPrayerSchedule.DhuhaStatusText}">
+                    <TextBlock Text="{Binding CurrentPrayerSchedule.ActivePeriodStatusText}" FontSize="{StaticResource IslandCaptionFontSize}" ToolTip="{Binding CurrentPrayerSchedule.DhuhaStatusText}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                 <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}" />
@@ -208,13 +208,13 @@
                 <CheckBox Style="{StaticResource ModernToggleSwitch}"
                           Content="10 min before"
                           Foreground="{DynamicResource IslandMutedInkBrush}"
-                          FontSize="11"
+                          FontSize="{StaticResource IslandCaptionFontSize}"
                           IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}"
                           VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
         <StackPanel Grid.Row="2" Margin="0,8,0,0">
-            <TextBlock Text="{Binding CurrentPrayerSchedule.Source}" ToolTip="Aladhan (cached): prayer times fetched from Aladhan and saved on this PC. Offline calculations are labeled separately." Foreground="{DynamicResource IslandHighlightBrush}" FontSize="11"/>
+            <TextBlock Text="{Binding CurrentPrayerSchedule.Source}" ToolTip="Aladhan (cached): prayer times fetched from Aladhan and saved on this PC. Offline calculations are labeled separately." Foreground="{DynamicResource IslandHighlightBrush}" FontSize="{StaticResource IslandCaptionFontSize}"/>
             <Grid>
                 <Grid.Style>
                     <Style TargetType="Grid">
@@ -232,7 +232,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding PrayerError}" Foreground="{DynamicResource IslandNegativeBrush}" TextWrapping="Wrap" FontSize="11" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="0" Text="{Binding PrayerError}" Foreground="{DynamicResource IslandNegativeBrush}" TextWrapping="Wrap" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Retry" Click="RetryPrayer_Click" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center" />
             </Grid>
         </StackPanel>
@@ -267,7 +267,7 @@
             <StackPanel Margin="0,0,4,0">
                 <Border x:Name="YesterdayCheckRow" Visibility="Collapsed" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
                     <Grid>
-                        <TextBlock Text="Did you fast yesterday?" Style="{StaticResource CardBodyText}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="Did you fast yesterday?" Style="{StaticResource CardBodyText}" FontSize="{StaticResource IslandBodyFontSize}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Style="{StaticResource ActionButton}" Content="Yes" Click="YesterdayYes_Click" Padding="8,2" Margin="0,0,4,0"/>
                             <Button Style="{StaticResource ActionButton}" Content="No" Click="YesterdayNo_Click" Padding="8,2"/>
@@ -286,7 +286,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="10.5"/>
+                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="{StaticResource IslandSmallFontSize}"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -303,8 +303,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Header}" Style="{StaticResource CardBodyText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Tags}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="10.5"/>
+                                        <TextBlock Text="{Binding Header}" Style="{StaticResource CardBodyText}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Tags}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandSmallFontSize}"/>
                                     </StackPanel>
                                     <Button Grid.Column="1" Style="{StaticResource ActionButton}" Content="Plan" Visibility="{Binding PlanVisibility}" Tag="{Binding Date}" Click="ToggleQadhaDay_Click" Padding="6,2" Width="84" VerticalAlignment="Center"/>
                                     <CheckBox Grid.Column="1" Style="{StaticResource ModernDarkCheckBox}" Visibility="{Binding CheckVisibility}" IsEnabled="{Binding CheckEnabled}" IsChecked="{Binding Done, Mode=OneWay}" Tag="{Binding Date}" Click="FastCheck_Click" Margin="0" VerticalAlignment="Center" ToolTip="Tick when you have fasted" AutomationProperties.Name="Fasted"/>
@@ -333,7 +333,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="10.5"/>
+                                <Button Style="{StaticResource ActionButton}" Content="{Binding Day}" Tag="{Binding Date}" ToolTip="{Binding Tip}" Background="{Binding ChipBackground}" BorderBrush="{Binding ChipBorder}" Click="RamadanChip_Click" Padding="0" Width="22" Height="20" Margin="0,0,3,3" FontSize="{StaticResource IslandSmallFontSize}"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
