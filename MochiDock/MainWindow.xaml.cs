@@ -1113,9 +1113,14 @@ public partial class MainWindow : Window
     private void ApplyResolutionPreset(int width, int height, string label)
     {
         var screen = MultiMonitorHelper.GetTargetScreen(_viewModel.Settings.TargetMonitor);
-        if (!_resolutionService.ApplyResolution(width, height, screen?.DeviceName)) return;
-        PositionWindow();
-        ShowResolutionNotice(label);
+        bool applied = _resolutionService.ApplyResolution(width, height, screen?.DeviceName);
+        if (applied)
+        {
+            PositionWindow();
+            ShowResolutionNotice(label);
+        }
+        // Also after a failure, so the quick settings choice goes back to the mode the monitor really has.
+        _viewModel.NotifyResolutionChanged();
     }
 
     // A game profile's resolution: remember what was set before, and go back only while the profile's resolution is still in use.
@@ -1137,6 +1142,7 @@ public partial class MainWindow : Window
             _resolutionSetByProfile = (width, height);
             PositionWindow();
             ShowResolutionNotice(MochiDock.Core.DisplayResolutionPolicy.FormatLabel(width, height));
+            _viewModel.NotifyResolutionChanged();
             return;
         }
 

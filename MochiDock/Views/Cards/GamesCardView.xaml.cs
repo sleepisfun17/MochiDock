@@ -70,7 +70,7 @@ public partial class GamesCardView : UserControl
         var tiles = new List<GameTile>();
         if (vm.Settings.EnableRiotSwitcher)
             foreach (var (game, name) in new[] { (RiotGame.LeagueOfLegends, "League of Legends"), (RiotGame.Valorant, "VALORANT") })
-                tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game)), vm.SessionsFor(GameShortcuts.Names(game))));
+                tiles.Add(new GameTile("riot:" + game, name, "", game, vm.StatsFor(GameShortcuts.Names(game)), vm.AverageFpsFor(GameShortcuts.Names(game)), vm.SessionsFor(GameShortcuts.Names(game)), game == RiotGame.Valorant ? vm.Settings.RiotValorantIconPath : vm.Settings.RiotLeagueIconPath));
         foreach (var shortcut in vm.Settings.GameShortcuts)
             tiles.Add(new GameTile(shortcut.Path, shortcut.Name, shortcut.Path, null, vm.StatsFor(GameShortcuts.Names(shortcut)), vm.AverageFpsFor(GameShortcuts.Names(shortcut)), vm.SessionsFor(GameShortcuts.Names(shortcut)), shortcut.IconPath));
         Render(new GamesModel(tiles));
@@ -287,16 +287,9 @@ public partial class GamesCardView : UserControl
             {
                 try
                 {
-                    foreach (var line in File.ReadLines(tile.Path))
-                    {
-                        if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var iconFile = Environment.ExpandEnvironmentVariables(line["IconFile=".Length..].Trim().Trim('"'));
-                            if (File.Exists(iconFile)) return iconFile;
-                        }
-                    }
+                    if (GameShortcuts.UrlIconFile(File.ReadLines(tile.Path)) is { } named && File.Exists(named)) return named;
                 }
-                catch { }
+                catch (Exception ex) { AppLog.Warn("Games", ex); }
             }
             return tile.Path;
         }
@@ -326,7 +319,7 @@ public partial class GamesCardView : UserControl
                 }
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("Games", ex); }
         return null;
     }
 

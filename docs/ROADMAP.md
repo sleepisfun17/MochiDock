@@ -1,11 +1,10 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-15. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-16. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Released:** v0.7.2-beta, tag `v0.7.2-beta`.
-- **Tagged, waiting to be published:** 0.7.3-beta (shared motion timings, a guard for the card selection animation, and the typed place name on the prayer card).
+- **Latest tag:** `v0.8.1`. The `[Unreleased]` changes (quick settings, game icons) are on `main`.
 - **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
@@ -17,6 +16,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 - **Taskbar readouts after RDP:** connect over Remote Desktop, disconnect, sign in at the PC and check every enabled monitor still shows its readout; repeat after sleep.
 
+- Game icons: a Steam `.url` shortcut and both Riot tiles show real icons; a custom icon survives a restart.
 - Games tab: add an .exe and a desktop shortcut, launch both (the game must not run as administrator), play for a few minutes and check the hours.
 - Riot switcher: sign in with "Stay signed in", save each account, then launch League and VALORANT from both accounts; check the client opens signed in and the game starts.
 - Settings: walk the reorganized pages in both a light and a dark theme.
@@ -40,7 +40,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - Check that the Privacy screen and Toggle resolution labels hide their key while that shortcut is off.
 4. **Quick settings card:**
    - Check the five groups.
-   - Check that Pin dock open, Pin stats to capsule and the Privacy screen button work.
+   - Check that Pin stats to capsule, Desktop companion and the Privacy screen button work, that Display moves the dock and that Native and Gaming switch the resolution and follow a switch made from the tray or hotkey.
    - Check that the mascot dropdown changes the mascot.
    - Check that every "›" link opens its section.
 5. **WhatsApp:** type a reply without sending it, then mute that chat. The card must move to the next chat with an empty reply box. Normal replies, reactions and read sync must still work.

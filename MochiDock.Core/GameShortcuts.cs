@@ -37,8 +37,22 @@ public static class GameShortcuts
             Name = string.IsNullOrWhiteSpace(s!.Name) ? System.IO.Path.GetFileNameWithoutExtension(s.Path) : s.Name.Trim(),
             Path = s.Path,
             RecordedAs = (s.RecordedAs ?? "").Trim(),
+            IconPath = (s.IconPath ?? "").Trim(),
         })
         .Take(MaxShortcuts).ToList();
+
+    /// <summary>The icon file an internet shortcut (.url) names, with environment variables expanded; null when it names none.</summary>
+    public static string? UrlIconFile(IEnumerable<string> lines)
+    {
+        const string key = "IconFile=";
+        foreach (var line in lines)
+        {
+            if (!line.StartsWith(key, StringComparison.OrdinalIgnoreCase)) continue;
+            var file = Environment.ExpandEnvironmentVariables(line[key.Length..].Trim().Trim('"'));
+            if (file.Length > 0) return file;
+        }
+        return null;
+    }
 
     /// <summary>The names a shortcut's playtime may be recorded under.</summary>
     public static IReadOnlyList<string> Names(GameShortcut shortcut) =>

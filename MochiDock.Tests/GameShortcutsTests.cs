@@ -16,6 +16,20 @@ public class GameShortcutsTests
     }
 
     [Fact]
+    public void ACustomIconSurvivesNormalizing()
+    {
+        var kept = GameShortcuts.Normalize(new[] { new GameShortcut { Path = @"D:\Games\a.exe", IconPath = @" D:\icons\a.png " } });
+        Assert.Equal(@"D:\icons\a.png", Assert.Single(kept).IconPath);
+    }
+
+    [Fact]
+    public void AnInternetShortcutNamesItsIconFile()
+    {
+        Assert.Equal(@"C:\Steam\games\x.ico", GameShortcuts.UrlIconFile(new[] { "[InternetShortcut]", "URL=steam://rungameid/1", @"IconFile=C:\Steam\games\x.ico", "IconIndex=0" }));
+        Assert.Null(GameShortcuts.UrlIconFile(new[] { "[InternetShortcut]", "IconFile=" }));
+    }
+
+    [Fact]
     public void StatsAddUpEveryNameOfTheGame()
     {
         var ledger = new GamePlaytimeLedger();

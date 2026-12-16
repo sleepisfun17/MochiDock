@@ -142,6 +142,9 @@ public class AppSettings
     public List<string> NotGameProcesses { get; set; } = new();
     /// <summary>Shows the Riot account switcher (one saved sign-in per game). Off by default.</summary>
     public bool EnableRiotSwitcher { get; set; }
+    /// <summary>Custom Games tab icons for the built-in Riot tiles; empty uses the game's own icon.</summary>
+    public string RiotLeagueIconPath { get; set; } = "";
+    public string RiotValorantIconPath { get; set; } = "";
     /// <summary>Last size of the Advanced Settings window in DIPs; 0 means use the default size.</summary>
     public double SettingsWindowWidth { get; set; }
     public double SettingsWindowHeight { get; set; }
@@ -541,6 +544,8 @@ public class AppSettings
         PreferredGamingResolution ??= "";
         PingHost = string.IsNullOrWhiteSpace(PingHost) ? "1.1.1.1" : PingHost;
         PubgPlayerName ??= "";
+        RiotLeagueIconPath ??= "";
+        RiotValorantIconPath ??= "";
         PubgPlatform = string.IsNullOrWhiteSpace(PubgPlatform) ? "steam" : PubgPlatform;
         ResolutionHotkey = string.IsNullOrWhiteSpace(ResolutionHotkey) ? "Ctrl+Alt+R" : ResolutionHotkey;
         WindowFlipHotkey = string.IsNullOrWhiteSpace(WindowFlipHotkey) ? MochiDock.Core.WindowSizing.DefaultFlipHotkey : WindowFlipHotkey;

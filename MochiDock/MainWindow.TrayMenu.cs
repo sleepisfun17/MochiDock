@@ -432,6 +432,7 @@ public partial class MainWindow
                 {
                     PositionWindow();
                     ShowResolutionNotice(label);
+                    _viewModel.NotifyResolutionChanged();
                 }
             };
             resolution.Items.Add(item);

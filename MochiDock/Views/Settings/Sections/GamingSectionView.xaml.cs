@@ -355,8 +355,7 @@ public partial class GamingSectionView : SettingsSectionBase
             iconBtn.SetResourceReference(StyleProperty, "ActionButton");
             iconBtn.Click += (_, _) =>
             {
-                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Images and programs|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe" };
-                if (dlg.ShowDialog() == true) ChangeShortcuts(list => list[index].IconPath = dlg.FileName);
+                if (PickIcon() is { } file) ChangeShortcuts(list => list[index].IconPath = file);
             };
             line.Children.Add(iconBtn);
             if (!string.IsNullOrEmpty(shortcut.IconPath))
@@ -393,7 +392,29 @@ public partial class GamingSectionView : SettingsSectionBase
         ChangeShortcuts(list => list.Add(new GameShortcut { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path }));
     }
 
+    private string? PickIcon()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose an icon", Filter = "Images and programs|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe" };
+        return dialog.ShowDialog(Window.GetWindow(this)) == true ? dialog.FileName : null;
+    }
+
     // ---- Riot account switcher ----
+    private void RiotIcon_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && Enum.TryParse(tag, out RiotGame game) && PickIcon() is { } file) SetRiotIcon(game, file);
+    }
+
+    private void RiotIconReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && Enum.TryParse(tag, out RiotGame game)) SetRiotIcon(game, "");
+    }
+
+    private void SetRiotIcon(RiotGame game, string path)
+    {
+        ViewModel?.UpdateSettings(x => { if (game == RiotGame.Valorant) x.RiotValorantIconPath = path; else x.RiotLeagueIconPath = path; });
+        RefreshRiot();
+    }
+
     private void Riot_Click(object sender, RoutedEventArgs e)
     {
         bool on = RiotCheck.IsChecked == true;
@@ -406,6 +427,8 @@ public partial class GamingSectionView : SettingsSectionBase
     {
         Show(RiotGame.LeagueOfLegends, RiotLeagueText, RiotLeagueLaunch, RiotLeagueForget);
         Show(RiotGame.Valorant, RiotValorantText, RiotValorantLaunch, RiotValorantForget);
+        RiotLeagueIconReset.Visibility = string.IsNullOrEmpty(ViewModel?.Settings.RiotLeagueIconPath) ? Visibility.Collapsed : Visibility.Visible;
+        RiotValorantIconReset.Visibility = string.IsNullOrEmpty(ViewModel?.Settings.RiotValorantIconPath) ? Visibility.Collapsed : Visibility.Visible;
 
         static void Show(RiotGame game, TextBlock text, Button launch, Button forget)
         {

@@ -4,6 +4,15 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Quick settings: choose the dock's display, switch between the native and gaming resolution, turn the desktop companion on or off and pin stats to the capsule.
+- Games tab: Steam-style `.url` shortcuts and the Riot tiles show the game's own icon; **Icon…** and **Reset icon** in Settings > Gaming set a custom one; **+ Add game** stays on the tab when games are listed.
+
+### Removed
+
+- The **Pin dock open** checkbox in quick settings. The pin button in the dock header and the tray item do the same.
+
 ## [0.8.1]
 
 ### Fixed

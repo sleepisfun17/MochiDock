@@ -114,6 +114,10 @@
                                 <Button x:Name="RiotLeagueLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="LeagueOfLegends" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
                                 <Button x:Name="RiotLeagueForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="LeagueOfLegends" Click="RiotForget_Click" Margin="8,0,0,0"/>
                             </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="LeagueOfLegends" Click="RiotIcon_Click" Margin="0"/>
+                                <Button x:Name="RiotLeagueIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="LeagueOfLegends" Click="RiotIconReset_Click" Margin="8,0,0,0"/>
+                            </StackPanel>
                         </StackPanel>
                     </s:SettingRow>
                     <s:SettingRow x:Name="RiotValorantRow" Label="VALORANT account" Description="The Riot sign-in used to launch VALORANT.">
@@ -123,6 +127,10 @@
                                 <Button Style="{StaticResource ActionButton}" Content="Save current sign-in" Tag="Valorant" Click="RiotSave_Click" Margin="0"/>
                                 <Button x:Name="RiotValorantLaunch" Style="{StaticResource ActionButton}" Content="Launch" Tag="Valorant" Click="RiotLaunch_Click" Margin="8,0,0,0"/>
                                 <Button x:Name="RiotValorantForget" Style="{StaticResource ActionButton}" Content="Forget" Tag="Valorant" Click="RiotForget_Click" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                <Button Style="{StaticResource ActionButton}" Content="Icon…" Tag="Valorant" Click="RiotIcon_Click" Margin="0"/>
+                                <Button x:Name="RiotValorantIconReset" Style="{StaticResource ActionButton}" Content="Reset icon" Tag="Valorant" Click="RiotIconReset_Click" Margin="8,0,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </s:SettingRow>
