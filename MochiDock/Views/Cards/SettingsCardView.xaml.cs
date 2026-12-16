@@ -100,6 +100,7 @@ public partial class SettingsCardView : UserControl
             MuteAppsCheck.IsChecked = settings.MuteApps;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
             RemindersCheck.IsChecked = settings.EnableAgendaReminders;
+            DesktopCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
 
             string theme = MochiDock.Core.ThemePolicy.Normalize(settings.CapsuleTheme);
             ThemeMatchaRadio.IsChecked = theme == MochiDock.Core.ThemePolicy.Matcha;
@@ -207,6 +208,13 @@ public partial class SettingsCardView : UserControl
             x.MuteWhatsApp = muteWhatsApp;
             x.MuteApps = muteApps;
         }, SettingsApply.CapsuleRefresh);
+    }
+
+    private void DesktopCompanion_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingPreferences || ViewModel == null) return;
+        bool on = DesktopCompanionCheck.IsChecked == true;
+        ViewModel.UpdateSettings(s => s.EnableDesktopCompanion = on, SettingsApply.Companion);
     }
 
     private void QuickSetting_Changed(object sender, RoutedEventArgs e)

@@ -84,7 +84,6 @@
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Snooze 8h" Click="SnoozeLong_Click" Margin="0,2,8,2" ToolTip="Hold all notifications for 8 hours" />
             <Button x:Name="ClearSnoozeBtn" Style="{StaticResource IslandSecondaryButtonStyle}" Content="✕ Clear" Click="ClearSnooze_Click" Foreground="{DynamicResource IslandNegativeBrush}" Margin="0,2,8,2" Visibility="Collapsed" />
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Privacy screen" Click="PrivacyScreen_Click" Margin="0,2,14,2" ToolTip="Black out every monitor now" />
-            <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,14,2" Content="Pin dock open" IsChecked="{Binding IsPinned, Mode=TwoWay}" VerticalAlignment="Center" />
             <StackPanel x:Name="SnoozeActiveBanner" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
                 <TextBlock Text="Snoozed until" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandHighlightBrush}" VerticalAlignment="Center" />
                 <TextBlock x:Name="SnoozeTimeText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" Margin="5,0,0,0" VerticalAlignment="Center" />
@@ -152,6 +151,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,0,0,6"/>
                             <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
@@ -194,6 +195,12 @@
                                 <ComboBoxItem Content="Mascot only" Tag="MascotOnly"/>
                                 <ComboBoxItem Content="Minimal dot" Tag="MinimalDot"/>
                             </ComboBox>
+                            <TextBlock Grid.Row="5" Text="Display" Style="{StaticResource CardBodyText}" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                            <controls:MonitorPicker Grid.Row="5" Grid.Column="1" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                            <WrapPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
+                                <CheckBox x:Name="DesktopCompanionCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Desktop companion" Checked="DesktopCompanion_Changed" Unchecked="DesktopCompanion_Changed" />
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Pin stats to capsule" IsChecked="{Binding IsStatsPinnedToCapsule, Mode=TwoWay}" />
+                            </WrapPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
