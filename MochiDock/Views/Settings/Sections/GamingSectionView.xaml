@@ -48,6 +48,9 @@
                 <s:SettingRow x:Name="PingHostRow" Label="Ping host" Description="The address pinged every 3 seconds during a game for the session's ping numbers (average, worst, jitter, spikes, lost). It measures your route to this host, not the game server. An IP address or a host name.">
                     <TextBox x:Name="PingHostBox" Style="{StaticResource ModernDarkTextBox}" Width="180" LostFocus="PingHost_LostFocus" KeyDown="PingHost_KeyDown"/>
                 </s:SettingRow>
+                <s:SettingRow x:Name="PingBackupRow" Label="Backup ping hosts" Description="Tried in turn when the ping host does not answer, so one blocked or busy host does not look like a lost connection. Separate them with commas; leave empty for none.">
+                    <TextBox x:Name="PingBackupBox" Style="{StaticResource ModernDarkTextBox}" Width="180" LostFocus="PingBackup_LostFocus" KeyDown="PingBackup_KeyDown"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
 

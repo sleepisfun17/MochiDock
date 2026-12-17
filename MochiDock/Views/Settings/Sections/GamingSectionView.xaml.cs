@@ -41,6 +41,7 @@ public partial class GamingSectionView : SettingsSectionBase
             foreach (ComboBoxItem item in BreakCombo.Items)
                 if ((item.Tag as string) == BreakReminder.NormalizeInterval(settings.BreakReminderMinutes).ToString()) { BreakCombo.SelectedItem = item; break; }
             if (!PingHostBox.IsKeyboardFocused) PingHostBox.Text = settings.PingHost ?? "1.1.1.1";
+            if (!PingBackupBox.IsKeyboardFocused) PingBackupBox.Text = settings.PingBackupHosts ?? PingHosts.DefaultBackups;
             if (!OffsetSlider.IsMouseCaptureWithin) OffsetSlider.Value = settings.EffectiveGamingTopOffset;
             // The offset only applies to the Floating dock (MainWindow ignores it for Notch), so the row is off in Notch mode.
             OffsetRow.IsEnabled = !string.Equals(settings.DockStyle, "Notch", StringComparison.OrdinalIgnoreCase);
@@ -84,6 +85,31 @@ public partial class GamingSectionView : SettingsSectionBase
         PingHostBox.Text = host;
         if (!string.Equals(host, ViewModel.Settings.PingHost, StringComparison.Ordinal))
             ViewModel.UpdateSettings(x => x.PingHost = host, SettingsApply.None);
+    }
+
+    private void PingBackup_LostFocus(object sender, RoutedEventArgs e) => CommitPingBackups();
+
+    private void PingBackup_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        CommitPingBackups();
+        e.Handled = true;
+    }
+
+    private void CommitPingBackups()
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        PingBackupRow.Validation = "";
+        var hosts = PingHosts.Parse(PingBackupBox.Text, out var rejected);
+        if (rejected.Count > 0)
+        {
+            PingBackupRow.Validation = $"Not an IP address or host name: {string.Join(", ", rejected)}. Keeping {ViewModel.Settings.PingBackupHosts}.";
+            return;
+        }
+        string text = string.Join(", ", hosts);
+        PingBackupBox.Text = text;
+        if (!string.Equals(text, ViewModel.Settings.PingBackupHosts, StringComparison.Ordinal))
+            ViewModel.UpdateSettings(x => x.PingBackupHosts = text, SettingsApply.None);
     }
 
     private void Break_SelectionChanged(object sender, SelectionChangedEventArgs e)

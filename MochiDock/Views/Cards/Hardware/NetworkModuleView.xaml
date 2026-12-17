@@ -111,7 +111,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="6" Height="6" Fill="{DynamicResource IslandStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource HardwareBody}" Text="Ping" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                    <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.PingText}" ToolTip="Round-trip probe to 1.1.1.1; — means no successful response." Foreground="{DynamicResource IslandStatusBrush}" Margin="6,0,0,0" />
+                    <TextBlock Style="{StaticResource HardwareBody}" Text="{Binding HardwareStats.PingText}" ToolTip="{Binding HardwareStats.PingTooltip}" Foreground="{DynamicResource IslandStatusBrush}" Margin="6,0,0,0" />
                 </StackPanel>
             </Grid>
         </Border>

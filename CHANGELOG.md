@@ -6,6 +6,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
+- Ping: when the ping host does not answer, two backup hosts (8.8.8.8 and 9.9.9.9) are tried, so one blocked host no longer shows "—". They are listed in Settings > Gaming > Backup ping hosts, and the Network page tooltip names the host that answered.
 - The meeting countdown in the capsule now shows for the 5 minutes before a meeting and goes when it starts (it was 10 minutes before until 5 after). The 10-minute reminder and the privacy screen are unchanged.
 - The smallest text (9 to 9.5 pt, such as the FX currency labels) is now 10 pt.
 

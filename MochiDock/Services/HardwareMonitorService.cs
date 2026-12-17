@@ -717,8 +717,8 @@ public sealed class HardwareMonitorService : IDisposable
     private readonly NetworkService _networkService = new();
     private FpsMonitorService _fpsService = new();
     private bool _capturing;
-    /// <summary>The host pinged for the network readout and the game session ping numbers.</summary>
-    public string PingHost { get; set; } = "1.1.1.1";
+    /// <summary>The hosts pinged for the network readout and the game session ping numbers: the chosen one first, then backups.</summary>
+    public IReadOnlyList<string> PingHosts { get; set; } = MochiDock.Core.PingHosts.Build(null, MochiDock.Core.PingHosts.DefaultBackups);
     /// <summary>Bytes or bits for the Stats card's network speeds; follows the taskbar's network unit setting.</summary>
     public MochiDock.Core.TaskbarNetworkUnit NetworkUnit { get; set; } = MochiDock.Core.TaskbarNetworkUnit.Bytes;
     private readonly object _captureGate = new();
@@ -773,6 +773,7 @@ public sealed class HardwareMonitorService : IDisposable
     }
     private bool _isGamingMode = true;
     private long _cachedPing = -1;
+    private string _cachedPingHost = "";
     private int _pingInFlight;
     private DateTime _lastPingTime = DateTime.MinValue;
 
@@ -1840,12 +1841,14 @@ private float _lastGpuUsage;
         {
             _lastPingTime = DateTime.UtcNow;
             var capture = _capturing ? _fpsService : null;
-            string host = PingHost;
+            var hosts = PingHosts;
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    long ping = await _networkService.CheckPingAsync(host);
+                    var answer = await _networkService.CheckPingAsync(hosts);
+                    long ping = answer?.Milliseconds ?? -1;
+                    Volatile.Write(ref _cachedPingHost, answer?.Host ?? "");
                     Volatile.Write(ref _cachedPing, ping);
                     capture?.AddPing(ping >= 0 ? ping : null);
                 }
@@ -1857,6 +1860,7 @@ private float _lastGpuUsage;
             });
         }
         stats.NetworkPingMs = Volatile.Read(ref _cachedPing);
+        stats.NetworkPingHost = Volatile.Read(ref _cachedPingHost);
     }
 
     /// <summary>Today, this month, this year and all-time totals for the Network module (empty text when no usage store is configured).</summary>

@@ -713,7 +713,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _isPinned = _settings.IsExpandedPinned;
         _hardwareService.IsGamingMode = _settings.IsHardwareGamingMode;
         _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
-        _hardwareService.PingHost = MochiDock.Core.SettingsValidation.TryNormalizePingHost(_settings.PingHost, out var startupPingHost) ? startupPingHost : "1.1.1.1";
+        _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
         _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
 
         _settings.LastActiveCardType = ValidManualCard();

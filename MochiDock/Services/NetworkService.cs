@@ -1,28 +1,25 @@
 using System.Net.NetworkInformation;
+using MochiDock.Core;
 
 namespace MochiDock.Services;
 
 public class NetworkService
 {
-    private readonly Ping _pinger = new();
-    private long _lastPingMs = -1;
+    private const int TimeoutMs = 1200;
 
-    public long LastPingMs => _lastPingMs;
+    /// <summary>Pings the hosts (the first, then the backups when it does not answer); null when none answers.</summary>
+    public Task<PingAnswer?> CheckPingAsync(IReadOnlyList<string> hosts) => PingHosts.FirstAnswerAsync(hosts, PingOneAsync);
 
-    public async Task<long> CheckPingAsync(string host = "1.1.1.1")
+    private static async Task<long> PingOneAsync(string host)
     {
         try
         {
-            var reply = await _pinger.SendPingAsync(host, 1200);
-            if (reply.Status == IPStatus.Success)
-            {
-                _lastPingMs = reply.RoundtripTime;
-                return _lastPingMs;
-            }
+            // One Ping per call: the backups are pinged at the same time, and a Ping object handles one request at once.
+            using var pinger = new Ping();
+            var reply = await pinger.SendPingAsync(host, TimeoutMs).ConfigureAwait(false);
+            if (reply.Status == IPStatus.Success) return reply.RoundtripTime;
         }
         catch { }
-
-        _lastPingMs = -1;
         return -1;
     }
 }

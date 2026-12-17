@@ -72,7 +72,7 @@ public static class SettingsSections
         new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupDaily,
             "ai usage claude codex gemini cursor antigravity copilot provider providers tracked alerts limit"),
         new(Gaming, "Gaming", "Gaming mode, sessions, ping, match stats, excluded apps and per-game profiles.", GroupPerformance,
-            "gaming games game mode click-through offset do not disturb disturb dnd let through allow while gaming summary session fps break reminder playtime ping host lol league legends pubg match stats api key profile profiles per-game player name excluded process processes riot valorant account switcher another games tab shortcuts shortcut launcher launch"),
+            "gaming games game mode click-through offset do not disturb disturb dnd let through allow while gaming summary session fps break reminder playtime ping host backup hosts fallback dns lol league legends pubg match stats api key profile profiles per-game player name excluded process processes riot valorant account switcher another games tab shortcuts shortcut launcher launch"),
         new(Display, "Display", "Dock monitor, resolution, OLED care and AMD custom scaled resolutions.", GroupPerformance,
             "display resolution custom amd radeon adapter quick-add presets entries registered driver scaling native switch monitor oled burn burn-in screen care pixel shift dim idle gaming"),
         new(Hardware, "Hardware & Power", "Alerts, charger pop-ups, temperatures, sensors, history, wireless batteries and power use.", GroupPerformance,

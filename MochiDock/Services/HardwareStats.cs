@@ -164,6 +164,9 @@ public class HardwareStats
     // Network
     public long NetworkPingMs { get; set; } = -1;
     public string PingText => NetworkPingMs < 0 ? "—" : $"{NetworkPingMs} ms";
+    /// <summary>The host that answered the last ping (a backup when the main one did not); empty when none did.</summary>
+    public string NetworkPingHost { get; set; } = "";
+    public string PingTooltip => NetworkPingMs >= 0 ? $"Round-trip probe to {NetworkPingHost}." : "No host answered (the main host and its backups); — means no successful response.";
     public double DownloadSpeedMbps { get; set; }
     public double UploadSpeedMbps { get; set; }
     public double NetDownloadBytesPerSec { get; set; }

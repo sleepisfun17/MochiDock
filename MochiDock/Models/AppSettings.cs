@@ -124,6 +124,8 @@ public class AppSettings
     public bool EnableGameSessionSummary { get; set; } = true;
     /// <summary>Host pinged during games to measure network quality (the route to it, not the game server).</summary>
     public string PingHost { get; set; } = "1.1.1.1";
+    /// <summary>Hosts tried, in order, when the ping host does not answer (comma separated); empty for none. A lost connection is only reported when all of them fail.</summary>
+    public string PingBackupHosts { get; set; } = "8.8.8.8, 9.9.9.9";
     /// <summary>Show the ping next to the FPS in the pinned gaming capsule.</summary>
     public bool ShowPingInGameCapsule { get; set; }
     /// <summary>Remind the player to take a break every this many minutes of one gaming session; 0 = off, otherwise 60, 90 or 120.</summary>
@@ -543,6 +545,7 @@ public class AppSettings
         FxHistorySpan = string.IsNullOrWhiteSpace(FxHistorySpan) ? "7D" : FxHistorySpan;
         PreferredGamingResolution ??= "";
         PingHost = string.IsNullOrWhiteSpace(PingHost) ? "1.1.1.1" : PingHost;
+        PingBackupHosts ??= "8.8.8.8, 9.9.9.9";
         PubgPlayerName ??= "";
         RiotLeagueIconPath ??= "";
         RiotValorantIconPath ??= "";
