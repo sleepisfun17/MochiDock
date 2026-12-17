@@ -39,7 +39,7 @@ public sealed class ExternalMonitorService : IDisposable
 
             var entries = new List<Entry>();
             var infos = new List<DisplayControlInfo>();
-            var usable = new List<(string Description, IntPtr Handle, uint BMax, int BPercent, uint CMax, int? CPercent)>();
+            var usable = new List<(string Description, IntPtr Handle, uint BMax, int BPercent, uint CMax, int? CPercent, uint? Input)>();
             foreach (var (description, handle) in found)
             {
                 if (!NativeMethods.GetVCPFeatureAndVCPFeatureReply(handle, DdcPolicy.BrightnessCode, out _, out uint bCur, out uint bMax)
@@ -52,7 +52,8 @@ public sealed class ExternalMonitorService : IDisposable
                 uint cMax = 0;
                 if (NativeMethods.GetVCPFeatureAndVCPFeatureReply(handle, DdcPolicy.ContrastCode, out _, out uint cCur, out cMax))
                     cPercent = DdcPolicy.ToPercent(cCur, cMax);
-                usable.Add((description, handle, bMax, bPercent, cMax, cPercent));
+                uint? input = NativeMethods.GetVCPFeatureAndVCPFeatureReply(handle, DdcInputs.Code, out _, out uint inCur, out _) ? inCur & 0xFF : null;
+                usable.Add((description, handle, bMax, bPercent, cMax, cPercent, input));
             }
 
             for (int i = 0; i < usable.Count; i++)
@@ -60,7 +61,7 @@ public sealed class ExternalMonitorService : IDisposable
                 var u = usable[i];
                 string id = "ddc" + i;
                 entries.Add(new Entry(id, u.Handle, u.BMax, u.CPercent == null ? 0 : u.CMax));
-                infos.Add(new DisplayControlInfo(id, DdcPolicy.DisplayName(u.Description, i, usable.Count), false, u.BPercent, u.CPercent));
+                infos.Add(new DisplayControlInfo(id, DdcPolicy.DisplayName(u.Description, i, usable.Count), false, u.BPercent, u.CPercent, u.Input));
             }
             _entries = entries;
             return infos;
@@ -79,6 +80,45 @@ public sealed class ExternalMonitorService : IDisposable
             uint m = entry == null ? 0 : max(entry);
             if (entry == null || m == 0) return false;
             try { return NativeMethods.SetVCPFeature(entry.Handle, code, DdcPolicy.ToRaw(percent, m)); }
+            catch (Exception ex) { AppLog.Warn("QuickControls", ex); return false; }
+        }
+    }
+
+    /// <summary>
+    /// The inputs the monitor offers, from its capabilities string (can take a few seconds, so call it on a worker thread and after
+    /// <see cref="Scan"/>); the common inputs plus the current one when the monitor does not answer.
+    /// </summary>
+    public IReadOnlyList<DdcInputOption> GetInputOptions(string id, uint? current)
+    {
+        lock (_gate)
+        {
+            var entry = _entries.FirstOrDefault(e => e.Id == id);
+            IReadOnlyList<uint> supported = [];
+            if (entry != null)
+            {
+                try
+                {
+                    if (NativeMethods.GetCapabilitiesStringLength(entry.Handle, out uint len) && len > 0 && len < 8192)
+                    {
+                        var buffer = new byte[len];
+                        if (NativeMethods.CapabilitiesRequestAndCapabilitiesReply(entry.Handle, buffer, len))
+                            supported = DdcInputs.ParseSupported(System.Text.Encoding.ASCII.GetString(buffer).TrimEnd('\0'));
+                    }
+                }
+                catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
+            }
+            return DdcInputs.Options(supported, current);
+        }
+    }
+
+    /// <summary>Switches the monitor to the input (an MCCS value from <see cref="GetInputOptions"/>).</summary>
+    public bool SetInput(string id, uint value)
+    {
+        lock (_gate)
+        {
+            var entry = _entries.FirstOrDefault(e => e.Id == id);
+            if (entry == null) return false;
+            try { return NativeMethods.SetVCPFeature(entry.Handle, DdcInputs.Code, value); }
             catch (Exception ex) { AppLog.Warn("QuickControls", ex); return false; }
         }
     }
@@ -126,6 +166,12 @@ public sealed class ExternalMonitorService : IDisposable
 
         [DllImport("dxva2.dll", SetLastError = true)]
         public static extern bool GetVCPFeatureAndVCPFeatureReply(IntPtr handle, byte code, out uint codeType, out uint current, out uint max);
+
+        [DllImport("dxva2.dll", SetLastError = true)]
+        public static extern bool GetCapabilitiesStringLength(IntPtr handle, out uint length);
+
+        [DllImport("dxva2.dll", SetLastError = true)]
+        public static extern bool CapabilitiesRequestAndCapabilitiesReply(IntPtr handle, [Out] byte[] buffer, uint length);
 
         [DllImport("dxva2.dll", SetLastError = true)]
         public static extern bool SetVCPFeature(IntPtr handle, byte code, uint value);

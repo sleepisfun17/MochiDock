@@ -102,3 +102,50 @@ public class DdcPolicyTests
         Assert.Equal("", QuickControlsPolicy.DisplaysHint(2));
     }
 }
+
+public class DdcInputsTests
+{
+    [Fact]
+    public void ParseSupported_ReadsTheInputListInsideVcp()
+    {
+        var caps = "(prot(monitor)type(LCD)model(U2723QE)cmds(01 02 03)vcp(02 04 10 12 14(05 08 0B) 60(0F 11 12) 62 D6(01 04))mccs_ver(2.2))";
+        Assert.Equal(new uint[] { 0x0F, 0x11, 0x12 }, DdcInputs.ParseSupported(caps));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("(prot(monitor)vcp(02 10 12))")]   // no 0x60 entry
+    [InlineData("garbage")]
+    public void ParseSupported_IsEmptyWhenThereIsNoInputList(string? caps) => Assert.Empty(DdcInputs.ParseSupported(caps));
+
+    [Fact]
+    public void ParseSupported_DoesNotTakeAnotherFeaturesValuesForTheInputList()
+    {
+        // 0x160 and 0x6 are not 0x60; only the feature code 60 counts.
+        Assert.Empty(DdcInputs.ParseSupported("(vcp(06(01 02) 16(03 04)))"));
+    }
+
+    [Fact]
+    public void Options_FallBackToTheCommonInputsAndAlwaysKeepTheCurrentOne()
+    {
+        var common = DdcInputs.Options([], 0x11);
+        Assert.Equal(new uint[] { 0x0F, 0x10, 0x11, 0x12 }, common.Select(o => o.Value));
+
+        var withOdd = DdcInputs.Options([0x0F, 0x11], 0x1B);
+        Assert.Equal(new uint[] { 0x0F, 0x11, 0x1B }, withOdd.Select(o => o.Value));
+        Assert.Equal("USB-C", withOdd.Last().Name);
+    }
+
+    [Fact]
+    public void Name_FormatsAnUnknownValueAsHex() => Assert.Equal("Input 0xA0", DdcInputs.Name(0xA0));
+
+    [Fact]
+    public void ToggleText_NamesTheStates()
+    {
+        Assert.Equal("Muted", QuickToggleText.Microphone(true));
+        Assert.Equal("Live", QuickToggleText.Microphone(false));
+        Assert.Equal("Light", QuickToggleText.Theme(true));
+        Assert.Equal("Dark", QuickToggleText.Theme(false));
+    }
+}

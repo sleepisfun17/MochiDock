@@ -3,35 +3,42 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{DynamicResource IslandUiFont}"
              Loaded="Card_Loaded" Unloaded="Card_Unloaded">
-    <!-- Wi-Fi and Bluetooth switches and the built-in display's brightness. Drawn from QuickControlsService, which the code-behind owns while the card is open. -->
+    <!-- Left: a grid of toggle tiles (built in code, one per switch: icon and switch on top, name and state below) and the output volume row.
+         Right: the displays list, which gets the rest of the width and scrolls past four displays.
+         Drawn from services the code-behind owns while the card is open. -->
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="310"/>
             <ColumnDefinition Width="10"/>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="10"/>
-            <ColumnDefinition Width="1.4*"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
-            <StackPanel>
-                <TextBlock Text="Wi-Fi" Style="{StaticResource CardHeadingText}"/>
-                <TextBlock x:Name="WifiStatus" Margin="0,2,0,10" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
-                <CheckBox x:Name="WifiSwitch" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Left"
-                          AutomationProperties.Name="Wi-Fi" Checked="Radio_Changed" Unchecked="Radio_Changed" Tag="WiFi"/>
-            </StackPanel>
-        </Border>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <UniformGrid x:Name="TilesGrid" Columns="2"/>
 
-        <Border Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
-            <StackPanel>
-                <TextBlock Text="Bluetooth" Style="{StaticResource CardHeadingText}"/>
-                <TextBlock x:Name="BluetoothStatus" Margin="0,2,0,10" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
-                <CheckBox x:Name="BluetoothSwitch" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Left"
-                          AutomationProperties.Name="Bluetooth" Checked="Radio_Changed" Unchecked="Radio_Changed" Tag="Bluetooth"/>
-            </StackPanel>
-        </Border>
+            <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="MuteButton" Style="{StaticResource IslandSubCardActionButton}" Padding="6,4" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
+                        <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
+                    </Button>
+                    <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
+                            Margin="10,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="Output volume" ValueChanged="Volume_Changed"/>
+                    <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                </Grid>
+            </Border>
+        </Grid>
 
-        <Border Grid.Column="4" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10,6,10">
+        <Border Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10,6,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
