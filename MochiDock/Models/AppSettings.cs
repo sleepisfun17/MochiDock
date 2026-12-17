@@ -305,6 +305,8 @@ public class AppSettings
 
     // Weather
     public string WeatherCity { get; set; } = "Tokyo";
+    /// <summary>Draw the mascot in the capsule, the expanded header and the notice capsules. Off gives a plain pill; the Desktop Companion has its own switch.</summary>
+    public bool ShowMascot { get; set; } = true;
     /// <summary>Mochi shows more faces (angry, hot, freezing, dizzy, drained) for overdue items, temperature, load and battery.</summary>
     public bool ExpressiveMochi { get; set; } = true;
     /// <summary>Floating Desktop Companion mascot window.</summary>

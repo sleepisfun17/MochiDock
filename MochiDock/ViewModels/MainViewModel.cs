@@ -403,6 +403,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowCountdownsTab));
         OnPropertyChanged(nameof(ShowWeekTab));
         OnPropertyChanged(nameof(ShowRoomTab));
+        OnPropertyChanged(nameof(ShowMascot));
         OnPropertyChanged(nameof(ShowGamesTab));
         RefreshCountdowns();
         OnPropertyChanged(nameof(WornAccessory));
@@ -1154,6 +1155,8 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool ShowCountdownsTab { get => _settings.ShowCountdownsTab; set { UpdateSettings(x => x.ShowCountdownsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Countdowns) ActiveCardType = IslandCardType.Media; } }
     public bool ShowWeekTab { get => _settings.ShowWeekTab; set { UpdateSettings(x => x.ShowWeekTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Week) ActiveCardType = IslandCardType.Media; } }
     public bool ShowGamesTab { get => _settings.ShowGamesTab; set { UpdateSettings(x => x.ShowGamesTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Games) ActiveCardType = IslandCardType.Media; } }
+    /// <summary>False hides the mascot everywhere in the island (the pill, the expanded header and the notice capsules).</summary>
+    public bool ShowMascot { get => _settings.ShowMascot; set { UpdateSettings(x => x.ShowMascot = value, SettingsApply.None); OnPropertyChanged(); } }
     public bool ShowRoomTab { get => _settings.ShowRoomTab; set { UpdateSettings(x => x.ShowRoomTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Room) ActiveCardType = IslandCardType.Media; } }
 
     public double? IslandHorizontalRatio { get => _settings.IslandHorizontalRatio; set { UpdateSettings(x => x.IslandHorizontalRatio = value); OnPropertyChanged(); } }

@@ -531,6 +531,7 @@
                                 <Style TargetType="Grid">
                                     <Setter Property="HorizontalAlignment" Value="Center" />
                                     <Setter Property="Margin" Value="0" />
+                                    <Setter Property="Visibility" Value="{Binding ShowMascot, Converter={StaticResource BoolToVisibility}}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsWeatherInMainPill}" Value="True">
                                             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -1013,7 +1014,7 @@
                     </Grid>
 
                     <StackPanel x:Name="GamingCapsuleContent" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="12,0,12,0">
-                        <Grid Width="22" Height="19" ClipToBounds="False" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Grid Width="22" Height="19" ClipToBounds="False" Margin="0,0,14,0" VerticalAlignment="Center" Visibility="{Binding ShowMascot, Converter={StaticResource BoolToVisibility}}">
                             <controls:MascotControl Width="22" Height="19" Mood="{Binding MascotMood}" ShowCornerBadge="False" />
                             <controls:MascotStatusBadge Width="14" Height="14" Mood="{Binding MascotMood}" IsOverlay="True" />
                         </Grid>
@@ -1095,7 +1096,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Live mascot in Praying mood + overlay status badge -->
-                        <Grid Grid.Column="0" Width="26" Height="22" ClipToBounds="False" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Grid Grid.Column="0" Width="26" Height="22" ClipToBounds="False" Margin="0,0,14,0" VerticalAlignment="Center" Visibility="{Binding ShowMascot, Converter={StaticResource BoolToVisibility}}">
                             <controls:MascotControl Width="26" Height="22" Mood="{Binding MascotMood}" ShowCornerBadge="False" />
                             <controls:MascotStatusBadge Width="14" Height="14" Mood="{Binding MascotMood}" IsOverlay="True" />
                         </Grid>
@@ -1360,7 +1361,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Mascot inside Expanded Card (badge sits inside the mascot's own area so header tabs never shift) -->
-                        <controls:MascotControl Grid.Column="0" x:Name="CardMascot" Mood="{Binding MascotMood}" Width="32" Height="28" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <controls:MascotControl Grid.Column="0" x:Name="CardMascot" Mood="{Binding MascotMood}" Width="32" Height="28" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{Binding ShowMascot, Converter={StaticResource BoolToVisibility}}" />
 
                         <!-- Segmented activity tabs. OverflowTabPanel shows the tabs that fit and puts the rest in the "⋯" More button's menu
                              (it used to scroll behind a hidden scrollbar, so tabs past the edge could not be reached). -->

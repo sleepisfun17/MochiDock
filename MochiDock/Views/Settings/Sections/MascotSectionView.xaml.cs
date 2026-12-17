@@ -114,6 +114,7 @@ public partial class MascotSectionView : SettingsSectionBase
         MouthShibaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Shiba, settings.ShowCatMouth, settings.MascotMouths);
         MouthKumaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Kuma, settings.ShowCatMouth, settings.MascotMouths);
         ExpressiveCheck.IsChecked = settings.ExpressiveMochi;
+        ShowMascotCheck.IsChecked = settings.ShowMascot;
 
         EnableCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
         var compSize = DesktopCompanion.ParseSize(settings.CompanionSize);
@@ -221,6 +222,12 @@ public partial class MascotSectionView : SettingsSectionBase
         ViewModel?.ApplyMascotMouth(kind, cb.IsChecked == true);
         RefreshMascotTiles();
         RefreshPreview();
+    }
+
+    private void ShowMascot_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        if (ViewModel != null) ViewModel.ShowMascot = ShowMascotCheck.IsChecked == true;
     }
 
     private void Expressive_Changed(object sender, RoutedEventArgs e)
