@@ -1005,8 +1005,10 @@ $wink=[Activator]::CreateInstance($mascotType)
 $wink.PerformWink()
 if(!$wink.FindName('RightEyeBlinkTransform').HasAnimatedProperties){throw 'A wink did not move the right eye'}
 if($wink.FindName('LeftEyeBlinkTransform').HasAnimatedProperties){throw 'A wink moved the left eye as well'}
+$animations.SetValue($null,[Nullable[bool]]$true)   # the dance is skipped where Windows animations are off, such as over Remote Desktop
 $dance=[Activator]::CreateInstance($mascotType);$dance.Mood=[Enum]::Parse($moodType,'Music')
 if(!$dance.FindName('BodyBounceTransform').HasAnimatedProperties){throw 'The Music face does not move'}
+$animations.SetValue($null,$null)
 $checks++
 # ---- Pengu's own parts: the flippers and the tuft (behind the body, the hood's colours and rim) and the scarf, on every theme; no other mascot
 # wears them, the Snowy face gives him no second scarf, and the flippers and the scarf end keep to the room around the body.

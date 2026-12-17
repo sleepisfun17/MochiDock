@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- Quick settings on a PC with one display: the display button sat above its **Display** label; the "Only one display connected" note is now beside the button.
+
 ### Changed
 
 - The smallest text (9 to 9.5 pt, such as the FX currency labels) is now 10 pt.

@@ -49,13 +49,17 @@ public sealed class QuickSettingsAndGameIconTests(WpfFixture wpf)
         Assert.DoesNotContain("Pin dock open", labels);
     });
 
-    [Fact]
-    public void TheDisplayButtonsAreCentredOnTheirLabel() => wpf.Run(() =>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TheDisplayButtonsAreCentredOnTheirLabel(int displays) => wpf.Run(() =>
     {
         AppResources.Load();
         var view = new SettingsCardView();
         var picker = (FrameworkElement)view.FindName("QuickMonitorPicker");
         var label = (FrameworkElement)view.FindName("QuickDisplayLabel");
+        ((MochiDock.Controls.MonitorPicker)picker).Monitors = () => Enumerable.Range(1, displays)
+            .Select(i => new MochiDock.Services.MonitorOption { DeviceName = $"DISPLAY{i}", DisplayLabel = $"Display {i}: 1920×1080", IsPrimary = i == 1 }).ToList();
         picker.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
         try
         {

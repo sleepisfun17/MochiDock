@@ -25,6 +25,20 @@ public sealed class MonitorPicker : UserControl
     /// <summary>Fixed height for the display buttons; NaN keeps their own.</summary>
     public double ButtonHeight { get; set; } = double.NaN;
 
+    /// <summary>Puts the one-display note next to the button instead of under it, for a row whose label is centred on the button.</summary>
+    public bool NoteBeside
+    {
+        set
+        {
+            ((StackPanel)Content).Orientation = value ? Orientation.Horizontal : Orientation.Vertical;
+            _note.VerticalAlignment = VerticalAlignment.Center;
+            _note.Margin = value ? new Thickness(0, 0, 0, 6) : new Thickness(0, 2, 0, 0);   // 6: the button's bottom margin
+        }
+    }
+
+    /// <summary>Where the display list comes from; tests give their own so the result does not depend on the PC.</summary>
+    internal Func<List<MonitorOption>> Monitors { get; set; } = MultiMonitorHelper.GetAllMonitors;
+
     public MonitorPicker()
     {
         _note.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
@@ -66,7 +80,7 @@ public sealed class MonitorPicker : UserControl
     private void Rebuild()
     {
         _buttons.Children.Clear();
-        var monitors = MultiMonitorHelper.GetAllMonitors();
+        var monitors = Monitors();
         var target = ViewModel?.Settings.TargetMonitor;
         foreach (var monitor in monitors)
         {

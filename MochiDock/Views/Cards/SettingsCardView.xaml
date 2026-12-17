@@ -226,7 +226,7 @@
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="QuickDisplayLabel" Grid.Row="0" Text="Display" Style="{StaticResource QuickRowLabel}"/>
                             <!-- The buttons carry a 6 bottom margin for wrapping; cancel it so they centre on the label. -->
-                            <controls:MonitorPicker Grid.Row="0" Grid.Column="1" x:Name="QuickMonitorPicker" ButtonHeight="28" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,-6"/>
+                            <controls:MonitorPicker Grid.Row="0" Grid.Column="1" x:Name="QuickMonitorPicker" ButtonHeight="28" NoteBeside="True" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,-6"/>
                             <TextBlock Grid.Row="1" Text="Resolution" Style="{StaticResource QuickRowLabel}"/>
                             <WrapPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
                                 <RadioButton x:Name="QuickNativeResRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Native" GroupName="QuickResGroup" Margin="0,0,14,0" Checked="QuickNativeRes_Checked" />
