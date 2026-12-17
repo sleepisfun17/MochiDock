@@ -53,7 +53,9 @@ public class Batch1PrivacySafetyTests
     public void AppSettingsExcludeFromScreenCaptureDefaultsFalseAndReportMethodTracksFailure()
     {
         var repoRoot = FindRepoRoot();
-        string vmSource = File.ReadAllText(Path.Combine(repoRoot, "MochiDock", "ViewModels", "MainViewModel.cs"));
+        string vmSource = string.Concat(
+            File.ReadAllText(Path.Combine(repoRoot, "MochiDock", "ViewModels", "MainViewModel.cs")),
+            File.ReadAllText(Path.Combine(repoRoot, "MochiDock", "ViewModels", "MainViewModel.SettingsReload.cs")));
         Assert.Contains("ExcludeFromScreenCaptureChanged?.Invoke(_settings.ExcludeFromScreenCapture);", vmSource);
         Assert.Contains("ReportScreenCaptureAffinityResult", vmSource);
     }
