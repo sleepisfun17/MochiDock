@@ -268,24 +268,129 @@ public partial class QuickControlsCardView : UserControl
     private void ShowPresets()
     {
         PresetsPanel.Children.Clear();
-        foreach (var preset in CurrentPresets())
+        var presets = CurrentPresets();
+        foreach (var preset in presets)
         {
-            var save = new MenuItem { Header = "Save current levels here", Tag = preset.Name };
-            save.Click += PresetSave_Click;
+            var menu = new ContextMenu();
+            foreach (var (header, handler) in new (string, RoutedEventHandler)[] { ("Save current levels here", PresetSave_Click), ("Rename…", PresetRename_Click), ("Delete", PresetDelete_Click) })
+            {
+                var item = new MenuItem { Header = header, Tag = preset.Name };
+                item.Click += handler;
+                menu.Items.Add(item);
+            }
             var button = new Button
             {
                 Content = preset.Name,
                 Style = (Style)FindResource("IslandSubCardActionButton"),
                 Padding = new Thickness(10, 3, 10, 3),
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 6, 4),
                 Tag = preset.Name,
-                ToolTip = $"{BrightnessPresets.Summary(preset)} on every display. Right-click to save the current levels here.",
-                ContextMenu = new ContextMenu { Items = { save } },
+                ToolTip = $"{BrightnessPresets.Summary(preset)} on every display. Right-click to save the current levels here, rename or delete.",
+                ContextMenu = menu,
             };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset");
             button.Click += Preset_Click;
             PresetsPanel.Children.Add(button);
         }
+        if (presets.Count < BrightnessPresets.MaxCount)
+        {
+            var add = new Button
+            {
+                Content = "+",
+                Style = (Style)FindResource("IslandSubCardActionButton"),
+                Padding = new Thickness(10, 3, 10, 3),
+                Margin = new Thickness(0, 0, 6, 4),
+                ToolTip = "Save the current levels as a new preset",
+            };
+            System.Windows.Automation.AutomationProperties.SetName(add, "Add brightness preset");
+            add.Click += PresetAdd_Click;
+            PresetsPanel.Children.Add(add);
+        }
+    }
+
+    /// <summary>Asks for a short name in a small popup under <paramref name="anchor"/>; Enter accepts, Escape or a click elsewhere cancels.</summary>
+    private void PromptName(FrameworkElement anchor, string initial, Action<string> accept)
+    {
+        var box = new System.Windows.Controls.TextBox { Text = initial, MaxLength = BrightnessPresets.MaxNameLength, MinWidth = 120, Margin = new Thickness(6) };
+        var popup = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = anchor,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            Child = new Border
+            {
+                Background = (System.Windows.Media.Brush)FindResource("IslandSubCardBackgroundBrush"),
+                BorderBrush = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Child = box,
+            },
+        };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Preset name");
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                popup.IsOpen = false;
+                if (!string.IsNullOrWhiteSpace(box.Text)) accept(box.Text.Trim());
+            }
+            else if (e.Key == System.Windows.Input.Key.Escape) popup.IsOpen = false;
+        };
+        popup.IsOpen = true;
+        box.Focus();
+        box.SelectAll();
+    }
+
+    private void SavePresets(List<BrightnessPreset> list)
+    {
+        Vm?.UpdateSettings(s => s.BrightnessPresets = list);
+        ShowPresets();
+    }
+
+    private (int Brightness, int? Contrast)? CurrentLevels()
+    {
+        // The first display stands for all of them.
+        var first = _sliders.Keys.FirstOrDefault(k => k.Channel == Channel.Brightness);
+        if (first == null) return null;
+        int? contrast = _sliders.TryGetValue(new SliderKey(first.DisplayId, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
+        return (QuickControlsPolicy.ClampBrightness(_sliders[first].Value), contrast);
+    }
+
+    private void PresetAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement anchor || CurrentLevels() is not { } levels) return;
+        PromptName(anchor, "", name =>
+        {
+            var list = CurrentPresets();
+            if (list.Count >= BrightnessPresets.MaxCount || list.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return;
+            list.Add(new BrightnessPreset { Name = name, Brightness = levels.Brightness, Contrast = levels.Contrast });
+            SavePresets(list);
+        });
+    }
+
+    private FrameworkElement? PresetButton(string name) =>
+        PresetsPanel.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == name);
+
+    private void PresetRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name } || PresetButton(name) is not { } anchor) return;
+        PromptName(anchor, name, newName =>
+        {
+            var list = CurrentPresets();
+            var target = list.FirstOrDefault(p => p.Name == name);
+            if (target == null || list.Any(p => p != target && string.Equals(p.Name, newName, StringComparison.OrdinalIgnoreCase))) return;
+            target.Name = newName;
+            SavePresets(list);
+        });
+    }
+
+    private void PresetDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name }) return;
+        var list = CurrentPresets();
+        list.RemoveAll(p => p.Name == name);
+        SavePresets(list); // an empty list loads as the defaults again
     }
 
     private void Preset_Click(object sender, RoutedEventArgs e)
@@ -303,19 +408,13 @@ public partial class QuickControlsCardView : UserControl
 
     private void PresetSave_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not MenuItem { Tag: string name } || Vm is not { } vm) return;
-        // The first display stands for all of them.
-        var first = _sliders.Keys.FirstOrDefault(k => k.Channel == Channel.Brightness);
-        if (first == null) return;
-        int brightness = QuickControlsPolicy.ClampBrightness(_sliders[first].Value);
-        int? contrast = _sliders.TryGetValue(new SliderKey(first.DisplayId, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
+        if (sender is not MenuItem { Tag: string name } || CurrentLevels() is not { } levels) return;
         var list = CurrentPresets();
         var target = list.FirstOrDefault(p => p.Name == name);
         if (target == null) return;
-        target.Brightness = brightness;
-        target.Contrast = contrast;
-        vm.UpdateSettings(s => s.BrightnessPresets = list);
-        ShowPresets();
+        target.Brightness = levels.Brightness;
+        target.Contrast = levels.Contrast;
+        SavePresets(list);
     }
     // ---- Displays ---------------------------------------------------------------------------------------------------------------------
     private async Task RefreshDisplaysAsync()

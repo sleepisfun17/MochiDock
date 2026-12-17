@@ -178,7 +178,7 @@ public sealed class BrightnessPreset
 
 public static class BrightnessPresets
 {
-    public const int MaxCount = 4;
+    public const int MaxCount = 6;
     public const int MaxNameLength = 12;
 
     public static List<BrightnessPreset> Defaults() =>

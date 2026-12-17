@@ -25,6 +25,7 @@ public sealed class ExternalMonitorService : IDisposable
             if (_disposed) return [];
             CloseHandles();
 
+            var friendly = FriendlyNames();
             var found = new List<(string Description, IntPtr Handle)>();
             var hMonitors = new List<IntPtr>();
             NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr h, IntPtr _, ref NativeMethods.Rect _, IntPtr _) => { hMonitors.Add(h); return true; }, IntPtr.Zero);
@@ -34,7 +35,9 @@ public sealed class ExternalMonitorService : IDisposable
                 if (!NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out uint count) || count == 0) continue;
                 var physical = new NativeMethods.PhysicalMonitor[count];
                 if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(hMonitor, count, physical)) continue;
-                foreach (var p in physical) found.Add((p.Description, p.Handle));
+                var info = new NativeMethods.MonitorInfoEx { Size = (uint)Marshal.SizeOf<NativeMethods.MonitorInfoEx>() };
+                string? model = NativeMethods.GetMonitorInfo(hMonitor, ref info) && friendly.TryGetValue(info.Device, out var f) ? f : null;
+                foreach (var p in physical) found.Add((model ?? p.Description, p.Handle));
             }
 
             var entries = new List<Entry>();
@@ -61,7 +64,11 @@ public sealed class ExternalMonitorService : IDisposable
                 var u = usable[i];
                 string id = "ddc" + i;
                 entries.Add(new Entry(id, u.Handle, u.BMax, u.CPercent == null ? 0 : u.CMax));
-                infos.Add(new DisplayControlInfo(id, DdcPolicy.DisplayName(u.Description, i, usable.Count), false, u.BPercent, u.CPercent, u.Input));
+                string name = DdcPolicy.DisplayName(u.Description, i, usable.Count);
+                // Two monitors of one model would read the same; number them in screen order.
+                if (usable.Where((x, k) => DdcPolicy.DisplayName(x.Description, k, usable.Count) == name).Count() > 1)
+                    name += " " + (usable.Take(i).Count(x => DdcPolicy.DisplayName(x.Description, 0, usable.Count) == DdcPolicy.DisplayName(u.Description, 0, usable.Count)) + 1);
+                infos.Add(new DisplayControlInfo(id, name, false, u.BPercent, u.CPercent, u.Input));
             }
             _entries = entries;
             return infos;
@@ -129,6 +136,31 @@ public sealed class ExternalMonitorService : IDisposable
         _entries = [];
     }
 
+    /// <summary>The monitor model names Windows reads from each display's EDID, keyed by the GDI device name (\\.\DISPLAY1). Empty when the query fails.</summary>
+    private static Dictionary<string, string> FriendlyNames()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            const uint OnlyActivePaths = 2;
+            if (NativeMethods.GetDisplayConfigBufferSizes(OnlyActivePaths, out uint pathCount, out uint modeCount) != 0) return names;
+            var paths = new NativeMethods.PathInfo[pathCount];
+            var modes = new NativeMethods.ModeInfo[modeCount];
+            if (NativeMethods.QueryDisplayConfig(OnlyActivePaths, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0) return names;
+            for (int i = 0; i < pathCount; i++)
+            {
+                var source = new NativeMethods.SourceDeviceName();
+                source.Header = new NativeMethods.DeviceInfoHeader { Type = 1, Size = (uint)Marshal.SizeOf<NativeMethods.SourceDeviceName>(), AdapterId = paths[i].SourceAdapter, Id = paths[i].SourceId };
+                var target = new NativeMethods.TargetDeviceName();
+                target.Header = new NativeMethods.DeviceInfoHeader { Type = 2, Size = (uint)Marshal.SizeOf<NativeMethods.TargetDeviceName>(), AdapterId = paths[i].TargetAdapter, Id = paths[i].TargetId };
+                if (NativeMethods.DisplayConfigGetDeviceInfo(ref source) != 0 || NativeMethods.DisplayConfigGetDeviceInfo(ref target) != 0) continue;
+                if (!string.IsNullOrWhiteSpace(target.FriendlyName) && !string.IsNullOrWhiteSpace(source.GdiName)) names[source.GdiName] = target.FriendlyName.Trim();
+            }
+        }
+        catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
+        return names;
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -152,6 +184,61 @@ public sealed class ExternalMonitorService : IDisposable
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
         }
 
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Luid { public uint Low; public int High; }
+
+        // The documented layouts of DISPLAYCONFIG_PATH_INFO (72 bytes) and DISPLAYCONFIG_MODE_INFO (64 bytes); only the ids are read.
+        [StructLayout(LayoutKind.Sequential, Size = 72)]
+        public struct PathInfo
+        {
+            public Luid SourceAdapter; public uint SourceId; public uint SourceMode; public uint SourceStatus;
+            public Luid TargetAdapter; public uint TargetId;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Size = 64)]
+        public struct ModeInfo { public uint InfoType; public uint Id; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DeviceInfoHeader { public uint Type; public uint Size; public Luid AdapterId; public uint Id; }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct SourceDeviceName
+        {
+            public DeviceInfoHeader Header;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string GdiName;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct TargetDeviceName
+        {
+            public DeviceInfoHeader Header;
+            public uint Flags; public uint OutputTechnology; public ushort EdidManufacturer; public ushort EdidProduct; public uint ConnectorInstance;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string FriendlyName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DevicePath;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct MonitorInfoEx
+        {
+            public uint Size; public Rect Monitor; public Rect Work; public uint Flags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfoEx info);
+
+        [DllImport("user32.dll")]
+        public static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
+
+        [DllImport("user32.dll")]
+        public static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] PathInfo[] pathArray, ref uint modes, [Out] ModeInfo[] modeArray, IntPtr topology);
+
+        [DllImport("user32.dll")]
+        public static extern int DisplayConfigGetDeviceInfo(ref SourceDeviceName info);
+
+        [DllImport("user32.dll")]
+        public static extern int DisplayConfigGetDeviceInfo(ref TargetDeviceName info);
         [DllImport("user32.dll")]
         public static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
 
