@@ -60,7 +60,7 @@
                            Text="{Binding WhatsApp.Current.Sender}"
                            ToolTip="{Binding WhatsApp.Current.Sender}"
                            Foreground="{DynamicResource IslandInkBrush}" 
-                           FontSize="{StaticResource IslandTitleFontSize}" 
+                           FontSize="{StaticResource IslandTitleFontSize}"
                            FontWeight="{DynamicResource IslandSmallLabelWeight}"
                            TextTrimming="CharacterEllipsis" 
                            VerticalAlignment="Center" />
@@ -146,7 +146,7 @@
                                             <TextBlock controls:Emoji.Text="{Binding Message}" 
                                                        FontFamily="{DynamicResource IslandUiFont}"
                                                        Foreground="{DynamicResource IslandInkBrush}" 
-                                                       FontSize="{StaticResource IslandBodyFontSize}" 
+                                                       FontSize="{StaticResource IslandBodyFontSize}"
                                                        LineHeight="17"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
