@@ -271,10 +271,13 @@ public partial class QuickControlsCardView : UserControl
         var presets = CurrentPresets();
         foreach (var preset in presets)
         {
+            // The menu styles live in the dock window, which the card tests and harnesses do not have.
             var menu = new ContextMenu();
+            if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
             foreach (var (header, handler) in new (string, RoutedEventHandler)[] { ("Save current levels here", PresetSave_Click), ("Rename…", PresetRename_Click), ("Delete", PresetDelete_Click) })
             {
                 var item = new MenuItem { Header = header, Tag = preset.Name };
+                if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
                 item.Click += handler;
                 menu.Items.Add(item);
             }
