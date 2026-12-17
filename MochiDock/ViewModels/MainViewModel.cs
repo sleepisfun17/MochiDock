@@ -224,6 +224,12 @@ public partial class MainViewModel : INotifyPropertyChanged
             ? MochiDock.Core.MeetingCountdownPolicy.Next(events, DateTime.Now)?.Text ?? ""
             : "";
 
+    /// <summary>The next meeting for the privacy screen, which looks further ahead and behind than the capsule.</summary>
+    public string PrivacyMeetingText =>
+        (_settings?.ShowMeetingCountdown ?? false) && CalendarFeed?.Events is { Count: > 0 } events
+            ? MochiDock.Core.MeetingCountdownPolicy.Next(events, DateTime.Now, MochiDock.Core.MeetingCountdownPolicy.PrivacyLeadMinutes, MochiDock.Core.MeetingCountdownPolicy.PrivacyGraceMinutes)?.Text ?? ""
+            : "";
+
     /// <summary>
     /// The resting capsule shows the meeting countdown: below media, notifications, game and pinned-stats readouts and prayer
     /// notices; above the Pomodoro timer, the weather clock and the prayer countdown (which it hides while it shows).

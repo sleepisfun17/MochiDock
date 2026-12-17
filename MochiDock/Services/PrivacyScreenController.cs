@@ -109,8 +109,8 @@ public sealed class PrivacyScreenController : IDisposable
         string prayerText = s.PrivacyScreenShowNextPrayer && s.EnablePrayerTimes && !string.IsNullOrWhiteSpace(vm.PrayerBadgeText)
             ? vm.PrayerBadgeText
             : "";
-        string meetingText = s.PrivacyScreenShowNextMeeting && !string.IsNullOrWhiteSpace(vm.MeetingCountdownText)
-            ? vm.MeetingCountdownText
+        string meetingText = s.PrivacyScreenShowNextMeeting && !string.IsNullOrWhiteSpace(vm.PrivacyMeetingText)
+            ? vm.PrivacyMeetingText
             : "";
 
         string mediaText = "";

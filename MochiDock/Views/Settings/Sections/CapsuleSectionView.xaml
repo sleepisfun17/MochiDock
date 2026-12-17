@@ -15,7 +15,7 @@
                 <s:SettingRow Label="Prayer in the capsule" Description="Show the next prayer beside the clock, for example 'Fajr 4h 12m', when weather is not in the capsule. The clock always stays. Needs prayer times on in Location and Prayer.">
                     <CheckBox x:Name="PrayerCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Meeting countdown" Description="Show the next meeting from 10 minutes before it starts until 5 minutes after, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is.">
+                <s:SettingRow Label="Meeting countdown" Description="Show the next meeting for the 5 minutes before it starts, for example 'Standup · in 4 min'. Click it to open Today, where the Join button is.">
                     <CheckBox x:Name="MeetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Pin stats to capsule" Description="Keep the CPU and GPU readout in the capsule instead of the clock. During a game it shows the FPS.">

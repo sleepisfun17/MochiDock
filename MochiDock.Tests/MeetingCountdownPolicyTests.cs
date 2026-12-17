@@ -11,10 +11,8 @@ public class MeetingCountdownPolicyTests
 
     [Theory]
     [InlineData(4, "Standup · in 4 min")]
-    [InlineData(10, "Standup · in 10 min")]
+    [InlineData(5, "Standup · in 5 min")]
     [InlineData(0.5, "Standup · in 1 min")]   // rounded up: never "in 0 min"
-    [InlineData(0, "Standup · now")]
-    [InlineData(-4.5, "Standup · now")]
     public void ShowsTheCountdownInsideTheWindow(double startsInMinutes, string expected)
     {
         var result = MeetingCountdownPolicy.Next([Meeting("Standup", Now.AddMinutes(startsInMinutes))], Now);
@@ -22,10 +20,23 @@ public class MeetingCountdownPolicyTests
     }
 
     [Theory]
-    [InlineData(10.5)]   // too early
-    [InlineData(-5)]     // started too long ago
+    [InlineData(5.5)]   // too early
+    [InlineData(10)]
+    [InlineData(0)]     // it goes the moment the meeting starts
+    [InlineData(-1)]
     public void ShowsNothingOutsideTheWindow(double startsInMinutes) =>
         Assert.Null(MeetingCountdownPolicy.Next([Meeting("Standup", Now.AddMinutes(startsInMinutes))], Now));
+
+    [Theory]
+    [InlineData(10, "Standup · in 10 min")]
+    [InlineData(0, "Standup · now")]
+    [InlineData(-4.5, "Standup · now")]
+    public void ThePrivacyWindowLooksFurtherAheadAndBehind(double startsInMinutes, string expected)
+    {
+        var meetings = new[] { Meeting("Standup", Now.AddMinutes(startsInMinutes)) };
+        Assert.Equal(expected, MeetingCountdownPolicy.Next(meetings, Now, MeetingCountdownPolicy.PrivacyLeadMinutes, MeetingCountdownPolicy.PrivacyGraceMinutes)?.Text);
+        Assert.Null(MeetingCountdownPolicy.Next([Meeting("Standup", Now.AddMinutes(-5))], Now, MeetingCountdownPolicy.PrivacyLeadMinutes, MeetingCountdownPolicy.PrivacyGraceMinutes));
+    }
 
     [Fact]
     public void OnlyMeetingsCount()
@@ -37,16 +48,23 @@ public class MeetingCountdownPolicyTests
 
     [Fact]
     public void AnEndedMeetingIsNeverShown() =>
-        Assert.Null(MeetingCountdownPolicy.Next([Meeting("Standup", Now.AddMinutes(-2), minutes: 1)], Now));
+        Assert.Null(MeetingCountdownPolicy.Next([Meeting("Standup", Now.AddMinutes(-2), minutes: 1)], Now, MeetingCountdownPolicy.PrivacyLeadMinutes, MeetingCountdownPolicy.PrivacyGraceMinutes));
 
     [Fact]
-    public void TheNextMeetingWinsOverOneThatAlreadyStarted()
+    public void TheEarliestUpcomingMeetingWins()
+    {
+        var soon = Meeting("Design review", Now.AddMinutes(2));
+        var later = Meeting("Interview", Now.AddMinutes(4));
+        Assert.Equal("Design review", MeetingCountdownPolicy.Next([later, soon], Now)?.Event.Title);
+    }
+
+    [Fact]
+    public void ForPrivacyTheNextMeetingWinsOverOneThatAlreadyStarted()
     {
         var started = Meeting("Standup", Now.AddMinutes(-2));
         var soon = Meeting("Design review", Now.AddMinutes(6));
-        var later = Meeting("Interview", Now.AddMinutes(9));
-        Assert.Equal("Design review", MeetingCountdownPolicy.Next([later, started, soon], Now)?.Event.Title);
-        Assert.Equal("Standup", MeetingCountdownPolicy.Next([started, Meeting("Retro", Now.AddMinutes(-4))], Now)?.Event.Title);
+        Assert.Equal("Design review", MeetingCountdownPolicy.Next([started, soon], Now, 10, 5)?.Event.Title);
+        Assert.Equal("Standup", MeetingCountdownPolicy.Next([started, Meeting("Retro", Now.AddMinutes(-4))], Now, 10, 5)?.Event.Title);
     }
 
     [Fact]

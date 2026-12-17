@@ -4,20 +4,22 @@ namespace MochiDock.Core;
 public readonly record struct MeetingCountdown(AgendaEvent Event, string Text);
 
 /// <summary>
-/// The capsule's meeting countdown: from <see cref="LeadMinutes"/> before a meeting starts until <see cref="GraceMinutes"/> after.
+/// The capsule's meeting countdown: from <see cref="LeadMinutes"/> before a meeting starts until it starts (<see cref="GraceMinutes"/> after). The privacy screen asks for a wider window (<see cref="PrivacyLeadMinutes"/> before, <see cref="PrivacyGraceMinutes"/> after).
 /// Only timed events that <see cref="AgendaLogic.IsMeeting"/> recognises (a call link, or a meeting-like title or place) count.
 /// </summary>
 public static class MeetingCountdownPolicy
 {
-    public const int LeadMinutes = 10;
-    public const int GraceMinutes = 5;
+    public const int LeadMinutes = 5;
+    public const int GraceMinutes = 0;
+    public const int PrivacyLeadMinutes = 10;
+    public const int PrivacyGraceMinutes = 5;
     public const int MaxTitleLength = 32;
 
     /// <summary>
     /// The meeting to show at <paramref name="now"/>, or null. An upcoming meeting wins over one that already started (the next
     /// thing to join); among upcoming ones the earliest, among started ones the latest start.
     /// </summary>
-    public static MeetingCountdown? Next(IEnumerable<AgendaEvent> events, DateTime now)
+    public static MeetingCountdown? Next(IEnumerable<AgendaEvent> events, DateTime now, int leadMinutes = LeadMinutes, int graceMinutes = GraceMinutes)
     {
         AgendaEvent? upcoming = null, started = null;
         foreach (var ev in events)
@@ -25,9 +27,9 @@ public static class MeetingCountdownPolicy
             if (ev.AllDay || ev.End <= now || !AgendaLogic.IsMeeting(ev)) continue;
             if (ev.Start > now)
             {
-                if (ev.Start <= now.AddMinutes(LeadMinutes) && (upcoming == null || ev.Start < upcoming.Start)) upcoming = ev;
+                if (ev.Start <= now.AddMinutes(leadMinutes) && (upcoming == null || ev.Start < upcoming.Start)) upcoming = ev;
             }
-            else if (now < ev.Start.AddMinutes(GraceMinutes) && (started == null || ev.Start > started.Start))
+            else if (now < ev.Start.AddMinutes(graceMinutes) && (started == null || ev.Start > started.Start))
             {
                 started = ev;
             }

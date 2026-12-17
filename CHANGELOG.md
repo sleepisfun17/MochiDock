@@ -4,14 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- The meeting countdown in the capsule now shows for the 5 minutes before a meeting and goes when it starts (it was 10 minutes before until 5 after). The 10-minute reminder and the privacy screen are unchanged.
+- The smallest text (9 to 9.5 pt, such as the FX currency labels) is now 10 pt.
+
 ### Fixed
 
 - The meeting countdown in the capsule was cut to the first few characters of the title, hiding "in N min"; the capsule now widens to fit it, and longer text scrolls.
 - Quick settings on a PC with one display: the display button sat above its **Display** label; the "Only one display connected" note is now beside the button.
 
-### Changed
-
-- The smallest text (9 to 9.5 pt, such as the FX currency labels) is now 10 pt.
 
 ## [0.9.0]
 

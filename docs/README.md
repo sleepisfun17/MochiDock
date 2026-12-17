@@ -146,7 +146,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Email and Discord cards | Check selection, the Email and Summary open actions, Mark Read and Copy Code, Discord toast removal, and capsule rotation and dismissal. See [roadmap check 9](ROADMAP.md#waiting-for-a-person-runtime-checks). |
 | Quiet hours and snooze | No presentation while suppressed; overnight intervals handled |
 | Automatic quiet | With each option on: no pop-up during a calendar meeting, a Pomodoro work session or a full-screen video or presentation; allow-listed apps still come through; one summary card afterwards lists what arrived |
-| Meeting countdown | From 10 minutes before a calendar meeting the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |
+| Meeting countdown | From 5 minutes before a calendar meeting until it starts the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |
 | Join from a meeting reminder | With event reminders enabled, click Join on the timed notice in Default and Matcha. The exact meeting link opens with normal rights and the dock stays collapsed. Clicking the notice text opens Today. Tasks and events without an allowed link have only the text action. See [roadmap check 8](ROADMAP.md#waiting-for-a-person-runtime-checks) for the grouped, expiry and gaming cases. |
 | Health page | Settings > Health shows each integration's real state; Fix/Open buttons go to the right section; Copy diagnostics pastes a report with no keys or tokens |
 | Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, end-of-session summary |
