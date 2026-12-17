@@ -90,7 +90,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
    - Done: repeated blocks share templates (`HardwareGauge` for the nine ring gauges; the FX tiles, mascot tiles and "Collecting…" text already had one).
    - Optional: `TaskbarSectionView.xaml.cs` fills its combo boxes in code and saves through one handler each instead of binding. The offset rows already share `OffsetStepper`.
    - Fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and fixed-height clipped chart boxes in Hardware (100 and 152 px) only work at the dock's fixed width and text size.
-2. **Smaller `MainViewModel.cs`** (medium to large): the game-session and lock/unlock summaries now live in `MainViewModel.Summaries.cs` (the file went from 2420 to 2240 lines). The plain `Show*` navigation methods now share one `OpenCard` helper. Weather polling now lives in `MainViewModel.Weather.cs`. Still large: the constructor, the capsule text and notice logic and the settings reload.
+2. **Smaller `MainViewModel.cs`** (medium to large): the game-session and lock/unlock summaries now live in `MainViewModel.Summaries.cs` (the file went from 2420 to 2240 lines). The plain `Show*` navigation methods now share one `OpenCard` helper. Weather polling now lives in `MainViewModel.Weather.cs`. The capsule text, icon, games chip and header badge now live in `MainViewModel.Capsule.cs` (the file is 1969 lines). Still large: the constructor, the capsule notice slot and the settings reload.
 3. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
