@@ -479,6 +479,7 @@ public class AppSettings
         HiddenAiProviders.RemoveAll(string.IsNullOrWhiteSpace);
 
         FxPairs = MochiDock.Core.FxPairPolicy.Normalize(FxPairs).ToList();
+        BrightnessPresets = MochiDock.Core.BrightnessPresets.Normalize(BrightnessPresets);
 
         GameProfiles ??= new();
         GameProfiles.RemoveAll(p => p is null);
