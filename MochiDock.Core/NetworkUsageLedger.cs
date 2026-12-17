@@ -123,7 +123,8 @@ public static class NetworkUsageFormat
     {
         if (bytes < 0) bytes = 0;
         const double mb = 1024.0 * 1024, gb = mb * 1024, tb = gb * 1024;
-        if (bytes >= tb) return string.Create(CultureInfo.CurrentCulture, $"{bytes / tb:0.00} TB");
+        // Switch at 999.95 GB so "1000.0 GB" and "1023.9 GB" never appear: it is wider than the row in the Network page can hold.
+        if (bytes >= 999.95 * gb) return string.Create(CultureInfo.CurrentCulture, $"{bytes / tb:0.00} TB");
         if (bytes >= gb) return string.Create(CultureInfo.CurrentCulture, $"{bytes / gb:0.0} GB");
         return string.Create(CultureInfo.CurrentCulture, $"{bytes / mb:0.#} MB");
     }
