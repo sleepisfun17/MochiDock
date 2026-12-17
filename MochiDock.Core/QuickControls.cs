@@ -87,19 +87,35 @@ public static class QuickToggleText
     public static string Theme(bool light) => light ? "Light" : "Dark";
 }
 
-/// <summary>A named brightness (and optional contrast) level that the Controls tab applies to every display at once.</summary>
+/// <summary>One monitor's levels inside a preset, matched to a display by its name.</summary>
+public sealed class DisplayLevel
+{
+    public string Name { get; set; } = "";
+    public int Brightness { get; set; } = 50;
+    public int? Contrast { get; set; }
+}
+
+/// <summary>
+/// A named set of display levels the Controls tab applies in one click. <see cref="Displays"/> holds each monitor's own levels;
+/// <see cref="Brightness"/> and <see cref="Contrast"/> are the first display's, used for a monitor the preset does not name
+/// (and by presets saved before per-monitor levels existed).
+/// </summary>
 public sealed class BrightnessPreset
 {
     public string Name { get; set; } = "";
     public int Brightness { get; set; } = 50;
     /// <summary>Null leaves each display's contrast alone.</summary>
     public int? Contrast { get; set; }
+    public List<DisplayLevel> Displays { get; set; } = [];
 }
 
 public static class BrightnessPresets
 {
     public const int MaxCount = 6;
     public const int MaxNameLength = 12;
+    public const int MaxDisplays = 8;
+    /// <summary>How far a slider may sit from a preset's level and still count as that preset.</summary>
+    public const int MatchTolerance = 2;
 
     public static List<BrightnessPreset> Defaults() =>
     [
@@ -119,17 +135,64 @@ public static class BrightnessPresets
             if (name.Length == 0) continue;
             if (name.Length > MaxNameLength) name = name[..MaxNameLength];
             if (result.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
+            var displays = new List<DisplayLevel>();
+            foreach (var d in p.Displays ?? [])
+            {
+                var displayName = (d?.Name ?? "").Trim();
+                if (d is null || displayName.Length == 0 || displays.Any(x => string.Equals(x.Name, displayName, StringComparison.OrdinalIgnoreCase))) continue;
+                displays.Add(new DisplayLevel
+                {
+                    Name = displayName,
+                    Brightness = QuickControlsPolicy.ClampBrightness(d.Brightness),
+                    Contrast = d.Contrast is { } dc ? QuickControlsPolicy.ClampBrightness(dc) : null,
+                });
+                if (displays.Count == MaxDisplays) break;
+            }
             result.Add(new BrightnessPreset
             {
                 Name = name,
                 Brightness = QuickControlsPolicy.ClampBrightness(p.Brightness),
                 Contrast = p.Contrast is { } c ? QuickControlsPolicy.ClampBrightness(c) : null,
+                Displays = displays,
             });
             if (result.Count == MaxCount) break;
         }
         return result.Count > 0 ? result : Defaults();
     }
 
-    public static string Summary(BrightnessPreset p) =>
-        p.Contrast is { } c ? $"Brightness {p.Brightness}%, contrast {c}%" : $"Brightness {p.Brightness}%";
+    /// <summary>The levels a preset sets on the named display: its own entry, or the preset's general levels when it has none for that display.</summary>
+    public static (int Brightness, int? Contrast) LevelFor(BrightnessPreset preset, string displayName)
+    {
+        var own = preset.Displays.FirstOrDefault(d => string.Equals(d.Name, displayName, StringComparison.OrdinalIgnoreCase));
+        return own != null ? (own.Brightness, own.Contrast) : (preset.Brightness, preset.Contrast);
+    }
+
+    /// <summary>True when every given display is within <see cref="MatchTolerance"/> of what the preset would set on it.</summary>
+    public static bool Matches(BrightnessPreset preset, IReadOnlyList<(string Name, int Brightness, int? Contrast)> current)
+    {
+        if (current.Count == 0) return false;
+        foreach (var (name, brightness, contrast) in current)
+        {
+            var (b, c) = LevelFor(preset, name);
+            if (Math.Abs(brightness - b) > MatchTolerance) return false;
+            if (c is { } wantedContrast && contrast is { } haveContrast && Math.Abs(haveContrast - wantedContrast) > MatchTolerance) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Stores the given levels in a preset: per display, and the first display's as the general levels.</summary>
+    public static void Record(BrightnessPreset preset, IReadOnlyList<(string Name, int Brightness, int? Contrast)> current)
+    {
+        if (current.Count == 0) return;
+        preset.Brightness = current[0].Brightness;
+        preset.Contrast = current[0].Contrast;
+        preset.Displays = current.Take(MaxDisplays).Select(d => new DisplayLevel { Name = d.Name, Brightness = d.Brightness, Contrast = d.Contrast }).ToList();
+    }
+
+    public static string Summary(BrightnessPreset p)
+    {
+        if (p.Displays.Count > 1)
+            return string.Join(", ", p.Displays.Select(d => d.Contrast is { } c ? $"{d.Name} {d.Brightness}% / {c}%" : $"{d.Name} {d.Brightness}%"));
+        return p.Contrast is { } contrast ? $"Brightness {p.Brightness}%, contrast {contrast}%" : $"Brightness {p.Brightness}%";
+    }
 }

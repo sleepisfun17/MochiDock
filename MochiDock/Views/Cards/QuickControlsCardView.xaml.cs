@@ -35,6 +35,11 @@ public partial class QuickControlsCardView : UserControl
     private readonly Dictionary<SliderKey, int> _pending = [];
     private readonly Dictionary<SliderKey, TextBlock> _valueTexts = [];
     private readonly Dictionary<SliderKey, Slider> _sliders = [];
+    private readonly Dictionary<string, string> _displayNames = [];
+    private readonly List<string> _displayOrder = [];
+    private readonly DispatcherTimer _savedMarkTimer;
+    private string? _justSaved;
+    private int _pollTicks;
     private readonly DispatcherTimer _writeTimer;
     private readonly DispatcherTimer _pollTimer;
     private bool _muted;
@@ -49,10 +54,12 @@ public partial class QuickControlsCardView : UserControl
         AddTile(Theme, "Dark mode", "NavTheme");
         // Dragging a slider sends the last value once it pauses, not one DDC/CI or WMI call per pixel.
         _writeTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
-        _writeTimer.Tick += (_, _) => { _writeTimer.Stop(); _ = FlushAsync(); };
+        _writeTimer.Tick += (_, _) => { _writeTimer.Stop(); _ = FlushAsync(); ShowPresets(); };
         // Mic mute, the theme and the hotspot have no change event here, so they are re-read while the card is open.
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
-        _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); };
+        _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); if (++_pollTicks % 3 == 0) _ = RefreshLevelsAsync(); };
+        _savedMarkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _savedMarkTimer.Tick += (_, _) => { _savedMarkTimer.Stop(); _justSaved = null; ShowPresets(); };
     }
 
     private void AddTile(string key, string label, string iconKey)
@@ -117,6 +124,7 @@ public partial class QuickControlsCardView : UserControl
     {
         _writeTimer.Stop();
         _pollTimer.Stop();
+        _savedMarkTimer.Stop();
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
@@ -264,33 +272,54 @@ public partial class QuickControlsCardView : UserControl
 
     private List<BrightnessPreset> CurrentPresets() => BrightnessPresets.Normalize(Vm?.Settings?.BrightnessPresets);
 
+    /// <summary>The levels now on the sliders, one entry per display in screen order.</summary>
+    private List<(string Name, int Brightness, int? Contrast)> CurrentLevels()
+    {
+        var levels = new List<(string, int, int?)>();
+        foreach (var id in _displayOrder)
+        {
+            if (!_sliders.TryGetValue(new SliderKey(id, Channel.Brightness), out var brightness)) continue;
+            int? contrast = _sliders.TryGetValue(new SliderKey(id, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
+            levels.Add((_displayNames[id], QuickControlsPolicy.ClampBrightness(brightness.Value), contrast));
+        }
+        return levels;
+    }
+
     private void ShowPresets()
     {
         PresetsPanel.Children.Clear();
         var presets = CurrentPresets();
+        var levels = CurrentLevels();
         foreach (var preset in presets)
         {
-            // The menu styles live in the dock window, which the card tests and harnesses do not have.
+            bool saved = preset.Name == _justSaved;
+            bool active = BrightnessPresets.Matches(preset, levels);
+            // The dock's menu styles live in the dock window, which the card tests and harnesses do not have.
             var menu = new ContextMenu();
             if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
             foreach (var (header, handler) in new (string, RoutedEventHandler)[] { ("Save current levels here", PresetSave_Click), ("Rename…", PresetRename_Click), ("Delete", PresetDelete_Click) })
             {
-                var item = new MenuItem { Header = header, Tag = preset.Name };
+                var item = new MenuItem { Header = header, Tag = preset.Name, IsEnabled = handler != (RoutedEventHandler)PresetDelete_Click || presets.Count > 1 };
                 if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
                 item.Click += handler;
                 menu.Items.Add(item);
             }
             var button = new Button
             {
-                Content = preset.Name,
+                Content = saved ? "✓ " + preset.Name : preset.Name,
                 Style = (Style)FindResource("IslandSubCardActionButton"),
                 Padding = new Thickness(10, 3, 10, 3),
                 Margin = new Thickness(0, 0, 6, 4),
                 Tag = preset.Name,
-                ToolTip = $"{BrightnessPresets.Summary(preset)} on every display. Right-click to save the current levels here, rename or delete.",
+                ToolTip = BrightnessPresets.Summary(preset) + ". Right-click to save the current levels here, rename or delete.",
                 ContextMenu = menu,
             };
-            System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset");
+            if (active || saved)
+            {
+                button.Foreground = (System.Windows.Media.Brush)FindResource("IslandAccentBrush");
+                button.FontWeight = FontWeights.SemiBold;
+            }
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset" + (active ? ", active" : ""));
             button.Click += Preset_Click;
             PresetsPanel.Children.Add(button);
         }
@@ -314,6 +343,7 @@ public partial class QuickControlsCardView : UserControl
     private void PromptName(FrameworkElement anchor, string initial, Action<string> accept)
     {
         var box = new System.Windows.Controls.TextBox { Text = initial, MaxLength = BrightnessPresets.MaxNameLength, MinWidth = 120, Margin = new Thickness(6) };
+        if (TryFindResource("ModernDarkTextBox") is Style boxStyle) box.Style = boxStyle;
         var popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = anchor,
@@ -344,30 +374,36 @@ public partial class QuickControlsCardView : UserControl
         box.SelectAll();
     }
 
-    private void SavePresets(List<BrightnessPreset> list)
+    private bool SavePresets(List<BrightnessPreset> list)
     {
-        Vm?.UpdateSettings(s => s.BrightnessPresets = list);
+        if (Vm is not { } vm) { AppLog.Warn("QuickControls", "Brightness presets were not saved: the card has no view model."); return false; }
+        vm.UpdateSettings(s => s.BrightnessPresets = list);
         ShowPresets();
+        return true;
     }
 
-    private (int Brightness, int? Contrast)? CurrentLevels()
+    /// <summary>Marks a preset with a check for a moment so a save is visible.</summary>
+    private void MarkSaved(string name)
     {
-        // The first display stands for all of them.
-        var first = _sliders.Keys.FirstOrDefault(k => k.Channel == Channel.Brightness);
-        if (first == null) return null;
-        int? contrast = _sliders.TryGetValue(new SliderKey(first.DisplayId, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
-        return (QuickControlsPolicy.ClampBrightness(_sliders[first].Value), contrast);
+        _justSaved = name;
+        ShowPresets();
+        _savedMarkTimer.Stop();
+        _savedMarkTimer.Start();
     }
 
     private void PresetAdd_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement anchor || CurrentLevels() is not { } levels) return;
+        if (sender is not FrameworkElement anchor) return;
+        var levels = CurrentLevels();
+        if (levels.Count == 0) return;
         PromptName(anchor, "", name =>
         {
             var list = CurrentPresets();
             if (list.Count >= BrightnessPresets.MaxCount || list.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return;
-            list.Add(new BrightnessPreset { Name = name, Brightness = levels.Brightness, Contrast = levels.Contrast });
-            SavePresets(list);
+            var preset = new BrightnessPreset { Name = name };
+            BrightnessPresets.Record(preset, levels);
+            list.Add(preset);
+            if (SavePresets(list)) MarkSaved(preset.Name);
         });
     }
 
@@ -383,7 +419,7 @@ public partial class QuickControlsCardView : UserControl
             var target = list.FirstOrDefault(p => p.Name == name);
             if (target == null || list.Any(p => p != target && string.Equals(p.Name, newName, StringComparison.OrdinalIgnoreCase))) return;
             target.Name = newName;
-            SavePresets(list);
+            if (SavePresets(list)) MarkSaved(newName);
         });
     }
 
@@ -391,32 +427,45 @@ public partial class QuickControlsCardView : UserControl
     {
         if (sender is not MenuItem { Tag: string name }) return;
         var list = CurrentPresets();
+        if (list.Count <= 1) return; // the last preset stays, so the defaults never come back unasked
         list.RemoveAll(p => p.Name == name);
-        SavePresets(list); // an empty list loads as the defaults again
+        SavePresets(list);
+    }
+
+    private void PresetSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name }) return;
+        var levels = CurrentLevels();
+        var list = CurrentPresets();
+        var target = list.FirstOrDefault(p => p.Name == name);
+        if (target == null || levels.Count == 0) { AppLog.Warn("QuickControls", $"Preset '{name}' was not saved (found: {target != null}, displays: {levels.Count})."); return; }
+        BrightnessPresets.Record(target, levels);
+        if (SavePresets(list)) MarkSaved(name);
     }
 
     private void Preset_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string name }) return;
         var preset = CurrentPresets().FirstOrDefault(p => p.Name == name);
-        if (preset == null) return;
-        // The sliders carry the change; their handler queues the writes like a drag would.
-        foreach (var (key, slider) in _sliders)
+        if (preset == null) { AppLog.Warn("QuickControls", $"Preset '{name}' was not found."); return; }
+        // Every slider is set and its write is queued even when it already shows the value, so a preset always reaches the monitor.
+        _updating = true;
+        try
         {
-            if (key.Channel == Channel.Brightness) slider.Value = preset.Brightness;
-            else if (preset.Contrast is { } contrast) slider.Value = contrast;
+            foreach (var (key, slider) in _sliders)
+            {
+                var (brightness, contrast) = BrightnessPresets.LevelFor(preset, _displayNames[key.DisplayId]);
+                int? level = key.Channel == Channel.Brightness ? brightness : contrast;
+                if (level is not { } value) continue;
+                slider.Value = value;
+                _pending[key] = value;
+                if (_valueTexts.TryGetValue(key, out var text)) text.Text = QuickControlsPolicy.BrightnessText(value);
+            }
         }
-    }
-
-    private void PresetSave_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not MenuItem { Tag: string name } || CurrentLevels() is not { } levels) return;
-        var list = CurrentPresets();
-        var target = list.FirstOrDefault(p => p.Name == name);
-        if (target == null) return;
-        target.Brightness = levels.Brightness;
-        target.Contrast = levels.Contrast;
-        SavePresets(list);
+        finally { _updating = false; }
+        _writeTimer.Stop();
+        _writeTimer.Start();
+        ShowPresets();
     }
     // ---- Displays ---------------------------------------------------------------------------------------------------------------------
     private async Task RefreshDisplaysAsync()
@@ -437,11 +486,50 @@ public partial class QuickControlsCardView : UserControl
             }, cts.Token);
             if (version != _displayVersion || _monitors != monitors) return;
             ShowDisplays(displays);
+            ShowPresets();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
     }
 
+    /// <summary>
+    /// Re-reads the monitors' levels now and then, so a change made with a monitor's own buttons shows here. Skipped while a write is
+    /// queued or running or a slider is being dragged, and a result that arrives after the card changed is dropped.
+    /// </summary>
+    private async Task RefreshLevelsAsync()
+    {
+        var monitors = _monitors;
+        var cts = _cts;
+        if (monitors == null || cts == null || _displayOrder.Count == 0) return;
+        if (_pending.Count > 0 || _writing || _writeTimer.IsEnabled || _sliders.Values.Any(s => s.IsMouseCaptureWithin)) return;
+        int version = _displayVersion;
+        try
+        {
+            var read = await Task.Run(() =>
+            {
+                var levels = new Dictionary<string, (int? Brightness, int? Contrast)>(monitors.ReadLevels());
+                if (QuickControlsService.ReadBrightness() is { } builtIn) levels[DisplayControlInfo.BuiltInId] = (builtIn, null);
+                return levels;
+            }, cts.Token);
+            if (version != _displayVersion || _monitors != monitors || _pending.Count > 0 || _writing || _writeTimer.IsEnabled) return;
+            _updating = true;
+            try
+            {
+                foreach (var (key, slider) in _sliders)
+                {
+                    if (!read.TryGetValue(key.DisplayId, out var level)) continue;
+                    int? value = key.Channel == Channel.Brightness ? level.Brightness : level.Contrast;
+                    if (value is not { } v || Math.Abs(slider.Value - v) < 1) continue;
+                    slider.Value = v;
+                    if (_valueTexts.TryGetValue(key, out var text)) text.Text = QuickControlsPolicy.BrightnessText(v);
+                }
+            }
+            finally { _updating = false; }
+            ShowPresets();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
+    }
     private void ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
     {
         _updating = true;
@@ -450,8 +538,12 @@ public partial class QuickControlsCardView : UserControl
             DisplaysPanel.Children.Clear();
             _valueTexts.Clear();
             _sliders.Clear();
+            _displayNames.Clear();
+            _displayOrder.Clear();
             foreach (var d in displays)
             {
+                _displayNames[d.Id] = d.Name;
+                _displayOrder.Add(d.Id);
                 var block = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
                 block.Children.Add(new TextBlock
                 {

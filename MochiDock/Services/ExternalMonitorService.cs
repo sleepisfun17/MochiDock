@@ -74,6 +74,26 @@ public sealed class ExternalMonitorService : IDisposable
         }
     }
 
+    /// <summary>The current brightness and contrast of every listed monitor, keyed by the ids <see cref="Scan"/> gave; a value is null when the monitor did not answer.</summary>
+    public IReadOnlyDictionary<string, (int? Brightness, int? Contrast)> ReadLevels()
+    {
+        var result = new Dictionary<string, (int? Brightness, int? Contrast)>();
+        lock (_gate)
+        {
+            if (_disposed) return result;
+            foreach (var e in _entries)
+            {
+                try
+                {
+                    int? b = NativeMethods.GetVCPFeatureAndVCPFeatureReply(e.Handle, DdcPolicy.BrightnessCode, out _, out uint bCur, out uint bMax) ? DdcPolicy.ToPercent(bCur, bMax) : null;
+                    int? c = e.ContrastMax > 0 && NativeMethods.GetVCPFeatureAndVCPFeatureReply(e.Handle, DdcPolicy.ContrastCode, out _, out uint cCur, out uint cMax) ? DdcPolicy.ToPercent(cCur, cMax) : null;
+                    result[e.Id] = (b, c);
+                }
+                catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
+            }
+        }
+        return result;
+    }
     public bool SetBrightness(string id, int percent) => Set(id, DdcPolicy.BrightnessCode, percent, e => e.BrightnessMax);
 
     public bool SetContrast(string id, int percent) => Set(id, DdcPolicy.ContrastCode, percent, e => e.ContrastMax);
