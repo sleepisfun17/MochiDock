@@ -96,7 +96,7 @@ public class NetworkRateTests
         Assert.Equal("1.5 GB", NetworkUsageFormat.Bytes(1536L * 1024 * 1024));
         Assert.Equal("2.00 TB", NetworkUsageFormat.Bytes(2L * 1024 * 1024 * 1024 * 1024));
         Assert.Equal("999.9 GB", NetworkUsageFormat.Bytes((long)(999.9 * 1024 * 1024 * 1024)));
-        Assert.Equal("0.99 TB", NetworkUsageFormat.Bytes(1000L * 1024 * 1024 * 1024));
+        Assert.Equal("0.98 TB", NetworkUsageFormat.Bytes(1000L * 1024 * 1024 * 1024));
         Assert.Equal("999.9 GB", NetworkUsageFormat.Bytes((long)(999.94 * 1024 * 1024 * 1024)));
         Assert.Equal("1.00 TB", NetworkUsageFormat.Bytes(1024L * 1024 * 1024 * 1024));
     }
