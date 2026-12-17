@@ -636,6 +636,7 @@ public partial class MainWindow : Window
         "Week" => new Views.Cards.WeekCardView(),
         "Room" => new Views.Cards.RoomCardView(),
         "Games" => new Views.Cards.GamesCardView(),
+        "QuickControls" => new Views.Cards.QuickControlsCardView(),
         "Summary" => new Views.Cards.SummaryCardView(),
         "FileShelf" => new Views.Cards.FileShelfCardView(),
         "Clipboard" => new Views.Cards.ClipboardCardView(),
@@ -1991,6 +1992,7 @@ public partial class MainWindow : Window
     private void TabCountdowns_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowCountdowns();}
     private void TabWeek_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowWeek();}
     private void TabGames_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowGames();}
+    private void TabQuickControls_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowQuickControls();}
     private void TabRoom_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.ShowRoom();}
     private void TabFxRates_Click(object sender,RoutedEventArgs e){_viewModel.ClearTransientCompanionView();_viewModel.NavigateManually(IslandCardType.FxRates);}
     private void HeaderTabs_Wheel(object sender,MouseWheelEventArgs e) {

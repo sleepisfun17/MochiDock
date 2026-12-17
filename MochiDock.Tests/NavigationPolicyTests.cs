@@ -10,6 +10,8 @@ public class NavigationPolicyTests
     [InlineData(" hardware ", "Hardware")]
     [InlineData("Settings", "Settings")]
     [InlineData("FxRates", "FxRates")]
+    [InlineData("Games", "Games")]
+    [InlineData("QuickControls", "QuickControls")]
     [InlineData("Caffeine", "Media")] // the Caffeine card was removed
     public void RestoredCardIsCanonicalAndKnown(string? saved, string expected) =>
         Assert.Equal(expected, NavigationPolicy.Card(saved, _ => true));

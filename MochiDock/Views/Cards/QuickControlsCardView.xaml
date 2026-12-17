@@ -1,0 +1,46 @@
+<UserControl x:Class="MochiDock.Views.Cards.QuickControlsCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource IslandUiFont}"
+             Loaded="Card_Loaded" Unloaded="Card_Unloaded">
+    <!-- Wi-Fi and Bluetooth switches and the built-in display's brightness. Drawn from QuickControlsService, which the code-behind owns while the card is open. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="1.4*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
+            <StackPanel>
+                <TextBlock Text="Wi-Fi" Style="{StaticResource CardHeadingText}"/>
+                <TextBlock x:Name="WifiStatus" Margin="0,2,0,10" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                <CheckBox x:Name="WifiSwitch" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Wi-Fi" Checked="Radio_Changed" Unchecked="Radio_Changed" Tag="WiFi"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
+            <StackPanel>
+                <TextBlock Text="Bluetooth" Style="{StaticResource CardHeadingText}"/>
+                <TextBlock x:Name="BluetoothStatus" Margin="0,2,0,10" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                <CheckBox x:Name="BluetoothSwitch" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Bluetooth" Checked="Radio_Changed" Unchecked="Radio_Changed" Tag="Bluetooth"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Column="4" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10">
+            <StackPanel>
+                <Grid>
+                    <TextBlock Text="Brightness" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BrightnessValue" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                </Grid>
+                <Slider x:Name="BrightnessSlider" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" Margin="0,10,0,6"
+                        AutomationProperties.Name="Brightness" ValueChanged="Brightness_Changed"/>
+                <TextBlock x:Name="BrightnessHint" TextWrapping="Wrap" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

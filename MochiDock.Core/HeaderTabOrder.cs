@@ -17,6 +17,7 @@ public enum HeaderTabId
     Script,
     Downloads,
     FxRates,
+    QuickControls,
 }
 
 public sealed record HeaderTabDescriptor(
@@ -26,7 +27,7 @@ public sealed record HeaderTabDescriptor(
     string SettingPropertyName);
 
 /// <summary>
-/// Pure policy for the 15 toggleable feature tabs in the dock header: canonical descriptors,
+/// Pure policy for the 16 toggleable feature tabs in the dock header: canonical descriptors,
 /// persisted-order normalization, move/reorder helpers, and default-order detection.
 /// Media and conditional notification tabs (WhatsApp, Email, Discord, Apps) stay pinned at the front.
 /// </summary>
@@ -49,6 +50,7 @@ public static class HeaderTabOrder
         new(HeaderTabId.Script, "Script", "Teleprompter-style script reader.", "ShowScriptTab"),
         new(HeaderTabId.Downloads, "Downloads", "Media downloader.", "ShowDownloadsTab"),
         new(HeaderTabId.FxRates, "FX rates", "Currency rates dashboard.", "ShowFxRatesTab"),
+        new(HeaderTabId.QuickControls, "Controls", "Wi-Fi, Bluetooth and built-in display brightness.", "ShowQuickControlsTab"),
     ];
 
     public static IReadOnlyList<HeaderTabId> DefaultOrder { get; } = All.Select(d => d.Id).ToArray();

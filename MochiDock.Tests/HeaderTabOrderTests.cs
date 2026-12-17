@@ -50,7 +50,7 @@ public class HeaderTabOrderTests
         var upTop = HeaderTabOrder.Move(HeaderTabOrder.DefaultOrder, HeaderTabId.Stats, -1);
         Assert.Equal(HeaderTabOrder.DefaultOrder, upTop);
 
-        var downBottom = HeaderTabOrder.Move(HeaderTabOrder.DefaultOrder, HeaderTabId.FxRates, +1);
+        var downBottom = HeaderTabOrder.Move(HeaderTabOrder.DefaultOrder, HeaderTabId.QuickControls, +1);
         Assert.Equal(HeaderTabOrder.DefaultOrder, downBottom);
 
         var moved = HeaderTabOrder.Move(HeaderTabOrder.DefaultOrder, HeaderTabId.Weather, -1);

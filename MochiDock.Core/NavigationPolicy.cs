@@ -2,7 +2,7 @@ namespace MochiDock.Core;
 
 public static class NavigationPolicy
 {
-    private static readonly string[] Cards = ["Media", "Email", "WhatsApp", "Discord", "Apps", "Settings", "Hardware", "Weather", "Pomodoro", "Prayer", "FileShelf", "Clipboard", "Today", "FxRates", "AiUsage", "Script", "Downloads", "Countdowns", "Week", "Room", "Games"];
+    private static readonly string[] Cards = ["Media", "Email", "WhatsApp", "Discord", "Apps", "Settings", "Hardware", "Weather", "Pomodoro", "Prayer", "FileShelf", "Clipboard", "Today", "FxRates", "AiUsage", "Script", "Downloads", "Countdowns", "Week", "Room", "Games", "QuickControls"];
     private static readonly string[] Modules = ["CPU", "GPU", "Memory", "Drives", "Network", "Games", "Battery"];
 
     public static string Card(string? saved, Func<string, bool> available)

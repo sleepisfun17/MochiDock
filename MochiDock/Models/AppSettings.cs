@@ -61,6 +61,8 @@ public class AppSettings
     public bool ShowRoomTab { get; set; } = false;
     /// <summary>The Games tab: launch tiles with playtime. Off by default.</summary>
     public bool ShowGamesTab { get; set; } = false;
+    /// <summary>The Controls tab: Wi-Fi and Bluetooth switches and the built-in display brightness. Off by default.</summary>
+    public bool ShowQuickControlsTab { get; set; } = false;
     public List<MochiDock.Core.GameShortcut> GameShortcuts { get; set; } = new();
     // No longer read: countdowns now come from the linked calendar. Kept so manual entries saved by earlier versions are not lost.
     public List<MochiDock.Core.Countdown> Countdowns { get; set; } = new();

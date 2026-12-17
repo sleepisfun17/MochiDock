@@ -84,6 +84,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Date format (Automatic, year/day/month first, ISO) | Implemented | `DateDisplay` unit-tested across regions; header, Today, tasks, prayer, power and FX dates follow it |
 | Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent`; tooltips and drop-downs follow the zoom without a second scale |
 | Games tab | Not runtime-verified | Opt-in, off by default; stats rules unit-tested, card render-verified |
+| Controls tab (Wi-Fi, Bluetooth, built-in brightness) | Not runtime-verified | Opt-in, off by default; radios through `Windows.Devices.Radios`, brightness through WMI (built-in display only); policy text unit-tested, no render harness yet |
 | Riot account switcher | Not runtime-verified | Opt-in, off by default; session-file policy unit-tested |
 | AMD custom scaled resolutions | Partly runtime-checked | Adding a resolution worked on the user's PC; the refresh rate in the custom mode is unconfirmed |
 | Full-screen video vs game detection, taskbar readout fitting | Not runtime-verified | `GameDetectionPolicy` and `TaskbarStyle` fitting unit-tested |

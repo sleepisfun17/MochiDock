@@ -19,5 +19,6 @@
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Script" IsChecked="{Binding ShowScriptTab, Mode=TwoWay}" ToolTip="Teleprompter-style script reader."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Downloads" IsChecked="{Binding ShowDownloadsTab, Mode=TwoWay}" ToolTip="Media downloader."/>
         <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="FX rates" IsChecked="{Binding ShowFxRatesTab, Mode=TwoWay}" ToolTip="Currency rates dashboard."/>
+        <CheckBox Style="{StaticResource ModernDarkCheckBox}" Width="136" Margin="0,3,8,3" Content="Controls" IsChecked="{Binding ShowQuickControlsTab, Mode=TwoWay}" ToolTip="Wi-Fi, Bluetooth and built-in display brightness."/>
     </WrapPanel>
 </UserControl>
