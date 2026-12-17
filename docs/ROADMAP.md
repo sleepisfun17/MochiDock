@@ -86,7 +86,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 ## Next work, in order
 
 1. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
-   - Done: XAML uses the shared text sizes, with 10 as the smallest. Left: the 11.5, 12.5, 13.5 and display sizes are still numbers.
+   - Done: XAML uses the shared text sizes, with 10 as the smallest. The 11.5, 12.5 and 13.5 sizes are now named (`IslandLabelFontSize`, `IslandEmphasisFontSize`, `IslandSubtitleFontSize`; same values, no visual change). Left: the display sizes (clock and large readouts) are still numbers.
    - Done: repeated blocks share templates (`HardwareGauge` for the nine ring gauges; the FX tiles, mascot tiles and "Collecting…" text already had one).
    - Optional: `TaskbarSectionView.xaml.cs` fills its combo boxes in code and saves through one handler each instead of binding. The offset rows already share `OffsetStepper`.
    - Fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and fixed-height clipped chart boxes in Hardware (100 and 152 px) only work at the dock's fixed width and text size.

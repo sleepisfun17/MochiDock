@@ -76,7 +76,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,1">
-                                    <TextBlock Text="{Binding Label}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource CardBodyText}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Label}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource CardBodyText}" FontSize="{StaticResource IslandEmphasisFontSize}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </DataTemplate>
