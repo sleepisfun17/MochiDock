@@ -5,7 +5,6 @@ using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.ViewModels;
 using CheckBox = System.Windows.Controls.CheckBox;
-using ComboBox = System.Windows.Controls.ComboBox;
 using UserControl = System.Windows.Controls.UserControl;
 
 namespace MochiDock.Views.Cards;
@@ -437,36 +436,14 @@ public partial class QuickControlsCardView : UserControl
                 return list;
             }, cts.Token);
             if (version != _displayVersion || _monitors != monitors) return;
-            var inputBoxes = ShowDisplays(displays);
-            // The input lists come from each monitor's capabilities string, which is slow: the sliders are usable meanwhile.
-            foreach (var (display, combo) in inputBoxes)
-                _ = LoadInputOptionsAsync(monitors, version, display, combo);
+            ShowDisplays(displays);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
     }
 
-    private async Task LoadInputOptionsAsync(ExternalMonitorService monitors, int version, DisplayControlInfo display, ComboBox combo)
+    private void ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
     {
-        try
-        {
-            var options = await Task.Run(() => monitors.GetInputOptions(display.Id, display.InputSource));
-            if (version != _displayVersion || _monitors != monitors) return;
-            _updating = true;
-            try
-            {
-                combo.ItemsSource = options;
-                combo.SelectedItem = options.FirstOrDefault(o => o.Value == display.InputSource);
-                combo.IsEnabled = true;
-            }
-            finally { _updating = false; }
-        }
-        catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
-    }
-
-    private List<(DisplayControlInfo Display, ComboBox Combo)> ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
-    {
-        var inputBoxes = new List<(DisplayControlInfo, ComboBox)>();
         _updating = true;
         try
         {
@@ -485,60 +462,11 @@ public partial class QuickControlsCardView : UserControl
                 });
                 if (d.Brightness is { } b) block.Children.Add(MakeRow(d, Channel.Brightness, "Brightness", b));
                 if (d.Contrast is { } c) block.Children.Add(MakeRow(d, Channel.Contrast, "Contrast", c));
-                if (d.InputSource is { } input)
-                {
-                    var combo = MakeInputRow(block, d, input);
-                    inputBoxes.Add((d, combo));
-                }
                 DisplaysPanel.Children.Add(block);
             }
             DisplaysHint.Text = QuickControlsPolicy.DisplaysHint(displays.Count);
         }
         finally { _updating = false; }
-        return inputBoxes;
-    }
-
-    private ComboBox MakeInputRow(StackPanel block, DisplayControlInfo display, uint current)
-    {
-        var row = new Grid { Margin = new Thickness(0, 3, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var label = new TextBlock
-        {
-            Text = "Input",
-            VerticalAlignment = VerticalAlignment.Center,
-            Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
-        };
-        var combo = new ComboBox
-        {
-            Style = (Style)FindResource("ModernDarkComboBox"),
-            DisplayMemberPath = nameof(DdcInputOption.Name),
-            Tag = display.Id,
-            IsEnabled = false, // until the monitor's list arrives
-            // The current input shows at once; the full list replaces it when it arrives.
-            ItemsSource = new[] { new DdcInputOption(current, DdcInputs.Name(current)) },
-            SelectedIndex = 0,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-            MinWidth = 130,
-        };
-        System.Windows.Automation.AutomationProperties.SetName(combo, $"{display.Name} input");
-        combo.SelectionChanged += Input_Changed;
-        Grid.SetColumn(combo, 1);
-        row.Children.Add(label);
-        row.Children.Add(combo);
-        block.Children.Add(row);
-        return combo;
-    }
-
-    private async void Input_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_updating || sender is not ComboBox { Tag: string id, SelectedItem: DdcInputOption option } combo) return;
-        var monitors = _monitors;
-        if (monitors == null) return;
-        // The monitor may go dark when the new input has no signal; the change is the user's own choice.
-        bool ok = await Task.Run(() => monitors.SetInput(id, option.Value));
-        if (!ok && _monitors == monitors) combo.ToolTip = "The monitor did not accept this input.";
     }
 
     private Grid MakeRow(DisplayControlInfo display, Channel channel, string label, int percent)

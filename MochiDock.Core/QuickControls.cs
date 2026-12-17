@@ -45,7 +45,7 @@ public static class QuickControlsPolicy
 /// One display the Controls tab can adjust. <see cref="Brightness"/> and <see cref="Contrast"/> are whole percents, or null when the
 /// display does not answer that control. <see cref="Id"/> is stable while the card is open (the built-in panel is <see cref="BuiltInId"/>).
 /// </summary>
-public sealed record DisplayControlInfo(string Id, string Name, bool IsBuiltIn, int? Brightness, int? Contrast, uint? InputSource = null)
+public sealed record DisplayControlInfo(string Id, string Name, bool IsBuiltIn, int? Brightness, int? Contrast)
 {
     public const string BuiltInId = "builtin";
 }
@@ -77,86 +77,6 @@ public static class DdcPolicy
         string d = (description ?? "").Trim();
         if (d.Length > 0 && !d.StartsWith("Generic", StringComparison.OrdinalIgnoreCase)) return d;
         return total <= 1 ? "Monitor" : $"Monitor {index + 1}";
-    }
-}
-
-/// <summary>One choice in a monitor's input-source list: the MCCS value and the name shown for it.</summary>
-public sealed record DdcInputOption(uint Value, string Name);
-
-/// <summary>
-/// Input-source switching over DDC/CI (VCP feature 0x60). Monitors do not all number their inputs the same way, so the list comes from
-/// the monitor's own capabilities string when it answers; otherwise the common values are offered.
-/// </summary>
-public static class DdcInputs
-{
-    public const byte Code = 0x60;
-
-    /// <summary>The usual MCCS inputs, offered when the monitor does not report its own list.</summary>
-    public static IReadOnlyList<uint> Common { get; } = [0x0F, 0x10, 0x11, 0x12];
-
-    public static string Name(uint value) => value switch
-    {
-        0x01 => "VGA 1",
-        0x02 => "VGA 2",
-        0x03 => "DVI 1",
-        0x04 => "DVI 2",
-        0x0F => "DisplayPort 1",
-        0x10 => "DisplayPort 2",
-        0x11 => "HDMI 1",
-        0x12 => "HDMI 2",
-        0x13 => "HDMI 3",
-        0x1B => "USB-C",
-        _ => $"Input 0x{value:X2}",
-    };
-
-    /// <summary>
-    /// The input values a capabilities string lists, for example "...vcp(02 10 60(11 12 0F) 62)..." gives 0x11, 0x12, 0x0F.
-    /// Empty when the string has no 0x60 entry or cannot be read.
-    /// </summary>
-    public static IReadOnlyList<uint> ParseSupported(string? capabilities)
-    {
-        if (string.IsNullOrEmpty(capabilities)) return [];
-        int start = capabilities.IndexOf("vcp(", StringComparison.OrdinalIgnoreCase);
-        if (start < 0) return [];
-        int i = start + 4;
-        int depth = 1;
-        string token = "";
-        while (i < capabilities.Length && depth > 0)
-        {
-            char c = capabilities[i];
-            if (depth == 1)
-            {
-                if (Uri.IsHexDigit(c)) { token += c; i++; continue; }
-                if (c == '(' && token.Equals("60", StringComparison.OrdinalIgnoreCase))
-                    return ReadValues(capabilities, i + 1);
-                if (c == '(') depth++;
-                else if (c == ')') depth--;
-                token = "";
-            }
-            else
-            {
-                if (c == '(') depth++;
-                else if (c == ')') depth--;
-            }
-            i++;
-        }
-        return [];
-    }
-
-    private static List<uint> ReadValues(string text, int from)
-    {
-        var values = new List<uint>();
-        foreach (var part in text[from..].Split(')')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            if (uint.TryParse(part, System.Globalization.NumberStyles.HexNumber, null, out var v) && !values.Contains(v)) values.Add(v);
-        return values;
-    }
-
-    /// <summary>The list to show: the supported values (or the common ones) with the current input always included and named.</summary>
-    public static IReadOnlyList<DdcInputOption> Options(IReadOnlyList<uint> supported, uint? current)
-    {
-        var values = (supported.Count > 0 ? supported : Common).ToList();
-        if (current is { } c && !values.Contains(c)) values.Add(c);
-        return values.Select(v => new DdcInputOption(v, Name(v))).ToList();
     }
 }
 
