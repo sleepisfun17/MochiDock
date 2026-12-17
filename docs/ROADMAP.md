@@ -88,7 +88,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 1. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
    - Done: XAML uses the shared text sizes, with 10 as the smallest. Left: the 11.5, 12.5, 13.5 and display sizes are still numbers.
    - Done: repeated blocks share templates (`HardwareGauge` for the nine ring gauges; the FX tiles, mascot tiles and "Collecting…" text already had one).
-   - `TaskbarSectionView.xaml.cs` fills combo boxes and saves through event handlers instead of binding, and repeats the offset −/+/reset handlers three times; a shared stepper control would remove them.
+   - Optional: `TaskbarSectionView.xaml.cs` fills its combo boxes in code and saves through one handler each instead of binding. The offset rows already share `OffsetStepper`.
    - Fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and fixed-height clipped chart boxes in Hardware (100 and 152 px) only work at the dock's fixed width and text size.
 2. **Smaller `MainViewModel.cs`** (medium to large): the gaming and locked-screen summaries are the biggest parts left.
 3. **Translations** (large): Japanese and Indonesian.
