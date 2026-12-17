@@ -178,6 +178,8 @@ public partial class MainWindow
         // Focus + weather: Mochi, the timer, then the tomato and the weather. Both side columns are 102 wide in this state
         // (PillCol0/PillCol2 in MainWindow.xaml), so the width is measured: a fixed 195 left the timer's column no room at all.
         if (_viewModel.IsBothPomodoroAndWeatherInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(FocusWeatherSideColumn, FocusWeatherSideColumn, MeasureCapsuleText(FocusTimerSample), TickerChrome);
+        // Sized to its text: at the resting width only the first few characters of the title showed, with no time left.
+        if (_viewModel.IsMeetingInMainPill) return MochiDock.Core.CapsuleWidths.ForMeeting(MeasureCapsuleText(_viewModel.CompactCapsuleText));
         if (_viewModel.IsWeatherInMainPill) return 195; // weather without the clock layout measured yet (the badge not laid out)
         if (_viewModel.IsPomodoroInMainPill) return 260; // Focus timer pill
         return 125; // Resting state: symmetrical pill showing [ Mascot  11:13 ]

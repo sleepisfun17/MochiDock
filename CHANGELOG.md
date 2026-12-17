@@ -6,6 +6,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- The meeting countdown in the capsule was cut to the first few characters of the title, hiding "in N min"; the capsule now widens to fit it, and longer text scrolls.
 - Quick settings on a PC with one display: the display button sat above its **Display** label; the "Only one display connected" note is now beside the button.
 
 ### Changed

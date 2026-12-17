@@ -558,6 +558,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                     // The countdown starts or ends: the weather, Pomodoro and prayer modes give way to it or come back.
                     _meetingInPill = meetingInPill;
                     OnPropertyChanged(nameof(IsMeetingInMainPill));
+                    OnPropertyChanged(nameof(IsCompactMarqueeEnabled));
                     RaiseCapsuleStateChanged();
                 }
                 else if (!_isExpanded && !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill)
@@ -1414,7 +1415,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     /// <summary>Set by DashboardBridge while a dashboard client is connected, so hardware readings keep coming with the Stats card closed.</summary>
     public bool HasExternalStatsConsumer { get; set; }
-    public bool IsCompactMarqueeEnabled => HasActiveMedia || IsNotificationInMainPill;
+    public bool IsCompactMarqueeEnabled => HasActiveMedia || IsNotificationInMainPill || IsMeetingInMainPill;
 
     private bool _isStatsPinnedToCapsule;
     public bool IsStatsPinnedToCapsule
