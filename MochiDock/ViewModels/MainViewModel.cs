@@ -1983,6 +1983,12 @@ public partial class MainViewModel : INotifyPropertyChanged
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
     }
 
+    /// <summary>Shows a card and expands the dock. A manual choice is remembered as the card to return to; an automatic one is not.</summary>
+    private void OpenCard(IslandCardType card, bool rememberSelection)
+    {
+        if (rememberSelection) NavigateManually(card); else ActiveCardType = card;
+        IsExpanded = true;
+    }
     public void ShowMedia(bool rememberSelection = true)
     {
         RefreshAudioDeviceName();
@@ -2083,40 +2089,24 @@ public partial class MainViewModel : INotifyPropertyChanged
         IsExpanded = true;
     }
 
-    public void ShowSettings(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Settings); else ActiveCardType = IslandCardType.Settings;
-        IsExpanded = true;
-    }
+    public void ShowSettings(bool rememberSelection = true) => OpenCard(IslandCardType.Settings, rememberSelection);
 
-    public void ShowWeather(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Weather); else ActiveCardType = IslandCardType.Weather;
-        IsExpanded = true;
-    }
+    public void ShowWeather(bool rememberSelection = true) => OpenCard(IslandCardType.Weather, rememberSelection);
 
-    public void ShowPomodoro(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Pomodoro); else ActiveCardType = IslandCardType.Pomodoro;
-        IsExpanded = true;
-    }
+    public void ShowPomodoro(bool rememberSelection = true) => OpenCard(IslandCardType.Pomodoro, rememberSelection);
 
-    public void ShowPrayer(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Prayer); else ActiveCardType = IslandCardType.Prayer;
-        IsExpanded = true;
-    }
+    public void ShowPrayer(bool rememberSelection = true) => OpenCard(IslandCardType.Prayer, rememberSelection);
 
     public void ShowFileShelf(bool rememberSelection = true) { OnPropertyChanged(nameof(PhoneDropAddresses)); if (rememberSelection) NavigateManually(IslandCardType.FileShelf); else ActiveCardType = IslandCardType.FileShelf; IsExpanded = true; }
-    public void ShowClipboard(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Clipboard); else ActiveCardType = IslandCardType.Clipboard; IsExpanded = true; }
-    public void ShowAiUsage(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.AiUsage); else ActiveCardType = IslandCardType.AiUsage; IsExpanded = true; }
-    public void ShowScript(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Script); else ActiveCardType = IslandCardType.Script; IsExpanded = true; }
-    public void ShowDownloads(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Downloads); else ActiveCardType = IslandCardType.Downloads; IsExpanded = true; }
-    public void ShowCountdowns(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Countdowns); else ActiveCardType = IslandCardType.Countdowns; IsExpanded = true; }
-    public void ShowWeek(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Week); else ActiveCardType = IslandCardType.Week; IsExpanded = true; }
-    public void ShowGames(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Games); else ActiveCardType = IslandCardType.Games; IsExpanded = true; }
+    public void ShowClipboard(bool rememberSelection = true) => OpenCard(IslandCardType.Clipboard, rememberSelection);
+    public void ShowAiUsage(bool rememberSelection = true) => OpenCard(IslandCardType.AiUsage, rememberSelection);
+    public void ShowScript(bool rememberSelection = true) => OpenCard(IslandCardType.Script, rememberSelection);
+    public void ShowDownloads(bool rememberSelection = true) => OpenCard(IslandCardType.Downloads, rememberSelection);
+    public void ShowCountdowns(bool rememberSelection = true) => OpenCard(IslandCardType.Countdowns, rememberSelection);
+    public void ShowWeek(bool rememberSelection = true) => OpenCard(IslandCardType.Week, rememberSelection);
+    public void ShowGames(bool rememberSelection = true) => OpenCard(IslandCardType.Games, rememberSelection);
     public void ShowQuickControls() { NavigateManually(IslandCardType.QuickControls); IsExpanded = true; }
-    public void ShowRoom(bool rememberSelection = true) { if (rememberSelection) NavigateManually(IslandCardType.Room); else ActiveCardType = IslandCardType.Room; IsExpanded = true; }
+    public void ShowRoom(bool rememberSelection = true) => OpenCard(IslandCardType.Room, rememberSelection);
 
     public void AddTask(string input, int? explicitMinutes = null, DateTime? selectedDate = null) => _tasksService.AddTaskWithNaturalLanguage(input, explicitMinutes, selectedDate);
     public void EditTask(TodoTaskItem task, string input, int? explicitMinutes = null, DateTime? selectedDate = null)

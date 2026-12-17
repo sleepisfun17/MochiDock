@@ -105,11 +105,7 @@ public partial class MainViewModel
         });
     }
 
-    public void ShowApps(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Apps); else ActiveCardType = IslandCardType.Apps;
-        IsExpanded = true;
-    }
+    public void ShowApps(bool rememberSelection = true) => OpenCard(IslandCardType.Apps, rememberSelection);
 
     public void OpenCurrentApp()
     {
