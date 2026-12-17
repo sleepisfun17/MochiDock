@@ -53,7 +53,6 @@ public partial class QuickControlsCardView : UserControl
         // Mic mute, the theme and the hotspot have no change event here, so they are re-read while the card is open.
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
         _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); };
-        ShowPresets();
     }
 
     private void AddTile(string key, string label, string iconKey)
@@ -99,6 +98,7 @@ public partial class QuickControlsCardView : UserControl
     private void Card_Loaded(object sender, RoutedEventArgs e)
     {
         if (_service != null) return;
+        ShowPresets(); // here, not in the constructor: the dock's menu styles and the settings are only reachable once the card is in the window
         _cts = new CancellationTokenSource();
         _service = new QuickControlsService();
         _monitors = new ExternalMonitorService();
