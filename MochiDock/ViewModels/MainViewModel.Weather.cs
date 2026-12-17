@@ -42,4 +42,75 @@ public partial class MainViewModel
         ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
         NotifyHardwareNotice();
     }
+
+    private int _weatherPollGeneration;
+    private CancellationTokenSource? _weatherPollCts;
+
+    public Task<LocationGeocodeResult> ResolveLocationAsync(string query, CancellationToken cancellationToken = default) =>
+        _weatherService.ResolveLocationAsync(query, cancellationToken);
+
+    public async Task PollWeatherAsync(bool throwOnError = false)
+    {
+        int generation = ++_weatherPollGeneration;
+        _weatherPollCts?.Cancel();
+        _weatherPollCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _weatherPollCts = cts;
+
+        string city = string.IsNullOrWhiteSpace(_settings?.WeatherCity) ? "Tokyo" : _settings!.WeatherCity.Trim();
+        bool cityChanged = !string.Equals(_currentWeatherCity, city, StringComparison.OrdinalIgnoreCase);
+
+        App.BeginOnUI(() =>
+        {
+            IsWeatherLoading = true;
+            if (cityChanged) WeatherInfo = null;
+            OnPropertyChanged(nameof(WeatherDisplayText));
+            OnPropertyChanged(nameof(WeatherConditionText));
+            OnPropertyChanged(nameof(WeatherCityDisplay));
+            OnPropertyChanged(nameof(CompactCapsuleText));
+        });
+
+        WeatherInfo? weather = null;
+        Exception? failure = null;
+        try
+        {
+            weather = await _weatherService.GetWeatherAsync(city, cts.Token);
+            if (weather == null) failure = new InvalidOperationException("Could not load weather data.");
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Weather", ex);
+            failure = ex;
+        }
+        finally
+        {
+            App.BeginOnUI(() =>
+            {
+                if (generation != _weatherPollGeneration) return;
+                string activeCity = string.IsNullOrWhiteSpace(_settings?.WeatherCity) ? "Tokyo" : _settings!.WeatherCity.Trim();
+                if (!string.Equals(city, activeCity, StringComparison.OrdinalIgnoreCase)) return;
+                IsWeatherLoading = false;
+                if (weather != null)
+                {
+                    WeatherInfo = weather;
+                    _currentWeatherCity = city;
+                    CheckRainSoon(weather);
+                }
+                OnPropertyChanged(nameof(WeatherDisplayText));
+                OnPropertyChanged(nameof(WeatherConditionText));
+                OnPropertyChanged(nameof(WeatherCityDisplay));
+                OnPropertyChanged(nameof(CompactCapsuleText));
+            });
+        }
+        if (throwOnError && failure != null) throw failure;
+    }
+
+    public async Task RefreshWeatherAsync()
+    {
+        await PollWeatherAsync(throwOnError: true);
+    }
 }
