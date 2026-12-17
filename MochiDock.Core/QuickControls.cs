@@ -166,3 +166,50 @@ public static class QuickToggleText
     public static string Microphone(bool muted) => muted ? "Muted" : "Live";
     public static string Theme(bool light) => light ? "Light" : "Dark";
 }
+
+/// <summary>A named brightness (and optional contrast) level that the Controls tab applies to every display at once.</summary>
+public sealed class BrightnessPreset
+{
+    public string Name { get; set; } = "";
+    public int Brightness { get; set; } = 50;
+    /// <summary>Null leaves each display's contrast alone.</summary>
+    public int? Contrast { get; set; }
+}
+
+public static class BrightnessPresets
+{
+    public const int MaxCount = 4;
+    public const int MaxNameLength = 12;
+
+    public static List<BrightnessPreset> Defaults() =>
+    [
+        new() { Name = "Day", Brightness = 80 },
+        new() { Name = "Night", Brightness = 30 },
+        new() { Name = "Movie", Brightness = 50 },
+    ];
+
+    /// <summary>Cleans a stored list: trims names, clamps levels, drops blanks and duplicates, caps the count. An empty result falls back to the defaults.</summary>
+    public static List<BrightnessPreset> Normalize(IEnumerable<BrightnessPreset>? stored)
+    {
+        var result = new List<BrightnessPreset>();
+        foreach (var p in stored ?? [])
+        {
+            if (p is null) continue;
+            var name = (p.Name ?? "").Trim();
+            if (name.Length == 0) continue;
+            if (name.Length > MaxNameLength) name = name[..MaxNameLength];
+            if (result.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
+            result.Add(new BrightnessPreset
+            {
+                Name = name,
+                Brightness = QuickControlsPolicy.ClampBrightness(p.Brightness),
+                Contrast = p.Contrast is { } c ? QuickControlsPolicy.ClampBrightness(c) : null,
+            });
+            if (result.Count == MaxCount) break;
+        }
+        return result.Count > 0 ? result : Defaults();
+    }
+
+    public static string Summary(BrightnessPreset p) =>
+        p.Contrast is { } c ? $"Brightness {p.Brightness}%, contrast {c}%" : $"Brightness {p.Brightness}%";
+}

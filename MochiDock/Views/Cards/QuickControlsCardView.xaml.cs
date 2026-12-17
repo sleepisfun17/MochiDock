@@ -35,6 +35,7 @@ public partial class QuickControlsCardView : UserControl
     private readonly Dictionary<string, Tile> _tiles = [];
     private readonly Dictionary<SliderKey, int> _pending = [];
     private readonly Dictionary<SliderKey, TextBlock> _valueTexts = [];
+    private readonly Dictionary<SliderKey, Slider> _sliders = [];
     private readonly DispatcherTimer _writeTimer;
     private readonly DispatcherTimer _pollTimer;
     private bool _muted;
@@ -53,6 +54,7 @@ public partial class QuickControlsCardView : UserControl
         // Mic mute, the theme and the hotspot have no change event here, so they are re-read while the card is open.
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
         _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); };
+        ShowPresets();
     }
 
     private void AddTile(string key, string label, string iconKey)
@@ -258,6 +260,63 @@ public partial class QuickControlsCardView : UserControl
         if (_audio == audio) ShowVolume((float)VolumeSlider.Value, muted);
     }
 
+    // ---- Presets ----------------------------------------------------------------------------------------------------------------------
+    private MainViewModel? Vm => DataContext as MainViewModel;
+
+    private List<BrightnessPreset> CurrentPresets() => BrightnessPresets.Normalize(Vm?.Settings?.BrightnessPresets);
+
+    private void ShowPresets()
+    {
+        PresetsPanel.Children.Clear();
+        foreach (var preset in CurrentPresets())
+        {
+            var save = new MenuItem { Header = "Save current levels here", Tag = preset.Name };
+            save.Click += PresetSave_Click;
+            var button = new Button
+            {
+                Content = preset.Name,
+                Style = (Style)FindResource("IslandSubCardActionButton"),
+                Padding = new Thickness(10, 3, 10, 3),
+                Margin = new Thickness(0, 0, 6, 0),
+                Tag = preset.Name,
+                ToolTip = $"{BrightnessPresets.Summary(preset)} on every display. Right-click to save the current levels here.",
+                ContextMenu = new ContextMenu { Items = { save } },
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset");
+            button.Click += Preset_Click;
+            PresetsPanel.Children.Add(button);
+        }
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string name }) return;
+        var preset = CurrentPresets().FirstOrDefault(p => p.Name == name);
+        if (preset == null) return;
+        // The sliders carry the change; their handler queues the writes like a drag would.
+        foreach (var (key, slider) in _sliders)
+        {
+            if (key.Channel == Channel.Brightness) slider.Value = preset.Brightness;
+            else if (preset.Contrast is { } contrast) slider.Value = contrast;
+        }
+    }
+
+    private void PresetSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name } || Vm is not { } vm) return;
+        // The first display stands for all of them.
+        var first = _sliders.Keys.FirstOrDefault(k => k.Channel == Channel.Brightness);
+        if (first == null) return;
+        int brightness = QuickControlsPolicy.ClampBrightness(_sliders[first].Value);
+        int? contrast = _sliders.TryGetValue(new SliderKey(first.DisplayId, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
+        var list = CurrentPresets();
+        var target = list.FirstOrDefault(p => p.Name == name);
+        if (target == null) return;
+        target.Brightness = brightness;
+        target.Contrast = contrast;
+        vm.UpdateSettings(s => s.BrightnessPresets = list);
+        ShowPresets();
+    }
     // ---- Displays ---------------------------------------------------------------------------------------------------------------------
     private async Task RefreshDisplaysAsync()
     {
@@ -311,6 +370,7 @@ public partial class QuickControlsCardView : UserControl
         {
             DisplaysPanel.Children.Clear();
             _valueTexts.Clear();
+            _sliders.Clear();
             foreach (var d in displays)
             {
                 var block = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -412,6 +472,7 @@ public partial class QuickControlsCardView : UserControl
         };
         slider.ValueChanged += Display_Changed;
         _valueTexts[key] = value;
+        _sliders[key] = slider;
         Grid.SetColumn(slider, 1);
         Grid.SetColumn(value, 2);
         row.Children.Add(name);

@@ -149,3 +149,41 @@ public class DdcInputsTests
         Assert.Equal("Dark", QuickToggleText.Theme(false));
     }
 }
+
+public class BrightnessPresetsTests
+{
+    [Fact]
+    public void Normalize_FallsBackToDefaults_WhenEmptyOrNull()
+    {
+        Assert.Equal(["Day", "Night", "Movie"], BrightnessPresets.Normalize(null).Select(p => p.Name));
+        Assert.Equal(3, BrightnessPresets.Normalize([]).Count);
+    }
+
+    [Fact]
+    public void Normalize_TrimsClampsAndDropsBlanksAndDuplicates()
+    {
+        var result = BrightnessPresets.Normalize(
+        [
+            new BrightnessPreset { Name = "  Reading  ", Brightness = 250, Contrast = -5 },
+            new BrightnessPreset { Name = "reading", Brightness = 10 },
+            new BrightnessPreset { Name = "   ", Brightness = 10 },
+        ]);
+        var only = Assert.Single(result);
+        Assert.Equal("Reading", only.Name);
+        Assert.Equal(100, only.Brightness);
+        Assert.Equal(0, only.Contrast);
+    }
+
+    [Fact]
+    public void Normalize_CapsCountAndNameLength()
+    {
+        var many = Enumerable.Range(0, 9).Select(i => new BrightnessPreset { Name = "A very long preset name " + i, Brightness = 40 });
+        var result = BrightnessPresets.Normalize(many);
+        Assert.True(result.Count <= BrightnessPresets.MaxCount);
+        Assert.All(result, p => Assert.True(p.Name.Length <= BrightnessPresets.MaxNameLength));
+    }
+
+    [Fact]
+    public void Summary_MentionsContrastOnlyWhenSet() =>
+        Assert.Equal("Brightness 30%, contrast 60%", BrightnessPresets.Summary(new BrightnessPreset { Name = "x", Brightness = 30, Contrast = 60 }));
+}
