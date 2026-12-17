@@ -13,6 +13,9 @@
                 <s:SettingRow Label="Auto-settle notifications" Description="A new notification shows in the capsule for a few seconds, then shrinks to a small bubble until you open or clear it.">
                     <CheckBox IsChecked="{Binding AutoSettleNotifications, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Network status alerts" Description="A capsule notice when the internet connection is lost, comes back or keeps timing out. Uses the ping hosts from Gaming, and a Windows connectivity check before it calls a loss. Tap it to open Network.">
+                    <CheckBox IsChecked="{Binding NetworkStatusAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
                 <s:SettingRow Label="Mute WhatsApp" Description="No pop-ups for WhatsApp messages.">
                     <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
                 </s:SettingRow>

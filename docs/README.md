@@ -6,6 +6,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 
 | Path | Contents |
 | --- | --- |
+| Network status alerts | Turn the network adapter off: within about 10 s the capsule shows "Internet connection lost" (tap opens Network, status reads Offline or No internet). Turn it on: "Back online · was down N s". On a network that blocks ping but has internet there is no alert. No alert right after starting, waking or unlocking the PC. Snooze and quiet hours hide it; during a game it appears as a text line. |
 | `MochiDock/` | WPF application (`net10.0-windows10.0.19041.0`): `Views/`, `ViewModels/`, `Services/`, `Models/`, `Controls/`, `Scripts/` (logon-task scripts copied next to the exe) |
 | `MochiDock.Core/` | Pure logic with no WPF or I/O dependencies (policies, parsers, validation, Outlook COM reader) |
 | `MochiDock.OutlookHelper/` | Non-elevated helper process that reads Outlook Classic over a named pipe |

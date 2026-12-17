@@ -57,7 +57,13 @@
 
                 <Grid Margin="0,2">
                     <TextBlock Style="{StaticResource HardwareBody}" Text="Status" Foreground="{DynamicResource IslandSecondaryInkBrush}" />
-                    <TextBlock Style="{StaticResource HardwareBody}" HorizontalAlignment="Right" Text="{Binding HardwareStats.NetStatusText}" Foreground="{DynamicResource IslandGreenBrush}" />
+                    <TextBlock HorizontalAlignment="Right" Text="{Binding HardwareStats.NetStatusText}">
+                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource HardwareBody}"><Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}"/><Style.Triggers>
+                            <DataTrigger Binding="{Binding HardwareStats.NetStatusText}" Value="Offline"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding HardwareStats.NetStatusText}" Value="No internet"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding HardwareStats.NetStatusText}" Value="Unstable"><Setter Property="Foreground" Value="{DynamicResource IslandOrangeBrush}"/></DataTrigger>
+                        </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                 </Grid>
 
                 <Grid Margin="0,2">

@@ -140,6 +140,7 @@ public partial class MainViewModel
         PruneSuppressedNotifications();
         RefreshMascotMood();
         _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
+        ApplyConnectionMonitor();
         _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
 
         if (effects.HasFlag(SettingsApply.Theme)) ApplyCapsuleTheme(_settings.CapsuleTheme);

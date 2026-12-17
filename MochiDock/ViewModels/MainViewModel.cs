@@ -715,6 +715,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
         _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
         _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
+        ApplyConnectionMonitor();
 
         _settings.LastActiveCardType = ValidManualCard();
         _settings.ActiveSystemModule = MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
@@ -1071,8 +1072,8 @@ public partial class MainViewModel : INotifyPropertyChanged
     private long _hardwareSampleSeq;
     private long _appliedHardwareSampleSeq;
 
-    public void StopHardwareCapture(){EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
-    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
+    public void StopHardwareCapture(){_connection?.Dispose();EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
+    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyConnectionMonitor();Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
     public void ConfigureFx(FxRatesService service){Fx=service;OnPropertyChanged(nameof(Fx));}
@@ -1813,6 +1814,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             case CapsuleNoticeKind.Fasting: ShowPrayer(false); break;
             case CapsuleNoticeKind.AiUsage: ShowAiUsage(false); break;
             case CapsuleNoticeKind.DeviceBattery: SelectSystemModule("Battery"); ShowHardware(false); break;
+            case CapsuleNoticeKind.Network: SelectSystemModule("Network"); ShowHardware(false); break;
             default: ShowHardware(false); break;   // hardware alerts and the PUBG result
         }
     }
@@ -2276,6 +2278,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();
         Fx?.Configure(ShowFxRatesTab,true);
         _isWorkstationLocked = true;
+        ApplyConnectionMonitor();
         Battery.ApplyConfiguration();   // device scans pause while the PC is locked
         Taskbar.ApplySampler();   // the readout sampler pauses while the PC is locked
         NotifyPrayerPresentation();
@@ -2298,6 +2301,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _prayerReminders.Reset(DateTimeOffset.UtcNow);
         _mediaService.SetSuspended(false);
         _isWorkstationLocked = false;
+        ApplyConnectionMonitor();
         Taskbar.ApplySampler();
         NotifyPrayerPresentation();
         Fx?.Configure(ShowFxRatesTab,!_displayAwake);Battery.ApplyConfiguration();

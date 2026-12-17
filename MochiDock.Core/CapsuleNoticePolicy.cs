@@ -24,6 +24,8 @@ public enum CapsuleNoticeKind
     WeekReview,
     /// <summary>A qadha fast is planned for tomorrow.</summary>
     Fasting,
+    /// <summary>The internet connection was lost, came back, or keeps timing out (the Network page).</summary>
+    Network,
 }
 
 /// <summary>The rules that depend only on the notice kind: when it needs hardware alerts on, the Hardware mute, and the tooltip.</summary>
@@ -54,6 +56,7 @@ public static class CapsuleNoticePolicy
         CapsuleNoticeKind.Fasting => "Open Prayer",
         CapsuleNoticeKind.AiUsage => "Open AI Usage",
         CapsuleNoticeKind.DeviceBattery => "Open Battery",
+        CapsuleNoticeKind.Network => "Open Network",
         _ => "Open Stats",
     };
 }

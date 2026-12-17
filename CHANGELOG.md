@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Network status alerts: a capsule notice when the internet connection is lost, when it comes back (with how long it was down) and when pings keep timing out. A loss is only called after the ping hosts fail three times in a row and a Windows connectivity check (one request to msftconnecttest.com, at most every 10 seconds, only while pings fail) also fails, so a network that blocks ping is not flagged. The Network page status now shows No internet or Unstable. Tap the notice to open Network. Turn it off in Settings > Notifications; nothing is probed while it is off.
+
 ### Changed
 
 - Ping: when the ping host does not answer, two backup hosts (8.8.8.8 and 9.9.9.9) are tried, so one blocked host no longer shows "—". They are listed in Settings > Gaming > Backup ping hosts, and the Network page tooltip names the host that answered.

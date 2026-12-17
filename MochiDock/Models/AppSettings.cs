@@ -322,6 +322,8 @@ public class AppSettings
     public bool ShowWeatherInCapsule { get; set; } = true;
     /// <summary>A short capsule notice when rain, snow or a thunderstorm is expected within the hour.</summary>
     public bool RainSoonNotice { get; set; } = true;
+    /// <summary>Warn in the capsule when the internet connection is lost, comes back or keeps timing out. The ping hosts do the probing, only while this is on.</summary>
+    public bool NetworkStatusAlerts { get; set; } = true;
     /// <summary>Resting capsule with weather: "EqualEdges" (clock exactly centred, Mochi and the weather at the edges) or "EvenSpacing" (the same space before, between and after the three items). "EqualGaps" from an earlier build reads as EvenSpacing.</summary>
     public string CapsuleClockLayout { get; set; } = "EqualEdges";
     /// <summary>How dates are shown: "Automatic" (Windows region), "YearFirst" (2026/11/19 木), "DayFirst", "MonthFirst" or "Iso". See <see cref="MochiDock.Core.DateDisplay"/>.</summary>

@@ -719,6 +719,8 @@ public sealed class HardwareMonitorService : IDisposable
     private bool _capturing;
     /// <summary>The hosts pinged for the network readout and the game session ping numbers: the chosen one first, then backups.</summary>
     public IReadOnlyList<string> PingHosts { get; set; } = MochiDock.Core.PingHosts.Build(null, MochiDock.Core.PingHosts.DefaultBackups);
+    /// <summary>What the connection monitor last decided, for the Network page's status line (set by the view model).</summary>
+    public volatile MochiDock.Core.ConnectionState ConnectionHealth;
     /// <summary>Bytes or bits for the Stats card's network speeds; follows the taskbar's network unit setting.</summary>
     public MochiDock.Core.TaskbarNetworkUnit NetworkUnit { get; set; } = MochiDock.Core.TaskbarNetworkUnit.Bytes;
     private readonly object _captureGate = new();
@@ -1825,7 +1827,7 @@ private float _lastGpuUsage;
         stats.DownloadSpeedMbps = _cachedNetDownloadBytesPerSec / (1024.0 * 1024.0);
         stats.UploadSpeedMbps = _cachedNetUploadBytesPerSec / (1024.0 * 1024.0);
         stats.NetInterfaceName = _detectedNicName;
-        stats.NetStatusText = _isNicOnline ? "Connected" : "Offline";
+        stats.NetStatusText = MochiDock.Core.ConnectionNotices.StatusText(_isNicOnline, ConnectionHealth);
         stats.NetIpAddress = _detectedNicIp;
         stats.NetMacAddress = _detectedNicMac;
         stats.NetLinkSpeedText = _detectedNicSpeed;
