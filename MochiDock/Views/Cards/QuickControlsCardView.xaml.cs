@@ -75,10 +75,13 @@ public partial class QuickControlsCardView : UserControl
         System.Windows.Automation.AutomationProperties.SetName(box, label);
         box.Checked += Tile_Changed;
         box.Unchecked += Tile_Changed;
-        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText"), Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush") };
+        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText") };
+        status.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var icon = new ContentControl { Content = FindResource(iconKey), Focusable = false, IsTabStop = false, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var title = new TextBlock { Text = label, Style = (Style)FindResource("CardBodyText") };
+        title.SetResourceReference(TextBlock.FontWeightProperty, "IslandPrimaryReadingWeight");
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        text.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("CardHeadingText") });
+        text.Children.Add(title);
         text.Children.Add(status);
 
         var grid = new Grid();
@@ -89,16 +92,17 @@ public partial class QuickControlsCardView : UserControl
         grid.Children.Add(box);
         grid.Children.Add(text);
 
-        TilesGrid.Children.Add(new Border
+        var card = new Border
         {
             Margin = new Thickness(0, 0, 6, 6),
             Padding = new Thickness(10, 8, 10, 8),
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
-            Background = (System.Windows.Media.Brush)FindResource("IslandSubCardBackgroundBrush"),
-            BorderBrush = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush"),
             Child = grid,
-        });
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
+        TilesGrid.Children.Add(card);
         _tiles[key] = new Tile(box, status);
     }
 
@@ -307,18 +311,12 @@ public partial class QuickControlsCardView : UserControl
             var button = new Button
             {
                 Content = saved ? "✓ " + preset.Name : preset.Name,
-                Style = (Style)FindResource("IslandSubCardActionButton"),
-                Padding = new Thickness(10, 3, 10, 3),
+                Style = (Style)FindResource(active || saved ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle"),
                 Margin = new Thickness(0, 0, 6, 4),
                 Tag = preset.Name,
                 ToolTip = BrightnessPresets.Summary(preset) + ". Right-click to save the current levels here, rename or delete.",
                 ContextMenu = menu,
             };
-            if (active || saved)
-            {
-                button.Foreground = (System.Windows.Media.Brush)FindResource("IslandAccentBrush");
-                button.FontWeight = FontWeights.SemiBold;
-            }
             System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset" + (active ? ", active" : ""));
             button.Click += Preset_Click;
             PresetsPanel.Children.Add(button);
@@ -328,8 +326,7 @@ public partial class QuickControlsCardView : UserControl
             var add = new Button
             {
                 Content = "+",
-                Style = (Style)FindResource("IslandSubCardActionButton"),
-                Padding = new Thickness(10, 3, 10, 3),
+                Style = (Style)FindResource("IslandChipButtonStyle"),
                 Margin = new Thickness(0, 0, 6, 4),
                 ToolTip = "Save the current levels as a new preset",
             };
@@ -344,20 +341,21 @@ public partial class QuickControlsCardView : UserControl
     {
         var box = new System.Windows.Controls.TextBox { Text = initial, MaxLength = BrightnessPresets.MaxNameLength, MinWidth = 120, Margin = new Thickness(6) };
         if (TryFindResource("ModernDarkTextBox") is Style boxStyle) box.Style = boxStyle;
+        var chrome = new Border
+        {
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = box,
+        };
+        chrome.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
+        chrome.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
         var popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = anchor,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
             StaysOpen = false,
             AllowsTransparency = true,
-            Child = new Border
-            {
-                Background = (System.Windows.Media.Brush)FindResource("IslandSubCardBackgroundBrush"),
-                BorderBrush = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Child = box,
-            },
+            Child = chrome,
         };
         System.Windows.Automation.AutomationProperties.SetName(box, "Preset name");
         box.KeyDown += (_, e) =>
@@ -540,23 +538,26 @@ public partial class QuickControlsCardView : UserControl
             _sliders.Clear();
             _displayNames.Clear();
             _displayOrder.Clear();
-            foreach (var d in displays)
+            for (int i = 0; i < displays.Count; i++)
             {
+                var d = displays[i];
                 _displayNames[d.Id] = d.Name;
                 _displayOrder.Add(d.Id);
-                var block = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-                block.Children.Add(new TextBlock
+                var block = new StackPanel { Margin = i < displays.Count - 1 ? new Thickness(0, 0, 0, 8) : new Thickness(0) };
+                var heading = new TextBlock
                 {
                     Text = d.Name,
-                    Style = (Style)FindResource("CardCaptionText"),
-                    Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
+                    Style = (Style)FindResource("CardBodyText"),
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                });
+                };
+                heading.SetResourceReference(TextBlock.FontWeightProperty, "IslandPrimaryReadingWeight");
+                block.Children.Add(heading);
                 if (d.Brightness is { } b) block.Children.Add(MakeRow(d, Channel.Brightness, "Brightness", b));
                 if (d.Contrast is { } c) block.Children.Add(MakeRow(d, Channel.Contrast, "Contrast", c));
                 DisplaysPanel.Children.Add(block);
             }
             DisplaysHint.Text = QuickControlsPolicy.DisplaysHint(displays.Count);
+            DisplaysHint.Visibility = string.IsNullOrEmpty(DisplaysHint.Text) ? Visibility.Collapsed : Visibility.Visible;
         }
         finally { _updating = false; }
     }
@@ -574,8 +575,8 @@ public partial class QuickControlsCardView : UserControl
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
             Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
         };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var slider = new Slider
         {
             Minimum = 0, Maximum = 100, SmallChange = 5, LargeChange = 10, Value = percent,
@@ -590,8 +591,9 @@ public partial class QuickControlsCardView : UserControl
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
         };
+        value.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
+        System.Windows.Documents.Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
         slider.ValueChanged += Display_Changed;
         _valueTexts[key] = value;
         _sliders[key] = slider;
