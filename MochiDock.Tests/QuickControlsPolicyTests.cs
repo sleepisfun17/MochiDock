@@ -62,3 +62,43 @@ public class QuickControlsPolicyTests
         Assert.Equal(HeaderTabId.QuickControls, id);
     }
 }
+
+public class DdcPolicyTests
+{
+    [Theory]
+    [InlineData(0u, 100u, 0)]
+    [InlineData(50u, 100u, 50)]
+    [InlineData(32u, 64u, 50)]
+    [InlineData(100u, 100u, 100)]
+    [InlineData(300u, 100u, 100)] // a monitor reporting more than its own maximum
+    public void ToPercent_ScalesTheRawValueToItsMaximum(uint current, uint max, int expected) =>
+        Assert.Equal(expected, DdcPolicy.ToPercent(current, max));
+
+    [Fact]
+    public void ToPercent_IsNullWhenTheMonitorReportsNoRange() => Assert.Null(DdcPolicy.ToPercent(10, 0));
+
+    [Theory]
+    [InlineData(0, 100u, 0u)]
+    [InlineData(50, 64u, 32u)]
+    [InlineData(100, 64u, 64u)]
+    [InlineData(150, 64u, 64u)]
+    [InlineData(-10, 64u, 0u)]
+    public void ToRaw_RoundsAndNeverExceedsTheMaximum(int percent, uint max, uint expected) =>
+        Assert.Equal(expected, DdcPolicy.ToRaw(percent, max));
+
+    [Theory]
+    [InlineData("DELL U2723QE", 0, 2, "DELL U2723QE")]
+    [InlineData("Generic PnP Monitor", 1, 2, "Monitor 2")]
+    [InlineData("Generic PnP Monitor", 0, 1, "Monitor")]
+    [InlineData("", 0, 1, "Monitor")]
+    [InlineData(null, 2, 3, "Monitor 3")]
+    public void DisplayName_KeepsRealNamesAndNumbersGenericOnes(string? description, int index, int total, string expected) =>
+        Assert.Equal(expected, DdcPolicy.DisplayName(description, index, total));
+
+    [Fact]
+    public void DisplaysHint_ExplainsAnEmptyList()
+    {
+        Assert.Contains("DDC/CI", QuickControlsPolicy.DisplaysHint(0));
+        Assert.Equal("", QuickControlsPolicy.DisplaysHint(2));
+    }
+}

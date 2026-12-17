@@ -32,8 +32,50 @@ public static class QuickControlsPolicy
     /// <summary>"60%", or the reason there is no slider when the PC has no built-in display.</summary>
     public static string BrightnessText(int? percent) => percent is { } p ? $"{ClampBrightness(p)}%" : "No built-in display";
 
+    /// <summary>The note under the displays list: empty when something can be adjusted, otherwise why nothing is listed.</summary>
+    public static string DisplaysHint(int count) => count > 0 ? "" : "No adjustable display found. External monitors need DDC/CI turned on in their own menu.";
+
     /// <summary>The hint under the brightness slider: external monitors need DDC/CI, which PowerToys already covers.</summary>
     public static string BrightnessHint(int? percent) => percent is null
         ? "External monitors are not controlled here; PowerToys can do that."
         : "Built-in display only. External monitors: use PowerToys.";
+}
+
+/// <summary>
+/// One display the Controls tab can adjust. <see cref="Brightness"/> and <see cref="Contrast"/> are whole percents, or null when the
+/// display does not answer that control. <see cref="Id"/> is stable while the card is open (the built-in panel is <see cref="BuiltInId"/>).
+/// </summary>
+public sealed record DisplayControlInfo(string Id, string Name, bool IsBuiltIn, int? Brightness, int? Contrast)
+{
+    public const string BuiltInId = "builtin";
+}
+
+/// <summary>Conversions for DDC/CI monitor controls (VESA MCCS): a feature has a current and a maximum raw value, not a percent.</summary>
+public static class DdcPolicy
+{
+    /// <summary>VCP feature codes (MCCS): luminance and contrast.</summary>
+    public const byte BrightnessCode = 0x10;
+    public const byte ContrastCode = 0x12;
+
+    /// <summary>The raw value as a whole percent of the monitor's maximum. A monitor reporting no range (max 0) is not usable: null.</summary>
+    public static int? ToPercent(uint current, uint max)
+    {
+        if (max == 0) return null;
+        return (int)Math.Clamp(Math.Round(100.0 * Math.Min(current, max) / max), 0, 100);
+    }
+
+    /// <summary>The raw value for a percent, rounded to the nearest step and never above the monitor's maximum.</summary>
+    public static uint ToRaw(int percent, uint max) =>
+        (uint)Math.Clamp(Math.Round(QuickControlsPolicy.ClampBrightness(percent) / 100.0 * max), 0, max);
+
+    /// <summary>
+    /// The name shown for a monitor. Windows often reports "Generic PnP Monitor" or nothing, so those become "Monitor N"
+    /// (just "Monitor" when it is the only one).
+    /// </summary>
+    public static string DisplayName(string? description, int index, int total)
+    {
+        string d = (description ?? "").Trim();
+        if (d.Length > 0 && !d.StartsWith("Generic", StringComparison.OrdinalIgnoreCase)) return d;
+        return total <= 1 ? "Monitor" : $"Monitor {index + 1}";
+    }
 }

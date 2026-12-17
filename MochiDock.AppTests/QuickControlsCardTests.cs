@@ -12,14 +12,14 @@ public sealed class QuickControlsCardTests(WpfFixture wpf)
     public void TheCardBuildsWithTheAppResourcesAndFitsItsHeight() => wpf.Run(() =>
     {
         AppResources.Load();
-        var view = new QuickControlsCardView { Width = 620, Height = 170 };
-        view.Measure(new Size(620, 170));
-        view.Arrange(new Rect(0, 0, 620, 170));
+        var view = new QuickControlsCardView { Width = 620, Height = 225 };
+        view.Measure(new Size(620, 225));
+        view.Arrange(new Rect(0, 0, 620, 225));
         view.UpdateLayout();
 
-        Assert.True(view.DesiredSize.Height <= 170, $"The card wants {view.DesiredSize.Height} DIPs.");
+        Assert.True(view.DesiredSize.Height <= 225, $"The card wants {view.DesiredSize.Height} DIPs.");
         Assert.NotNull(view.FindName("WifiSwitch"));
         Assert.NotNull(view.FindName("BluetoothSwitch"));
-        Assert.NotNull(view.FindName("BrightnessSlider"));
+        Assert.NotNull(view.FindName("DisplaysPanel"));
     });
 }
