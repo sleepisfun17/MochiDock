@@ -10,6 +10,14 @@
 <sys:Double x:Key="IslandLabelFontSize">11.5</sys:Double>
 <sys:Double x:Key="IslandEmphasisFontSize">12.5</sys:Double>
 <sys:Double x:Key="IslandSubtitleFontSize">13.5</sys:Double>
+<sys:Double x:Key="IslandSubheadingFontSize">14</sys:Double>
+<!-- Display and large readout sizes (clocks, countdowns, live metrics). -->
+<sys:Double x:Key="IslandMetricFontSize">17</sys:Double>
+<sys:Double x:Key="IslandReadoutFontSize">18</sys:Double>
+<sys:Double x:Key="IslandDisplaySmallFontSize">24</sys:Double>
+<sys:Double x:Key="IslandDisplayMediumFontSize">26</sys:Double>
+<sys:Double x:Key="IslandDisplayLargeFontSize">30</sys:Double>
+<sys:Double x:Key="IslandDisplayHeroFontSize">44</sys:Double>
 <!-- Text typed into text boxes, password boxes and combo boxes: the body text size, so typed text is never smaller than the labels around it. -->
 <sys:Double x:Key="IslandInputFontSize">12</sys:Double>
 <Style x:Key="HardwareBody" TargetType="TextBlock"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}"/><Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/></Style>

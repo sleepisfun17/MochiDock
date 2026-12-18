@@ -162,7 +162,7 @@
 
                                 <!-- Submenu Arrow -->
 
-                                <TextBlock x:Name="Arrow" Grid.Column="2" Text="›" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="14" VerticalAlignment="Center" Margin="8,0,2,0" Visibility="Collapsed" />
+                                <TextBlock x:Name="Arrow" Grid.Column="2" Text="›" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandSubheadingFontSize}" VerticalAlignment="Center" Margin="8,0,2,0" Visibility="Collapsed" />
 
                                 <!-- Submenu Popup -->
 

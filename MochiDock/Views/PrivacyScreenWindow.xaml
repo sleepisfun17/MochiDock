@@ -39,7 +39,7 @@
                                     HorizontalAlignment="Center"
                                     Margin="0,0,0,12" />
             <TextBlock x:Name="ClockText"
-                       FontSize="44"
+                       FontSize="{StaticResource IslandDisplayHeroFontSize}"
                        FontWeight="Light"
                        Foreground="#E2E2EA"
                        HorizontalAlignment="Center"
@@ -222,7 +222,7 @@
                 Width="260">
             <StackPanel>
                 <TextBlock Text="Privacy Screen"
-                           FontSize="14"
+                           FontSize="{StaticResource IslandSubheadingFontSize}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource IslandInkBrush}"
                            HorizontalAlignment="Center" />
@@ -234,7 +234,7 @@
                 <PasswordBox x:Name="PinBox"
                              MaxLength="8"
                              Padding="8,6"
-                             FontSize="14"
+                             FontSize="{StaticResource IslandSubheadingFontSize}"
                              KeyDown="PinBox_KeyDown"
                              PasswordChanged="PinBox_PasswordChanged" />
                 <TextBlock x:Name="PinErrorText"

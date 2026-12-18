@@ -159,13 +159,33 @@ public partial class TaskbarSectionView : SettingsSectionBase
         UpdatePreview();
     }
 
+    private static void AddComboItems(ComboBox combo, params (string Label, object Tag)[] entries)
+    {
+        foreach (var (label, tag) in entries)
+            combo.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+    }
+
+    private static bool TrySelectByStringTag(ComboBox combo, string target)
+    {
+        foreach (ComboBoxItem item in combo.Items)
+        {
+            if (string.Equals(item.Tag as string ?? "", target, StringComparison.OrdinalIgnoreCase))
+            {
+                combo.SelectedItem = item;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void EnsureComboLists()
     {
         if (_listsPopulated) return;
         _listsPopulated = true;
 
-        FontFamilyCombo.Items.Add(new ComboBoxItem { Content = "Windows default (Segoe UI)", Tag = "" });
-        FontFamilyCombo.Items.Add(new ComboBoxItem { Content = "Quicksand (MochiDock)", Tag = "Quicksand" });
+        AddComboItems(FontFamilyCombo,
+            ("Windows default (Segoe UI)", ""),
+            ("Quicksand (MochiDock)", "Quicksand"));
 
         var systemNames = Fonts.SystemFontFamilies
             .Select(f => f.Source)
@@ -184,13 +204,15 @@ public partial class TaskbarSectionView : SettingsSectionBase
         foreach (int sec in RefreshChoices)
             RefreshCombo.Items.Add(new ComboBoxItem { Content = sec == 1 ? "1 second" : $"{sec} seconds", Tag = sec });
 
-        BatteryLayoutCombo.Items.Add(new ComboBoxItem { Content = "Auto (1 big, 2+ stacked)", Tag = "Auto" });
-        BatteryLayoutCombo.Items.Add(new ComboBoxItem { Content = "Side by side (classic)", Tag = "Horizontal" });
-        BatteryLayoutCombo.Items.Add(new ComboBoxItem { Content = "Always stacked (2-line)", Tag = "Stacked" });
+        AddComboItems(BatteryLayoutCombo,
+            ("Auto (1 big, 2+ stacked)", "Auto"),
+            ("Side by side (classic)", "Horizontal"),
+            ("Always stacked (2-line)", "Stacked"));
 
-        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Time & remaining (Asr 15:20 / in 1h 25m)", Tag = "TimeAndRemaining" });
-        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Remaining only (Asr / in 1h 25m)", Tag = "Remaining" });
-        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Time only (Asr / 15:20)", Tag = "Time" });
+        AddComboItems(PrayerDisplayCombo,
+            ("Time & remaining (Asr 15:20 / in 1h 25m)", "TimeAndRemaining"),
+            ("Remaining only (Asr / in 1h 25m)", "Remaining"),
+            ("Time only (Asr / 15:20)", "Time"));
 
         PopulateMinutesCombo(PrayerApproachCombo, PrayerApproachChoices);
         PopulateMinutesCombo(PrayerElapsedCombo, PrayerElapsedChoices);
@@ -199,23 +221,17 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private void PopulateMonitorCombo(string currentMonitor)
     {
         MonitorCombo.Items.Clear();
-        MonitorCombo.Items.Add(new ComboBoxItem { Content = "Primary display", Tag = TaskbarMonitorSelection.Primary });
-        MonitorCombo.Items.Add(new ComboBoxItem { Content = "Same as MochiDock", Tag = TaskbarMonitorSelection.FollowDock });
-        MonitorCombo.Items.Add(new ComboBoxItem { Content = "All displays", Tag = TaskbarMonitorSelection.All });
+        AddComboItems(MonitorCombo,
+            ("Primary display", TaskbarMonitorSelection.Primary),
+            ("Same as MochiDock", TaskbarMonitorSelection.FollowDock),
+            ("All displays", TaskbarMonitorSelection.All));
 
         var monitors = MultiMonitorHelper.GetAllMonitors();
         foreach (var m in monitors)
             MonitorCombo.Items.Add(new ComboBoxItem { Content = m.DisplayLabel, Tag = m.DeviceName });
 
         string target = currentMonitor?.Trim() ?? "";
-        foreach (ComboBoxItem item in MonitorCombo.Items)
-        {
-            if (string.Equals(item.Tag as string ?? "", target, StringComparison.OrdinalIgnoreCase))
-            {
-                MonitorCombo.SelectedItem = item;
-                return;
-            }
-        }
+        if (TrySelectByStringTag(MonitorCombo, target)) return;
         var disconnected = new ComboBoxItem { Content = $"{target} (disconnected)", Tag = target };
         MonitorCombo.Items.Add(disconnected);
         MonitorCombo.SelectedItem = disconnected;
@@ -225,14 +241,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private void SelectFontFamily(string family)
     {
         string target = family?.Trim() ?? "";
-        foreach (ComboBoxItem item in FontFamilyCombo.Items)
-        {
-            if (string.Equals(item.Tag as string ?? "", target, StringComparison.OrdinalIgnoreCase))
-            {
-                FontFamilyCombo.SelectedItem = item;
-                return;
-            }
-        }
+        if (TrySelectByStringTag(FontFamilyCombo, target)) return;
         var custom = new ComboBoxItem { Content = target, Tag = target };
         FontFamilyCombo.Items.Add(custom);
         FontFamilyCombo.SelectedItem = custom;

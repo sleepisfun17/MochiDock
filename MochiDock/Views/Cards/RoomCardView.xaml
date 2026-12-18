@@ -32,7 +32,7 @@
                     <TextBlock x:Name="BestText" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBlock x:Name="StreakText" FontSize="24" FontWeight="{DynamicResource IslandHeadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Bottom"/>
+                    <TextBlock x:Name="StreakText" FontSize="{StaticResource IslandDisplaySmallFontSize}" FontWeight="{DynamicResource IslandHeadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Bottom"/>
                     <TextBlock x:Name="StreakUnit" Margin="6,0,0,4" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Bottom"/>
                 </StackPanel>
                 <TextBlock Text="Pet your mascot or tick a habit to make a day count. One missed day only pauses the streak." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>

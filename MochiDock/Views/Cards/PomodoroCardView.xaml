@@ -25,7 +25,7 @@
 
                 <!-- Center Content: Countdown + State -->
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding PomodoroTimeDisplay}" Foreground="{DynamicResource IslandInkBrush}" FontSize="26" FontWeight="{DynamicResource IslandHeadingWeight}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding PomodoroTimeDisplay}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandDisplayMediumFontSize}" FontWeight="{DynamicResource IslandHeadingWeight}" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding PomodoroStateText}" Foreground="{DynamicResource IslandRedBrush}" FontSize="{StaticResource IslandCaptionFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" HorizontalAlignment="Center" Margin="0,2,0,0" />
                 </StackPanel>
             </Grid>

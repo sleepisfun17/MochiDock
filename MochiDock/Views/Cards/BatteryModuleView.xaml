@@ -10,7 +10,7 @@
             </StackPanel>
             <Button x:Name="RefreshButton" Grid.Column="1" Style="{StaticResource IslandIconButton}" Width="28" Height="28" VerticalAlignment="Center"
                     ToolTip="Refresh the battery, power and wireless device readings" AutomationProperties.Name="Refresh" Click="RefreshButton_Click">
-                <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IslandSubheadingFontSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
             </Button>
         </Grid>
         <ScrollViewer x:Name="CardsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Style="{DynamicResource ModernCardScrollViewer}" SizeChanged="CardsScroll_SizeChanged">

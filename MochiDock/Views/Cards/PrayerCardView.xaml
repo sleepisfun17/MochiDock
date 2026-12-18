@@ -67,11 +67,11 @@
             <!-- LEFT: Next Prayer Countdown & City Details -->
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
                 <!-- Highlighted Next Prayer Title in Dynamic Theme Accent -->
-                <TextBlock Text="{Binding CurrentPrayerSchedule.NextPrayer.Name}" Foreground="{DynamicResource IslandAccentBrush}" FontSize="18" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                <TextBlock Text="{Binding CurrentPrayerSchedule.NextPrayer.Name}" Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandReadoutFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
 
                 <!-- Big Second-by-Second Countdown Display -->
                 <Grid Margin="0,2,0,2"><Grid.ColumnDefinitions><ColumnDefinition x:Name="CountdownColumn" Width="158"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding CurrentPrayerSchedule.CountdownFullText}" Foreground="{DynamicResource IslandInkBrush}" x:Name="CountdownTextBlock" FontSize="30" FontWeight="Medium" Typography.NumeralAlignment="Tabular" FontFamily="{DynamicResource IslandUiFont}" />
+                    <TextBlock Text="{Binding CurrentPrayerSchedule.CountdownFullText}" Foreground="{DynamicResource IslandInkBrush}" x:Name="CountdownTextBlock" FontSize="{StaticResource IslandDisplayLargeFontSize}" FontWeight="Medium" Typography.NumeralAlignment="Tabular" FontFamily="{DynamicResource IslandUiFont}" />
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock x:Name="NextPrayerScheduledTime" Text="{Binding CurrentPrayerSchedule.NextPrayer.FormattedTime}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandHeadingFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" />
                         <TextBlock Text="{Binding CurrentPrayerSchedule.NextPrayerDayText}" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" />

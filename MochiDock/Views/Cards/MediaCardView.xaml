@@ -42,7 +42,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <controls:MarqueeTextBlock Grid.Column="0" Text="{Binding CurrentMedia.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="14" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    <controls:MarqueeTextBlock Grid.Column="0" Text="{Binding CurrentMedia.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandSubheadingFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                     <Button x:Name="ClearMediaButton" Grid.Column="1"
                             Style="{StaticResource IslandIconButton}"
                             Width="22" Height="22" Margin="4,0,0,0"

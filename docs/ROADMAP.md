@@ -85,13 +85,8 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-1. **UI consistency cleanup** (medium, from the 2026-12-06 read-only UI/UX audit; the user-visible items from it are already fixed):
-   - Done: XAML uses the shared text sizes, with 10 as the smallest. The 11.5, 12.5 and 13.5 sizes are now named (`IslandLabelFontSize`, `IslandEmphasisFontSize`, `IslandSubtitleFontSize`; same values, no visual change). Left: the display sizes (clock and large readouts) are still numbers.
-   - Done: repeated blocks share templates (`HardwareGauge` for the nine ring gauges; the FX tiles, mascot tiles and "Collecting…" text already had one).
-   - Optional: `TaskbarSectionView.xaml.cs` fills its combo boxes in code and saves through one handler each instead of binding. The offset rows already share `OffsetStepper`.
-   - Closed: the fixed pixel widths (Hardware 182/172, Media 340, Today 288, Summary 272/260, Room 170) and the fixed-height Hardware chart boxes. The interface size setting zooms the whole dock, so they scale together, and long text scrolls or trims. They look fine in daily use; no known problem. Only check whether the Media title pauses at its start before scrolling.
-2. **Smaller `MainViewModel.cs`** (medium to large): the game-session and lock/unlock summaries now live in `MainViewModel.Summaries.cs` (the file went from 2420 to 2240 lines). The plain `Show*` navigation methods now share one `OpenCard` helper. Weather polling now lives in `MainViewModel.Weather.cs`. The capsule text, icon, games chip and header badge now live in `MainViewModel.Capsule.cs` (the file is 1747 lines). The settings import, reload and integration retry live in `MainViewModel.SettingsReload.cs`. Still large: the constructor and the capsule notice slot.
-3. **Translations** (large): Japanese and Indonesian.
+1. **Smaller `MainViewModel.cs`** (medium to large): the game-session and lock/unlock summaries now live in `MainViewModel.Summaries.cs` (the file went from 2420 to 2240 lines). The plain `Show*` navigation methods now share one `OpenCard` helper. Weather polling now lives in `MainViewModel.Weather.cs`. The capsule text, icon, games chip and header badge now live in `MainViewModel.Capsule.cs` (the file is 1747 lines). The settings import, reload and integration retry live in `MainViewModel.SettingsReload.cs`. Still large: the constructor and the capsule notice slot.
+2. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
 
