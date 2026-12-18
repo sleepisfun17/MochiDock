@@ -33,7 +33,7 @@ public partial class MainWindow
             IslandCardType.Pomodoro => (620, 170),
             IslandCardType.Prayer => (620, 270),
             IslandCardType.FileShelf => (620, 410),
-            IslandCardType.Clipboard => (620, 250),
+            IslandCardType.Clipboard => (620, 360),
             _ => (620, 200)
         };
         h += BannerAllowance();
