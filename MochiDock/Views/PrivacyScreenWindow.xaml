@@ -45,7 +45,7 @@
                        HorizontalAlignment="Center"
                        Typography.NumeralAlignment="Tabular" />
             <TextBlock x:Name="DateText"
-                       FontSize="13.5"
+                       FontSize="{StaticResource IslandSubtitleFontSize}"
                        Foreground="#9A9AA8"
                        HorizontalAlignment="Center"
                        Margin="0,2,0,8" />
@@ -197,14 +197,14 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock x:Name="OverflowCountText"
-                           FontSize="11.5"
+                           FontSize="{StaticResource IslandLabelFontSize}"
                            Foreground="#888898"
                            HorizontalAlignment="Center"
                            Margin="0,2,0,0"
                            Visibility="Collapsed" />
             </StackPanel>
             <TextBlock x:Name="HintText"
-                       FontSize="11.5"
+                       FontSize="{StaticResource IslandLabelFontSize}"
                        Foreground="#727282"
                        HorizontalAlignment="Center" />
         </StackPanel>
@@ -227,7 +227,7 @@
                            Foreground="{DynamicResource IslandInkBrush}"
                            HorizontalAlignment="Center" />
                 <TextBlock Text="Enter PIN to unlock"
-                           FontSize="11.5"
+                           FontSize="{StaticResource IslandLabelFontSize}"
                            Foreground="{DynamicResource IslandSecondaryInkBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,3,0,12" />

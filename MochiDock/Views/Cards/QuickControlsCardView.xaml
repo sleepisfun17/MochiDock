@@ -28,12 +28,12 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="MuteButton" Style="{StaticResource IslandSubCardActionButton}" Padding="6,4" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
+                    <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
                         <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
                     </Button>
                     <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
                             Margin="10,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="Output volume" ValueChanged="Volume_Changed"/>
-                    <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                    <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
                 </Grid>
             </Border>
         </Grid>
@@ -42,10 +42,12 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <TextBlock Text="Displays" Style="{StaticResource CardHeadingText}"/>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
+                <WrapPanel x:Name="PresetsPanel" Grid.Row="1" Margin="0,6,6,2"/>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
                     <StackPanel>
                         <StackPanel x:Name="DisplaysPanel"/>
                         <TextBlock x:Name="DisplaysHint" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>

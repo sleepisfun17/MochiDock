@@ -58,7 +58,7 @@ public class Batch3CoreLogicTests : IDisposable
         Assert.Contains("catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)", weatherSource);
         Assert.DoesNotContain("catch (OperationCanceledException) { throw; }", weatherSource);
 
-        string vmSource = File.ReadAllText(Path.Combine(root, "MochiDock", "ViewModels", "MainViewModel.cs"));
+        string vmSource = File.ReadAllText(Path.Combine(root, "MochiDock", "ViewModels", "MainViewModel.Weather.cs"));
         Assert.Contains("if (cityChanged) WeatherInfo = null;", vmSource);
         Assert.Contains("if (!string.Equals(city, activeCity, StringComparison.OrdinalIgnoreCase)) return;", vmSource);
     }

@@ -50,7 +50,8 @@ jobs:
         id: diff
         shell: pwsh
         run: |
-          $patch = git diff -- '*packages.lock.json' | Out-String
+          # Join with LF: Out-String would join with CRLF on Windows, and git apply on Linux then rejects the patch.
+          $patch = ((git diff -- '*packages.lock.json') -join "`n") + "`n"
           if ([string]::IsNullOrWhiteSpace($patch)) {
             Write-Output 'The lock files already match.'
             exit 0
@@ -79,7 +80,7 @@ jobs:
         env:
           PATCH: ${{ needs.regenerate.outputs.patch }}
         run: |
-          printf '%s' "$PATCH" | base64 --decode > "$RUNNER_TEMP/lockfiles.patch"
+          printf '%s' "$PATCH" | base64 --decode | tr -d '\r' > "$RUNNER_TEMP/lockfiles.patch"
           git apply --include='*packages.lock.json' --include='*/packages.lock.json' "$RUNNER_TEMP/lockfiles.patch"
           if git status --porcelain | grep -v 'packages.lock.json$'; then
             echo 'The patch changed files other than lock files.' >&2

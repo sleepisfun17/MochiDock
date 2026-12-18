@@ -376,7 +376,7 @@
                     </ItemsControl>
                     <TextBlock x:Name="MixerEmptyText"
                                Text="No active app audio sessions"
-                               FontSize="11.5"
+                               FontSize="{StaticResource IslandLabelFontSize}"
                                Foreground="{DynamicResource IslandMutedInkBrush}"
                                HorizontalAlignment="Center"
                                Margin="0,18,0,0"

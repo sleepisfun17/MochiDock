@@ -103,43 +103,8 @@ public class DdcPolicyTests
     }
 }
 
-public class DdcInputsTests
+public class QuickToggleTextTests
 {
-    [Fact]
-    public void ParseSupported_ReadsTheInputListInsideVcp()
-    {
-        var caps = "(prot(monitor)type(LCD)model(U2723QE)cmds(01 02 03)vcp(02 04 10 12 14(05 08 0B) 60(0F 11 12) 62 D6(01 04))mccs_ver(2.2))";
-        Assert.Equal(new uint[] { 0x0F, 0x11, 0x12 }, DdcInputs.ParseSupported(caps));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("(prot(monitor)vcp(02 10 12))")]   // no 0x60 entry
-    [InlineData("garbage")]
-    public void ParseSupported_IsEmptyWhenThereIsNoInputList(string? caps) => Assert.Empty(DdcInputs.ParseSupported(caps));
-
-    [Fact]
-    public void ParseSupported_DoesNotTakeAnotherFeaturesValuesForTheInputList()
-    {
-        // 0x160 and 0x6 are not 0x60; only the feature code 60 counts.
-        Assert.Empty(DdcInputs.ParseSupported("(vcp(06(01 02) 16(03 04)))"));
-    }
-
-    [Fact]
-    public void Options_FallBackToTheCommonInputsAndAlwaysKeepTheCurrentOne()
-    {
-        var common = DdcInputs.Options([], 0x11);
-        Assert.Equal(new uint[] { 0x0F, 0x10, 0x11, 0x12 }, common.Select(o => o.Value));
-
-        var withOdd = DdcInputs.Options([0x0F, 0x11], 0x1B);
-        Assert.Equal(new uint[] { 0x0F, 0x11, 0x1B }, withOdd.Select(o => o.Value));
-        Assert.Equal("USB-C", withOdd.Last().Name);
-    }
-
-    [Fact]
-    public void Name_FormatsAnUnknownValueAsHex() => Assert.Equal("Input 0xA0", DdcInputs.Name(0xA0));
-
     [Fact]
     public void ToggleText_NamesTheStates()
     {
@@ -147,5 +112,113 @@ public class DdcInputsTests
         Assert.Equal("Live", QuickToggleText.Microphone(false));
         Assert.Equal("Light", QuickToggleText.Theme(true));
         Assert.Equal("Dark", QuickToggleText.Theme(false));
+    }
+}
+
+public class BrightnessPresetsTests
+{
+    [Fact]
+    public void Normalize_FallsBackToDefaults_WhenEmptyOrNull()
+    {
+        Assert.Equal(["Day", "Night", "Movie"], BrightnessPresets.Normalize(null).Select(p => p.Name));
+        Assert.Equal(3, BrightnessPresets.Normalize([]).Count);
+    }
+
+    [Fact]
+    public void Normalize_TrimsClampsAndDropsBlanksAndDuplicates()
+    {
+        var result = BrightnessPresets.Normalize(
+        [
+            new BrightnessPreset { Name = "  Reading  ", Brightness = 250, Contrast = -5 },
+            new BrightnessPreset { Name = "reading", Brightness = 10 },
+            new BrightnessPreset { Name = "   ", Brightness = 10 },
+        ]);
+        var only = Assert.Single(result);
+        Assert.Equal("Reading", only.Name);
+        Assert.Equal(100, only.Brightness);
+        Assert.Equal(0, only.Contrast);
+    }
+
+    [Fact]
+    public void Normalize_CapsCountAndNameLength()
+    {
+        var many = Enumerable.Range(0, 9).Select(i => new BrightnessPreset { Name = "A very long preset name " + i, Brightness = 40 });
+        var result = BrightnessPresets.Normalize(many);
+        Assert.True(result.Count <= BrightnessPresets.MaxCount);
+        Assert.All(result, p => Assert.True(p.Name.Length <= BrightnessPresets.MaxNameLength));
+    }
+
+    [Fact]
+    public void Summary_MentionsContrastOnlyWhenSet() =>
+        Assert.Equal("Brightness 30%, contrast 60%", BrightnessPresets.Summary(new BrightnessPreset { Name = "x", Brightness = 30, Contrast = 60 }));
+}
+
+public class PerDisplayPresetTests
+{
+    private static readonly IReadOnlyList<(string Name, int Brightness, int? Contrast)> Levels =
+        [("AW2725D", 10, 75), ("LG ULTRAGEAR", 0, 70), ("Built-in display", 40, null)];
+
+    [Fact]
+    public void Record_StoresEachDisplayAndTheFirstAsTheGeneralLevels()
+    {
+        var preset = new BrightnessPreset { Name = "Night" };
+        BrightnessPresets.Record(preset, Levels);
+        Assert.Equal(3, preset.Displays.Count);
+        Assert.Equal(10, preset.Brightness);
+        Assert.Equal(75, preset.Contrast);
+        Assert.Equal((0, 70), (BrightnessPresets.LevelFor(preset, "lg ultragear").Brightness, BrightnessPresets.LevelFor(preset, "lg ultragear").Contrast));
+    }
+
+    [Fact]
+    public void LevelFor_FallsBackToTheGeneralLevelsForAnUnknownDisplay()
+    {
+        var preset = new BrightnessPreset { Name = "Night", Brightness = 30, Contrast = 55 };
+        Assert.Equal((30, 55), BrightnessPresets.LevelFor(preset, "Dell U2720Q"));
+    }
+
+    [Fact]
+    public void Matches_AllowsASmallDifferenceAndRejectsALargeOne()
+    {
+        var preset = new BrightnessPreset { Name = "Night" };
+        BrightnessPresets.Record(preset, Levels);
+        Assert.True(BrightnessPresets.Matches(preset, Levels));
+        Assert.True(BrightnessPresets.Matches(preset, [("AW2725D", 12, 73), ("LG ULTRAGEAR", 1, 70), ("Built-in display", 41, null)]));
+        Assert.False(BrightnessPresets.Matches(preset, [("AW2725D", 20, 75), ("LG ULTRAGEAR", 0, 70), ("Built-in display", 40, null)]));
+        Assert.False(BrightnessPresets.Matches(preset, []));
+    }
+
+    [Fact]
+    public void Normalize_ClampsAndDeduplicatesDisplays()
+    {
+        var preset = new BrightnessPreset
+        {
+            Name = "x",
+            Displays = [new() { Name = "A", Brightness = 300 }, new() { Name = "a", Brightness = 5 }, new() { Name = " ", Brightness = 5 }],
+        };
+        var display = Assert.Single(Assert.Single(BrightnessPresets.Normalize([preset])).Displays);
+        Assert.Equal(100, display.Brightness);
+    }
+
+    [Fact]
+    public void ASavedPresetSurvivesJsonAndSettingsNormalize()
+    {
+        var settings = new MochiDock.Models.AppSettings();
+        var list = BrightnessPresets.Normalize(settings.BrightnessPresets);
+        BrightnessPresets.Record(list[1], Levels);
+        settings.BrightnessPresets = list;
+        var back = System.Text.Json.JsonSerializer.Deserialize<MochiDock.Models.AppSettings>(System.Text.Json.JsonSerializer.Serialize(settings))!;
+        back.Normalize();
+        var night = back.BrightnessPresets.Single(p => p.Name == "Night");
+        Assert.Equal(3, night.Displays.Count);
+        Assert.Equal(70, BrightnessPresets.LevelFor(night, "LG ULTRAGEAR").Contrast);
+    }
+
+    [Fact]
+    public void AnOldPresetWithoutDisplaysStillLoads()
+    {
+        var back = System.Text.Json.JsonSerializer.Deserialize<MochiDock.Models.AppSettings>("{\"BrightnessPresets\":[{\"Name\":\"Old\",\"Brightness\":33}]}")!;
+        back.Normalize();
+        var old = Assert.Single(back.BrightnessPresets);
+        Assert.Equal((33, (int?)null), BrightnessPresets.LevelFor(old, "Any monitor"));
     }
 }

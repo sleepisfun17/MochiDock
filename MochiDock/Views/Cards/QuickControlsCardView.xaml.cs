@@ -5,7 +5,6 @@ using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.ViewModels;
 using CheckBox = System.Windows.Controls.CheckBox;
-using ComboBox = System.Windows.Controls.ComboBox;
 using UserControl = System.Windows.Controls.UserControl;
 
 namespace MochiDock.Views.Cards;
@@ -35,6 +34,12 @@ public partial class QuickControlsCardView : UserControl
     private readonly Dictionary<string, Tile> _tiles = [];
     private readonly Dictionary<SliderKey, int> _pending = [];
     private readonly Dictionary<SliderKey, TextBlock> _valueTexts = [];
+    private readonly Dictionary<SliderKey, Slider> _sliders = [];
+    private readonly Dictionary<string, string> _displayNames = [];
+    private readonly List<string> _displayOrder = [];
+    private readonly DispatcherTimer _savedMarkTimer;
+    private string? _justSaved;
+    private int _pollTicks;
     private readonly DispatcherTimer _writeTimer;
     private readonly DispatcherTimer _pollTimer;
     private bool _muted;
@@ -49,10 +54,12 @@ public partial class QuickControlsCardView : UserControl
         AddTile(Theme, "Dark mode", "NavTheme");
         // Dragging a slider sends the last value once it pauses, not one DDC/CI or WMI call per pixel.
         _writeTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
-        _writeTimer.Tick += (_, _) => { _writeTimer.Stop(); _ = FlushAsync(); };
+        _writeTimer.Tick += (_, _) => { _writeTimer.Stop(); _ = FlushAsync(); ShowPresets(); };
         // Mic mute, the theme and the hotspot have no change event here, so they are re-read while the card is open.
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
-        _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); };
+        _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); if (++_pollTicks % 3 == 0) _ = RefreshLevelsAsync(); };
+        _savedMarkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _savedMarkTimer.Tick += (_, _) => { _savedMarkTimer.Stop(); _justSaved = null; ShowPresets(); };
     }
 
     private void AddTile(string key, string label, string iconKey)
@@ -68,10 +75,13 @@ public partial class QuickControlsCardView : UserControl
         System.Windows.Automation.AutomationProperties.SetName(box, label);
         box.Checked += Tile_Changed;
         box.Unchecked += Tile_Changed;
-        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText"), Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush") };
+        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText") };
+        status.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var icon = new ContentControl { Content = FindResource(iconKey), Focusable = false, IsTabStop = false, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var title = new TextBlock { Text = label, Style = (Style)FindResource("CardBodyText") };
+        title.SetResourceReference(TextBlock.FontWeightProperty, "IslandPrimaryReadingWeight");
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        text.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("CardHeadingText") });
+        text.Children.Add(title);
         text.Children.Add(status);
 
         var grid = new Grid();
@@ -82,22 +92,24 @@ public partial class QuickControlsCardView : UserControl
         grid.Children.Add(box);
         grid.Children.Add(text);
 
-        TilesGrid.Children.Add(new Border
+        var card = new Border
         {
             Margin = new Thickness(0, 0, 6, 6),
             Padding = new Thickness(10, 8, 10, 8),
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
-            Background = (System.Windows.Media.Brush)FindResource("IslandSubCardBackgroundBrush"),
-            BorderBrush = (System.Windows.Media.Brush)FindResource("IslandSubCardBorderBrush"),
             Child = grid,
-        });
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
+        TilesGrid.Children.Add(card);
         _tiles[key] = new Tile(box, status);
     }
 
     private void Card_Loaded(object sender, RoutedEventArgs e)
     {
         if (_service != null) return;
+        ShowPresets(); // here, not in the constructor: the dock's menu styles and the settings are only reachable once the card is in the window
         _cts = new CancellationTokenSource();
         _service = new QuickControlsService();
         _monitors = new ExternalMonitorService();
@@ -116,6 +128,7 @@ public partial class QuickControlsCardView : UserControl
     {
         _writeTimer.Stop();
         _pollTimer.Stop();
+        _savedMarkTimer.Stop();
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
@@ -258,6 +271,200 @@ public partial class QuickControlsCardView : UserControl
         if (_audio == audio) ShowVolume((float)VolumeSlider.Value, muted);
     }
 
+    // ---- Presets ----------------------------------------------------------------------------------------------------------------------
+    private MainViewModel? Vm => DataContext as MainViewModel;
+
+    private List<BrightnessPreset> CurrentPresets() => BrightnessPresets.Normalize(Vm?.Settings?.BrightnessPresets);
+
+    /// <summary>The levels now on the sliders, one entry per display in screen order.</summary>
+    private List<(string Name, int Brightness, int? Contrast)> CurrentLevels()
+    {
+        var levels = new List<(string, int, int?)>();
+        foreach (var id in _displayOrder)
+        {
+            if (!_sliders.TryGetValue(new SliderKey(id, Channel.Brightness), out var brightness)) continue;
+            int? contrast = _sliders.TryGetValue(new SliderKey(id, Channel.Contrast), out var c) ? QuickControlsPolicy.ClampBrightness(c.Value) : null;
+            levels.Add((_displayNames[id], QuickControlsPolicy.ClampBrightness(brightness.Value), contrast));
+        }
+        return levels;
+    }
+
+    private void ShowPresets()
+    {
+        PresetsPanel.Children.Clear();
+        var presets = CurrentPresets();
+        var levels = CurrentLevels();
+        foreach (var preset in presets)
+        {
+            bool saved = preset.Name == _justSaved;
+            bool active = BrightnessPresets.Matches(preset, levels);
+            // The dock's menu styles live in the dock window, which the card tests and harnesses do not have.
+            var menu = new ContextMenu();
+            if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
+            foreach (var (header, handler) in new (string, RoutedEventHandler)[] { ("Save current levels here", PresetSave_Click), ("Rename…", PresetRename_Click), ("Delete", PresetDelete_Click) })
+            {
+                var item = new MenuItem { Header = header, Tag = preset.Name, IsEnabled = handler != (RoutedEventHandler)PresetDelete_Click || presets.Count > 1 };
+                if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
+                item.Click += handler;
+                menu.Items.Add(item);
+            }
+            var button = new Button
+            {
+                Content = saved ? "✓ " + preset.Name : preset.Name,
+                Style = (Style)FindResource(active || saved ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle"),
+                Margin = new Thickness(0, 0, 6, 4),
+                Tag = preset.Name,
+                ToolTip = BrightnessPresets.Summary(preset) + ". Right-click to save the current levels here, rename or delete.",
+                ContextMenu = menu,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{preset.Name} brightness preset" + (active ? ", active" : ""));
+            button.Click += Preset_Click;
+            PresetsPanel.Children.Add(button);
+        }
+        if (presets.Count < BrightnessPresets.MaxCount)
+        {
+            var add = new Button
+            {
+                Content = "+",
+                Style = (Style)FindResource("IslandChipButtonStyle"),
+                Margin = new Thickness(0, 0, 6, 4),
+                ToolTip = "Save the current levels as a new preset",
+            };
+            System.Windows.Automation.AutomationProperties.SetName(add, "Add brightness preset");
+            add.Click += PresetAdd_Click;
+            PresetsPanel.Children.Add(add);
+        }
+    }
+
+    /// <summary>Asks for a short name in a small popup under <paramref name="anchor"/>; Enter accepts, Escape or a click elsewhere cancels.</summary>
+    private void PromptName(FrameworkElement anchor, string initial, Action<string> accept)
+    {
+        var box = new System.Windows.Controls.TextBox { Text = initial, MaxLength = BrightnessPresets.MaxNameLength, MinWidth = 120, Margin = new Thickness(6) };
+        if (TryFindResource("ModernDarkTextBox") is Style boxStyle) box.Style = boxStyle;
+        var chrome = new Border
+        {
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = box,
+        };
+        chrome.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
+        chrome.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
+        var popup = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = anchor,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            Child = chrome,
+        };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Preset name");
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                popup.IsOpen = false;
+                if (!string.IsNullOrWhiteSpace(box.Text)) accept(box.Text.Trim());
+            }
+            else if (e.Key == System.Windows.Input.Key.Escape) popup.IsOpen = false;
+        };
+        popup.IsOpen = true;
+        box.Focus();
+        box.SelectAll();
+    }
+
+    private bool SavePresets(List<BrightnessPreset> list)
+    {
+        if (Vm is not { } vm) { AppLog.Warn("QuickControls", "Brightness presets were not saved: the card has no view model."); return false; }
+        vm.UpdateSettings(s => s.BrightnessPresets = list);
+        ShowPresets();
+        return true;
+    }
+
+    /// <summary>Marks a preset with a check for a moment so a save is visible.</summary>
+    private void MarkSaved(string name)
+    {
+        _justSaved = name;
+        ShowPresets();
+        _savedMarkTimer.Stop();
+        _savedMarkTimer.Start();
+    }
+
+    private void PresetAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement anchor) return;
+        var levels = CurrentLevels();
+        if (levels.Count == 0) return;
+        PromptName(anchor, "", name =>
+        {
+            var list = CurrentPresets();
+            if (list.Count >= BrightnessPresets.MaxCount || list.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return;
+            var preset = new BrightnessPreset { Name = name };
+            BrightnessPresets.Record(preset, levels);
+            list.Add(preset);
+            if (SavePresets(list)) MarkSaved(preset.Name);
+        });
+    }
+
+    private FrameworkElement? PresetButton(string name) =>
+        PresetsPanel.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == name);
+
+    private void PresetRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name } || PresetButton(name) is not { } anchor) return;
+        PromptName(anchor, name, newName =>
+        {
+            var list = CurrentPresets();
+            var target = list.FirstOrDefault(p => p.Name == name);
+            if (target == null || list.Any(p => p != target && string.Equals(p.Name, newName, StringComparison.OrdinalIgnoreCase))) return;
+            target.Name = newName;
+            if (SavePresets(list)) MarkSaved(newName);
+        });
+    }
+
+    private void PresetDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name }) return;
+        var list = CurrentPresets();
+        if (list.Count <= 1) return; // the last preset stays, so the defaults never come back unasked
+        list.RemoveAll(p => p.Name == name);
+        SavePresets(list);
+    }
+
+    private void PresetSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string name }) return;
+        var levels = CurrentLevels();
+        var list = CurrentPresets();
+        var target = list.FirstOrDefault(p => p.Name == name);
+        if (target == null || levels.Count == 0) { AppLog.Warn("QuickControls", $"Preset '{name}' was not saved (found: {target != null}, displays: {levels.Count})."); return; }
+        BrightnessPresets.Record(target, levels);
+        if (SavePresets(list)) MarkSaved(name);
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string name }) return;
+        var preset = CurrentPresets().FirstOrDefault(p => p.Name == name);
+        if (preset == null) { AppLog.Warn("QuickControls", $"Preset '{name}' was not found."); return; }
+        // Every slider is set and its write is queued even when it already shows the value, so a preset always reaches the monitor.
+        _updating = true;
+        try
+        {
+            foreach (var (key, slider) in _sliders)
+            {
+                var (brightness, contrast) = BrightnessPresets.LevelFor(preset, _displayNames[key.DisplayId]);
+                int? level = key.Channel == Channel.Brightness ? brightness : contrast;
+                if (level is not { } value) continue;
+                slider.Value = value;
+                _pending[key] = value;
+                if (_valueTexts.TryGetValue(key, out var text)) text.Text = QuickControlsPolicy.BrightnessText(value);
+            }
+        }
+        finally { _updating = false; }
+        _writeTimer.Stop();
+        _writeTimer.Start();
+        ShowPresets();
+    }
     // ---- Displays ---------------------------------------------------------------------------------------------------------------------
     private async Task RefreshDisplaysAsync()
     {
@@ -276,107 +483,83 @@ public partial class QuickControlsCardView : UserControl
                 return list;
             }, cts.Token);
             if (version != _displayVersion || _monitors != monitors) return;
-            var inputBoxes = ShowDisplays(displays);
-            // The input lists come from each monitor's capabilities string, which is slow: the sliders are usable meanwhile.
-            foreach (var (display, combo) in inputBoxes)
-                _ = LoadInputOptionsAsync(monitors, version, display, combo);
+            ShowDisplays(displays);
+            ShowPresets();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
     }
 
-    private async Task LoadInputOptionsAsync(ExternalMonitorService monitors, int version, DisplayControlInfo display, ComboBox combo)
+    /// <summary>
+    /// Re-reads the monitors' levels now and then, so a change made with a monitor's own buttons shows here. Skipped while a write is
+    /// queued or running or a slider is being dragged, and a result that arrives after the card changed is dropped.
+    /// </summary>
+    private async Task RefreshLevelsAsync()
     {
+        var monitors = _monitors;
+        var cts = _cts;
+        if (monitors == null || cts == null || _displayOrder.Count == 0) return;
+        if (_pending.Count > 0 || _writing || _writeTimer.IsEnabled || _sliders.Values.Any(s => s.IsMouseCaptureWithin)) return;
+        int version = _displayVersion;
         try
         {
-            var options = await Task.Run(() => monitors.GetInputOptions(display.Id, display.InputSource));
-            if (version != _displayVersion || _monitors != monitors) return;
+            var read = await Task.Run(() =>
+            {
+                var levels = new Dictionary<string, (int? Brightness, int? Contrast)>(monitors.ReadLevels());
+                if (QuickControlsService.ReadBrightness() is { } builtIn) levels[DisplayControlInfo.BuiltInId] = (builtIn, null);
+                return levels;
+            }, cts.Token);
+            if (version != _displayVersion || _monitors != monitors || _pending.Count > 0 || _writing || _writeTimer.IsEnabled) return;
             _updating = true;
             try
             {
-                combo.ItemsSource = options;
-                combo.SelectedItem = options.FirstOrDefault(o => o.Value == display.InputSource);
-                combo.IsEnabled = true;
+                foreach (var (key, slider) in _sliders)
+                {
+                    if (!read.TryGetValue(key.DisplayId, out var level)) continue;
+                    int? value = key.Channel == Channel.Brightness ? level.Brightness : level.Contrast;
+                    if (value is not { } v || Math.Abs(slider.Value - v) < 1) continue;
+                    slider.Value = v;
+                    if (_valueTexts.TryGetValue(key, out var text)) text.Text = QuickControlsPolicy.BrightnessText(v);
+                }
             }
             finally { _updating = false; }
+            ShowPresets();
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
     }
-
-    private List<(DisplayControlInfo Display, ComboBox Combo)> ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
+    private void ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
     {
-        var inputBoxes = new List<(DisplayControlInfo, ComboBox)>();
         _updating = true;
         try
         {
             DisplaysPanel.Children.Clear();
             _valueTexts.Clear();
-            foreach (var d in displays)
+            _sliders.Clear();
+            _displayNames.Clear();
+            _displayOrder.Clear();
+            for (int i = 0; i < displays.Count; i++)
             {
-                var block = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-                block.Children.Add(new TextBlock
+                var d = displays[i];
+                _displayNames[d.Id] = d.Name;
+                _displayOrder.Add(d.Id);
+                var block = new StackPanel { Margin = i < displays.Count - 1 ? new Thickness(0, 0, 0, 8) : new Thickness(0) };
+                var heading = new TextBlock
                 {
                     Text = d.Name,
-                    Style = (Style)FindResource("CardCaptionText"),
-                    Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
+                    Style = (Style)FindResource("CardBodyText"),
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                });
+                };
+                heading.SetResourceReference(TextBlock.FontWeightProperty, "IslandPrimaryReadingWeight");
+                block.Children.Add(heading);
                 if (d.Brightness is { } b) block.Children.Add(MakeRow(d, Channel.Brightness, "Brightness", b));
                 if (d.Contrast is { } c) block.Children.Add(MakeRow(d, Channel.Contrast, "Contrast", c));
-                if (d.InputSource is { } input)
-                {
-                    var combo = MakeInputRow(block, d, input);
-                    inputBoxes.Add((d, combo));
-                }
                 DisplaysPanel.Children.Add(block);
             }
             DisplaysHint.Text = QuickControlsPolicy.DisplaysHint(displays.Count);
+            DisplaysHint.Visibility = string.IsNullOrEmpty(DisplaysHint.Text) ? Visibility.Collapsed : Visibility.Visible;
         }
         finally { _updating = false; }
-        return inputBoxes;
-    }
-
-    private ComboBox MakeInputRow(StackPanel block, DisplayControlInfo display, uint current)
-    {
-        var row = new Grid { Margin = new Thickness(0, 3, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var label = new TextBlock
-        {
-            Text = "Input",
-            VerticalAlignment = VerticalAlignment.Center,
-            Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
-        };
-        var combo = new ComboBox
-        {
-            Style = (Style)FindResource("ModernDarkComboBox"),
-            DisplayMemberPath = nameof(DdcInputOption.Name),
-            Tag = display.Id,
-            IsEnabled = false, // until the monitor's list arrives
-            // The current input shows at once; the full list replaces it when it arrives.
-            ItemsSource = new[] { new DdcInputOption(current, DdcInputs.Name(current)) },
-            SelectedIndex = 0,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-            MinWidth = 130,
-        };
-        System.Windows.Automation.AutomationProperties.SetName(combo, $"{display.Name} input");
-        combo.SelectionChanged += Input_Changed;
-        Grid.SetColumn(combo, 1);
-        row.Children.Add(label);
-        row.Children.Add(combo);
-        block.Children.Add(row);
-        return combo;
-    }
-
-    private async void Input_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_updating || sender is not ComboBox { Tag: string id, SelectedItem: DdcInputOption option } combo) return;
-        var monitors = _monitors;
-        if (monitors == null) return;
-        // The monitor may go dark when the new input has no signal; the change is the user's own choice.
-        bool ok = await Task.Run(() => monitors.SetInput(id, option.Value));
-        if (!ok && _monitors == monitors) combo.ToolTip = "The monitor did not accept this input.";
     }
 
     private Grid MakeRow(DisplayControlInfo display, Channel channel, string label, int percent)
@@ -392,8 +575,8 @@ public partial class QuickControlsCardView : UserControl
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
             Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
         };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var slider = new Slider
         {
             Minimum = 0, Maximum = 100, SmallChange = 5, LargeChange = 10, Value = percent,
@@ -408,10 +591,12 @@ public partial class QuickControlsCardView : UserControl
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Style = (Style)FindResource("CardCaptionText"),
-            Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
         };
+        value.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
+        System.Windows.Documents.Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
         slider.ValueChanged += Display_Changed;
         _valueTexts[key] = value;
+        _sliders[key] = slider;
         Grid.SetColumn(slider, 1);
         Grid.SetColumn(value, 2);
         row.Children.Add(name);

@@ -6,6 +6,10 @@
 <sys:Double x:Key="IslandBodyFontSize">12</sys:Double>
 <sys:Double x:Key="IslandTitleFontSize">13</sys:Double>
 <sys:Double x:Key="IslandHeadingFontSize">15</sys:Double>
+<!-- Between-step sizes some cards still use; named so XAML carries no loose numbers. -->
+<sys:Double x:Key="IslandLabelFontSize">11.5</sys:Double>
+<sys:Double x:Key="IslandEmphasisFontSize">12.5</sys:Double>
+<sys:Double x:Key="IslandSubtitleFontSize">13.5</sys:Double>
 <!-- Text typed into text boxes, password boxes and combo boxes: the body text size, so typed text is never smaller than the labels around it. -->
 <sys:Double x:Key="IslandInputFontSize">12</sys:Double>
 <Style x:Key="HardwareBody" TargetType="TextBlock"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}"/><Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}"/></Style>
