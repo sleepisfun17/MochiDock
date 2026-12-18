@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.11.0]
+
 ### Added
 
 - **Minimal Eyes** mascot character (`EyesOnly`): eyes-only mode with no body, scaled up for readability at 22×19 with theme-aware ink on both dark and light capsules.
@@ -15,6 +17,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Show mascot** off now balances the collapsed capsule: resting clock and clock + weather/prayer collapse the empty left column into a tight 2-item pill, and Media shows a 22×22 rounded mini album-art thumbnail on the left so song titles and synced lyrics stay dead-center opposite the equalizer bars.
 - Hidden `MascotControl` instances now stop all continuous `RepeatBehavior.Forever` mood animations as well as timers.
+- Increased the Clipboard card height from 250 to 360 DIPs so more items fit without clipping.
+- UI consistency cleanup: named display `FontSize` tokens in `TypographyResources.xaml` and shared combo-box helpers in `TaskbarSectionView`.
 
 ## [0.10.0]
 
