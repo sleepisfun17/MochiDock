@@ -137,4 +137,42 @@ public partial class MainViewModel
     public void ShowGames(bool rememberSelection = true) => OpenCard(IslandCardType.Games, rememberSelection);
     public void ShowQuickControls() { NavigateManually(IslandCardType.QuickControls); IsExpanded = true; }
     public void ShowRoom(bool rememberSelection = true) => OpenCard(IslandCardType.Room, rememberSelection);
+
+    public string ActiveSystemModule
+    {
+        get => MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
+        set
+        {
+            value = MochiDock.Core.NavigationPolicy.Module(value);
+            if (_settings.ActiveSystemModule != value)
+            {
+                _settings.ActiveSystemModule = value;
+                _saveNavigationSettings(_settings);
+                NotifySystemModuleSelection();
+            }
+        }
+    }
+
+    private void NotifySystemModuleSelection()
+    {
+        OnPropertyChanged(nameof(ActiveSystemModule));
+        OnPropertyChanged(nameof(IsCpuModuleActive));
+        OnPropertyChanged(nameof(IsGpuModuleActive));
+        OnPropertyChanged(nameof(IsMemoryModuleActive));
+        OnPropertyChanged(nameof(IsDrivesModuleActive));
+        OnPropertyChanged(nameof(IsNetworkModuleActive));
+        OnPropertyChanged(nameof(IsGamesModuleActive));
+        OnPropertyChanged(nameof(IsBatteryModuleActive));
+        UpdateActivityFace();
+        RefreshHistoryCharts(force: true);
+    }
+
+    public bool IsCpuModuleActive => ActiveSystemModule == "CPU";
+    public bool IsGpuModuleActive => ActiveSystemModule == "GPU";
+    public bool IsMemoryModuleActive => ActiveSystemModule == "Memory";
+    public bool IsDrivesModuleActive => ActiveSystemModule == "Drives";
+    public bool IsNetworkModuleActive => ActiveSystemModule == "Network";
+    public bool IsGamesModuleActive => ActiveSystemModule == "Games";
+
+    public void SelectSystemModule(string module) => ActiveSystemModule = module;
 }

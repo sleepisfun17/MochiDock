@@ -447,71 +447,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _inactivitySleepTimer.Tick += (s, e) => UpdateRestingFace(_wasGaming);
         _inactivitySleepTimer.Start();
 
-        _pomodoroService.Tick += () =>
-        {
-            App.BeginOnUI(() =>
-            {
-                OnPropertyChanged(nameof(PomodoroTimeDisplay));
-                OnPropertyChanged(nameof(PomodoroProgress));
-                OnPropertyChanged(nameof(PomodoroPillText));
-                OnPropertyChanged(nameof(CompactCapsuleText));
-            });
-        };
-
-        _pomodoroService.StateChanged += () =>
-        {
-            App.BeginOnUI(() =>
-            {
-                OnPropertyChanged(nameof(PomodoroTimeDisplay));
-                OnPropertyChanged(nameof(PomodoroProgress));
-                OnPropertyChanged(nameof(PomodoroStateText));
-                OnPropertyChanged(nameof(PomodoroModeLabel));
-                OnPropertyChanged(nameof(PomodoroPlayPauseIcon));
-                OnPropertyChanged(nameof(PomodoroPlayPauseLabel));
-                OnPropertyChanged(nameof(IsPomodoroInMainPill));
-                OnPropertyChanged(nameof(PomodoroPillText));
-                RaiseCapsuleStateChanged();
-                if (_autoQuietTimer?.IsEnabled == true) UpdateAutoQuiet();   // a focus session starting or ending holds or releases at once
-            });
-        };
-
-        _pomodoroService.Completed += (finishedState) =>
-        {
-            App.BeginOnUI(() =>
-            {
-                if (finishedState == PomodoroState.Working) RecordFocusFinished(_pomodoroService.TotalDuration);
-                SoundService.PlayNotificationSound();
-                MascotMood = MascotMood.Happy;
-                ShowMoment(MascotMood.Cheering, TimeSpan.FromSeconds(5));   // no-op while gaming, locked or screen off: the plain happy face stays then
-                ShowPomodoro(false);
-            });
-        };
-        _snoozedUntil = _settings.SnoozeUntilTicks > DateTime.Now.Ticks ? new DateTime(_settings.SnoozeUntilTicks) : DateTime.MinValue;
-        CapsuleTheme = _settings.CapsuleTheme;
-        CapsuleScrollSpeed = _settings.CapsuleScrollSpeed;
-        ApplyCapsuleTheme(_settings.CapsuleTheme);
-        RefreshCountdowns();
-        Taskbar.Start();
-
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(2000);
-            await _gowaService.CheckConnectionAsync();
-            App.BeginOnUI(() => OnPropertyChanged(nameof(IntegrationStatus)));
-        });
-
-        // Restore persisted states
-        _isStatsPinnedToCapsule = _settings.IsStatsPinnedToCapsule;
-        _isPinned = _settings.IsExpandedPinned;
-        _hardwareService.IsGamingMode = _settings.IsHardwareGamingMode;
-        _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
-        _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
-        _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
-        ApplyConnectionMonitor();
-
-        _settings.LastActiveCardType = ValidManualCard();
-        _settings.ActiveSystemModule = MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
-        _activeCardType = Enum.Parse<IslandCardType>(_settings.LastActiveCardType);
+        InitPomodoroAndPersistedState();
 
         _prayerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _prayerTimer.Tick += (s, e) => UpdatePrayerSchedule();
@@ -954,46 +890,6 @@ public partial class MainViewModel : INotifyPropertyChanged
         set { if (_mediaMixerSessionCount != value) { _mediaMixerSessionCount = value; OnPropertyChanged(); } }
     }
 
-    public string ActiveSystemModule
-    {
-        get => MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
-        set
-        {
-            value = MochiDock.Core.NavigationPolicy.Module(value);
-            if (_settings.ActiveSystemModule != value)
-            {
-                _settings.ActiveSystemModule = value;
-                _saveNavigationSettings(_settings);
-                NotifySystemModuleSelection();
-            }
-        }
-    }
-
-    private void NotifySystemModuleSelection()
-    {
-        OnPropertyChanged(nameof(ActiveSystemModule));
-        OnPropertyChanged(nameof(IsCpuModuleActive));
-        OnPropertyChanged(nameof(IsGpuModuleActive));
-        OnPropertyChanged(nameof(IsMemoryModuleActive));
-        OnPropertyChanged(nameof(IsDrivesModuleActive));
-        OnPropertyChanged(nameof(IsNetworkModuleActive));
-        OnPropertyChanged(nameof(IsGamesModuleActive));
-        OnPropertyChanged(nameof(IsBatteryModuleActive));
-        UpdateActivityFace();
-                RefreshHistoryCharts(force: true);
-    }
-
-    public bool IsCpuModuleActive => ActiveSystemModule == "CPU";
-    public bool IsGpuModuleActive => ActiveSystemModule == "GPU";
-    public bool IsMemoryModuleActive => ActiveSystemModule == "Memory";
-    public bool IsDrivesModuleActive => ActiveSystemModule == "Drives";
-    public bool IsNetworkModuleActive => ActiveSystemModule == "Network";
-    public bool IsGamesModuleActive => ActiveSystemModule == "Games";
-
-    public void SelectSystemModule(string module)
-    {
-        ActiveSystemModule = module;
-    }
     public bool IsGamingSessionActive => _wasGaming;
 
     /// <summary>Set by DashboardBridge while a dashboard client is connected, so hardware readings keep coming with the Stats card closed.</summary>

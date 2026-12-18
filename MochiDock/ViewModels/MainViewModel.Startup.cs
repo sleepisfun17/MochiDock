@@ -10,6 +10,75 @@ namespace MochiDock.ViewModels;
 
 public partial class MainViewModel
 {
+    private void InitPomodoroAndPersistedState()
+    {
+        _pomodoroService.Tick += () =>
+        {
+            App.BeginOnUI(() =>
+            {
+                OnPropertyChanged(nameof(PomodoroTimeDisplay));
+                OnPropertyChanged(nameof(PomodoroProgress));
+                OnPropertyChanged(nameof(PomodoroPillText));
+                OnPropertyChanged(nameof(CompactCapsuleText));
+            });
+        };
+
+        _pomodoroService.StateChanged += () =>
+        {
+            App.BeginOnUI(() =>
+            {
+                OnPropertyChanged(nameof(PomodoroTimeDisplay));
+                OnPropertyChanged(nameof(PomodoroProgress));
+                OnPropertyChanged(nameof(PomodoroStateText));
+                OnPropertyChanged(nameof(PomodoroModeLabel));
+                OnPropertyChanged(nameof(PomodoroPlayPauseIcon));
+                OnPropertyChanged(nameof(PomodoroPlayPauseLabel));
+                OnPropertyChanged(nameof(IsPomodoroInMainPill));
+                OnPropertyChanged(nameof(PomodoroPillText));
+                RaiseCapsuleStateChanged();
+                if (_autoQuietTimer?.IsEnabled == true) UpdateAutoQuiet();
+            });
+        };
+
+        _pomodoroService.Completed += (finishedState) =>
+        {
+            App.BeginOnUI(() =>
+            {
+                if (finishedState == PomodoroState.Working) RecordFocusFinished(_pomodoroService.TotalDuration);
+                SoundService.PlayNotificationSound();
+                MascotMood = MascotMood.Happy;
+                ShowMoment(MascotMood.Cheering, TimeSpan.FromSeconds(5));
+                ShowPomodoro(false);
+            });
+        };
+
+        _snoozedUntil = _settings.SnoozeUntilTicks > DateTime.Now.Ticks ? new DateTime(_settings.SnoozeUntilTicks) : DateTime.MinValue;
+        CapsuleTheme = _settings.CapsuleTheme;
+        CapsuleScrollSpeed = _settings.CapsuleScrollSpeed;
+        ApplyCapsuleTheme(_settings.CapsuleTheme);
+        RefreshCountdowns();
+        Taskbar.Start();
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2000);
+            await _gowaService.CheckConnectionAsync();
+            App.BeginOnUI(() => OnPropertyChanged(nameof(IntegrationStatus)));
+        });
+
+        _isStatsPinnedToCapsule = _settings.IsStatsPinnedToCapsule;
+        _isPinned = _settings.IsExpandedPinned;
+        _hardwareService.IsGamingMode = _settings.IsHardwareGamingMode;
+        _hardwareService.SetNotGameProcesses(_settings.NotGameProcesses);
+        _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
+        _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
+        ApplyConnectionMonitor();
+
+        _settings.LastActiveCardType = ValidManualCard();
+        _settings.ActiveSystemModule = MochiDock.Core.NavigationPolicy.Module(_settings.ActiveSystemModule);
+        _activeCardType = Enum.Parse<IslandCardType>(_settings.LastActiveCardType);
+    }
+
     private void InitMessagingAndNotifications()
     {
         _mediaService.MediaUpdated += OnMediaUpdated;

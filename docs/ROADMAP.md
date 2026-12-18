@@ -85,8 +85,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-1. **Smaller `MainViewModel.cs`** (medium): the capsule notice slot (`MainViewModel.CapsuleNotice.cs`), navigation/Show* methods (`MainViewModel.Navigation.cs`), and messaging/hardware-poll startup (`MainViewModel.Startup.cs`) were extracted (the file went from 1752 to ~1360 lines). Still remaining: the rest of the constructor and tab-visibility properties.
-2. **Translations** (large): Japanese and Indonesian.
+1. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
 
