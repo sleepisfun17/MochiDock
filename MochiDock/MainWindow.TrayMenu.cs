@@ -302,6 +302,8 @@ public partial class MainWindow
         menu.Items.Add(Item("Stats", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
         if (settings.ShowGamesTab)
             menu.Items.Add(Item("Games", "NavGames", () => { _viewModel.ShowGames(); ActivateForKeyboard(); }));
+        if (settings.ShowQuickControlsTab)
+            menu.Items.Add(Item("Controls", "NavSliders", () => { _viewModel.ShowQuickControls(); ActivateForKeyboard(); }));
         bool waEnabled = settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {
@@ -328,6 +330,15 @@ public partial class MainWindow
         visibility.Items.Add(Check("Mascot only", currentVis == MochiDock.Core.DockVisibilityMode.MascotOnly, () => _viewModel.ApplyDockVisibilityMode("MascotOnly")));
         visibility.Items.Add(Check("Minimal dot", currentVis == MochiDock.Core.DockVisibilityMode.MinimalDot, () => _viewModel.ApplyDockVisibilityMode("MinimalDot")));
         dockMenu.Items.Add(visibility);
+        var themeMenu = Sub("Theme", "NavTheme");
+        string currentTheme = MochiDock.Core.ThemePolicy.Normalize(settings.CapsuleTheme);
+        themeMenu.Items.Add(Check("Default", currentTheme == MochiDock.Core.ThemePolicy.Default, () => _viewModel.ApplyCapsuleTheme(MochiDock.Core.ThemePolicy.Default)));
+        themeMenu.Items.Add(Check("Hojicha", currentTheme == MochiDock.Core.ThemePolicy.Hojicha, () => _viewModel.ApplyCapsuleTheme(MochiDock.Core.ThemePolicy.Hojicha)));
+        themeMenu.Items.Add(Check("Kuro Night", currentTheme == MochiDock.Core.ThemePolicy.KuroNight, () => _viewModel.ApplyCapsuleTheme(MochiDock.Core.ThemePolicy.KuroNight)));
+        themeMenu.Items.Add(Check("Penguin", currentTheme == MochiDock.Core.ThemePolicy.Penguin, () => _viewModel.ApplyCapsuleTheme(MochiDock.Core.ThemePolicy.Penguin)));
+        themeMenu.Items.Add(Check("Matcha", currentTheme == MochiDock.Core.ThemePolicy.Matcha, () => _viewModel.ApplyCapsuleTheme(MochiDock.Core.ThemePolicy.Matcha)));
+        dockMenu.Items.Add(themeMenu);
+        dockMenu.Items.Add(Check("Show mascot", _viewModel.ShowMascot, () => _viewModel.ShowMascot = !_viewModel.ShowMascot));
         dockMenu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
         dockMenu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
         menu.Items.Add(dockMenu);
@@ -336,6 +347,7 @@ public partial class MainWindow
         var alertsMenu = Sub("Alerts", "NavBell");
         alertsMenu.Items.Add(Check("Notification sounds", _viewModel.EnableSounds, () => _viewModel.EnableSounds = !_viewModel.EnableSounds));
         alertsMenu.Items.Add(Check("Do not disturb while gaming", settings.EnableGamingDnd, () => _viewModel.UpdateSettings(x => x.EnableGamingDnd = !x.EnableGamingDnd, MochiDock.ViewModels.SettingsApply.CapsuleRefresh)));
+        alertsMenu.Items.Add(Check("Event and task reminders", settings.EnableAgendaReminders, () => _viewModel.UpdateSettings(x => x.EnableAgendaReminders = !x.EnableAgendaReminders)));
         menu.Items.Add(alertsMenu);
 
         // Privacy submenu
@@ -354,7 +366,15 @@ public partial class MainWindow
 
         // Settings
         menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
-        menu.Items.Add(Item("Taskbar settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
+        var settingsSections = Sub("Open settings section", "NavGear");
+        settingsSections.Items.Add(Item("Mascot", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Mascot)));
+        settingsSections.Items.Add(Item("Capsule", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Capsule)));
+        settingsSections.Items.Add(Item("Taskbar", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
+        settingsSections.Items.Add(Item("Gaming", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Gaming)));
+        settingsSections.Items.Add(Item("Shortcuts", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Shortcuts)));
+        settingsSections.Items.Add(Item("Health", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Health)));
+        settingsSections.Items.Add(Item("Updates & Data", null, () => App.OpenSettings(MochiDock.Core.SettingsSections.Data)));
+        menu.Items.Add(settingsSections);
         // Registering or removing the logon task takes a moment, so the item is disabled meanwhile.
         var startupItem = Check("Start with Windows", settings.StartWithWindows, () => { });
         startupItem.Click += async (s, e) =>

@@ -312,6 +312,10 @@ public class AppSettings
     public bool ShowMascot { get; set; } = true;
     /// <summary>Mochi shows more faces (angry, hot, freezing, dizzy, drained) for overdue items, temperature, load and battery.</summary>
     public bool ExpressiveMochi { get; set; } = true;
+    /// <summary>Use a calm soft bounce instead of the whirlwind spin when Mochi changes expression.</summary>
+    public bool CalmMascotTransitions { get; set; } = false;
+    /// <summary>Opt-in: drive Mochi's Music bounce from the default audio output's peak meter while music plays (off while gaming or hidden).</summary>
+    public bool AudioReactiveMascot { get; set; } = false;
     /// <summary>Floating Desktop Companion mascot window.</summary>
     public bool EnableDesktopCompanion { get; set; } = false;
     public double? CompanionLeft { get; set; } = null;

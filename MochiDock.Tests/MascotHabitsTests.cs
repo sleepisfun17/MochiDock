@@ -16,10 +16,19 @@ public class MascotHabitsTests
     [InlineData(MascotKind.Mochi)]
     [InlineData(MascotKind.MatchaMochi)]
     [InlineData(MascotKind.HojichaMochi)]
-    public void TheMochiKindsHaveNoHabits(MascotKind kind)
+    public void TheMochiKindsHaveCalmHabits(MascotKind kind)
     {
-        Assert.Empty(MascotHabits.For(kind));
-        Assert.Equal(MascotHabit.None, MascotHabits.Pick(kind, 0.3));
+        Assert.Equal(new[] { MascotHabit.SoftBreathe, MascotHabit.HeadTilt, MascotHabit.DoubleBlink, MascotHabit.Wave }, MascotHabits.For(kind));
+        Assert.Equal(MascotHabit.SoftBreathe, MascotHabits.Pick(kind, 0.1));
+        Assert.Equal(MascotHabit.HeadTilt, MascotHabits.Pick(kind, 0.3));
+        Assert.Equal(MascotHabit.DoubleBlink, MascotHabits.Pick(kind, 0.6));
+        Assert.Equal(MascotHabit.Wave, MascotHabits.Pick(kind, 0.9));
+    }
+
+    [Fact]
+    public void EyesOnlyHasMinimalHabits()
+    {
+        Assert.Equal(new[] { MascotHabit.DoubleBlink, MascotHabit.HeadTilt }, MascotHabits.For(MascotKind.EyesOnly));
     }
 
     [Fact]

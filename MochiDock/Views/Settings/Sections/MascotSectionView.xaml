@@ -197,6 +197,12 @@
                 <s:SettingRow Label="Expressive Mochi" Description="Mochi shows more faces: angry for an overdue task you ignored, hot or freezing with the weather and a hot GPU, dizzy when the CPU or RAM is maxed out, drained on a low battery. Turn off to keep the simple faces.">
                     <CheckBox x:Name="ExpressiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Expressive_Changed" Unchecked="Expressive_Changed"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Calm transitions" Description="Use a soft bounce instead of the whirlwind spin when Mochi changes expression.">
+                    <CheckBox x:Name="CalmTransitionsCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="CalmTransitions_Changed" Unchecked="CalmTransitions_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Audio-reactive music bounce" Description="Drive Mochi's Music bounce from your default audio output's live peak level while music plays. Automatically pauses when hidden or gaming.">
+                    <CheckBox x:Name="AudioReactiveCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="AudioReactive_Changed" Unchecked="AudioReactive_Changed"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>

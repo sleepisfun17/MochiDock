@@ -119,6 +119,13 @@ public static class DesktopCompanion
         return dx * dx + dy * dy >= (long)thresholdPx * thresholdPx;
     }
 
+    /// <summary>Damped opposite tilt angle (degrees) while dragging the desktop companion horizontally.</summary>
+    public static double DragTiltAngle(double deltaX, double maxAngle = 12.0)
+    {
+        if (!double.IsFinite(deltaX) || !double.IsFinite(maxAngle) || maxAngle <= 0) return 0;
+        return Math.Clamp(-deltaX * 0.45, -maxAngle, maxAngle);
+    }
+
     public static bool ShouldShow(bool enabled, bool isGaming, bool isFullscreenOnMonitor, bool isLocked, bool displayAwake) =>
         enabled && !isGaming && !isFullscreenOnMonitor && !isLocked && displayAwake;
 

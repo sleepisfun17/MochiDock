@@ -329,4 +329,8 @@ public partial class SettingsCardView : UserControl
     private void OpenMascotSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Mascot);
 
     private void OpenTabsSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Tabs);
+
+    private void OpenHealthSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Health);
+
+    private void OpenGamingSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Gaming);
 }

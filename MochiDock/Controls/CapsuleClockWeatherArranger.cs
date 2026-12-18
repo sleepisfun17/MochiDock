@@ -33,7 +33,7 @@ public static class CapsuleClockWeatherArranger
 
     /// <summary>The layout for the current clock text and weather badge, or null when the badge is not laid out yet.</summary>
     public static CapsuleClockLayoutResult? Measure(Control clock, string clockText, FrameworkElement mascot, FrameworkElement weatherBadge, double border,
-        CapsuleClockAlignment alignment)
+        CapsuleClockAlignment alignment, bool? hasLeftItemOverride = null)
     {
         // Same face as the clock, with tabular digits so the width does not change from minute to minute.
         Typography.SetNumeralAlignment(MeasureText, FontNumeralAlignment.Tabular);
@@ -57,18 +57,22 @@ public static class CapsuleClockWeatherArranger
             if (groupWidth > rightWidth) rightWidth = groupWidth;
         }
 
-        double leftWidth;
-        if (double.IsFinite(mascot.Width) && mascot.Width > 0)
+        bool hasLeftItem = hasLeftItemOverride ?? (mascot.Visibility == Visibility.Visible);
+        double leftWidth = 0;
+        if (hasLeftItem)
         {
-            leftWidth = mascot.Width;
-        }
-        else
-        {
-            mascot.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            leftWidth = mascot.DesiredSize.Width;
+            if (double.IsFinite(mascot.Width) && mascot.Width > 0)
+            {
+                leftWidth = mascot.Width;
+            }
+            else
+            {
+                mascot.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                leftWidth = mascot.DesiredSize.Width;
+            }
         }
 
-        return CapsuleClockLayout.Compute(MeasureText.DesiredSize.Width, leftWidth, rightWidth, alignment, border: border);
+        return CapsuleClockLayout.Compute(MeasureText.DesiredSize.Width, leftWidth, rightWidth, alignment, border: border, hasLeftItem: hasLeftItem);
     }
 
     public static void Apply(CapsuleClockLayoutResult layout, ColumnDefinition left, ColumnDefinition right,

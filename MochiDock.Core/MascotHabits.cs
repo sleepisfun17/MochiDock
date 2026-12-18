@@ -22,6 +22,12 @@ public enum MascotHabit
     EarTwitch,
     /// <summary>Kuro, the electric cat, crackles: his glow and outline flicker like static.</summary>
     StaticCrackle,
+    /// <summary>A calm, one-shot mochi squish-breathe for the round Mochi forms.</summary>
+    SoftBreathe,
+    /// <summary>Two quick blinks in a row.</summary>
+    DoubleBlink,
+    /// <summary>Right stubby paw pops out and waves twice.</summary>
+    Wave,
 }
 
 /// <summary>
@@ -33,6 +39,8 @@ public static class MascotHabits
     public const double MinSeconds = 20;
     public const double MaxSeconds = 60;
 
+    private static readonly MascotHabit[] Mochi = { MascotHabit.SoftBreathe, MascotHabit.HeadTilt, MascotHabit.DoubleBlink, MascotHabit.Wave };
+    private static readonly MascotHabit[] EyesOnlyHabits = { MascotHabit.DoubleBlink, MascotHabit.HeadTilt };
     private static readonly MascotHabit[] Pengu = { MascotHabit.FlipperFlap, MascotHabit.HeadTilt, MascotHabit.Hop };
     private static readonly MascotHabit[] Usagi = { MascotHabit.EarFlop, MascotHabit.NoseTwitch, MascotHabit.HeadTilt };
     private static readonly MascotHabit[] Shiba = { MascotHabit.EarFlick, MascotHabit.HeadTilt };
@@ -44,15 +52,17 @@ public static class MascotHabits
     public static TimeSpan NextDelay(double unit) =>
         TimeSpan.FromSeconds(MinSeconds + Clamp(unit) * (MaxSeconds - MinSeconds));
 
-    /// <summary>The habits a mascot has; empty for the Mochi kinds.</summary>
+    /// <summary>The habits a mascot has.</summary>
     public static MascotHabit[] For(MascotKind kind) => kind switch
     {
+        MascotKind.Mochi or MascotKind.MatchaMochi or MascotKind.HojichaMochi => Mochi,
         MascotKind.PenguinMochi => Pengu,
         MascotKind.Usagi => Usagi,
         MascotKind.Shiba => Shiba,
         MascotKind.Kuma => Kuma,
         MascotKind.Kuro => Kuro,
         MascotKind.Shiro => Shiro,
+        MascotKind.EyesOnly => EyesOnlyHabits,
         _ => Array.Empty<MascotHabit>(),
     };
 

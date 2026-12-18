@@ -4,6 +4,18 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Minimal Eyes** mascot character (`EyesOnly`): eyes-only mode with no body, scaled up for readability at 22×19 with theme-aware ink on both dark and light capsules.
+- More lively mascot animations: calm idle habits for Mochi forms (soft squish-breathe, head tilt, double-blink, wave), autonomous look-around when the pointer is still, pop-out waving/cheering paws, sleepy pancake slump, petting warmth escalation before dizziness, Desktop Companion drag-tilt & drop-squish, drowsy pre-sleep blinks, and a waking stretch.
+- **Calm transitions** (soft bounce instead of the whirlwind spin) and opt-in **Audio-reactive music bounce** (WASAPI peak meter, pauses when hidden or gaming) in Settings > Mascot > Expressions.
+- Quick Settings and Tray Icon Menu updates: **Show mascot** beside the Quick Settings mascot dropdown and in Tray > Dock, **Theme** submenu and **Event and task reminders** in the Tray menu, **Controls** in Tray > Open (when enabled), **Health ›** and **Gaming ›** links in Quick Settings, and an **Open settings section** submenu in the Tray menu.
+
+### Changed
+
+- **Show mascot** off now balances the collapsed capsule: resting clock and clock + weather/prayer collapse the empty left column into a tight 2-item pill, and Media shows a 22×22 rounded mini album-art thumbnail on the left so song titles and synced lyrics stay dead-center opposite the equalizer bars.
+- Hidden `MascotControl` instances now stop all continuous `RepeatBehavior.Forever` mood animations as well as timers.
+
 ## [0.10.0]
 
 ### Fixed

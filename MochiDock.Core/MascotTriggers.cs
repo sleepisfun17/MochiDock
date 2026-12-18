@@ -171,6 +171,13 @@ public static class MascotTriggers
     /// <summary>Nobody at the PC: no keyboard or mouse input for this long, and Mochi really sleeps.</summary>
     public static readonly TimeSpan AwayAfter = TimeSpan.FromMinutes(10);
 
+    /// <summary>Before falling asleep, Mochi gets drowsy and blinks slowly.</summary>
+    public static readonly TimeSpan DrowsyAfter = TimeSpan.FromMinutes(8);
+
+    /// <summary>True during the drowsy window right before <see cref="AwayAfter"/> while idling, or when late-night yawning.</summary>
+    public static bool IsDrowsy(TimeSpan inputIdle, MascotMood mood) =>
+        mood == MascotMood.Yawning || (mood is MascotMood.Idle or MascotMood.Waiting && inputIdle >= DrowsyAfter && inputIdle < AwayAfter);
+
     /// <summary>While you work elsewhere, Mochi changes his resting face this often.</summary>
     public static readonly TimeSpan RestingStep = TimeSpan.FromMinutes(2);
 

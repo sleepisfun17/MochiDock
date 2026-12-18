@@ -116,10 +116,12 @@ public partial class MainWindow
             dpi);
 
         double textWidth = Math.Max(titleFormatted.WidthIncludingTrailingWhitespace, subFormatted.WidthIncludingTrailingWhitespace);
-        // Mascot (26 DIPs) + overlay badge margin (14 DIPs) = 40 DIPs
-        // CapsulePrayerArrivalOverlay left margin (14 DIPs) + right corner-safe margin (24 DIPs) = 38 DIPs
-        // Total chrome padding = 78 DIPs
-        return Math.Clamp(Math.Ceiling(textWidth + 78), 180, 560);
+        // Mascot (26 DIPs) + overlay badge margin (14 DIPs) = 40 DIPs when visible.
+        // CapsulePrayerArrivalOverlay left margin (14 DIPs) + right corner-safe margin (24 DIPs) = 38 DIPs.
+        bool showMascot = _viewModel?.ShowMascot ?? true;
+        double chrome = showMascot ? 78 : 38;
+        double minWidth = showMascot ? 180 : 140;
+        return Math.Clamp(Math.Ceiling(textWidth + chrome), minWidth, 560);
     }
 
     private double GetCurrentCompactTargetHeight()
@@ -161,6 +163,9 @@ public partial class MainWindow
             return hasWeather ? 435 : 360;
         }
 
+        bool showMascot = _viewModel.ShowMascot;
+        double mascotSaved = showMascot ? 0 : (48 - NoMascotLeftEdge);
+
         if (_viewModel.IsNotificationInMainPill)
         {
             // Scale notification capsule cleanly (280px to 340px)
@@ -168,23 +173,26 @@ public partial class MainWindow
             int textLen = _viewModel.CompactCapsuleText.Split('\n').Max(l => l.Length);
             int baseWidth = textLen <= 15 ? 280 : (textLen <= 30 ? 315 : 340);
             if (_viewModel.ShowRotationPosition) baseWidth += 22; // Room for 1/3 badge
-            return Math.Min(350, baseWidth);
+            return Math.Max(240, Math.Min(350, baseWidth) - mascotSaved);
         }
 
         if (_viewModel.IsMinimalDotActive) return 54.0;
 
-        if (_viewModel.HasCompactLyricRomaji) return 380; // Two-line lyric with its romaji
-        if (_viewModel.CurrentMedia.IsPlaying) return 340; // Generous width for song titles & smooth marquee
+        if (_viewModel.HasCompactLyricRomaji) return 380; // Two-line lyric with its romaji (Col 0 holds mascot or mini album art)
+        if (_viewModel.CurrentMedia.IsPlaying) return 340; // Generous width for song titles & smooth marquee (Col 0 holds mascot or mini album art)
         if (MeasureClockWeatherLayout() is { } clockWeather) return clockWeather.PillWidth;
-        // Focus + weather: Mochi, the timer, then the tomato and the weather. Both side columns are 102 wide in this state
-        // (PillCol0/PillCol2 in MainWindow.xaml), so the width is measured: a fixed 195 left the timer's column no room at all.
-        if (_viewModel.IsBothPomodoroAndWeatherInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(FocusWeatherSideColumn, FocusWeatherSideColumn, MeasureCapsuleText(FocusTimerSample), TickerChrome);
+        // Focus + weather: Mochi (or rim padding when hidden), the timer, then the tomato and the weather.
+        if (_viewModel.IsBothPomodoroAndWeatherInMainPill) return MochiDock.Core.CapsuleWidths.ForCenteredText(showMascot ? FocusWeatherSideColumn : NoMascotLeftEdge, FocusWeatherSideColumn, MeasureCapsuleText(FocusTimerSample), TickerChrome);
         // Sized to its text: at the resting width only the first few characters of the title showed, with no time left.
-        if (_viewModel.IsMeetingInMainPill) return MochiDock.Core.CapsuleWidths.ForMeeting(MeasureCapsuleText(_viewModel.CompactCapsuleText));
-        if (_viewModel.IsWeatherInMainPill) return 195; // weather without the clock layout measured yet (the badge not laid out)
-        if (_viewModel.IsPomodoroInMainPill) return 260; // Focus timer pill
-        return 125; // Resting state: symmetrical pill showing [ Mascot  11:13 ]
+        if (_viewModel.IsMeetingInMainPill) return MochiDock.Core.CapsuleWidths.ForMeeting(MeasureCapsuleText(_viewModel.CompactCapsuleText), showMascot);
+        if (_viewModel.IsWeatherInMainPill) return 195 - mascotSaved; // weather without the clock layout measured yet (the badge not laid out)
+        if (_viewModel.IsPomodoroInMainPill) return 260 - mascotSaved; // Focus timer pill
+        return showMascot
+            ? 125 // Resting state: symmetrical pill showing [ Mascot  11:13 ]
+            : Math.Max(78, Math.Ceiling(MeasureCapsuleText(_viewModel.CompactCapsuleText) + NoMascotLeftEdge * 2 + 12));
     }
+
+    private const double NoMascotLeftEdge = 14;
 
     // The side columns' width while the focus timer and the weather share the capsule (the IsBothPomodoroAndWeatherInMainPill
     // triggers of PillCol0 and PillCol2 in MainWindow.xaml), the ticker's 4 + 4 margin plus the border, and the widest timer text
@@ -213,15 +221,24 @@ public partial class MainWindow
         _viewModel != null && IsClockWeatherPill()
             ? MochiDock.Controls.CapsuleClockWeatherArranger.Measure(CapsuleMarquee, _viewModel.CompactCapsuleText, PillMascotHost, ClockSideBadge,
                 CompactPillBorder.BorderThickness.Left + CompactPillBorder.BorderThickness.Right,
-                MochiDock.Core.CapsuleClockLayout.Parse(_viewModel.Settings.CapsuleClockLayout))
+                MochiDock.Core.CapsuleClockLayout.Parse(_viewModel.Settings.CapsuleClockLayout),
+                hasLeftItemOverride: _viewModel.ShowMascot)
             : null;
 
     private void ApplyClockWeatherLayout()
     {
         if (MeasureClockWeatherLayout() is { } layout)
+        {
             MochiDock.Controls.CapsuleClockWeatherArranger.Apply(layout, PillCol0, PillCol2, PillMascotHost, PillRightAnchors, ClockSideBadge, PillTickerContent);
-        else
-            MochiDock.Controls.CapsuleClockWeatherArranger.Reset(PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillTickerContent);
+            return;
+        }
+        MochiDock.Controls.CapsuleClockWeatherArranger.Reset(PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillTickerContent);
+        if (_viewModel != null && !_viewModel.ShowMascot && !_viewModel.IsAudioWaveformVisible && !_viewModel.IsMinimalDotActive && !_viewModel.IsPrayerReminderVisible)
+        {
+            PillCol0.Width = new GridLength(NoMascotLeftEdge);
+            if (_viewModel.IsRestingClockPill)
+                PillCol2.Width = new GridLength(NoMascotLeftEdge);
+        }
     }
 
     private bool _gamingPillShown;

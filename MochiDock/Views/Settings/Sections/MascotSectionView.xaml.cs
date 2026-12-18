@@ -57,6 +57,7 @@ public partial class MascotSectionView : SettingsSectionBase
         new(MascotChoice.Usagi, "Usagi", "Bunny mochi", "Usagi", MascotKind.Usagi),
         new(MascotChoice.Shiba, "Shiba", "Golden shiba", "Shiba", MascotKind.Shiba),
         new(MascotChoice.Kuma, "Kuma", "Cocoa bear", "Kuma", MascotKind.Kuma),
+        new(MascotChoice.EyesOnly, "Minimal Eyes", "Eyes only, no body", "Minimal Eyes", MascotKind.EyesOnly),
     ];
 
     public MascotSectionView()
@@ -114,6 +115,8 @@ public partial class MascotSectionView : SettingsSectionBase
         MouthShibaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Shiba, settings.ShowCatMouth, settings.MascotMouths);
         MouthKumaCheck.IsChecked = MascotMouthPolicy.ShouldShow(MascotKind.Kuma, settings.ShowCatMouth, settings.MascotMouths);
         ExpressiveCheck.IsChecked = settings.ExpressiveMochi;
+        CalmTransitionsCheck.IsChecked = settings.CalmMascotTransitions;
+        AudioReactiveCheck.IsChecked = settings.AudioReactiveMascot;
         ShowMascotCheck.IsChecked = settings.ShowMascot;
 
         EnableCompanionCheck.IsChecked = settings.EnableDesktopCompanion;
@@ -235,6 +238,22 @@ public partial class MascotSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         bool on = ExpressiveCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x => x.ExpressiveMochi = on);
+    }
+
+    private void CalmTransitions_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = CalmTransitionsCheck.IsChecked == true;
+        MascotControl.CalmTransitions = on;
+        ViewModel?.UpdateSettings(x => x.CalmMascotTransitions = on);
+    }
+
+    private void AudioReactive_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = AudioReactiveCheck.IsChecked == true;
+        MascotControl.AudioReactiveMusic = on;
+        ViewModel?.UpdateSettings(x => x.AudioReactiveMascot = on);
     }
 
 

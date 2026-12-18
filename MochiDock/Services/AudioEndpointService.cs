@@ -27,6 +27,7 @@ public class AudioEndpointService : IDisposable
 {
     private const string CLSID_MMDeviceEnumerator = "BCDE0395-E52F-467C-8E3D-C4579291692E";
     private static readonly Guid IID_IAudioEndpointVolume = typeof(IAudioEndpointVolume).GUID;
+    private static readonly Guid IID_IAudioMeterInformation = typeof(IAudioMeterInformation).GUID;
 
     [ComImport]
     [Guid(CLSID_MMDeviceEnumerator)]
@@ -114,6 +115,15 @@ public class AudioEndpointService : IDisposable
         [PreserveSig] int VolumeStepDown(ref Guid pguidEventContext);
         [PreserveSig] int QueryHardwareSupport(out uint pdwHardwareSupportMask);
         [PreserveSig] int GetVolumeRange(out float pflVolumeMindB, out float pflVolumeMaxdB, out float pflVolumeIncrementdB);
+    }
+
+    [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioMeterInformation
+    {
+        [PreserveSig] int GetPeakValue(out float pfPeak);
+        [PreserveSig] int GetMeteringChannelCount(out uint pnChannelCount);
+        [PreserveSig] int GetChannelsPeakValues(uint u32ChannelCount, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] float[] afPeakValues);
+        [PreserveSig] int QueryHardwareSupport(out uint pdwHardwareSupportMask);
     }
 
     [Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -546,21 +556,84 @@ public class AudioEndpointService : IDisposable
         }
     }
 
+    private IAudioMeterInformation? _meter;
+
+    /// <summary>
+    /// Reads the default audio output's current WASAPI peak level (0..1). Lazily activates
+    /// <see cref="IAudioMeterInformation"/> only when called (used by opt-in audio-reactive mascot bounce).
+    /// </summary>
+    public bool TryGetPeakLevel(out float peak)
+    {
+        peak = 0;
+        IAudioMeterInformation? meter;
+        lock (_gate)
+        {
+            if (_disposed) return false;
+            if (_endpointStale && _meter != null)
+            {
+                var stale = _meter;
+                _meter = null;
+                try { Marshal.ReleaseComObject(stale); } catch { }
+            }
+            meter = _meter;
+        }
+        if (meter == null)
+        {
+            IMMDevice? device = null;
+            try
+            {
+                var enumerator = _enumerator ?? CreateDeviceEnumerator();
+                if (enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia, out device) != 0 || device == null)
+                    return false;
+                var iid = IID_IAudioMeterInformation;
+                if (device.Activate(ref iid, 23, IntPtr.Zero, out var obj) != 0 || obj is not IAudioMeterInformation fresh)
+                    return false;
+                lock (_gate)
+                {
+                    if (_disposed) { try { Marshal.ReleaseComObject(fresh); } catch { } return false; }
+                    _meter = fresh;
+                    meter = fresh;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                if (device != null) try { Marshal.ReleaseComObject(device); } catch { }
+            }
+        }
+        try
+        {
+            if (meter.GetPeakValue(out peak) == 0 && float.IsFinite(peak))
+                return true;
+        }
+        catch { }
+        return false;
+    }
+
     public void Dispose()
     {
         IAudioEndpointVolume? endpoint;
+        IAudioMeterInformation? meter;
         IMMDeviceEnumerator? enumerator;
         lock (_gate)
         {
             if (_disposed) return;
             _disposed = true;
             endpoint = _endpoint; _endpoint = null;
+            meter = _meter; _meter = null;
             enumerator = _enumerator; _enumerator = null;
         }
         // Outside the lock; the unregistering runs on a pool thread and is waited for at most a second, so a callback that is still running
         // (and waiting for the UI thread) can never hold up shutdown.
         var work = Task.Run(() =>
         {
+            if (meter != null)
+            {
+                try { Marshal.ReleaseComObject(meter); } catch { }
+            }
             if (endpoint != null)
             {
                 try { endpoint.UnregisterControlChangeNotify(_volumeCallback); } catch { }

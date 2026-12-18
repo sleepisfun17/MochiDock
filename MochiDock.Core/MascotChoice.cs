@@ -5,7 +5,7 @@ namespace MochiDock.Core;
 /// Pengu (Penguin Mochi), Usagi (bunny), Shiba (golden Shiba Inu) or Kuma (cocoa bear).
 /// The mascot decides the body colours; the theme only sets the ground and the UI colours.
 /// </summary>
-public enum MascotKind { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma }
+public enum MascotKind { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma, EyesOnly }
 
 /// <summary>The Mascot setting: Auto, Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba or Kuma. Unknown names fall back to Auto.</summary>
 public static class MascotChoice
@@ -20,6 +20,7 @@ public static class MascotChoice
     public const string Usagi = "Usagi";
     public const string Shiba = "Shiba";
     public const string Kuma = "Kuma";
+    public const string EyesOnly = "EyesOnly";
 
     public static string Normalize(string? choice)
     {
@@ -32,7 +33,9 @@ public static class MascotChoice
             return Shiba;
         if (string.Equals(c, "Bear", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "KumaMochi", StringComparison.OrdinalIgnoreCase))
             return Kuma;
-        foreach (var name in new[] { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma })
+        if (string.Equals(c, "MinimalEyes", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "Minimal", StringComparison.OrdinalIgnoreCase) || string.Equals(c, "Eyes", StringComparison.OrdinalIgnoreCase))
+            return EyesOnly;
+        foreach (var name in new[] { Mochi, MatchaMochi, HojichaMochi, Kuro, Shiro, PenguinMochi, Usagi, Shiba, Kuma, EyesOnly })
             if (string.Equals(c, name, StringComparison.OrdinalIgnoreCase)) return name;
         return Auto;
     }
@@ -52,6 +55,7 @@ public static class MascotChoice
         Usagi => MascotKind.Usagi,
         Shiba => MascotKind.Shiba,
         Kuma => MascotKind.Kuma,
+        EyesOnly => MascotKind.EyesOnly,
         _ => ThemePolicy.Normalize(theme) switch
         {
             ThemePolicy.KuroNight => MascotKind.Kuro,
@@ -73,6 +77,7 @@ public static class MascotChoice
         MascotKind.Usagi => "Usagi",
         MascotKind.Shiba => "Shiba",
         MascotKind.Kuma => "Kuma",
+        MascotKind.EyesOnly => "Minimal Eyes",
         _ => "Mochi",
     };
 

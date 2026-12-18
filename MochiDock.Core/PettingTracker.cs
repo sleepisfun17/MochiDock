@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace MochiDock.Core;
 
+/// <summary>How excited or close to dizzy Mochi is from recent petting clicks.</summary>
+public enum PetWarmth { Normal, Delighted, AlmostDizzy, Dizzy }
+
 /// <summary>
 /// Counts clicks on Mochi. Eight clicks within five seconds make him dizzy; he stays dizzy for three seconds after the last click and
 /// at most six seconds in all, then the count starts again from zero. Clicks spread out over time never trigger it. Pure: the caller
@@ -11,6 +14,8 @@ namespace MochiDock.Core;
 public sealed class PettingTracker
 {
     public const int ClicksToDizzy = 8;
+    public const int ClicksToDelighted = 3;
+    public const int ClicksToAlmostDizzy = 6;
     public static readonly TimeSpan Window = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan DizzyHold = TimeSpan.FromSeconds(3);
     public static readonly TimeSpan DizzyMax = TimeSpan.FromSeconds(6);
@@ -23,6 +28,18 @@ public sealed class PettingTracker
     public DateTime? DizzyUntil => _until;
 
     public bool IsDizzy(DateTime now) => _since != null && _until is { } until && now < until;
+
+    /// <summary>Current petting warmth tier based on recent clicks in the window.</summary>
+    public PetWarmth Warmth(DateTime now)
+    {
+        if (IsDizzy(now)) return PetWarmth.Dizzy;
+        int recent = 0;
+        foreach (var t in _clicks)
+            if (now - t <= Window) recent++;
+        if (recent >= ClicksToAlmostDizzy) return PetWarmth.AlmostDizzy;
+        if (recent >= ClicksToDelighted) return PetWarmth.Delighted;
+        return PetWarmth.Normal;
+    }
 
     /// <summary>Records a click and returns whether Mochi is dizzy now (including because of this click).</summary>
     public bool Register(DateTime now)

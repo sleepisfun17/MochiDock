@@ -96,8 +96,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private readonly DispatcherTimer _idleSleepTimer;
     private readonly DispatcherTimer _winkTimer;
     private readonly DispatcherTimer _tailSwayTimer;   // Kuro's slow tail sway, now and then (KuroTailSway)
-    private readonly DispatcherTimer _habitTimer;      // the animals' rare idle habits (MascotHabits): Pengu, Usagi, Shiba, Kuma
+    private readonly DispatcherTimer _habitTimer;      // the animals' and Mochi's rare idle habits (MascotHabits)
+    private readonly DispatcherTimer _idleGazeTimer;   // occasional autonomous look-around when the pointer is still (MascotIdleGaze)
+    private readonly DispatcherTimer _audioPulseTimer; // opt-in 20 Hz WASAPI peak meter bounce while Music plays
+    private readonly MascotAudioPulse _audioPulse = new();
     private readonly DispatcherTimer _cursorWatchTimer;
+    private bool _pausedWhileHidden;
 
     private readonly Random _random = new();
 
@@ -186,13 +190,27 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             else if (_isPenguin) SwayScarf();   // Pengu's scarf end sways on the same calm rhythm, and his frost sparkle twinkles
         };
 
-        // Pengu, Usagi, Shiba and Kuma play a small habit 20 to 60 seconds apart while relaxed: one-shot animations, nothing renders between them.
+        // Mochi and the animals play a small habit 20 to 60 seconds apart while relaxed: one-shot animations, nothing renders between them.
         _habitTimer = new DispatcherTimer { Interval = MascotHabits.NextDelay(_random.NextDouble()) };
         _habitTimer.Tick += (s, e) =>
         {
             _habitTimer.Interval = MascotHabits.NextDelay(_random.NextDouble());
             if (AnimationsEnabled && IsVisible && !_spinning && MascotHabits.CanAct(Mood)) PerformHabit(MascotHabits.Pick(_kind, _random.NextDouble()));
         };
+
+        // Autonomous look-around when the pointer has been still for a while: one-shot glance, never holds CompositionTarget.Rendering.
+        _idleGazeTimer = new DispatcherTimer { Interval = MascotIdleGaze.NextDelay(_random.NextDouble()) };
+        _idleGazeTimer.Tick += (s, e) =>
+        {
+            _idleGazeTimer.Interval = MascotIdleGaze.NextDelay(_random.NextDouble());
+            if (!AnimationsEnabled || !IsVisible || _spinning || !MascotIdleGaze.CanLookAround(Mood)) return;
+            if (DateTime.Now - _lastMouseMoveTime < MascotIdleGaze.LookAroundAfter) return;
+            PerformIdleLookAround();
+        };
+
+        // Opt-in audio-reactive bounce while Music plays (~20 Hz): stopped whenever hidden, gaming, paused, or disabled.
+        _audioPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        _audioPulseTimer.Tick += AudioPulseTimer_Tick;
 
         // Lightweight cursor-movement check when gaze has converged so CompositionTarget.Rendering stays unhooked at idle
         _cursorWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -226,8 +244,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             _winkTimer.Stop();
             _tailSwayTimer.Stop();
             _habitTimer.Stop();
+            _idleGazeTimer.Stop();
+            _audioPulseTimer.Stop();
+            _audioPulse.Reset();
+            _glanceTimer?.Stop();
 
             _idleSleepTimer.Stop();
+            StopHabits();
+            StopContinuousMoodAnimations();
 
         };
 
@@ -245,7 +269,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             _winkTimer.Stop();
             _tailSwayTimer.Stop();
             _habitTimer.Stop();
+            _idleGazeTimer.Stop();
+            _audioPulseTimer.Stop();
+            _audioPulse.Reset();
+            _glanceTimer?.Stop();
             _idleSleepTimer.Stop();
+            StopHabits();
+            StopContinuousMoodAnimations();
+            _pausedWhileHidden = true;
             UpdateElectricCrackle();
             if (MusicNote.Visibility == Visibility.Visible) StartMusicNote();   // hidden: the note rests (still, halfway up)
             return;
@@ -255,7 +286,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         _winkTimer.Start();
         _tailSwayTimer.Start();
         _habitTimer.Start();
+        _idleGazeTimer.Start();
         _idleSleepTimer.Start();
+        if (_pausedWhileHidden)
+        {
+            _pausedWhileHidden = false;
+            if (!_spinning) ApplyMood(Mood);
+        }
+        UpdateAudioPulseTimer();
         UpdateElectricCrackle();
         if (MusicNote.Visibility == Visibility.Visible && !_spinning) StartMusicNote();   // shown again (or just loaded): the note floats
         if (IsStill(Mood))
@@ -267,6 +305,42 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         {
             StartRenderingHook();
         }
+    }
+
+    /// <summary>Stops all continuous RepeatBehavior.Forever mood animations so a hidden mascot does zero animation work.</summary>
+    private void StopContinuousMoodAnimations()
+    {
+        BodyBounceTransform?.BeginAnimation(TranslateTransform.XProperty, null);
+        BodyBounceTransform?.BeginAnimation(TranslateTransform.YProperty, null);
+        BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        FaceTransform?.BeginAnimation(TranslateTransform.XProperty, null);
+        FaceTransform?.BeginAnimation(TranslateTransform.YProperty, null);
+        SweatTransform?.BeginAnimation(TranslateTransform.YProperty, null);
+        SweatDrop?.BeginAnimation(OpacityProperty, null);
+        LeftSpiralRotate?.BeginAnimation(RotateTransform.AngleProperty, null);
+        RightSpiralRotate?.BeginAnimation(RotateTransform.AngleProperty, null);
+        StarA?.BeginAnimation(OpacityProperty, null);
+        StarB?.BeginAnimation(OpacityProperty, null);
+        StarC?.BeginAnimation(OpacityProperty, null);
+        TearT?.BeginAnimation(TranslateTransform.YProperty, null);
+        TearDrop?.BeginAnimation(OpacityProperty, null);
+        TearRightT?.BeginAnimation(TranslateTransform.YProperty, null);
+        TearDropRight?.BeginAnimation(OpacityProperty, null);
+        ConfettiT?.BeginAnimation(TranslateTransform.YProperty, null);
+        ConfettiGroup?.BeginAnimation(OpacityProperty, null);
+        BoltOrbitRotate?.BeginAnimation(RotateTransform.AngleProperty, null);
+        BoltA?.BeginAnimation(OpacityProperty, null);
+        BoltB?.BeginAnimation(OpacityProperty, null);
+        BoltC?.BeginAnimation(OpacityProperty, null);
+        RainT?.BeginAnimation(TranslateTransform.YProperty, null);
+        RainGroup?.BeginAnimation(OpacityProperty, null);
+        StopMusicNote();
+        StopPenguinExtras();
+        StopUsagiEarWiggle();
+        StopScarfSway();
+        StopCrackle();
+        StopPaws();
     }
 
     private void CursorWatchTimer_Tick(object? sender, EventArgs e)
@@ -330,6 +404,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                     mouseMoved = true;
                     _lastMousePos = pt;
                     _lastMouseMoveTime = DateTime.Now;
+                    FaceTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                    FaceTransform.BeginAnimation(TranslateTransform.YProperty, null);
 
                     if (Mood == MascotMood.Sleeping)
                     {
@@ -431,22 +507,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     public void PerformBlink()
     {
         if (!AnimationsEnabled) return;
-        var closeAnim = new DoubleAnimation(1.0, 0.08, TimeSpan.FromMilliseconds(75))
-
+        bool drowsy = MascotTriggers.IsDrowsy(MochiDock.Services.UserIdleService.IdleTime(), Mood);
+        int closeMs = drowsy ? 185 : 75;
+        var closeAnim = new DoubleAnimation(1.0, 0.08, TimeSpan.FromMilliseconds(closeMs))
         {
-
             AutoReverse = true,
-
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
-
         };
 
-
-
         LeftEyeBlinkTransform.BeginAnimation(ScaleTransform.ScaleYProperty, closeAnim);
-
         RightEyeBlinkTransform.BeginAnimation(ScaleTransform.ScaleYProperty, closeAnim);
-
     }
 
 
@@ -478,21 +548,27 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 if (_isCat) StartMusicNote();   // the cats wear no headset: a note floats up beside the head instead
                 if (AnimationsEnabled)
                 {
-                    var bounceAnim = new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(380))
+                    if (!ShouldRunAudioPulse())
                     {
-                        AutoReverse = true,
-                        RepeatBehavior = RepeatBehavior.Forever,
-                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                    };
-                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
-                    // Dancing: a side sway at half the bounce rate (a canned rhythm; the app has no audio level to follow).
+                        var bounceAnim = new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(380))
+                        {
+                            AutoReverse = true,
+                            RepeatBehavior = RepeatBehavior.Forever,
+                            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                        };
+                        BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
+                    }
+                    // Dancing: a side sway and subtle rhythmic head-nod at half the bounce rate.
                     BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, Loop(-1.3, 1.3, 760, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    BodyTiltTransform?.BeginAnimation(RotateTransform.AngleProperty, Loop(-4.0, 4.0, 760, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    StartCheerPaws();
                 }
+                UpdateAudioPulseTimer();
                 if (_isPenguin) { ShowPenguinChirp(true); StartPenguinWaddle(); }
                 break;
             case MascotMood.Sleeping:
                 ShowEyes(Eyes.Sleepy);
-                // Deep relaxed sleeping breathing sway (the "z" is the status badge)
+                // Deep relaxed sleeping breathing sway + gentle pancake slump (the "z" is the status badge)
                 if (AnimationsEnabled)
                 {
                     var sleepBreathing = new DoubleAnimation(0, 1.8, TimeSpan.FromMilliseconds(1600))
@@ -502,6 +578,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                         EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
                     };
                     BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, sleepBreathing);
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(1.03, 1.07, 1600, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.95, 0.91, 1600, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
                 }
                 break;
             case MascotMood.Focused:
@@ -517,8 +595,10 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 if (AnimationsEnabled)
                 {
                     BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty,
-                        new DoubleAnimation(0, -1.5, TimeSpan.FromMilliseconds(300))
-                        { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) });
+                        new DoubleAnimation(0, -2.2, TimeSpan.FromMilliseconds(260))
+                        { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2), EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut } });
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, OneShot((0, 1.0), (130, 0.93), (260, 1.08), (390, 0.94), (520, 1.0)));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, OneShot((0, 1.0), (130, 1.08), (260, 0.92), (390, 1.07), (520, 1.0)));
                 }
                 if (_isPenguin) ShowPenguinChirp(true);
                 if (_isUsagi) WiggleUsagiEars();
@@ -626,6 +706,51 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
     /// <summary>Off in the render harnesses, which draw faces without running animations; on in the app.</summary>
     public static bool SpinEnabled { get; set; } = true;
+    /// <summary>When true, mood changes use a calm soft bounce instead of the 3-turn whirlwind spin.</summary>
+    public static bool CalmTransitions { get; set; } = false;
+    /// <summary>Opt-in: drive Music mood bounce from <see cref="AudioPeakReader"/> while visible and not gaming.</summary>
+    public static bool AudioReactiveMusic { get; set; } = false;
+    /// <summary>Supplies the current output peak level (0..1), or null when unavailable. Wired by MainViewModel.</summary>
+    public static Func<float?>? AudioPeakReader { get; set; }
+
+    private bool ShouldRunAudioPulse() =>
+        AudioReactiveMusic && AnimationsEnabled && IsLoaded && IsVisible && !_spinning && Mood == MascotMood.Music && AudioPeakReader != null;
+
+    private void UpdateAudioPulseTimer()
+    {
+        if (_audioPulseTimer == null) return;
+        if (ShouldRunAudioPulse())
+        {
+            if (!_audioPulseTimer.IsEnabled)
+            {
+                BodyBounceTransform?.BeginAnimation(TranslateTransform.YProperty, null);
+                _audioPulse.Reset();
+                _audioPulseTimer.Start();
+            }
+        }
+        else if (_audioPulseTimer.IsEnabled)
+        {
+            _audioPulseTimer.Stop();
+            _audioPulse.Reset();
+            if (BodyBounceTransform != null) BodyBounceTransform.Y = 0;
+            if (BodyScaleTransform != null) { BodyScaleTransform.ScaleX = 1; BodyScaleTransform.ScaleY = 1; }
+        }
+    }
+
+    private void AudioPulseTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!ShouldRunAudioPulse())
+        {
+            UpdateAudioPulseTimer();
+            return;
+        }
+        float? peak = null;
+        try { peak = AudioPeakReader?.Invoke(); } catch { }
+        var frame = _audioPulse.Step(peak ?? 0);
+        BodyBounceTransform.Y = frame.OffsetY;
+        BodyScaleTransform.ScaleX = frame.ScaleX;
+        BodyScaleTransform.ScaleY = frame.ScaleY;
+    }
 
     private bool _spinning;
     private bool _swapped;
@@ -644,13 +769,32 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void RequestMood(MascotMood mood)
     {
         if (_spinning) { _pendingMood = mood; return; }
-        if (SpinEnabled && !DisableSpin && AnimationsEnabled && IsLoaded && IsVisible && MascotSpinPolicy.ShouldSpin(_appliedMood, mood)) Spin(mood);
-        else ApplyMood(mood);
+        var previous = _appliedMood;
+        if (SpinEnabled && !DisableSpin && !CalmTransitions && AnimationsEnabled && IsLoaded && IsVisible && MascotSpinPolicy.ShouldSpin(previous, mood))
+        {
+            Spin(mood);
+        }
+        else
+        {
+            ApplyMood(mood);
+            if (previous is { } prev && prev != mood && AnimationsEnabled && IsLoaded && IsVisible && !IsStill(mood) && MascotSpinPolicy.ShouldSpin(prev, mood))
+                SoftSettle();
+        }
         if (IsLoaded && IsVisible)
         {
             if (IsStill(mood)) { StopRenderingHook(); _cursorWatchTimer.Stop(); }
             else { StartRenderingHook(); }
         }
+    }
+
+    /// <summary>Gentle micro-squash when a face changes without the whirlwind spin.</summary>
+    private void SoftSettle()
+    {
+        if (!AnimationsEnabled || !IsVisible || BodyScaleTransform == null) return;
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(1.06, 1.0, MotionTokens.EnterDuration) { EasingFunction = MotionTokens.EaseOut, FillBehavior = FillBehavior.Stop });
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.94, 1.0, MotionTokens.EnterDuration) { EasingFunction = MotionTokens.EaseOut, FillBehavior = FillBehavior.Stop });
     }
 
     private void Spin(MascotMood mood)
@@ -1000,6 +1144,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         StopMusicNote();
         StopPenguinExtras();
         StopUsagiEarWiggle();
+        StopPaws();
+        BodyTiltTransform?.BeginAnimation(RotateTransform.AngleProperty, null);
+        if (BodyTiltTransform != null) BodyTiltTransform.Angle = 0;
+        BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        if (BodyScaleTransform != null) { BodyScaleTransform.ScaleX = 1; BodyScaleTransform.ScaleY = 1; }
         LeftPillShift.X = RightPillShift.X = LeftPillShift.Y = RightPillShift.Y = 0;
         BadgeScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         BadgeScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -1032,6 +1182,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         foreach (var star in new[] { StarA, StarB, StarC }) star.BeginAnimation(OpacityProperty, null);
         BodyBounceTransform.BeginAnimation(TranslateTransform.XProperty, null);
         BodyBounceTransform.X = 0;
+        if (_audioPulseTimer is { IsEnabled: true } && Mood != MascotMood.Music) UpdateAudioPulseTimer();
         SweatTransform.Y = 0;
         SweatDrop.Opacity = 1;
         StarA.Opacity = StarB.Opacity = StarC.Opacity = 1;
@@ -1392,7 +1543,11 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 // Won the match: a gold body, happy arc eyes and the gold trophy badge (Shiro keeps white with a gold rim).
                 SetTint(new[] { "#FCEFC4", "#F4D98A", "#D9A21C", "#99FF7896" }, new[] { "#F2D56A", "#E6BC3A", "#B58A10", "#99FF7896" });
                 ShowEyes(Eyes.Happy);
-                if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.5, 300, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                if (animate)
+                {
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.8, 300, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                    StartCheerPaws();
+                }
                 if (_isPenguin) ShowPenguinChirp(true);
                 break;
             case MascotMood.Defeat:
@@ -1431,7 +1586,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 {
                     ConfettiT.BeginAnimation(TranslateTransform.YProperty, Loop(0, 4, 900, reverse: false));
                     ConfettiGroup.BeginAnimation(OpacityProperty, Loop(1, 0.2, 900, reverse: false));
-                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.6, 320, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.8, 320, easing: new SineEase { EasingMode = EasingMode.EaseOut }));
+                    StartCheerPaws();
                     if (_isPenguin) StartPenguinWaddle();
                 }
                 if (_isPenguin) ShowPenguinChirp(true);
@@ -1451,10 +1607,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(900)) { FillBehavior = FillBehavior.HoldEnd });
                 break;
             case MascotMood.Waking:
-                // Just woke up: half-lidded eyes and a slow stretch (no longer the same as sleeping).
+                // Just woke up: half-lidded eyes, a slow morning stretch, and a friendly wave.
                 SetTint(new[] { "#F0EAF7", "#D9CDEA", "#8E7BC4", "#80FF7896" }, new[] { "#A7C58A", "#8BAA70", "#5B7E48", "#80FF7896" });
                 ShowEyes(Eyes.Lid);
-                if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.4, 1500, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                if (animate)
+                {
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, -1.4, 1500, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, OneShot((0, 1.0), (350, 1.09), (650, 1.09), (950, 1.0)));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, OneShot((0, 1.0), (350, 0.93), (650, 0.93), (950, 1.0)));
+                    PerformWave();
+                }
                 break;
             case MascotMood.Worried:
                 // Gaming, but it is going badly (the frame rate fell or the ping is high): drooping eyes, a sweat drop on the side of the head and the
@@ -1576,7 +1738,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             case MascotMood.Drained:
                 SetTint(new[] { "#E4E4E8", "#C9C9CF", "#A0A0A8", "#40FF7896" }, new[] { "#9CB08C", "#82976F", "#58694B", "#40FF7896" });
                 ShowEyes(Eyes.Droop);
-                if (animate) BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, 1.2, 2400, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                if (animate)
+                {
+                    BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, Loop(0, 1.2, 2400, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(1.02, 1.06, 2400, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                    BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.96, 0.92, 2400, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+                }
                 break;
         }
     }
@@ -1606,26 +1773,68 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     // Hovering over Mochi: a short happy glance and a tiny hop, at most every 20 seconds, only on the plain idle faces (a petting
     // click, a sleeping or a busy face keeps its own reaction) and only with animations on.
     private static readonly TimeSpan GlanceEvery = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan HoverPerkEvery = TimeSpan.FromSeconds(3);
     private DateTime _lastGlance;
+    private DateTime _lastHoverPerk;
     private System.Windows.Threading.DispatcherTimer? _glanceTimer;
+
+    /// <summary>Updated by MainViewModel.OnMochiPetted before PetMochi plays its reaction.</summary>
+    public static MochiDock.Core.PetWarmth CurrentPetWarmth { get; set; } = MochiDock.Core.PetWarmth.Normal;
 
     private void Mascot_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         var now = DateTime.UtcNow;
-        if (!AnimationsEnabled || _spinning || now - _lastGlance < GlanceEvery || Mood is not (MascotMood.Idle or MascotMood.Waiting)) return;
-        _lastGlance = now;
-        LeftPillEye.Visibility = RightPillEye.Visibility = Visibility.Collapsed;
-        LeftHappyEye.Visibility = RightHappyEye.Visibility = Visibility.Visible;
-        BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -1.6, TimeSpan.FromMilliseconds(160)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut } });
-        var glancing = Mood;
-        _glanceTimer?.Stop();
-        _glanceTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
-        _glanceTimer.Tick += (_, _) =>
+        if (!AnimationsEnabled || _spinning || IsStill(Mood) || Mood == MascotMood.Sleeping) return;
+        if (now - _lastGlance >= GlanceEvery && Mood is (MascotMood.Idle or MascotMood.Waiting))
         {
+            _lastGlance = now;
+            _lastHoverPerk = now;
+            LeftPillEye.Visibility = RightPillEye.Visibility = Visibility.Collapsed;
+            LeftHappyEye.Visibility = RightHappyEye.Visibility = Visibility.Visible;
+            BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -1.6, TimeSpan.FromMilliseconds(160)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut } });
+            PerformWave();
+            var glancing = Mood;
             _glanceTimer?.Stop();
-            if (!_spinning && Mood == glancing) ApplyMood(Mood);   // back to the face he had; a face change meanwhile already redrew him
-        };
-        _glanceTimer.Start();
+            _glanceTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+            _glanceTimer.Tick += (_, _) =>
+            {
+                _glanceTimer?.Stop();
+                if (!_spinning && Mood == glancing) ApplyMood(Mood);   // back to the face he had; a face change meanwhile already redrew him
+            };
+            _glanceTimer.Start();
+            return;
+        }
+        if (now - _lastHoverPerk >= HoverPerkEvery && MascotHabits.CanAct(Mood))
+        {
+            _lastHoverPerk = now;
+            BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleXProperty, OneShot((0, 1.0), (80, 1.045), (180, 1.0)));
+            BodyScaleTransform?.BeginAnimation(ScaleTransform.ScaleYProperty, OneShot((0, 1.0), (80, 0.955), (180, 1.0)));
+            double side = _curX >= 0 ? 1 : -1;
+            HabitTiltTransform?.BeginAnimation(RotateTransform.AngleProperty, OneShot((0, 0.0), (100, 3.5 * side), (260, 0.0)));
+        }
+    }
+
+    /// <summary>Tilts the mascot while the desktop companion is being dragged (0 to release).</summary>
+    public void SetDragTilt(double angle)
+    {
+        if (HabitTiltTransform == null) return;
+        if (!AnimationsEnabled || angle == 0)
+        {
+            HabitTiltTransform.BeginAnimation(RotateTransform.AngleProperty, null);
+            HabitTiltTransform.Angle = 0;
+            return;
+        }
+        HabitTiltTransform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(angle, TimeSpan.FromMilliseconds(90)) { EasingFunction = MotionTokens.EaseOut });
+    }
+
+    /// <summary>Soft landing squish when the desktop companion is dropped after a drag.</summary>
+    public void PlayDropSquish()
+    {
+        if (!AnimationsEnabled || !IsVisible || _spinning || BodyScaleTransform == null) return;
+        var ease = new ElasticEase { EasingMode = EasingMode.EaseOut, Oscillations = 1, Springiness = 5 };
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.16, 1.0, TimeSpan.FromMilliseconds(300)) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.84, 1.0, TimeSpan.FromMilliseconds(300)) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
     }
 
     public void PetMochi()
@@ -1658,10 +1867,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (!AnimationsEnabled) return;
 
         var ease = new ElasticEase { EasingMode = EasingMode.EaseOut, Oscillations = 2, Springiness = 4 };
+        bool delighted = CurrentPetWarmth == MochiDock.Core.PetWarmth.Delighted;
+        bool almostDizzy = CurrentPetWarmth == MochiDock.Core.PetWarmth.AlmostDizzy;
+        double sx = delighted ? 1.36 : 1.30;
+        double sy = delighted ? 0.62 : 0.68;
 
-        var squishX = new DoubleAnimation(1.30, 1.0, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease };
+        var squishX = new DoubleAnimation(sx, 1.0, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease };
 
-        var squishY = new DoubleAnimation(0.68, 1.0, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease };
+        var squishY = new DoubleAnimation(sy, 1.0, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease };
+        if (almostDizzy && HabitTiltTransform != null)
+            HabitTiltTransform.BeginAnimation(RotateTransform.AngleProperty, OneShot((0, 0.0), (70, -7.0), (160, 7.0), (250, -4.0), (340, 0.0)));
 
 
 
@@ -1823,6 +2038,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private bool _isUsagi => _kind == MochiDock.Core.MascotKind.Usagi;
     private bool _isShiba => _kind == MochiDock.Core.MascotKind.Shiba;
     private bool _isKuma => _kind == MochiDock.Core.MascotKind.Kuma;
+    private bool _isEyesOnly => _kind == MochiDock.Core.MascotKind.EyesOnly;
+    private bool _hasPaws => !_isPenguin && !_isEyesOnly;
     private bool _hasEars => _isCat || _isUsagi || _isShiba || _isKuma;
 
     // Hojicha's roasted kinako-tan body, worn instead of the neutral (grey-white) faces; the cheek colour is kept.
@@ -1858,7 +2075,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void ApplyCatParts()
     {
         if (KuroEars == null || KuroTail == null) return;
-        bool kuro = _isKuro, cat = _isCat, penguin = _isPenguin, usagi = _isUsagi, shiba = _isShiba, kuma = _isKuma;
+        bool kuro = _isKuro, cat = _isCat, penguin = _isPenguin, usagi = _isUsagi, shiba = _isShiba, kuma = _isKuma, eyesOnly = _isEyesOnly;
         bool showMouth = MochiDock.Core.MascotMouthPolicy.ShouldShow(_kind, _currentShowCatMouth, _currentMascotMouths);
         KuroEars.Visibility = KuroTail.Visibility = CatOutlineLayer.Visibility = CatFaceFeatures.Visibility = cat ? Visibility.Visible : Visibility.Collapsed;
         if (PenguinFaceLayer != null) PenguinFaceLayer.Visibility = penguin ? Visibility.Visible : Visibility.Collapsed;
@@ -1877,7 +2094,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         if (FaceGrid != null) FaceGrid.Margin = new Thickness(0, -1, 0, 0);
         // Pengu used to be drawn 8% larger so his dark hood did not look small; his flippers, tuft and ice glow now carry his size, and the
         // flippers already reach about as far out as the scaled body did.
-        if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = 1.0;
+        if (OpticalScaleTransform != null) OpticalScaleTransform.ScaleX = OpticalScaleTransform.ScaleY = eyesOnly ? 1.32 : 1.0;
+        MochiBodyBorder.Background = eyesOnly ? System.Windows.Media.Brushes.Transparent : MochiBodyGradient;
+        LeftCheek.Visibility = RightCheek.Visibility = eyesOnly ? Visibility.Collapsed : Visibility.Visible;
         var mouthVis = cat && showMouth ? Visibility.Visible : Visibility.Collapsed;
         CatMouth.Visibility = CatNose.Visibility = mouthVis;
         BodyGlow.Visibility = _kuroGlows ? Visibility.Visible : Visibility.Collapsed;
@@ -1888,7 +2107,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         CatWhiskers.Opacity = kuro ? 0.52 : 0.62;
         // The light-bodied mascots need a firmer rim on Matcha's light ground (a thin line is only a fraction of a pixel at the capsule size).
         double rim = MochiDock.Core.MascotRim.Thickness(_kind, ThemeName);
-        MochiBodyBorder.BorderThickness = new Thickness(cat ? 0 : rim);
+        MochiBodyBorder.BorderThickness = new Thickness(cat || eyesOnly ? 0 : rim);
         // One outline: CatOutline (head), the two ear outlines and the tail (round joins and caps). WPF layout rounding stays off for cats so CatOutline aligns smoothly.
         MochiBodyBorder.UseLayoutRounding = MochiBodyBorder.SnapsToDevicePixels = !_isCat;
         CatOutline.StrokeThickness = CatEarOutlineLeft.StrokeThickness = CatEarOutlineRight.StrokeThickness = TailShape.StrokeThickness = rim;
@@ -1920,14 +2139,14 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             pill.RadiusX = pill.RadiusY = 2.4;
         }
         LeftPillShine.Visibility = RightPillShine.Visibility = penguin && LeftPillEye.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-        Resources["MascotEyeBrush"] = Ink(kuro ? "#FFD43B" : penguin ? "#20232B" : "#1A1412");
-        Resources["MascotInkBrush"] = Ink(kuro ? "#F3EEDC" : penguin ? "#20232B" : "#1A1412");
-        Resources["MascotSleepyBrush"] = Ink(kuro ? "#D9B433" : penguin ? "#383E4C" : "#2C2422");
-        BodySheen.Opacity = kuro ? 0.3 : penguin ? 0.55 : kuma ? 0.45 : 1;
+        Resources["MascotEyeBrush"] = Ink(eyesOnly ? (_onLightGround ? "#1A1412" : "#F4F4F6") : kuro ? "#FFD43B" : penguin ? "#20232B" : "#1A1412");
+        Resources["MascotInkBrush"] = Ink(eyesOnly ? (_onLightGround ? "#1A1412" : "#F4F4F6") : kuro ? "#F3EEDC" : penguin ? "#20232B" : "#1A1412");
+        Resources["MascotSleepyBrush"] = Ink(eyesOnly ? (_onLightGround ? "#2C2422" : "#D0D0D8") : kuro ? "#D9B433" : penguin ? "#383E4C" : "#2C2422");
+        BodySheen.Opacity = eyesOnly ? 0 : kuro ? 0.3 : penguin ? 0.55 : kuma ? 0.45 : 1;
         // Kuro's glow replaces the black drop shadow on the dark grounds (its colour comes with the face, ApplyKuroLook); on the light ground he
         // keeps the soft black shadow like the others. Pengu is the frost penguin: an ice-blue halo round the body, the flippers and the tuft on
         // the dark docks (PenguIce), the black shadow on the light ground.
-        if (_kuroGlows)
+        if (eyesOnly || _kuroGlows)
             UseShadow(BodyShadow, System.Windows.Media.Colors.Black, 4, 1, 0);
         else if (penguin && !_onLightGround)
             UseShadow(BodyShadow, PenguIce, 4.5, 0, 0.5);
@@ -2169,7 +2388,90 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 break;
             case MochiDock.Core.MascotHabit.StaticCrackle: if (_isKuro && !_electricFace) CrackleGlow(); break;
             case MochiDock.Core.MascotHabit.EarTwitch: if (_isKuma) FlickEar(_random.Next(2) == 0 ? KumaEarLeftRotate : KumaEarRightRotate, _random.Next(2) == 0 ? -1 : 1, small: true); break;
+            case MochiDock.Core.MascotHabit.SoftBreathe: SoftBreathe(); break;
+            case MochiDock.Core.MascotHabit.DoubleBlink: PerformDoubleBlink(); break;
+            case MochiDock.Core.MascotHabit.Wave: PerformWave(); break;
         }
+    }
+
+    // Pop-out right paw waves twice (about 0.75 s), then tucks away.
+    private void PerformWave()
+    {
+        if (!_hasPaws || !AnimationsEnabled || !IsVisible || _spinning || PawLayer == null || RightPaw == null || RightPawRotate == null || RightPawShift == null) return;
+        SyncPawColors();
+        PawLayer.Visibility = Visibility.Visible;
+        LeftPaw.Visibility = Visibility.Collapsed;
+        RightPaw.Visibility = Visibility.Visible;
+        var wave = OneShot((0, 0.0), (140, -32.0), (280, -8.0), (430, -30.0), (580, -6.0), (740, 0.0));
+        wave.Completed += (_, _) =>
+        {
+            if (Mood is not (MascotMood.Music or MascotMood.Cheering or MascotMood.Victory))
+                StopPaws();
+        };
+        RightPawRotate.BeginAnimation(RotateTransform.AngleProperty, wave);
+        RightPawShift.BeginAnimation(TranslateTransform.YProperty, OneShot((0, 2.0), (140, -3.0), (580, -3.0), (740, 2.0)));
+    }
+
+    // Both stubby paws pop up and bounce during Music, Cheering, and Victory.
+    private void StartCheerPaws()
+    {
+        if (!_hasPaws || !AnimationsEnabled || !IsVisible || PawLayer == null || LeftPaw == null || RightPaw == null) return;
+        SyncPawColors();
+        PawLayer.Visibility = Visibility.Visible;
+        LeftPaw.Visibility = RightPaw.Visibility = Visibility.Visible;
+        LeftPawShift.BeginAnimation(TranslateTransform.YProperty, Loop(0, -3.2, 360, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+        RightPawShift.BeginAnimation(TranslateTransform.YProperty, Loop(-3.2, 0, 360, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+        LeftPawRotate.BeginAnimation(RotateTransform.AngleProperty, Loop(18, -10, 360, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+        RightPawRotate.BeginAnimation(RotateTransform.AngleProperty, Loop(-10, 18, 360, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
+    }
+
+    private void SyncPawColors()
+    {
+        if (LeftPaw == null || RightPaw == null || BodyGradStopTop == null) return;
+        var fill = new SolidColorBrush(BodyGradStopTop.Color);
+        var stroke = MochiBodyBorder?.BorderBrush ?? Ink("#B8B9C0");
+        LeftPaw.Fill = RightPaw.Fill = fill;
+        LeftPaw.Stroke = RightPaw.Stroke = stroke;
+    }
+
+    private void StopPaws()
+    {
+        if (PawLayer == null) return;
+        PawLayer.Visibility = Visibility.Collapsed;
+        LeftPawRotate?.BeginAnimation(RotateTransform.AngleProperty, null);
+        RightPawRotate?.BeginAnimation(RotateTransform.AngleProperty, null);
+        LeftPawShift?.BeginAnimation(TranslateTransform.YProperty, null);
+        RightPawShift?.BeginAnimation(TranslateTransform.YProperty, null);
+        if (LeftPawRotate != null) LeftPawRotate.Angle = 0;
+        if (RightPawRotate != null) RightPawRotate.Angle = 0;
+        if (LeftPawShift != null) LeftPawShift.Y = 0;
+        if (RightPawShift != null) RightPawShift.Y = 0;
+    }
+
+    // One-shot calm mochi squish-breathe (about 1.4 s).
+    private void SoftBreathe()
+    {
+        if (!AnimationsEnabled || !IsVisible || _spinning || BodyScaleTransform == null) return;
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, OneShot((0, 1.0), (550, 1.045), (1400, 1.0)));
+        BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, OneShot((0, 1.0), (550, 0.955), (1400, 1.0)));
+    }
+
+    // Two quick blinks in a row (about 0.36 s).
+    private void PerformDoubleBlink()
+    {
+        if (!AnimationsEnabled || !IsVisible || _spinning) return;
+        var blink = OneShot((0, 1.0), (65, 0.08), (130, 1.0), (200, 1.0), (265, 0.08), (340, 1.0));
+        LeftEyeBlinkTransform.BeginAnimation(ScaleTransform.ScaleYProperty, blink);
+        RightEyeBlinkTransform.BeginAnimation(ScaleTransform.ScaleYProperty, blink);
+    }
+
+    // One-shot autonomous look-around when the pointer is still (about 1.8 s).
+    private void PerformIdleLookAround()
+    {
+        if (!AnimationsEnabled || !IsVisible || _spinning || FaceTransform == null) return;
+        var (gx, gy) = MascotIdleGaze.PickOffset(_random.NextDouble());
+        FaceTransform.BeginAnimation(TranslateTransform.XProperty, OneShot((0, _curX), (280, gx), (1250, gx), (1750, _curX)));
+        FaceTransform.BeginAnimation(TranslateTransform.YProperty, OneShot((0, _curY), (280, gy), (1250, gy), (1750, _curY)));
     }
 
     // Hot Pengu: the flippers swing in against the body and stay there (eased over 0.6 s) until the face changes (StopPenguinExtras).

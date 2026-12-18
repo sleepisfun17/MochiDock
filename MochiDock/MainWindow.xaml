@@ -554,6 +554,41 @@
                                                         Width="14" Height="14" />
                         </Grid>
 
+                        <!-- Mini Album Art in Col 0 when ShowMascot is off and media is playing (mirrors the right equalizer bars so lyrics stay dead-center) -->
+                        <Border Grid.Column="0"
+                                x:Name="PillMediaArtHost"
+                                Width="22" Height="22"
+                                CornerRadius="6"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource IslandSubCardBackgroundBrush}"
+                                BorderBrush="{DynamicResource IslandSubCardBorderBrush}"
+                                BorderThickness="0.8"
+                                IsHitTestVisible="False">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding ShowMascot}" Value="False" />
+                                                <Condition Binding="{Binding IsAudioWaveformVisible}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <ContentControl Content="{StaticResource NavMusic}" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" IsTabStop="False" />
+                                <Border CornerRadius="5.2" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding CurrentMedia.AlbumArt}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Border>
+
                         <!-- Ticker Content: High-Res Color Icon + Text (Stretches across all available center width) -->
 
                         <Grid x:Name="PillTickerContent" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0"

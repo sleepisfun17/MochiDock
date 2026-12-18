@@ -151,6 +151,7 @@ public partial class MainViewModel
         RecordPet();   // a care day for the Room's streak
         var now = DateTime.Now;
         bool dizzy = _petting.Register(now);
+        MochiDock.Controls.MascotControl.CurrentPetWarmth = _petting.Warmth(now);
         if (dizzy != _mascotPetted)
         {
             _mascotPetted = dizzy;

@@ -227,6 +227,7 @@ public class MascotBadgeTests
                 MascotKind.Usagi => "Usagi",
                 MascotKind.Shiba => "Shiba",
                 MascotKind.Kuma => "Kuma",
+                MascotKind.EyesOnly => "Minimal Eyes",
                 _ => "Mochi",
             };
             foreach (var mood in Enum.GetValues<MascotMood>())

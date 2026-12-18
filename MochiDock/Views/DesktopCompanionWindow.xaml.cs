@@ -69,6 +69,7 @@ public partial class DesktopCompanionWindow : Window
     private bool _pointerDown;
     private bool _dragging;
     private POINT _dragStartCursor;
+    private int _lastDragCursorX;
     private RECT _dragStartRect;
     private int _petSpeechIndex;
     private bool _policyVisible = true;
@@ -443,6 +444,7 @@ public partial class DesktopCompanionWindow : Window
 
         _pointerDown = true;
         _dragging = false;
+        _lastDragCursorX = _dragStartCursor.X;
         MascotHost.CaptureMouse();
         e.Handled = true;
     }
@@ -465,6 +467,8 @@ public partial class DesktopCompanionWindow : Window
             int newX = _dragStartRect.Left + (cur.X - _dragStartCursor.X);
             int newY = _dragStartRect.Top + (cur.Y - _dragStartCursor.Y);
             PlaceCompanion(hwnd, newX, newY, SWP_NOSIZE | SWP_NOACTIVATE);
+            CompanionMascot.SetDragTilt(DesktopCompanion.DragTiltAngle(cur.X - _lastDragCursorX));
+            _lastDragCursorX = cur.X;
         }
     }
 
@@ -478,6 +482,8 @@ public partial class DesktopCompanionWindow : Window
 
         if (wasDragging)
         {
+            CompanionMascot.SetDragTilt(0);
+            CompanionMascot.PlayDropSquish();
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out var rect))
             {
@@ -505,6 +511,7 @@ public partial class DesktopCompanionWindow : Window
     {
         _pointerDown = false;
         _dragging = false;
+        CompanionMascot.SetDragTilt(0);
     }
 
     private void PetCompanion()

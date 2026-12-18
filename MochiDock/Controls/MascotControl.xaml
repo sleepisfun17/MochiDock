@@ -165,6 +165,25 @@
                     <DropShadowEffect x:Name="BodyGlowFx" BlurRadius="5" ShadowDepth="0" Color="#FFD43B" Opacity="0.55" />
                 </Border.Effect>
             </Border>
+            <!-- Pop-out stubby paws (tucked away at rest; shown on wave, cheer, victory and music; hidden on Pengu and EyesOnly) -->
+            <Canvas x:Name="PawLayer" Visibility="Collapsed" Width="30" Height="26" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                <Ellipse x:Name="LeftPaw" Canvas.Left="-2.2" Canvas.Top="14.5" Width="6.2" Height="5.4" Fill="#EDEDEF" Stroke="#B8B9C0" StrokeThickness="0.9" RenderTransformOrigin="0.8,0.5">
+                    <Ellipse.RenderTransform>
+                        <TransformGroup>
+                            <RotateTransform x:Name="LeftPawRotate" Angle="0" />
+                            <TranslateTransform x:Name="LeftPawShift" X="0" Y="0" />
+                        </TransformGroup>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="RightPaw" Canvas.Left="26.0" Canvas.Top="14.5" Width="6.2" Height="5.4" Fill="#EDEDEF" Stroke="#B8B9C0" StrokeThickness="0.9" RenderTransformOrigin="0.2,0.5">
+                    <Ellipse.RenderTransform>
+                        <TransformGroup>
+                            <RotateTransform x:Name="RightPawRotate" Angle="0" />
+                            <TranslateTransform x:Name="RightPawShift" X="0" Y="0" />
+                        </TransformGroup>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+            </Canvas>
             <!-- Coucou Authentic Mochi Squircle Body (#EDEDEF to #C4C5CA) -->
             <Border x:Name="MochiBodyBorder"
                     CornerRadius="9" 

@@ -418,6 +418,9 @@ public partial class MainViewModel : INotifyPropertyChanged
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
         Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
+        Controls.MascotControl.CalmTransitions = _settings.CalmMascotTransitions;
+        Controls.MascotControl.AudioReactiveMusic = _settings.AudioReactiveMascot;
+        Controls.MascotControl.AudioPeakReader = () => !_wasGaming && _audioService.TryGetPeakLevel(out var peak) ? peak : null;
         _aiUsageService = new AiUsageService { HiddenProviders = _settings.HiddenAiProviders ?? new() };
         _aiUsageService.AlertsEnabled = _settings.EnableAiUsageAlerts;
         _aiUsageService.LowUsageDetected += OnAiLowUsage;
@@ -948,7 +951,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool ShowGamesTab { get => _settings.ShowGamesTab; set { UpdateSettings(x => x.ShowGamesTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Games) ActiveCardType = IslandCardType.Media; } }
     public bool ShowQuickControlsTab { get => _settings.ShowQuickControlsTab; set { UpdateSettings(x => x.ShowQuickControlsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.QuickControls) ActiveCardType = IslandCardType.Media; } }
     /// <summary>False hides the mascot everywhere in the island (the pill, the expanded header and the notice capsules).</summary>
-    public bool ShowMascot { get => _settings.ShowMascot; set { UpdateSettings(x => x.ShowMascot = value, SettingsApply.None); OnPropertyChanged(); } }
+    public bool ShowMascot { get => _settings.ShowMascot; set { UpdateSettings(x => x.ShowMascot = value, SettingsApply.CapsuleRefresh); OnPropertyChanged(); } }
     public bool ShowRoomTab { get => _settings.ShowRoomTab; set { UpdateSettings(x => x.ShowRoomTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Room) ActiveCardType = IslandCardType.Media; } }
 
     public double? IslandHorizontalRatio { get => _settings.IslandHorizontalRatio; set { UpdateSettings(x => x.IslandHorizontalRatio = value); OnPropertyChanged(); } }
@@ -1482,6 +1485,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
         Controls.MascotControl.CurrentMascotMouths = _settings.MascotMouths;
+        Controls.MascotControl.CalmTransitions = _settings.CalmMascotTransitions;
+        Controls.MascotControl.AudioReactiveMusic = _settings.AudioReactiveMascot;
         Controls.MascotControl.CurrentAccessory = WornAccessory ?? "";
         bool changed = !string.Equals(_settings.CapsuleTheme, theme, StringComparison.Ordinal);
         CapsuleTheme = theme;

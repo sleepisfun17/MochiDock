@@ -77,6 +77,7 @@
                     <Button x:Name="UpdateChipAccent" Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding Updates.ChipText}" Click="UpdateChip_Click" Margin="0,0,8,0"
                             ToolTip="{Binding Updates.ChipToolTip}" AutomationProperties.Name="{Binding Updates.ChipToolTip}"
                             Visibility="{Binding Updates.IsChipHighlighted, Converter={StaticResource BoolToVisibility}}"/>
+                    <Button Style="{StaticResource QuickSectionLinkButton}" Content="Health ›" Click="OpenHealthSettings_Click" ToolTip="Open Health &amp; integration diagnostics in Settings" Margin="0,0,6,0" />
                     <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="↻ Reconnect" Click="RetryIntegrations_Click" ToolTip="Test &amp; Reconnect WhatsApp / Outlook" />
                 </StackPanel>
             </Grid>
@@ -172,19 +173,24 @@
                                 <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                             </WrapPanel>
                             <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource QuickRowLabel}"/>
-                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Height="28" VerticalAlignment="Center" Width="220" HorizontalAlignment="Left"
-                                      SelectionChanged="Mascot_SelectionChanged" AutomationProperties.Name="Mascot">
-                                <ComboBoxItem Content="Auto (the theme's own)" Tag="Auto" ToolTip="The theme's own mascot"/>
-                                <ComboBoxItem Content="Mochi" Tag="Mochi" ToolTip="Gray Mochi"/>
-                                <ComboBoxItem Content="Matcha Mochi" Tag="MatchaMochi" ToolTip="Matcha Mochi (green)"/>
-                                <ComboBoxItem Content="Hojicha Mochi" Tag="HojichaMochi" ToolTip="Hojicha Mochi (tan)"/>
-                                <ComboBoxItem Content="Kuro" Tag="Kuro" ToolTip="Kuro, the black cat"/>
-                                <ComboBoxItem Content="Shiro" Tag="Shiro" ToolTip="Shiro, the white cat"/>
-                                <ComboBoxItem Content="Pengu" Tag="PenguinMochi" ToolTip="Pengu (Penguin Mochi)"/>
-                                <ComboBoxItem Content="Usagi" Tag="Usagi" ToolTip="Usagi (Bunny Mochi)"/>
-                                <ComboBoxItem Content="Shiba" Tag="Shiba" ToolTip="Shiba (Golden Shiba)"/>
-                                <ComboBoxItem Content="Kuma" Tag="Kuma" ToolTip="Kuma (Cocoa Bear)"/>
-                            </ComboBox>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Height="28" VerticalAlignment="Center" Width="220" HorizontalAlignment="Left"
+                                          IsEnabled="{Binding ShowMascot}"
+                                          SelectionChanged="Mascot_SelectionChanged" AutomationProperties.Name="Mascot">
+                                    <ComboBoxItem Content="Auto (the theme's own)" Tag="Auto" ToolTip="The theme's own mascot"/>
+                                    <ComboBoxItem Content="Mochi" Tag="Mochi" ToolTip="Gray Mochi"/>
+                                    <ComboBoxItem Content="Matcha Mochi" Tag="MatchaMochi" ToolTip="Matcha Mochi (green)"/>
+                                    <ComboBoxItem Content="Hojicha Mochi" Tag="HojichaMochi" ToolTip="Hojicha Mochi (tan)"/>
+                                    <ComboBoxItem Content="Kuro" Tag="Kuro" ToolTip="Kuro, the black cat"/>
+                                    <ComboBoxItem Content="Shiro" Tag="Shiro" ToolTip="Shiro, the white cat"/>
+                                    <ComboBoxItem Content="Pengu" Tag="PenguinMochi" ToolTip="Pengu (Penguin Mochi)"/>
+                                    <ComboBoxItem Content="Usagi" Tag="Usagi" ToolTip="Usagi (Bunny Mochi)"/>
+                                    <ComboBoxItem Content="Shiba" Tag="Shiba" ToolTip="Shiba (Golden Shiba)"/>
+                                    <ComboBoxItem Content="Kuma" Tag="Kuma" ToolTip="Kuma (Cocoa Bear)"/>
+                                    <ComboBoxItem Content="Minimal Eyes" Tag="EyesOnly" ToolTip="Minimalist eyes only (no body)"/>
+                                </ComboBox>
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="12,0,0,0" Content="Show mascot" IsChecked="{Binding ShowMascot, Mode=TwoWay}" ToolTip="Hide Mochi from the capsule, expanded header and notice pills" />
+                            </StackPanel>
                             <TextBlock Grid.Row="2" Text="Size" Style="{StaticResource QuickRowLabel}"/>
                             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Height="28" Padding="0" Click="ScaleDown_Click" AutomationProperties.Name="Smaller interface" />
@@ -211,6 +217,7 @@
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Display ›" Margin="4,0,0,0" Click="OpenDisplaySettings_Click" ToolTip="Open Display in Settings (monitor)" />
                                 <Button Style="{StaticResource QuickSectionLinkButton}" Content="Capsule ›" Margin="4,0,0,0" Click="OpenCapsuleSettings_Click" ToolTip="Open Capsule in Settings (pin stats)" />
+                                <Button Style="{StaticResource QuickSectionLinkButton}" Content="Gaming ›" Margin="4,0,0,0" Click="OpenGamingSettings_Click" ToolTip="Open Gaming in Settings" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,2,0,0">

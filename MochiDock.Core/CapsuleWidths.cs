@@ -10,13 +10,14 @@ namespace MochiDock.Core;
 public static class CapsuleWidths
 {
     /// <summary>The capsule width that fits <paramref name="textWidth"/> between columns of <paramref name="left"/> and <paramref name="right"/>, plus margins and border (<paramref name="chrome"/>), capped at <paramref name="max"/>.</summary>
-    // The meeting countdown: Mochi's 48 column, the text's margin and border, and room on the right so it does not touch the rim.
-    private const double MeetingSides = 48, MeetingChrome = 46;
-    public const double MeetingMinWidth = 195, MeetingMaxWidth = 380;
+    // The meeting countdown: Mochi's 48 column (or 14 rim padding when hidden), the text's margin and border, and room on the right so it does not touch the rim.
+    private const double MeetingSides = 48, MeetingNoMascotSide = 14, MeetingChrome = 46;
+    public const double MeetingMinWidth = 195, MeetingNoMascotMinWidth = 160, MeetingMaxWidth = 380;
 
     /// <summary>The capsule width for "Title · in N min". Longer text than <see cref="MeetingMaxWidth"/> allows scrolls.</summary>
-    public static double ForMeeting(double textWidth) =>
-        Math.Max(MeetingMinWidth, ForCenteredText(MeetingSides, 0, textWidth, MeetingChrome, MeetingMaxWidth));
+    public static double ForMeeting(double textWidth, bool showMascot = true) =>
+        Math.Max(showMascot ? MeetingMinWidth : MeetingNoMascotMinWidth,
+            ForCenteredText(showMascot ? MeetingSides : MeetingNoMascotSide, 0, textWidth, MeetingChrome, MeetingMaxWidth));
 
     public static double ForCenteredText(double left, double right, double textWidth, double chrome, double max = double.PositiveInfinity)
     {

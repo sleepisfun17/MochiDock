@@ -47,10 +47,10 @@ public static class CapsuleClockLayout
     }
 
     public static CapsuleClockLayoutResult Compute(double clockWidth, double leftWidth, double rightWidth,
-        CapsuleClockAlignment alignment = CapsuleClockAlignment.EqualEdges, double space = DefaultSpace, double border = 2.4)
+        CapsuleClockAlignment alignment = CapsuleClockAlignment.EqualEdges, double space = DefaultSpace, double border = 2.4, bool hasLeftItem = true)
     {
         clockWidth = Clean(clockWidth);
-        leftWidth = Clean(leftWidth);
+        leftWidth = hasLeftItem ? Clean(leftWidth) : 0;
         rightWidth = Clean(rightWidth);
         space = Clean(space);
         border = Clean(border);
@@ -61,7 +61,13 @@ public static class CapsuleClockLayout
         double half = ClockSafety / 2;
 
         double leftColumn, rightColumn;
-        if (alignment == CapsuleClockAlignment.EvenSpacing)
+        if (!hasLeftItem)
+        {
+            // Two-item balanced pill when Mochi is hidden: rim | s | clock | s | right | s | rim.
+            leftColumn = Math.Max(0, space - half);
+            rightColumn = Math.Max(0, space - half + rightWidth + space);
+        }
+        else if (alignment == CapsuleClockAlignment.EvenSpacing)
         {
             // rim | s | Mochi | s | clock | s | weather | s | rim, with the clock column's safety margin taken out of the two inner spaces.
             leftColumn = Math.Max(0, space + leftWidth + space - half);
@@ -73,7 +79,7 @@ public static class CapsuleClockLayout
         }
 
         double pillWidth = leftColumn + clockColumn + rightColumn + border;
-        double leftGap = leftColumn - space - leftWidth + half;
+        double leftGap = hasLeftItem ? leftColumn - space - leftWidth + half : 0;
         double rightGap = rightColumn - space - rightWidth + half;
         return new CapsuleClockLayoutResult(leftColumn, clockColumn, rightColumn, pillWidth, alignment, space, space, leftGap, rightGap, space);
     }
