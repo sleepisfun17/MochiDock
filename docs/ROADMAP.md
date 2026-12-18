@@ -85,7 +85,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-1. **Smaller `MainViewModel.cs`** (medium to large): the game-session and lock/unlock summaries now live in `MainViewModel.Summaries.cs` (the file went from 2420 to 2240 lines). The plain `Show*` navigation methods now share one `OpenCard` helper. Weather polling now lives in `MainViewModel.Weather.cs`. The capsule text, icon, games chip and header badge now live in `MainViewModel.Capsule.cs` (the file is 1747 lines). The settings import, reload and integration retry live in `MainViewModel.SettingsReload.cs`. Still large: the constructor and the capsule notice slot.
+1. **Smaller `MainViewModel.cs`** (medium): the capsule notice slot (`MainViewModel.CapsuleNotice.cs`), navigation/Show* methods (`MainViewModel.Navigation.cs`), and messaging/hardware-poll startup (`MainViewModel.Startup.cs`) were extracted (the file went from 1752 to ~1360 lines). Still remaining: the rest of the constructor and tab-visibility properties.
 2. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification

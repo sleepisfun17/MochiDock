@@ -518,23 +518,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _prayerTimer.Start();
         _ = UpdatePrayerLocationAndScheduleAsync();
 
-        _mediaService.MediaUpdated += OnMediaUpdated;
-        _mediaService.TimelineUpdated += OnTimelineUpdated;
-        _mailService.EmailReceived += OnEmailReceived;
-        _gowaService.MessageReceived += OnGowaMessageReceived;
-        _gowaService.MessageReadOrDismissed += OnGowaMessageReadOrDismissed;
-        _gowaService.AccountsChanged += () => App.Current.Dispatcher.BeginInvoke(() =>
-        {
-            WhatsApp.NotifyAccountsChanged();
-            OnPropertyChanged(nameof(HasMultipleWhatsAppAccounts));
-            OnPropertyChanged(nameof(IntegrationStatus));
-        });
-        _discordService.MessageReceived += OnDiscordMessageReceived;
-        _discordService.MessageRemoved += OnDiscordMessageRemoved;
-        _discordService.AppMessageReceived += OnAppMessageReceived;
-        _discordService.RecentAppsChanged += () => App.Current.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(UnwatchedRecentApps)));
-        _discordService.AccessChanged += () => App.Current.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(NotificationAccessAllowed)));
-        _discordService.SetWatchedApps(WatchedApps, _settings.WatchAllApps);
+        InitMessagingAndNotifications();
         InitGameSessions();
         InitPlaytime();
         // Started in the morning: a few sleepy seconds, once the startup work is done.
@@ -561,125 +545,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             Interval = TimeSpan.FromSeconds(1)
         };
-        _hardwarePollTimer.Tick += (s, e) =>
-        {
-            if (_hardwareNoticeUntil != default && DateTimeOffset.UtcNow >= _hardwareNoticeUntil) { _hardwareNoticeUntil = default; NotifyHardwareNotice(); }
-            if (_hardwarePollInFlight) return;
-            _hardwarePollInFlight = true;
-
-            bool locked = _isWorkstationLocked;
-            bool awake = _displayAwake;
-            bool statsVisible = _isExpanded && _activeCardType == IslandCardType.Hardware;
-            bool pinned = IsStatsShownInCapsule;
-            bool gamingMode = _settings.IsHardwareGamingMode;
-            // A connected dashboard client (the local dashboard pipe) also needs readings, as the hardware alerts do.
-            bool alerts = EnableHardwareAlerts || HasExternalStatsConsumer;
-            bool sessionSummary = _settings.EnableGameSessionSummary;
-
-            // Readings are taken whenever something needs them (Stats open, readout pinned, a game, or hardware alerts, which are
-            // on by default); each one also feeds the 2-minute Stats charts, so they keep recording while the card is closed.
-            // Only the heavy part (chart shapes, per-core grid, top processes, drives) waits for the card (includeHeavy).
-            _ = Task.Run(() =>
-            {
-                long sampleSeq = Interlocked.Increment(ref _hardwareSampleSeq);
-                bool isGaming = _hardwareService.IsGameRunning();
-                bool canCapture = !locked && awake && isGaming && (gamingMode || sessionSummary) && !_isWorkstationLocked && _displayAwake;
-                var endedSession = _hardwareService.SetGameCapture(canCapture, raiseEvent: false);
-                bool sample = MochiDock.Core.LocalFeaturePolicy.SampleHardware(locked, awake, statsVisible, pinned, isGaming && gamingMode, alerts);
-                HardwareStats? stats = sample ? _hardwareService.GetCurrentStats(includeHeavy: statsVisible, isGamingActiveOverride: isGaming) : null;
-                return (isGaming, stats, endedSession, sampleSeq);
-            }).ContinueWith(t =>
-            {
-                App.BeginOnUI(() =>
-                {
-                    try
-                    {
-                        if (t.IsFaulted || t.IsCanceled)
-                        {
-                            if (t.Exception != null) AppLog.Warn("Hardware", t.Exception);
-                            return;
-                        }
-                        var (isGaming, stats, endedSession, sampleSeq) = t.Result;
-                        if (endedSession != null)
-                        {
-                            OnGameSessionEnded(endedSession);
-                        }
-                        bool gamingStateChanged = _wasGaming != isGaming;
-
-                        // Adaptive polling frequency: 300ms during games, 1000ms while stats card open or active, 2000ms idle
-                        bool nowStatsVisible = _isExpanded && _activeCardType == IslandCardType.Hardware;
-                        var targetInterval = isGaming ? TimeSpan.FromMilliseconds(300) : (nowStatsVisible ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(2));
-                        if (_hardwarePollTimer.Interval != targetInterval)
-                        {
-                            _hardwarePollTimer.Interval = targetInterval;
-                        }
-
-                        // Detect Game Transitions
-                        if (gamingStateChanged)
-                        {
-                            if (isGaming)
-                            {
-                                MascotMood = MascotMood.Focused;
-                            }
-                            else
-                            {
-                                if (_queuedGamingWhatsAppCount > 0 || _queuedGamingEmailCount > 0 || _queuedGamingDiscordCount > 0 || _queuedGamingAppsCount > 0 || HasFreshGameSession())
-                                {
-                                    ShowGamingSummary();
-                                }
-                                else
-                                {
-                                    MascotMood = CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle;
-                                }
-                            }
-                        }
-                        UpdatePlaytime(isGaming, gamingStateChanged);
-                        if (gamingStateChanged) { _gameTrouble.Reset(); _mascotGameTrouble = false; }
-                        RefreshGamingFace(isGaming);
-                        ExpireGamingPassThrough();
-                        UpdateGameProfile(isGaming, gamingStateChanged);
-                        UpdateLolStats(isGaming);
-                        UpdateRestingFace(isGaming);
-                        _wasGaming = isGaming;
-
-                        if (stats != null && sampleSeq >= Interlocked.Read(ref _appliedHardwareSampleSeq))
-                        {
-                            Interlocked.Exchange(ref _appliedHardwareSampleSeq, sampleSeq);
-                            HardwareStats = stats;
-                            NoteFullSample();
-                            UpdateMascotFromHardware(HardwareStats);
-                            if (EnableHardwareAlerts) CheckHardwareAlerts();
-                            Battery.RequestPowerSample();
-                        }
-                        else if (_mascotGpuHot || _mascotOverloaded)
-                        {
-                            // No fresh readings while sampling is paused: the hot and dizzy faces must not stay on.
-                            _mascotGpuHot = _mascotOverloaded = false;
-                            _mascotLoadTracker.Update(DateTime.Now, double.NaN, double.NaN);
-                            RefreshMascotMood();
-                        }
-
-                        if (gamingStateChanged)
-                        {
-                            OnPropertyChanged(nameof(IsStatsShownInCapsule));
-                            OnPropertyChanged(nameof(IsGamingSessionActive));
-                            OnPropertyChanged(nameof(IsAudioWaveformVisible));
-                            OnPropertyChanged(nameof(IsCompactMarqueeEnabled));
-                            OnPropertyChanged(nameof(CompactCapsuleText));
-                            OnPropertyChanged(nameof(CompactCapsuleIconType));
-                            OnPropertyChanged(nameof(IsCompactTextVisible));
-                            OnPropertyChanged(nameof(HasCompanionBubble));
-                            OnPropertyChanged(nameof(HasMultipleActivities));
-                            OnPropertyChanged(nameof(HasSingleNotification));
-                        }
-                    }
-                    finally
-                    {
-                        _hardwarePollInFlight = false;
-                    }
-                });
-            }, TaskScheduler.Default);
-        };
+        _hardwarePollTimer.Tick += OnHardwarePollTick;
         _hardwarePollTimer.Start();
     }
 
@@ -730,87 +596,6 @@ public partial class MainViewModel : INotifyPropertyChanged
     public string PinButtonBackground => _isPinned ? "#0A84FF" : "#25252A";
     public string PinButtonForeground => _isPinned ? "#FFFFFF" : "#E0E0E6";
     public string PinToolTip => _isPinned ? "Unpin Island" : "Pin Island Open";
-
-    private readonly Action<AppSettings> _saveNavigationSettings;
-
-    private string ValidManualCard() => MochiDock.Core.NavigationPolicy.Card(_settings.LastActiveCardType, ValidCardAvailable);
-
-    public void NavigateManually(IslandCardType card)
-    {
-        string selected = MochiDock.Core.NavigationPolicy.Card(card.ToString(), ValidCardAvailable);
-        _isTransientCompanionView = false;
-        _cardBeforeNotificationTakeover = null;
-        if (_settings.LastActiveCardType != selected)
-        {
-            _settings.LastActiveCardType = selected;
-            _saveNavigationSettings(_settings);
-        }
-        ActiveCardType = Enum.Parse<IslandCardType>(selected);
-    }
-
-    private bool ValidCardAvailable(string name) => name switch
-    {
-        "WhatsApp" => HasActiveWhatsApp, "Email" => HasActiveEmail, "Discord" => HasActiveDiscord, "Apps" => HasActiveApps,
-        "Hardware" => ShowStatsTab, "Weather" => ShowWeatherTab, "Pomodoro" => ShowPomodoroTab,
-        "Prayer" => EnablePrayerTimes, "FileShelf" => ShowFileShelfTab,
-        "Clipboard" => ShowClipboardTab, "Today" => ShowTodayTab, "FxRates" => ShowFxRatesTab,
-        "AiUsage" => ShowAiUsageTab,
-        "Script" => ShowScriptTab, "Downloads" => ShowDownloadsTab,
-        "Countdowns" => ShowCountdownsTab, "Week" => ShowWeekTab, "Room" => ShowRoomTab,
-        "Games" => ShowGamesTab,
-        "QuickControls" => ShowQuickControlsTab,
-        _ => true
-    };
-    public IslandCardType ActiveCardType
-    {
-        get => _activeCardType;
-        set
-        {
-            if (_activeCardType != value)
-            {
-                var oldType = _activeCardType;
-                _activeCardType = value;
-
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(HeaderBadgeText));
-                OnPropertyChanged(nameof(HeaderBadgeBrush));
-                NotifyActiveCardState(oldType);
-                NotifyActiveCardState(value);
-                UpdateActivityFace();
-                RefreshHistoryCharts(force: true);
-            }
-        }
-    }
-
-    private void NotifyActiveCardState(IslandCardType card)
-    {
-        switch (card)
-        {
-            case IslandCardType.Media: OnPropertyChanged(nameof(IsMediaActive)); break;
-            case IslandCardType.WhatsApp: OnPropertyChanged(nameof(IsWhatsAppActive)); break;
-            case IslandCardType.Discord: OnPropertyChanged(nameof(IsDiscordActive)); break;
-            case IslandCardType.Apps: OnPropertyChanged(nameof(IsAppsActive)); break;
-            case IslandCardType.Email: OnPropertyChanged(nameof(IsEmailActive)); break;
-            case IslandCardType.Settings: OnPropertyChanged(nameof(IsSettingsActive)); break;
-            case IslandCardType.Hardware: OnPropertyChanged(nameof(IsHardwareActive)); break;
-            case IslandCardType.Today: OnPropertyChanged(nameof(IsTodayActive)); break;
-            case IslandCardType.FxRates: OnPropertyChanged(nameof(IsFxRatesActive)); break;
-            case IslandCardType.AiUsage: OnPropertyChanged(nameof(IsAiUsageActive)); break;
-            case IslandCardType.Script: OnPropertyChanged(nameof(IsScriptActive)); break;
-            case IslandCardType.Downloads: OnPropertyChanged(nameof(IsDownloadsActive)); break;
-            case IslandCardType.Countdowns: OnPropertyChanged(nameof(IsCountdownsActive)); break;
-            case IslandCardType.Week: OnPropertyChanged(nameof(IsWeekActive)); break;
-            case IslandCardType.Room: OnPropertyChanged(nameof(IsRoomActive)); break;
-            case IslandCardType.Games: OnPropertyChanged(nameof(IsGamesActive)); break;
-            case IslandCardType.QuickControls: OnPropertyChanged(nameof(IsQuickControlsActive)); break;
-            case IslandCardType.Summary: OnPropertyChanged(nameof(IsSummaryActive)); break;
-            case IslandCardType.Weather: OnPropertyChanged(nameof(IsWeatherActive)); break;
-            case IslandCardType.Pomodoro: OnPropertyChanged(nameof(IsPomodoroActive)); break;
-            case IslandCardType.Prayer: OnPropertyChanged(nameof(IsPrayerActive)); break;
-            case IslandCardType.FileShelf: OnPropertyChanged(nameof(IsFileShelfActive)); break;
-            case IslandCardType.Clipboard: OnPropertyChanged(nameof(IsClipboardActive)); break;
-        }
-    }
 
 
     public bool ShowTodayTab { get=>_settings.ShowTodayTab; set { UpdateSettings(x => x.ShowTodayTab = value); OnPropertyChanged(); if(!value&&ActiveCardType==IslandCardType.Today) ActiveCardType=IslandCardType.Media; } }
@@ -1262,49 +1047,15 @@ public partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(MascotMood));
     }
 
-    private readonly MochiDock.Core.HardwareAlertPolicy _hardwareAlerts=new();
-    private readonly DispatcherTimer _hardwareNoticeTimer=new(){Interval=TimeSpan.FromSeconds(8)};
     private readonly DispatcherTimer? _clockTimer;
     public void StopPresentationTimers(){_clockTimer?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
-    private DateTimeOffset _hardwareNoticeUntil;
-    private string _hardwareNoticeText="";
-    // What the notice slot shows (its click target and tooltip), and the Stats module a sustained-heat notice is about.
-    private CapsuleNoticeKind _noticeKind;
-    private string? _noticeModule;
-
-    /// <summary>Puts a notice in the capsule's notice slot for <paramref name="seconds"/>, replacing whatever it showed. The caller raises the change.</summary>
-    private void ShowCapsuleNotice(CapsuleNoticeKind kind, string text, int seconds = 8, string? module = null, MochiDock.Core.AgendaReminder? meeting = null)
-    {
-        _noticeKind = kind;
-        _noticeModule = module;
-        _noticeMeeting = meeting?.Occurrence is null ? null : meeting;
-        HasMeetingReminderJoinLink = CurrentMeetingReminderLink() is not null;
-        _hardwareNoticeText = text;
-        _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
-        StartHardwareNoticeTimer(seconds);
-    }
-
-    private void ClearCapsuleNotice()
-    {
-        _hardwareNoticeUntil = default;
-        _noticeKind = CapsuleNoticeKind.None;
-        _noticeModule = null;
-        _noticeMeeting = null;
-        HasMeetingReminderJoinLink = false;
-    }
-    private bool _hardwarePresentationSuppressed;
-    public void SetHardwarePresentationSuppressed(bool suppressed){_hardwarePresentationSuppressed=suppressed;if(suppressed){_hardwareNoticeUntil=default;NotifyHardwareNotice();}}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}
     public Func<bool>? IsDockInteractionActive {get;set;}
-    public bool IsHardwareNoticeVisible => !_hardwarePresentationSuppressed && (EnableHardwareAlerts || !CapsuleNoticePolicy.NeedsHardwareAlerts(_noticeKind)) && !_isWorkstationLocked && _displayAwake && !_wasGaming && !IsNotificationInMainPill && !IsPrayerReminderVisible && (CapsuleNoticePolicy.IgnoresHardwareMute(_noticeKind) || ShouldShowNotification("Hardware")) && DateTimeOffset.UtcNow<_hardwareNoticeUntil;
-    public string HardwareNoticeText => _hardwareNoticeText;
-    public string HardwareNoticeToolTip => CapsuleNoticePolicy.ToolTip(_noticeKind, Updates.CanInstall);
     public bool IsWorkstationLocked => _isWorkstationLocked;
     public bool IsDisplayAwake => _displayAwake;
     public event Action<string, int, bool>? CompanionSpeechRequested;
-    private string? _lastCompanionNoticeSpeech;
 
     public void RaiseCompanionSpeech(string? text, int durationMs = 6000, bool opensDock = false)
     {
@@ -1335,31 +1086,6 @@ public partial class MainViewModel : INotifyPropertyChanged
         RaiseCapsuleStateChanged();
     }
 
-    private void StartHardwareNoticeTimer(int seconds) { _hardwareNoticeTimer.Stop(); _hardwareNoticeTimer.Interval = TimeSpan.FromSeconds(seconds); _hardwareNoticeTimer.Start(); }
-    private void NotifyHardwareNotice(bool raiseCompanionSpeech = true)
-    {
-        OnPropertyChanged(nameof(IsHardwareNoticeVisible));
-        OnPropertyChanged(nameof(IsMinimalDotActive));
-        OnPropertyChanged(nameof(IsCompactTextVisible));
-        OnPropertyChanged(nameof(HardwareNoticeText));
-        OnPropertyChanged(nameof(HardwareNoticeToolTip));
-        OnPropertyChanged(nameof(HasMeetingReminderJoinLink));
-        OnPropertyChanged(nameof(CompactCapsuleText));
-        OnPropertyChanged(nameof(HasCompactLyricRomaji));
-        OnPropertyChanged(nameof(IsAudioWaveformVisible));
-        if (raiseCompanionSpeech && IsHardwareNoticeVisible && !string.IsNullOrWhiteSpace(_hardwareNoticeText))
-        {
-            if (!string.Equals(_hardwareNoticeText, _lastCompanionNoticeSpeech, StringComparison.Ordinal))
-            {
-                _lastCompanionNoticeSpeech = _hardwareNoticeText;
-                RaiseCompanionSpeech(_hardwareNoticeText, 6000);
-            }
-        }
-        else if (!IsHardwareNoticeVisible || string.IsNullOrWhiteSpace(_hardwareNoticeText))
-        {
-            _lastCompanionNoticeSpeech = null;
-        }
-    }
     public bool IsFirstRunWelcomeVisible => MochiDock.Core.OnboardingPolicy.ShouldShowFirstRunWelcome(_settings?.OnboardingDismissed ?? true);
     public void DismissFirstRunWelcome()
     {
@@ -1372,69 +1098,6 @@ public partial class MainViewModel : INotifyPropertyChanged
             NotifyHardwareNotice();
         }
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
-    }
-    public void ShowFirstRunCapsuleNotice()
-    {
-        if (!IsFirstRunWelcomeVisible || IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || IsHardwareNoticeVisible) return;
-        ShowCapsuleNotice(CapsuleNoticeKind.Welcome, "Welcome to MochiDock · Hover to explore", 12);
-        NotifyHardwareNotice();
-    }
-
-    public void UpdateDownloadNotice(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return;
-        ShowCapsuleNotice(CapsuleNoticeKind.Download, text, seconds: 300);   // progress: replaced by the next update or the result
-        NotifyHardwareNotice(raiseCompanionSpeech: false);
-    }
-
-    public void CompleteDownloadNotice(bool succeeded, string? detail = null)
-    {
-        ShowCapsuleNotice(CapsuleNoticeKind.Download, succeeded
-            ? (string.IsNullOrWhiteSpace(detail) ? "Download complete · Click to view" : detail)
-            : "Download failed · Click for details");
-        NotifyHardwareNotice(raiseCompanionSpeech: true);
-        if (succeeded && EnableSounds) SoundService.PlayNotificationSound();
-    }
-
-    /// <summary>A click on the capsule notice: ends it and opens what it was about.</summary>
-    public void OpenHardwareNotice()
-    {
-        var kind = _noticeKind;
-        var module = _noticeModule;
-        ClearCapsuleNotice();
-        NotifyHardwareNotice();
-        switch (kind)
-        {
-            case CapsuleNoticeKind.SustainedHeat when module != null: StatsChartSpan = "24h"; SelectSystemModule(module); ShowHardware(false); break;
-            case CapsuleNoticeKind.Welcome: PrepareHoverExpand(); IsExpanded = true; break;
-            case CapsuleNoticeKind.Download: ShowDownloads(false); break;
-            case CapsuleNoticeKind.WeekReview: ShowWeek(false); break;
-            case CapsuleNoticeKind.Update: ShowSettings(false); if (Updates.CanInstall) _ = Updates.InstallAsync(); break;
-            case CapsuleNoticeKind.Agenda: AcknowledgeShownReminders(); ShowToday(false); break;
-            case CapsuleNoticeKind.Weather: ShowWeather(false); break;
-            case CapsuleNoticeKind.Fasting: ShowPrayer(false); break;
-            case CapsuleNoticeKind.AiUsage: ShowAiUsage(false); break;
-            case CapsuleNoticeKind.DeviceBattery: SelectSystemModule("Battery"); ShowHardware(false); break;
-            case CapsuleNoticeKind.Network: SelectSystemModule("Network"); ShowHardware(false); break;
-            default: ShowHardware(false); break;   // hardware alerts and the PUBG result
-        }
-    }
-    private void CheckHardwareAlerts()
-    {
-        var now=DateTimeOffset.UtcNow;
-        bool wasVisible = IsHardwareNoticeVisible;
-        string wasText = _hardwareNoticeText;
-        if(!EnableHardwareAlerts||_isWorkstationLocked||!_displayAwake){if(CapsuleNoticePolicy.IsHardwareAlert(_noticeKind)||_isWorkstationLocked||!_displayAwake)ClearCapsuleNotice();_hardwareAlerts.ResetContinuity();if(IsHardwareNoticeVisible!=wasVisible||!string.Equals(_hardwareNoticeText,wasText,StringComparison.Ordinal))NotifyHardwareNotice();return;}
-        var s=HardwareStats;
-        double cpuHot = MochiDock.Core.SettingsValidation.ClampTempColorThreshold(_settings.CpuTempHotThreshold, MochiDock.Core.SettingsValidation.DefaultCpuTempHot);
-        double gpuHot = MochiDock.Core.SettingsValidation.ClampTempColorThreshold(_settings.GpuTempHotThreshold, MochiDock.Core.SettingsValidation.DefaultGpuTempHot);
-        foreach(var metric in new[]{("CPU usage",s.CpuUsageReading,_settings.CpuAlertThreshold,"%"),("GPU usage",s.GpuUsageReading,_settings.GpuAlertThreshold,"%"),("CPU temperature",s.CpuTemperatureReading,cpuHot,"°C"),("GPU temperature",s.GpuTemperatureReading,gpuHot,"°C")}) {
-            if(!_hardwareAlerts.Evaluate(metric.Item1,metric.Item2,metric.Item3,now))continue;
-            if(_hardwarePresentationSuppressed||_wasGaming||IsNotificationInMainPill||IsPrayerReminderVisible||!ShouldShowNotification("Hardware"))continue;
-            ShowCapsuleNotice(CapsuleNoticeKind.HardwareAlert,$"{metric.Item1} {metric.Item2!.Value:0}{metric.Item4}");
-        }
-        if(_hardwarePresentationSuppressed||IsNotificationInMainPill||IsPrayerReminderVisible||(!CapsuleNoticePolicy.IgnoresHardwareMute(_noticeKind)&&!ShouldShowNotification("Hardware")))_hardwareNoticeUntil=default;
-        if(IsHardwareNoticeVisible!=wasVisible||!string.Equals(_hardwareNoticeText,wasText,StringComparison.Ordinal))NotifyHardwareNotice();
     }
 
     public void SetCapsuleScrollSpeed(double speed)
@@ -1575,60 +1238,6 @@ public partial class MainViewModel : INotifyPropertyChanged
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("ViewModel", logEx); }
     }
-
-    /// <summary>Shows a card and expands the dock. A manual choice is remembered as the card to return to; an automatic one is not.</summary>
-    private void OpenCard(IslandCardType card, bool rememberSelection)
-    {
-        if (rememberSelection) NavigateManually(card); else ActiveCardType = card;
-        IsExpanded = true;
-    }
-    public void ShowMedia(bool rememberSelection = true)
-    {
-        RefreshAudioDeviceName();
-        if (rememberSelection) NavigateManually(IslandCardType.Media); else ActiveCardType = IslandCardType.Media;
-        MascotMood = CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle;
-        IsExpanded = true;
-    }
-
-    public void ShowWhatsApp(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.WhatsApp); else ActiveCardType = IslandCardType.WhatsApp;
-        MascotMood = MascotMood.Alert;
-        IsExpanded = true;
-    }
-
-    public void ShowEmail(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Email); else ActiveCardType = IslandCardType.Email;
-        MascotMood = MascotMood.Alert;
-        IsExpanded = true;
-    }
-
-    public void ShowDiscord(bool rememberSelection = true)
-    {
-        if (rememberSelection) NavigateManually(IslandCardType.Discord); else ActiveCardType = IslandCardType.Discord;
-        MascotMood = MascotMood.Alert;
-        IsExpanded = true;
-    }
-
-    public void ShowSettings(bool rememberSelection = true) => OpenCard(IslandCardType.Settings, rememberSelection);
-
-    public void ShowWeather(bool rememberSelection = true) => OpenCard(IslandCardType.Weather, rememberSelection);
-
-    public void ShowPomodoro(bool rememberSelection = true) => OpenCard(IslandCardType.Pomodoro, rememberSelection);
-
-    public void ShowPrayer(bool rememberSelection = true) => OpenCard(IslandCardType.Prayer, rememberSelection);
-
-    public void ShowFileShelf(bool rememberSelection = true) { OnPropertyChanged(nameof(PhoneDropAddresses)); if (rememberSelection) NavigateManually(IslandCardType.FileShelf); else ActiveCardType = IslandCardType.FileShelf; IsExpanded = true; }
-    public void ShowClipboard(bool rememberSelection = true) => OpenCard(IslandCardType.Clipboard, rememberSelection);
-    public void ShowAiUsage(bool rememberSelection = true) => OpenCard(IslandCardType.AiUsage, rememberSelection);
-    public void ShowScript(bool rememberSelection = true) => OpenCard(IslandCardType.Script, rememberSelection);
-    public void ShowDownloads(bool rememberSelection = true) => OpenCard(IslandCardType.Downloads, rememberSelection);
-    public void ShowCountdowns(bool rememberSelection = true) => OpenCard(IslandCardType.Countdowns, rememberSelection);
-    public void ShowWeek(bool rememberSelection = true) => OpenCard(IslandCardType.Week, rememberSelection);
-    public void ShowGames(bool rememberSelection = true) => OpenCard(IslandCardType.Games, rememberSelection);
-    public void ShowQuickControls() { NavigateManually(IslandCardType.QuickControls); IsExpanded = true; }
-    public void ShowRoom(bool rememberSelection = true) => OpenCard(IslandCardType.Room, rememberSelection);
 
     public void AddTask(string input, int? explicitMinutes = null, DateTime? selectedDate = null) => _tasksService.AddTaskWithNaturalLanguage(input, explicitMinutes, selectedDate);
     public void EditTask(TodoTaskItem task, string input, int? explicitMinutes = null, DateTime? selectedDate = null)
