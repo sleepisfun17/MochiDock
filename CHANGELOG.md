@@ -4,12 +4,18 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.10.0]
+
 ### Fixed
 
 - Network page usage rows: totals just under 1 TB showed as "1000.0 GB" or "1023.9 GB" and could be cut off. They now switch to TB at 999.95 GB, and the value boxes are wider.
 
 ### Added
 
+- Controls tab (off by default; turn it on in Settings): switches for Wi-Fi, Bluetooth, mobile hotspot, microphone mute and dark/light mode, and an output volume slider with mute.
+- Controls tab, displays: brightness for the built-in display and brightness and contrast for external monitors (over DDC/CI), listed by the monitor's model name. Each monitor has its own sliders, so three monitors fit in the card.
+- Controls tab, brightness presets: Day, Night and Movie, plus your own. Each preset remembers the level of every monitor. Right-click a preset to save the current levels, rename or delete it. The active preset is highlighted.
+- **Show mascot** switch: turn the mascot off for a pill-only dock.
 - Network status alerts: a capsule notice when the internet connection is lost, when it comes back (with how long it was down) and when pings keep timing out. A loss is only called after the ping hosts fail three times in a row and a Windows connectivity check (one request to msftconnecttest.com, at most every 10 seconds, only while pings fail) also fails, so a network that blocks ping is not flagged. The Network page status now shows No internet or Unstable. Tap the notice to open Network. Turn it off in Settings > Notifications; nothing is probed while it is off.
 
 ### Changed
