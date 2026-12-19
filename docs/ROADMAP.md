@@ -4,7 +4,7 @@ Status as of 2026-12-19. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.11.0` (Minimal Eyes, livelier mascot animations, balanced no-mascot capsule, Quick Settings & Tray updates). `main` is ahead of it with the unreleased fixes listed in CHANGELOG.md.
+- **Latest tag:** `v0.12.0` (Antigravity CLI quota, local token counts, per-card settings gear, AI usage rate-limit handling), prepared but not yet tagged.
 - **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
@@ -73,11 +73,11 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Run a build with the fix (installed, or republished to `Publish\`). Task Manager shows `MochiDock.OutlookHelper.exe` running from that copy's own folder (`C:\Program Files\MochiDock` when installed, `Publish\OutlookHelper` when portable), and new mail arrives.
     - Windows Event Viewer > Application gets no new ".NET Runtime" event 1023 for the helper.
     - With the app closed, rename that copy's `MochiDock.OutlookHelper.dll`, then start it: Settings > Health shows Email "Needs attention", nothing is restarted and no event 1023 appears. Restore the file and press Check again: mail works.
-18. **AI usage: Antigravity CLI, token lines and rate limits** (`[Unreleased]`):
+18. **AI usage: Antigravity CLI, token lines and rate limits** (0.12.0):
     - Sign in with `agy login`, close the Antigravity IDE and press Refresh on the AI usage card: Antigravity shows **Live** with the 5-hour and 7-day bars from `agy usage --json` (Claude and GPT pools appear when enabled).
     - Claude Code, Codex and Antigravity show a `Tokens today` or `Tokens (7d)` line from the local session logs; it stays hidden when there are no logs.
     - Press Refresh on Claude Code several times in a row: when Anthropic answers 429, the card keeps the last bars with a `Rate-limited, as of HH:mm` chip (or the Claude app's reading) instead of `Error 429`, and Refresh waits at least 60 seconds for Claude.
-19. **Card settings gear** (`[Unreleased]`): open every tab in Default and Matcha. Each card with a header row shows a gear in that row (Weather, Prayer's Schedule/Fasting row, Today, Countdowns, Week, FX rates, WhatsApp, Email, Discord, Apps, Downloads, File shelf, Controls' Displays row, AI usage, Clipboard, Room); it covers no other control, opens the matching Settings section, and Stats, Media, Pomodoro, Script and Games show none. Also check the FX rates trend chip lines up with its gear and the five Week tiles end flush with the chart card below.
+19. **Card settings gear** (0.12.0): open every tab in Default and Matcha. Each card with a header row shows a gear in that row (Weather, Prayer's Schedule/Fasting row, Today, Countdowns, Week, FX rates, WhatsApp, Email, Discord, Apps, Downloads, File shelf, Controls' Displays row, AI usage, Clipboard, Room); it covers no other control, opens the matching Settings section, and Stats, Media, Pomodoro, Script and Games show none. Also check the FX rates trend chip lines up with its gear and the five Week tiles end flush with the chart card below.
 
 ### Broader checks (not blocking a release)
 

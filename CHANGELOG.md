@@ -4,9 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.12.0]
+
+### Added
+
+- **Antigravity CLI quota:** the AI usage card reads `agy usage --json` (run without administrator rights) when the Antigravity IDE is closed, so the 5-hour and 7-day limits show as Live for `agy` CLI users. The card is now named Antigravity.
+- **Local token counts:** Claude Code, Codex and Antigravity cards show a `Tokens today` or `Tokens (7d)` line read from their local session logs (read-only, cached by file time and size, no network).
+- **Settings shortcut on every card:** a small gear in each card header row opens that card's Settings section directly. Cards without a header row (Stats, Media, Pomodoro, Script, Games) have none.
+
 ### Fixed
 
-- Card settings gear buttons no longer float over other controls. They now sit in each card header row (Weather, Prayer, Today, Countdowns, Week, FX rates, WhatsApp, Email, Discord, Apps, Downloads, File shelf, Controls) and are left out of cards without a header (Stats, Media, Pomodoro, Script, Games).
 - AI usage no longer shows `Error 429` when a provider rate-limits usage reads (seen with Claude Code). The card keeps the last good bars marked `Rate-limited, as of HH:mm`, backs off for 2 to 15 minutes (honoring `Retry-After`), falls back to the Claude app's usage history when there is no earlier reading, and spaces manual Claude refreshes 60 seconds apart.
 
 ## [0.11.0]
