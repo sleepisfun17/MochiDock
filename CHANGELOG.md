@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.12.1]
+
 ### Fixed
 
 - The Claude Code `Tokens today` and `Tokens (7d)` lines counted each assistant message several times, because Claude Code repeats a message's full usage on every content-block line of its log. Each message is now counted once per log file.
