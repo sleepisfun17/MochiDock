@@ -232,5 +232,6 @@
             <local:BatteryModuleView Tag="Battery" Visibility="Collapsed" />
             <hw:GamesModuleView />
         </controls:TabTransitionHost>
-    </Grid>
+            <controls:CardSettingsButton Section="hardware" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Hardware &amp; Power settings" AutomationProperties.Name="Hardware &amp; Power settings"/>
+</Grid>
 </UserControl>

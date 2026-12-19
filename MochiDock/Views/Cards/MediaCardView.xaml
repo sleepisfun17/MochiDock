@@ -385,5 +385,6 @@
             </ScrollViewer>
         </Grid>
         </Grid>
-    </Grid>
+            <controls:CardSettingsButton Section="music" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Music &amp; Lyrics settings" AutomationProperties.Name="Music &amp; Lyrics settings"/>
+</Grid>
 </UserControl>

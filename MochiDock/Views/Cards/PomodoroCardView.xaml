@@ -70,5 +70,6 @@
                 <Button Style="{StaticResource IslandChipButtonStyle}" Content="5m Break" Click="Preset5_Click" Foreground="{DynamicResource IslandGreenBrush}" Margin="8,0,0,0" />
             </StackPanel>
         </StackPanel>
-    </Grid>
+            <controls:CardSettingsButton Section="notifications" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Focus &amp; Notifications settings" AutomationProperties.Name="Focus &amp; Notifications settings"/>
+</Grid>
 </UserControl>

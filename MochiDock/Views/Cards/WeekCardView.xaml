@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.WeekCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MochiDock.Controls"
              FontFamily="{DynamicResource IslandUiFont}">
     <!-- Week in review: this week so far (or last week) against the week before, from the activity ledger, the game playtime and the
          calendar (MochiDock.Core.WeekReview). Tiles, a bar per day and a closing line are built in code. -->
@@ -28,6 +29,7 @@
                     <UniformGrid x:Name="DayBars" Rows="1" Columns="7"/>
                 </DockPanel>
             </Border>
-        </Grid>
+                <controls:CardSettingsButton Section="calendar" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Calendar &amp; Week settings" AutomationProperties.Name="Calendar &amp; Week settings"/>
+</Grid>
     </DockPanel>
 </UserControl>

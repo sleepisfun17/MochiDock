@@ -125,5 +125,6 @@
                 <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="Dismiss_Click"  Margin="8,0,0,0"/>
             </StackPanel>
         </Grid>
-    </Grid>
+            <controls:CardSettingsButton Section="apps" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
+</Grid>
 </UserControl>

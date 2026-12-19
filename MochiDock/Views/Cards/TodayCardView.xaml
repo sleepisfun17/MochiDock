@@ -209,5 +209,6 @@
                 </StackPanel>
             </Grid>
         </Border>
-    </Grid>
+            <controls:CardSettingsButton Section="calendar" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Calendar &amp; Today settings" AutomationProperties.Name="Calendar &amp; Today settings"/>
+</Grid>
 </UserControl>

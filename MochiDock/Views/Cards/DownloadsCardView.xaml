@@ -128,6 +128,7 @@
             <Button Grid.Column="2" Content="Reset" Click="ResetFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="6,0,0,0" ToolTip="Reset to PairedDrop folder"
                     Visibility="{Binding HasCustomDownloadDirectory, Converter={StaticResource BoolToVisibility}}"/>
         </Grid>
-    </Grid>
+            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Downloads &amp; Tabs settings" AutomationProperties.Name="Downloads &amp; Tabs settings"/>
+</Grid>
 </UserControl>
 

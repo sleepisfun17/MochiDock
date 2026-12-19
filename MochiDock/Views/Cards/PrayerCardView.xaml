@@ -352,5 +352,6 @@
                 <Button Grid.Column="2" Style="{StaticResource ActionButton}" Content="See calendar ›" Click="SeeCalendar_Click" Padding="8,2" ToolTip="Open Today calendar"/>
             </Grid>
         </Grid>
-    </Grid>
+            <controls:CardSettingsButton Section="location" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
+</Grid>
 </UserControl>

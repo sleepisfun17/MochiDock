@@ -158,5 +158,6 @@
                     Visibility="{Binding Email.CanMarkCurrentRead, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="DismissEmail_Click"  Margin="8,0,0,0"/>
         </StackPanel>
-    </Grid>
+            <controls:CardSettingsButton Section="email" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Email settings" AutomationProperties.Name="Email settings"/>
+</Grid>
 </UserControl>

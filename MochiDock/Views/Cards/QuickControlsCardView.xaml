@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.QuickControlsCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MochiDock.Controls"
              FontFamily="{DynamicResource IslandUiFont}"
              Loaded="Card_Loaded" Unloaded="Card_Unloaded">
     <!-- Left: a grid of toggle tiles (built in code, one per switch: icon and switch on top, name and state below) and the output volume row.
@@ -55,5 +56,6 @@
                 </ScrollViewer>
             </Grid>
         </Border>
-    </Grid>
+            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Controls &amp; Tabs settings" AutomationProperties.Name="Controls &amp; Tabs settings"/>
+</Grid>
 </UserControl>
