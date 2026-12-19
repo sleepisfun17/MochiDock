@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.13.0]
+
+### Added
+
+- The AI usage card estimates how much of the weekly limit one full 5-hour window costs (for example `5h ≈ 9% of weekly · 3.1 full windows left`) for Claude Code, Codex and Antigravity. It is measured from how your own 5-hour and weekly bars move together, using readings kept in `ai-limit-history.json` for 30 days, and appears once there is enough movement.
+
 ## [0.12.1]
 
 ### Fixed

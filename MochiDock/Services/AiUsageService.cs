@@ -31,7 +31,7 @@ internal sealed class UsageRateLimitedException(TimeSpan? retryAfter) : Exceptio
 public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText);
 
 /// <summary>What the AI card shows for one tool. Windows are empty whenever no real figure is known.</summary>
-public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "", string TokenSummary = "");
+public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "", string TokenSummary = "", string LimitRatio = "");
 
 /// <summary>
 /// Reads plan usage from the AI coding tools signed in on this PC, using each tool's own saved sign-in. Sign-ins are only
@@ -75,6 +75,7 @@ public class AiUsageService : IDisposable
     private readonly Dictionary<string, Memory> _memory = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly AiUsageAlertPolicy _alertPolicy = new();
+    private readonly AiLimitHistory _limitHistory = new();
     private readonly object _gate = new();
     private System.Threading.Timer? _ticker;
     private bool _cardVisible;
@@ -275,6 +276,19 @@ public class AiUsageService : IDisposable
             reading = null;
         }
 
+        if (reading is not null && string.IsNullOrEmpty(reading.TokenSummary) && provider.Id is ClaudeId or CodexId or AntigravityId)
+        {
+            string summary = ReadLocalTokenSummary(provider.Id);
+            if (!string.IsNullOrEmpty(summary)) reading = reading with { TokenSummary = summary };
+        }
+        if (reading is { Windows.Count: > 0 })
+        {
+            var stamp = DateTimeOffset.UtcNow;
+            if (reading is { State: AiProviderState.Ok, IsError: false }) _limitHistory.Record(provider.Id, reading.Windows, stamp);
+            string ratio = _limitHistory.Describe(provider.Id, reading.Windows, stamp);
+            if (ratio != reading.LimitRatio) reading = reading with { LimitRatio = ratio };
+        }
+
         lock (_gate)
         {
             var now = DateTimeOffset.UtcNow;
@@ -287,11 +301,6 @@ public class AiUsageService : IDisposable
             }
             // A read that was not rate-limited (no new 429 noted meanwhile) ends the back-off streak.
             if (memory.RateLimitFailures == failuresBefore && reading is { State: AiProviderState.Ok, IsError: false }) memory.RateLimitFailures = 0;
-        }
-        if (reading is not null && string.IsNullOrEmpty(reading.TokenSummary) && provider.Id is ClaudeId or CodexId or AntigravityId)
-        {
-            string summary = ReadLocalTokenSummary(provider.Id);
-            if (!string.IsNullOrEmpty(summary)) reading = reading with { TokenSummary = summary };
         }
         return reading;
     }

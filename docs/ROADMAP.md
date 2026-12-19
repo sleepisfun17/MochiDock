@@ -4,7 +4,7 @@ Status as of 2026-12-19. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.12.1` (0.12.0 added the Antigravity CLI quota, local token counts, per-card settings gear and AI usage rate-limit handling; 0.12.1 fixes the Claude token double counting).
+- **Latest tag:** `v0.13.0` (0.13.0 added the weekly cost of a 5-hour window to the AI usage card; 0.12.0 added the Antigravity CLI quota, local token counts, per-card settings gear and AI usage rate-limit handling; 0.12.1 fixes the Claude token double counting).
 - **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 
@@ -78,6 +78,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Claude Code, Codex and Antigravity show a `Tokens today` or `Tokens (7d)` line from the local session logs; it stays hidden when there are no logs.
     - Press Refresh on Claude Code several times in a row: when Anthropic answers 429, the card keeps the last bars with a `Rate-limited, as of HH:mm` chip (or the Claude app's reading) instead of `Error 429`, and Refresh waits at least 60 seconds for Claude.
 19. **Card settings gear** (0.12.0): open every tab in Default and Matcha. Each card with a header row shows a gear in that row (Weather, Prayer's Schedule/Fasting row, Today, Countdowns, Week, FX rates, WhatsApp, Email, Discord, Apps, Downloads, File shelf, Controls' Displays row, AI usage, Clipboard, Room); it covers no other control, opens the matching Settings section, and Stats, Media, Pomodoro, Script and Games show none. Also check the FX rates trend chip lines up with its gear and the five Week tiles end flush with the chart card below.
+20. **AI usage: weekly cost of a 5-hour window** (0.13.0): keep MochiDock running with the AI card open (or alerts on) while you use Claude Code, Codex or Antigravity for an hour or two. A line such as `5h ≈ 9% of weekly · 3.1 full windows left` appears under the bars once the 5-hour bar has moved about 30 points in total; Antigravity shows one line per model group. It stays hidden when nothing has moved, and a reset or a closed app does not corrupt it. `%LocalAppData%\MochiDock\ai-limit-history.json` holds the readings (30 days).
 
 ### Broader checks (not blocking a release)
 

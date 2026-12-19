@@ -322,6 +322,19 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 });
             }
 
+            if (!string.IsNullOrEmpty(p.LimitRatio))
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = p.LimitRatio,
+                    FontSize = 10.5,
+                    Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
+                    Margin = new Thickness(0, 3, 0, 0),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    ToolTip = "Estimated from how your 5-hour and weekly limits moved together over the last 7 days."
+                });
+            }
+
             cardBorder.Child = stack;
             // Into the shorter column, so tall and short cards pack without gaps and the list is as short as it can be.
             cardBorder.Measure(new System.Windows.Size(columnWidth, double.PositiveInfinity));
