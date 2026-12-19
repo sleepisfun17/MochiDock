@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- AI usage no longer shows `Error 429` when a provider rate-limits usage reads (seen with Claude Code). The card keeps the last good bars marked `Rate-limited, as of HH:mm`, backs off for 2 to 15 minutes (honoring `Retry-After`), falls back to the Claude app's usage history when there is no earlier reading, and spaces manual Claude refreshes 60 seconds apart.
+
 ## [0.11.0]
 
 ### Added

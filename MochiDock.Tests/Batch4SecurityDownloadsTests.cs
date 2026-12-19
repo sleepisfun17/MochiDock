@@ -117,7 +117,7 @@ public class Batch4SecurityDownloadsTests
             dir = dir.Parent;
         Assert.NotNull(dir);
 
-        string vmSource = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "ViewModels", "MainViewModel.cs"));
+        string vmSource = File.ReadAllText(Path.Combine(dir!.FullName, "MochiDock", "ViewModels", "MainViewModel.CapsuleNotice.cs"));
         string downloadsCs = File.ReadAllText(Path.Combine(dir.FullName, "MochiDock", "Views", "Cards", "DownloadsCardView.xaml.cs"));
         string downloadServiceCs = File.ReadAllText(Path.Combine(dir.FullName, "MochiDock", "Services", "MediaDownloadService.cs"));
         Assert.Contains("UpdateDownloadNotice", vmSource);

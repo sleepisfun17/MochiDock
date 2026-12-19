@@ -21,6 +21,12 @@ namespace MochiDock.Services;
 /// </summary>
 public enum AiProviderState { Ok, SignedOut, Expired, Disabled, Unreadable, Offline, LastSeen }
 
+/// <summary>A usage endpoint answered "too many requests" (HTTP 429); RetryAfter is the server's own hint, if it sent one.</summary>
+internal sealed class UsageRateLimitedException(TimeSpan? retryAfter) : Exception("Usage endpoint is rate-limiting requests.")
+{
+    public TimeSpan? RetryAfter { get; } = retryAfter;
+}
+
 /// <summary>One bar on the AI card: the limit's name, the spent share (0..1) and when it renews, as text.</summary>
 public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText);
 
@@ -37,6 +43,8 @@ public class AiUsageService : IDisposable
     private static readonly TimeSpan BusyToolSpacing = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CalmToolSpacing = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ManualSpacing = TimeSpan.FromSeconds(15);
+    // Anthropic's usage endpoint is shared with Claude Code and trips its limit easily, so a manual refresh waits longer.
+    private static readonly TimeSpan ClaudeManualSpacing = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan VisiblePeriod = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan BackgroundPeriod = TimeSpan.FromMinutes(5);
 
@@ -44,9 +52,11 @@ public class AiUsageService : IDisposable
     private const string NotSignedInStatus = "Not signed in";
     private const string LoginExpiredStatus = "Login expired";
     private const string RetryHint = "MochiDock will ask again in a few minutes.";
+    private const string RateLimitedStatus = "Rate-limited";
+    private const string RateLimitedHint = "The provider limits how often usage can be read. MochiDock will ask again shortly.";
 
     /// <summary>One tool MochiDock knows how to read.</summary>
-    private sealed record Provider(string Id, string Name, TimeSpan Spacing, Func<CancellationToken, Task<AiProviderSnapshot?>> Read);
+    private sealed record Provider(string Id, string Name, TimeSpan Spacing, Func<CancellationToken, Task<AiProviderSnapshot?>> Read, TimeSpan? ManualSpacing = null);
 
     /// <summary>What is remembered per tool between reads.</summary>
     private sealed class Memory
@@ -55,6 +65,8 @@ public class AiUsageService : IDisposable
         public AiProviderSnapshot? Latest;
         public AiProviderSnapshot? LastHealthy;
         public DateTimeOffset LastHealthyAt;
+        public int RateLimitFailures;
+        public DateTimeOffset BlockedUntil;
     }
 
     private readonly HttpClient _http;
@@ -127,7 +139,7 @@ public class AiUsageService : IDisposable
         {
             new("antigravity", "Antigravity", CalmToolSpacing, ReadAntigravityAsync),
             new("codex", "Codex", BusyToolSpacing, ReadCodexAsync),
-            new("claude", "Claude Code", BusyToolSpacing, ReadClaudeAsync),
+            new("claude", "Claude Code", BusyToolSpacing, ReadClaudeAsync, ClaudeManualSpacing),
             new("cursor", "Cursor", CalmToolSpacing, ReadCursorAsync),
             new("gemini", "Gemini CLI", CalmToolSpacing, ReadGeminiAsync),
             new("copilot", "GitHub Copilot", CalmToolSpacing, ReadCopilotAsync),
@@ -225,13 +237,18 @@ public class AiUsageService : IDisposable
     // connection shows the last healthy reading marked offline, and anything unexpected leaves the provider out.
     private async Task<AiProviderSnapshot?> ReadOrReuseAsync(Provider provider, bool manual, CancellationToken token)
     {
-        var spacing = manual ? ManualSpacing : provider.Spacing;
+        var spacing = manual ? provider.ManualSpacing ?? ManualSpacing : provider.Spacing;
         Memory memory;
+        int failuresBefore;
         lock (_gate)
         {
             if (_memory.TryGetValue(provider.Id, out var known)) memory = known;
             else _memory[provider.Id] = memory = new Memory();
-            if (memory.AskedAt != default && DateTimeOffset.UtcNow - memory.AskedAt < spacing) return memory.Latest;
+            var now = DateTimeOffset.UtcNow;
+            // After a 429 the provider is left alone until its back-off ends, even for a manual refresh.
+            if (memory.BlockedUntil > now) return memory.Latest;
+            if (memory.AskedAt != default && now - memory.AskedAt < spacing) return memory.Latest;
+            failuresBefore = memory.RateLimitFailures;
         }
 
         AiProviderSnapshot? reading;
@@ -242,6 +259,11 @@ public class AiUsageService : IDisposable
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             throw;
+        }
+        catch (UsageRateLimitedException limited)
+        {
+            NoteRateLimited(provider.Id, limited.RetryAfter);
+            reading = RateLimitedCopy(provider, memory);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
@@ -263,6 +285,8 @@ public class AiUsageService : IDisposable
                 memory.LastHealthy = reading;
                 memory.LastHealthyAt = now;
             }
+            // A read that was not rate-limited (no new 429 noted meanwhile) ends the back-off streak.
+            if (memory.RateLimitFailures == failuresBefore && reading is { State: AiProviderState.Ok, IsError: false }) memory.RateLimitFailures = 0;
         }
         if (reading is not null && string.IsNullOrEmpty(reading.TokenSummary) && provider.Id is ClaudeId or CodexId or AntigravityId)
         {
@@ -272,15 +296,32 @@ public class AiUsageService : IDisposable
         return reading;
     }
 
-    private AiProviderSnapshot? OfflineCopy(Memory memory)
+    private AiProviderSnapshot? OfflineCopy(Memory memory) => StaleCopy(memory, "Offline", "");
+
+    // The last healthy bars marked as old, so a temporary refusal never wipes the card.
+    private AiProviderSnapshot? StaleCopy(Memory memory, string label, string hint)
     {
         lock (_gate)
         {
             if (memory.LastHealthy is not { } healthy) return null;
             string when = memory.LastHealthyAt.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
-            return healthy with { StatusMessage = $"Offline, as of {when}", IsError = true, State = AiProviderState.Offline };
+            return healthy with { StatusMessage = $"{label}, as of {when}", IsError = true, State = AiProviderState.Offline, Hint = hint };
         }
     }
+
+    private void NoteRateLimited(string providerId, TimeSpan? retryAfter)
+    {
+        lock (_gate)
+        {
+            if (!_memory.TryGetValue(providerId, out var memory)) return;
+            memory.RateLimitFailures++;
+            memory.BlockedUntil = DateTimeOffset.UtcNow + AiUsageBackoff.Delay(memory.RateLimitFailures, retryAfter);
+        }
+    }
+
+    private AiProviderSnapshot RateLimitedCopy(Provider provider, Memory memory) =>
+        StaleCopy(memory, RateLimitedStatus, RateLimitedHint)
+        ?? Trouble(provider.Id, provider.Name, AiProviderState.Unreadable, RateLimitedStatus, RateLimitedHint);
 
     private void RaiseLowUsageAlerts(IEnumerable<AiProviderSnapshot> snapshots)
     {
@@ -329,7 +370,15 @@ public class AiUsageService : IDisposable
     {
         using (request)
         using (var response = await _http.SendAsync(request, token))
+        {
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retry = response.Headers.RetryAfter;
+                TimeSpan? wait = retry?.Delta ?? (retry?.Date is { } at && at > DateTimeOffset.UtcNow ? at - DateTimeOffset.UtcNow : null);
+                throw new UsageRateLimitedException(wait);
+            }
             return (response.StatusCode, await response.Content.ReadAsStringAsync(token));
+        }
     }
 
     private static HttpRequestMessage Get(string url, string? authorization)
@@ -444,7 +493,19 @@ public class AiUsageService : IDisposable
 
         var request = Get("https://api.anthropic.com/api/oauth/usage", "Bearer " + accessToken);
         request.Headers.Add("anthropic-beta", "oauth-2025-04-20");
-        var (code, body) = await FetchAsync(request, token);
+        HttpStatusCode code;
+        string body;
+        try
+        {
+            (code, body) = await FetchAsync(request, token);
+        }
+        catch (UsageRateLimitedException limited)
+        {
+            // The Claude app's own history is a fine stand-in; with none, the caller shows the last reading or "Rate-limited".
+            if (await ClaudeAppReadingAsync(plan, account, token) is not { } appReading) throw;
+            NoteRateLimited(ClaudeId, limited.RetryAfter);
+            return appReading;
+        }
         if (code is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             return await ClaudeAppReadingAsync(plan, account, token)
                 ?? Trouble(ClaudeId, ClaudeName, AiProviderState.Expired, LoginExpiredStatus, ClaudeRenewHint, plan, account);
