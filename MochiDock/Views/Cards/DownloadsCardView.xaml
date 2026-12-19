@@ -13,6 +13,11 @@
 
         <!-- Header -->
         <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <controls:CardSettingsButton Grid.Column="1" Section="tabs" VerticalAlignment="Top" Margin="8,0,0,0" ToolTip="Downloads &amp; Tabs settings" AutomationProperties.Name="Downloads &amp; Tabs settings"/>
             <StackPanel>
                 <TextBlock Text="Media Downloader" Style="{StaticResource CardHeadingText}"/>
                 <TextBlock Text="Save YouTube, TikTok, X, Twitch videos &amp; audio directly to the File shelf" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip="Save YouTube, TikTok, X, Twitch videos &amp; audio directly to the File shelf"/>
@@ -128,7 +133,6 @@
             <Button Grid.Column="2" Content="Reset" Click="ResetFolder_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="6,0,0,0" ToolTip="Reset to PairedDrop folder"
                     Visibility="{Binding HasCustomDownloadDirectory, Converter={StaticResource BoolToVisibility}}"/>
         </Grid>
-            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Downloads &amp; Tabs settings" AutomationProperties.Name="Downloads &amp; Tabs settings"/>
 </Grid>
 </UserControl>
 

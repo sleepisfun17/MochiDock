@@ -1,7 +1,6 @@
 <UserControl x:Class="MochiDock.Views.Cards.ScriptCardView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:MochiDock.Controls"
     FontFamily="{DynamicResource IslandUiFont}">
     <Grid>
         <Grid.RowDefinitions>
@@ -87,7 +86,6 @@
                 <TextBlock Text="Clear"/>
             </Button>
         </Grid>
-            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Script &amp; Tabs settings" AutomationProperties.Name="Script &amp; Tabs settings"/>
 </Grid>
 </UserControl>
 

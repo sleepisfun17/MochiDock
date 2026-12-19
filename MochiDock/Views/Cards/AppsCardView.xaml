@@ -30,9 +30,12 @@
                 <TextBlock Text="{Binding CurrentApp.Title}" ToolTip="{Binding CurrentApp.Title}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandTitleFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center" MaxWidth="250" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding CurrentApp.FormattedTime, StringFormat=' · {0}'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
             </StackPanel>
-            <Border Grid.Column="1" Style="{StaticResource NotificationCounterBadgeStyle}">
-                <TextBlock Text="{Binding RecentAppMessages.Count, StringFormat='{}{0} notifications'}" Style="{StaticResource CardCaptionText}" />
-            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource NotificationCounterBadgeStyle}">
+                    <TextBlock Text="{Binding RecentAppMessages.Count, StringFormat='{}{0} notifications'}" Style="{StaticResource CardCaptionText}" />
+                </Border>
+                <controls:CardSettingsButton Section="apps" Margin="6,0,0,0" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="6" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
@@ -106,6 +109,5 @@
             <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding OpenAppButtonText}" Click="OpenApp_Click" Margin="0" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="Dismiss_Click" Margin="8,0,0,0" />
         </StackPanel>
-            <controls:CardSettingsButton Section="apps" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
 </Grid>
 </UserControl>

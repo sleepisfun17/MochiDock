@@ -39,6 +39,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
+                <controls:CardSettingsButton Section="tabs" Margin="6,0,0,0" ToolTip="File Shelf &amp; Tabs settings" AutomationProperties.Name="File Shelf &amp; Tabs settings"/>
             </StackPanel>
         </Grid>
 
@@ -115,7 +116,6 @@
             </Border.Style>
             <TextBlock Text="Drop files here" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
-            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="File Shelf &amp; Tabs settings" AutomationProperties.Name="File Shelf &amp; Tabs settings"/>
 </Grid>
 </UserControl>
 

@@ -145,7 +145,7 @@ $data=[pscustomobject]@{
  Updates=[pscustomobject]@{StatusText="Version 0.1.3-beta is available (you have 0.1.2-beta).";HasUpdate=$true;IsNudgeVisible=$true;IsBannerShown=$true;IsBannerBusy=$false;BannerText="MochiDock 0.1.3-beta is available";BannerActionText="Update";CanInstall=$true;IsDownloading=$false;InstallHint="";HasInstallHint=$false;CheckForUpdates=$true;ChipText="↑ Update to 0.1.3-beta";IsChipHighlighted=$true;ChipToolTip="Version 0.1.3-beta is available (you have 0.1.2-beta). Click to update.";IsChipInteractive=$true;BannerSummary='';HasBannerSummary=$false;IsWhatsNewBannerVisible=$false;WhatsNewTitle='';WhatsNewHighlights=@();HasCurrentReleaseHighlights=$false}
  WeatherCityDisplay="Tokyo";WeatherDisplayText="18°C";WeatherConditionText="Partly cloudy";WeatherInfo=[pscustomobject]@{HourlyList=@();DailyList=@()};ActiveSystemModule="CPU";IsStatsChart24h=$true;StatsChartSpanLabel="24 H";StatsChartSpanTooltip="Showing the last 24 hours";HasStatsHistory=$true;CpuPeak24Text="Peak 86 °C at 21:40";CpuLoad24Geometry=[Windows.Media.Geometry]::Parse("M0,80 L40,60 80,85 110,30 M150,70 L220,50");CpuTemp24Geometry=[Windows.Media.Geometry]::Parse("M0,50 L40,45 80,55 110,20 M150,48 L220,44");IsCpuModuleActive=$true;IsGpuModuleActive=$false;IsMemoryModuleActive=$false;IsDrivesModuleActive=$false;IsNetworkModuleActive=$false;IsGamesModuleActive=$false;IsBatteryModuleActive=$false
 }
-$heights=@{Games=340;Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=250;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260;Countdowns=340;Week=330;Room=330}
+$heights=@{Games=340;Media=170;WhatsApp=340;Discord=230;Apps=230;Email=230;Settings=400;Hardware=345;Summary=350;Weather=275;Pomodoro=170;Prayer=270;FileShelf=410;Clipboard=360;Today=360;FxRates=360;BatteryModule=345;AiUsage=360;Script=300;Downloads=260;Countdowns=340;Week=330;Room=330;QuickControls=335}
 $glyphEvidence=[Collections.Generic.List[object]]::new()
 function Add-Visuals($visual,$list){
  if($null -eq $visual){return}
@@ -204,7 +204,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    $view=[Activator]::CreateInstance($assembly.GetType("MochiDock.Views.Cards.AiUsageCardView"));$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
    $winType=$assembly.GetType("MochiDock.Services.AiUsageWindow");$snapType=$assembly.GetType("MochiDock.Services.AiProviderSnapshot");$stateType=$assembly.GetType("MochiDock.Services.AiProviderState")
    $newWindows={param($items)$list=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($winType));foreach($i in $items){$list.Add([Activator]::CreateInstance($winType,@([string]$i[0],[double]$i[1],[string]$i[2])))};,$list}
-   $newSnap={param($id,$title,$plan,$account,$items,$status,$isError,$state,$hint)[Activator]::CreateInstance($snapType,@($id,$title,$plan,$account,(& $newWindows $items),$status,[bool]$isError,[Enum]::Parse($stateType,$state),$hint))}
+   $newSnap={param($id,$title,$plan,$account,$items,$status,$isError,$state,$hint)[Activator]::CreateInstance($snapType,@($id,$title,$plan,$account,(& $newWindows $items),$status,[bool]$isError,[Enum]::Parse($stateType,$state),$hint,""))}
    $snapshots=[Collections.Generic.List[object]]::new()
    $snapshots.Add((& $newSnap "claude" "Claude Code" "Max" "ab***@mail.com" @(@("5-hour",0.62,"Resets in 3h"),@("Weekly",0.18,"Resets in 4d")) "Active" $false "Ok" ""))
    $snapshots.Add((& $newSnap "antigravity" "Antigravity IDE" "Google AI Pro" "This PC" @(@("Gemini, 5 hours",0.0,""),@("Gemini, 7 days",0.919,"Renews in 2d")) "Last seen 14:20" $false "LastSeen" "Start Antigravity to update its quota."))
@@ -282,7 +282,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    $surface.Measure([Windows.Size]::new($surface.Width,$surface.Height));$surface.Arrange([Windows.Rect]::new(0,0,$surface.Width,$surface.Height));$surface.UpdateLayout()
    $themeTop=$view.FindName("ThemeClassicRadio").TransformToAncestor($surface).Transform([Windows.Point]::new(0,0)).Y
    $combo=$view.FindName("MascotCombo");if($null -eq $combo){throw "Settings card has no MascotCombo"}
-   if($combo.Items.Count -ne 10){throw "MascotCombo lists $($combo.Items.Count) mascots, not 10"}
+   if($combo.Items.Count -ne 11){throw "MascotCombo lists $($combo.Items.Count) mascots, not 11"}
    if($combo.ActualWidth -le 0 -or !$combo.IsVisible){throw "MascotCombo is not shown ($theme, $scale)"}
    $b=$combo.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new(0,0,$combo.ActualWidth,$combo.ActualHeight))
    if($b.Left -lt -0.5 -or $b.Right -gt $surface.Width+0.5){throw "MascotCombo is cut off: $b, $theme, $scale"}

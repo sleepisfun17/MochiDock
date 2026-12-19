@@ -31,9 +31,12 @@
             </StackPanel>
 
             <!-- Unread Email Counter Badge -->
-            <Border Grid.Column="1" Style="{StaticResource NotificationCounterBadgeStyle}">
-                <TextBlock Text="{Binding Email.Messages.Count, StringFormat='{}{0} unread'}" Style="{StaticResource CardCaptionText}" />
-            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource NotificationCounterBadgeStyle}">
+                    <TextBlock Text="{Binding Email.Messages.Count, StringFormat='{}{0} unread'}" Style="{StaticResource CardCaptionText}" />
+                </Border>
+                <controls:CardSettingsButton Section="email" Margin="6,0,0,0" ToolTip="Email settings" AutomationProperties.Name="Email settings"/>
+            </StackPanel>
         </Grid>
 
         <!-- Vertical Email Feed with ScrollViewer (Stretches to use available height) -->
@@ -158,6 +161,5 @@
                     Visibility="{Binding Email.CanMarkCurrentRead, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="DismissEmail_Click"  Margin="8,0,0,0"/>
         </StackPanel>
-            <controls:CardSettingsButton Section="email" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Email settings" AutomationProperties.Name="Email settings"/>
 </Grid>
 </UserControl>

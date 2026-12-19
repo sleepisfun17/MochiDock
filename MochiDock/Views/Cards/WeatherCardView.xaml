@@ -61,7 +61,8 @@
             </StackPanel>
 
             <!-- Right Side: Refresh Button -->
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
+                <controls:CardSettingsButton Section="location" Margin="0,0,6,0" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
                 <Button Style="{StaticResource IslandSecondaryButtonStyle}"
                         Click="Refresh_Click"
                         ToolTip="Refresh current weather data">
@@ -166,6 +167,5 @@
                            VerticalAlignment="Center" />
             </Border>
         </Grid>
-            <controls:CardSettingsButton Section="location" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
 </Grid>
 </UserControl>

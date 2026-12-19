@@ -46,6 +46,7 @@
         <StackPanel x:Name="FastingSwitch" Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6" Visibility="Collapsed">
             <Button x:Name="ScheduleTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Schedule" Tag="Selected" Click="ScheduleTab_Click" Margin="0,0,4,0"/>
             <Button x:Name="FastingTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Fasting" Click="FastingTab_Click"/>
+            <controls:CardSettingsButton Section="location" Margin="6,0,0,0" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
         </StackPanel>
 
         <Grid x:Name="SchedulePanel" Grid.Row="1">
@@ -352,6 +353,5 @@
                 <Button Grid.Column="2" Style="{StaticResource ActionButton}" Content="See calendar ›" Click="SeeCalendar_Click" Padding="8,2" ToolTip="Open Today calendar"/>
             </Grid>
         </Grid>
-            <controls:CardSettingsButton Section="location" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
 </Grid>
 </UserControl>

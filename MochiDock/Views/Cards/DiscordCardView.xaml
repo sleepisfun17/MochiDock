@@ -28,9 +28,12 @@
             </StackPanel>
 
             <!-- Message Counter Badge -->
-            <Border Style="{StaticResource NotificationCounterBadgeStyle}">
-                <TextBlock Text="{Binding Discord.Messages.Count, StringFormat='{}{0} messages'}" Style="{StaticResource CardCaptionText}" />
-            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border Style="{StaticResource NotificationCounterBadgeStyle}">
+                    <TextBlock Text="{Binding Discord.Messages.Count, StringFormat='{}{0} messages'}" Style="{StaticResource CardCaptionText}" />
+                </Border>
+                <controls:CardSettingsButton Section="apps" Margin="6,0,0,0" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
+            </StackPanel>
         </Grid>
 
         <!-- Vertical Messages Feed (Scrollable with minimalist scrollbar) -->
@@ -125,6 +128,5 @@
                 <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="Dismiss_Click"  Margin="8,0,0,0"/>
             </StackPanel>
         </Grid>
-            <controls:CardSettingsButton Section="apps" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
 </Grid>
 </UserControl>

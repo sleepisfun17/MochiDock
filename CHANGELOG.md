@@ -6,6 +6,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Fixed
 
+- Card settings gear buttons no longer float over other controls. They now sit in each card header row (Weather, Prayer, Today, Countdowns, Week, FX rates, WhatsApp, Email, Discord, Apps, Downloads, File shelf, Controls) and are left out of cards without a header (Stats, Media, Pomodoro, Script, Games).
 - AI usage no longer shows `Error 429` when a provider rate-limits usage reads (seen with Claude Code). The card keeps the last good bars marked `Rate-limited, as of HH:mm`, backs off for 2 to 15 minutes (honoring `Retry-After`), falls back to the Claude app's usage history when there is no earlier reading, and spaces manual Claude refreshes 60 seconds apart.
 
 ## [0.11.0]

@@ -76,6 +76,7 @@
                 <Border Style="{StaticResource NotificationCounterBadgeStyle}" Margin="0,0,4,0">
                     <TextBlock Text="{Binding WhatsApp.SelectedConversation.CounterBadgeText, FallbackValue='1 msg'}" Style="{StaticResource CardCaptionText}" />
                 </Border>
+                <controls:CardSettingsButton Section="whatsapp" ToolTip="WhatsApp settings" AutomationProperties.Name="WhatsApp settings"/>
             </StackPanel>
         </Grid>
 
@@ -264,6 +265,5 @@
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear All" Click="ClearAllWhatsApp_Click" Margin="0,0,6,2" />
             <Button Style="{StaticResource ActionButton}" Content="Pairing / Dashboard" Click="OpenWhatsAppQR_Click" Margin="0,0,0,2"/>
         </WrapPanel>
-            <controls:CardSettingsButton Section="whatsapp" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="WhatsApp settings" AutomationProperties.Name="WhatsApp settings"/>
 </Grid>
 </UserControl>

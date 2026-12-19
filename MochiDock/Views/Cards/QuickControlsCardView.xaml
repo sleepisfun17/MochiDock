@@ -46,7 +46,10 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Text="Displays" Style="{StaticResource CardHeadingText}"/>
+                <DockPanel>
+                    <controls:CardSettingsButton DockPanel.Dock="Right" Section="tabs" Margin="6,0,6,0" ToolTip="Controls &amp; Tabs settings" AutomationProperties.Name="Controls &amp; Tabs settings"/>
+                    <TextBlock Text="Displays" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                </DockPanel>
                 <WrapPanel x:Name="PresetsPanel" Grid.Row="1" Margin="0,6,6,2"/>
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
                     <StackPanel>
@@ -56,6 +59,5 @@
                 </ScrollViewer>
             </Grid>
         </Border>
-            <controls:CardSettingsButton Section="tabs" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Controls &amp; Tabs settings" AutomationProperties.Name="Controls &amp; Tabs settings"/>
 </Grid>
 </UserControl>

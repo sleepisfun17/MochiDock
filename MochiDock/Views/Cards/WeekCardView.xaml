@@ -14,6 +14,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <RadioButton x:Name="ThisWeekRadio" Style="{StaticResource ModernDarkRadioButton}" Content="This week" GroupName="WeekChoice" IsChecked="True" Margin="0,0,12,0" Checked="Week_Checked"/>
                 <RadioButton x:Name="LastWeekRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Last week" GroupName="WeekChoice" Checked="Week_Checked"/>
+                <controls:CardSettingsButton Section="calendar" Margin="12,0,0,0" ToolTip="Calendar &amp; Week settings" AutomationProperties.Name="Calendar &amp; Week settings"/>
             </StackPanel>
         </Grid>
         <TextBlock x:Name="FooterText" DockPanel.Dock="Bottom" Margin="2,8,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
@@ -29,7 +30,6 @@
                     <UniformGrid x:Name="DayBars" Rows="1" Columns="7"/>
                 </DockPanel>
             </Border>
-                <controls:CardSettingsButton Section="calendar" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Calendar &amp; Week settings" AutomationProperties.Name="Calendar &amp; Week settings"/>
 </Grid>
     </DockPanel>
 </UserControl>

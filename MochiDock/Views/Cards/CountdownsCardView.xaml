@@ -18,7 +18,9 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
+                <controls:CardSettingsButton Grid.Column="2" Section="calendar" Margin="8,0,0,0" ToolTip="Calendar &amp; Countdowns settings" AutomationProperties.Name="Calendar &amp; Countdowns settings"/>
                 <TextBlock Text="Countdowns" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
                 <TextBlock x:Name="CountdownsCount" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
             </Grid>
@@ -38,7 +40,6 @@
                     <WrapPanel x:Name="HabitChips" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
-                <controls:CardSettingsButton Section="calendar" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20" ToolTip="Calendar &amp; Countdowns settings" AutomationProperties.Name="Calendar &amp; Countdowns settings"/>
 </Grid>
     </Border>
 </UserControl>
