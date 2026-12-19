@@ -110,7 +110,7 @@ public partial class WeekCardView : UserControl
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10, 8, 8, 8),
-            Margin = new Thickness(0, 0, 6, 0),
+            Margin = new Thickness(3, 0, 3, 0),
             Child = panel,
             ToolTip = tooltip,
         };
