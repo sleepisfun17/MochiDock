@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.AiUsageCardView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:MochiDock.Controls"
     FontFamily="{DynamicResource IslandUiFont}">
     <Grid>
         <Grid.RowDefinitions>
@@ -18,12 +19,15 @@
                 <TextBlock Text="AI usage" Style="{StaticResource CardHeadingText}"/>
                 <TextBlock Text="Usage of the AI tools signed in on this PC" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Button x:Name="RefreshButton" Grid.Column="1" Style="{DynamicResource IslandSecondaryButtonStyle}" Click="Refresh_Click" ToolTip="Re-read usage now (also refreshes by itself while this tab is open)" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="↻ " FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="RefreshLabel" Text="Refresh" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="RefreshButton" Style="{StaticResource IslandSecondaryButtonStyle}" Click="Refresh_Click" ToolTip="Re-read usage now (also refreshes by itself while this tab is open)" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="↻ " FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="RefreshLabel" Text="Refresh" FontSize="{StaticResource IslandCaptionFontSize}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <controls:CardSettingsButton Section="ai" Margin="6,0,0,0" ToolTip="AI usage settings" AutomationProperties.Name="AI usage settings"/>
+            </StackPanel>
         </Grid>
 
         <!-- Provider cards in two columns. Each card keeps its own height and goes into the shorter column (no stretched cards). -->

@@ -29,7 +29,10 @@
             <StackPanel>
                 <Grid>
                     <TextBlock Text="Care streak" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="BestText" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock x:Name="BestText" VerticalAlignment="Center" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        <controls:CardSettingsButton Section="mascot" Margin="8,0,0,0" ToolTip="Mascot settings" AutomationProperties.Name="Mascot settings"/>
+                    </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <TextBlock x:Name="StreakText" FontSize="{StaticResource IslandDisplaySmallFontSize}" FontWeight="{DynamicResource IslandHeadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Bottom"/>

@@ -310,6 +310,18 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 stack.Children.Add(winGrid);
             }
 
+            if (!string.IsNullOrEmpty(p.TokenSummary))
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = p.TokenSummary,
+                    FontSize = 10.5,
+                    Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
+                    Margin = new Thickness(0, 6, 0, 0),
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+            }
+
             cardBorder.Child = stack;
             // Into the shorter column, so tall and short cards pack without gaps and the list is as short as it can be.
             cardBorder.Measure(new System.Windows.Size(columnWidth, double.PositiveInfinity));

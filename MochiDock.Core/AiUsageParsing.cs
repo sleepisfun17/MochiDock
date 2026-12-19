@@ -562,6 +562,68 @@ public static class AiUsageParsing
     /// Reads RetrieveUserQuotaSummary (the IDE's usage panel): (response.)groups[] { displayName, buckets[] { window, remainingFraction, resetTime } }.
     /// A group's models share a 7-day and a 5-hour limit.
     /// </summary>
+    /// <summary>
+    /// Parses JSON returned by <c>agy usage --json</c> (<c>command.data.groups[].buckets[]</c>),
+    /// falling back to the IDE's quota-summary and live userStatus shapes.
+    /// </summary>
+    public static AntigravityLiveReading? ReadAntigravityCliUsage(string? json, DateTimeOffset now, bool includePartnerPool = true)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("command", out var cmd) && cmd.ValueKind == JsonValueKind.Object &&
+                cmd.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
+                data.TryGetProperty("groups", out var groups) && groups.ValueKind == JsonValueKind.Array)
+            {
+                var parsed = new List<(int GroupOrder, int WindowOrder, QuotaGauge Gauge)>();
+                foreach (var group in groups.EnumerateArray())
+                {
+                    if (group.ValueKind != JsonValueKind.Object) continue;
+                    string groupName = group.TryGetProperty("name", out var gn) && gn.ValueKind == JsonValueKind.String ? gn.GetString() ?? "" : "";
+                    bool isGemini = groupName.Contains("Gemini", StringComparison.OrdinalIgnoreCase);
+                    if (!isGemini && !includePartnerPool) continue;
+                    string prefix = isGemini ? "Gemini" : "Claude / GPT";
+                    int groupOrder = isGemini ? 0 : 1;
+
+                    if (!group.TryGetProperty("buckets", out var buckets) || buckets.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var bucket in buckets.EnumerateArray())
+                    {
+                        if (bucket.ValueKind != JsonValueKind.Object) continue;
+                        if (!bucket.TryGetProperty("remaining_fraction", out var rf) || rf.ValueKind != JsonValueKind.Number || !rf.TryGetDouble(out double remaining) || !double.IsFinite(remaining))
+                            continue;
+                        string window = bucket.TryGetProperty("window", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() ?? "" : "";
+                        string windowLabel = window.Equals("5h", StringComparison.OrdinalIgnoreCase) ? "5 hours"
+                            : window.Equals("weekly", StringComparison.OrdinalIgnoreCase) ? "7 days"
+                            : window;
+                        int windowOrder = window.Equals("5h", StringComparison.OrdinalIgnoreCase) ? 0
+                            : window.Equals("weekly", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+                        DateTimeOffset? resetsAt = null;
+                        if (bucket.TryGetProperty("reset_time", out var rt) && rt.ValueKind == JsonValueKind.String &&
+                            DateTimeOffset.TryParse(rt.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto))
+                        {
+                            resetsAt = dto;
+                        }
+                        double used = Math.Clamp(1.0 - Math.Clamp(remaining, 0, 1), 0, 1);
+                        parsed.Add((groupOrder, windowOrder, new QuotaGauge($"{prefix}, {windowLabel}", used, resetsAt)));
+                    }
+                }
+                if (parsed.Count > 0)
+                {
+                    var gauges = parsed.OrderBy(x => x.GroupOrder).ThenBy(x => x.WindowOrder).Select(x => x.Gauge).ToList();
+                    return new AntigravityLiveReading("", gauges);
+                }
+            }
+        }
+        catch (JsonException) { }
+
+        var summary = ReadAntigravityQuotaSummary(json, now, includePartnerPool);
+        if (summary.Count > 0) return new AntigravityLiveReading("", summary);
+        if (ReadAntigravityLive(json, now, includePartnerPool) is { Gauges.Count: > 0 } live) return live;
+        return null;
+    }
+
     public static List<QuotaGauge> ReadAntigravityQuotaSummary(string json, DateTimeOffset now, bool includePartnerPool = true)
     {
         var gauges = new List<QuotaGauge>();

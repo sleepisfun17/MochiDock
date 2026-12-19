@@ -17,7 +17,10 @@
 
         <Grid Grid.Row="0" Margin="0,0,0,8">
             <TextBlock Text="Recent Copied Items" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
-            <Button x:Name="ClearUnpinnedButton" HorizontalAlignment="Right" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="ClearUnpinnedButton" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
+                <controls:CardSettingsButton Section="tabs" Margin="6,0,0,0" ToolTip="Clipboard &amp; tab settings" AutomationProperties.Name="Clipboard settings"/>
+            </StackPanel>
         </Grid>
 
         <Grid Grid.Row="1" Margin="0,0,0,8">

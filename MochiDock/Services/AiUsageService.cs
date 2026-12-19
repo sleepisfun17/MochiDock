@@ -25,7 +25,7 @@ public enum AiProviderState { Ok, SignedOut, Expired, Disabled, Unreadable, Offl
 public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText);
 
 /// <summary>What the AI card shows for one tool. Windows are empty whenever no real figure is known.</summary>
-public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "");
+public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "", string TokenSummary = "");
 
 /// <summary>
 /// Reads plan usage from the AI coding tools signed in on this PC, using each tool's own saved sign-in. Sign-ins are only
@@ -125,7 +125,7 @@ public class AiUsageService : IDisposable
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(AppUserAgent.Value);
         _providers = new Provider[]
         {
-            new("antigravity", "Antigravity IDE", CalmToolSpacing, ReadAntigravityAsync),
+            new("antigravity", "Antigravity", CalmToolSpacing, ReadAntigravityAsync),
             new("codex", "Codex", BusyToolSpacing, ReadCodexAsync),
             new("claude", "Claude Code", BusyToolSpacing, ReadClaudeAsync),
             new("cursor", "Cursor", CalmToolSpacing, ReadCursorAsync),
@@ -263,6 +263,11 @@ public class AiUsageService : IDisposable
                 memory.LastHealthy = reading;
                 memory.LastHealthyAt = now;
             }
+        }
+        if (reading is not null && string.IsNullOrEmpty(reading.TokenSummary) && provider.Id is ClaudeId or CodexId or AntigravityId)
+        {
+            string summary = ReadLocalTokenSummary(provider.Id);
+            if (!string.IsNullOrEmpty(summary)) reading = reading with { TokenSummary = summary };
         }
         return reading;
     }
@@ -785,7 +790,7 @@ public class AiUsageService : IDisposable
 
     // ---- Antigravity IDE ----------------------------------------------------------------------------------------------------
 
-    private const string AntigravityId = "antigravity", AntigravityName = "Antigravity IDE", AntigravityAccount = "This PC";
+    private const string AntigravityId = "antigravity", AntigravityName = "Antigravity", AntigravityAccount = "This PC";
     private const string AntigravityStartHint = "Start Antigravity to update its quota.";
 
     // The card leaves out the shared Claude/GPT-OSS pool to stay compact.
@@ -800,17 +805,56 @@ public class AiUsageService : IDisposable
         var kept = LoadAntigravitySaved();
         if (!Directory.Exists(agentDir) && !File.Exists(statePath) && kept is null) return null;
 
-        // While the IDE runs, its local language server answers with the figures the IDE itself shows. Keep them for later.
+        // While the IDE runs, its local language server answers instantly; otherwise try `agy usage --json` (de-elevated).
         if (await AntigravityLiveAsync(agentDir, token) is { } live)
+            return SaveAndReturnAntigravity(live);
+        if (await AntigravityCliAsync(token) is { } cli)
+            return SaveAndReturnAntigravity(cli);
+        return kept is not null
+            ? AntigravityLastSeen(kept.Plan, kept.Gauges, kept.SeenAt)
+            : await AntigravityFallbackAsync(statePath, token);
+    }
+
+    private static string? ResolveAgyCliPath()
+    {
+        string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "agy", "bin", "agy.exe");
+        if (File.Exists(local)) return local;
+        string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in pathEnv.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            SaveAntigravityReading(new AntigravitySavedReading(DateTimeOffset.UtcNow, live.Plan, live.Gauges.ToList()));
-            return Healthy(AntigravityId, AntigravityName, live.Plan, AntigravityAccount, live.Gauges);
+            string candidate = Path.Combine(dir, "agy.exe");
+            if (File.Exists(candidate)) return candidate;
         }
+        return null;
+    }
 
-        // Closed: show the last reading, never as live. MochiDock's own copy has the same 7-day and 5-hour rows as the live card;
-        // the IDE's state.vscdb only has per-model pools, so it is used only until MochiDock has seen the IDE running once.
-        if (kept is not null) return AntigravityLastSeen(kept.Plan, kept.Gauges, kept.SeenAt);
+    private async Task<AntigravityLiveReading?> AntigravityCliAsync(CancellationToken token)
+    {
+        string? exe = ResolveAgyCliPath();
+        if (exe == null) return null;
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            cts.CancelAfter(TimeSpan.FromSeconds(6));
+            using var proc = DeElevatedProcessLauncher.LaunchDeElevatedWithOutput(exe, "usage --json");
+            string? output = proc.StandardOutput != null ? await proc.StandardOutput.ReadToEndAsync(cts.Token) : null;
+            await proc.WaitForExitAsync(cts.Token);
+            return AiUsageParsing.ReadAntigravityCliUsage(output, DateTimeOffset.UtcNow, ShowAntigravityPartnerPool);
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
 
+    private AiProviderSnapshot SaveAndReturnAntigravity(AntigravityLiveReading live)
+    {
+        SaveAntigravityReading(new AntigravitySavedReading(DateTimeOffset.UtcNow, live.Plan, live.Gauges.ToList()));
+        return Healthy(AntigravityId, AntigravityName, live.Plan, AntigravityAccount, live.Gauges) with { TokenSummary = ReadLocalTokenSummary(AntigravityId) };
+    }
+
+    private async Task<AiProviderSnapshot> AntigravityFallbackAsync(string statePath, CancellationToken token)
+    {
         var stored = new List<QuotaGauge>();
         if (File.Exists(statePath))
         {
@@ -824,14 +868,14 @@ public class AiUsageService : IDisposable
             catch (SqliteException e) { AppLog.Warn("AiUsage", e); }
         }
         if (stored.Count > 0) return AntigravityLastSeen("", stored, new DateTimeOffset(File.GetLastWriteTimeUtc(statePath), TimeSpan.Zero));
-        return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity once so it saves its quota.", "", AntigravityAccount);
+        return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity IDE or agy CLI once so it saves its quota.", "", AntigravityAccount) with { TokenSummary = ReadLocalTokenSummary(AntigravityId) };
     }
 
-    private static AiProviderSnapshot AntigravityLastSeen(string plan, IEnumerable<QuotaGauge> gauges, DateTimeOffset seenAt)
+    private AiProviderSnapshot AntigravityLastSeen(string plan, IEnumerable<QuotaGauge> gauges, DateTimeOffset seenAt)
     {
         var now = DateTimeOffset.UtcNow;
         return new AiProviderSnapshot(AntigravityId, AntigravityName, plan, AntigravityAccount, Bars(AiUsageParsing.AgeSavedGauges(gauges, now)),
-            $"Last seen {Clock(seenAt, now)}", false, AiProviderState.LastSeen, AntigravityStartHint);
+            $"Last seen {Clock(seenAt, now)}", false, AiProviderState.LastSeen, AntigravityStartHint, ReadLocalTokenSummary(AntigravityId));
     }
 
     private static AntigravitySavedReading? LoadAntigravitySaved()
@@ -856,15 +900,33 @@ public class AiUsageService : IDisposable
         }
     }
 
-    // The language server announces itself in daemon/hub_<port>.json (pid, httpPort, csrfToken) and only answers 127.0.0.1
-    // requests that carry that token. The token comes from the user's own IDE files, goes nowhere else and is never logged.
+    // The language server announces itself in daemon/hub_<port>.json (pid, httpPort, csrfToken) across IDE, agy CLI, and T3 Code ACP.
     private async Task<AntigravityLiveReading?> AntigravityLiveAsync(string agentDir, CancellationToken token)
     {
-        string daemonDir = Path.Combine(agentDir, "daemon");
-        if (!Directory.Exists(daemonDir)) return null;
-        List<FileInfo> hubs;
-        try { hubs = new DirectoryInfo(daemonDir).GetFiles("hub_*.json").OrderByDescending(f => f.LastWriteTimeUtc).Take(3).ToList(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        var daemonDirs = new List<string>
+        {
+            Path.Combine(agentDir, "daemon"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "agy", "daemon"),
+        };
+        string t3Providers = Path.Combine(HomeFolder, ".t3", "userdata", "providers", "antigravity");
+        if (Directory.Exists(t3Providers))
+        {
+            try
+            {
+                foreach (var dir in Directory.EnumerateDirectories(t3Providers))
+                    daemonDirs.Add(Path.Combine(dir, "daemon"));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+
+        var hubs = new List<FileInfo>();
+        foreach (var dir in daemonDirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            try { hubs.AddRange(new DirectoryInfo(dir).GetFiles("hub_*.json")); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        hubs = hubs.OrderByDescending(f => f.LastWriteTimeUtc).Take(8).ToList();
 
         foreach (var hub in hubs)
         {
@@ -908,6 +970,97 @@ public class AiUsageService : IDisposable
         {
             return null;
         }
+    }
+
+    private readonly Dictionary<string, (DateTime LastWriteUtc, long Length, AiTokenTotals Today, AiTokenTotals Week)> _tokenFileCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Scans recent (7-day) local CLI JSONL session logs for Claude Code, Codex, or Antigravity/T3 and formats a compact token summary.</summary>
+    private string ReadLocalTokenSummary(string providerId)
+    {
+        var dirs = new List<string>();
+        Func<string, (DateTimeOffset? Timestamp, AiTokenTotals Tokens)?> parser;
+        switch (providerId)
+        {
+            case ClaudeId:
+                string claudeDir = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") ?? Path.Combine(HomeFolder, ".claude");
+                dirs.Add(Path.Combine(claudeDir, "projects"));
+                parser = AiTokenUsage.ParseClaudeLine;
+                break;
+            case CodexId:
+                string codexDir = Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(HomeFolder, ".codex");
+                dirs.Add(Path.Combine(codexDir, "sessions"));
+                parser = AiTokenUsage.ParseCodexLine;
+                break;
+            case AntigravityId:
+                dirs.Add(Path.Combine(HomeFolder, ".gemini", "antigravity"));
+                dirs.Add(Path.Combine(HomeFolder, ".t3", "userdata", "providers", "antigravity"));
+                parser = AiTokenUsage.ParseAntigravityLine;
+                break;
+            default:
+                return "";
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var weekCutoffUtc = nowUtc.AddDays(-7);
+        var todayUtcStart = DateTime.Today.ToUniversalTime();
+
+        var files = new List<FileInfo>();
+        foreach (var root in dirs)
+        {
+            if (!Directory.Exists(root)) continue;
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        var info = new FileInfo(path);
+                        if (info.LastWriteTimeUtc >= weekCutoffUtc && info.Length is > 0 and <= 4 * 1024 * 1024)
+                            files.Add(info);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    if (files.Count >= 120) break;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+
+        var today = default(AiTokenTotals);
+        var week = default(AiTokenTotals);
+        foreach (var file in files.OrderByDescending(f => f.LastWriteTimeUtc).Take(60))
+        {
+            if (_tokenFileCache.TryGetValue(file.FullName, out var cached) &&
+                cached.LastWriteUtc == file.LastWriteTimeUtc &&
+                cached.Length == file.Length)
+            {
+                today = today.Add(cached.Today);
+                week = week.Add(cached.Week);
+                continue;
+            }
+
+            var fileToday = default(AiTokenTotals);
+            var fileWeek = default(AiTokenTotals);
+            try
+            {
+                using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var reader = new StreamReader(stream);
+                string? line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    if (parser(line) is not { } parsed) continue;
+                    var tsUtc = parsed.Timestamp?.UtcDateTime ?? file.LastWriteTimeUtc;
+                    if (tsUtc >= weekCutoffUtc) fileWeek = fileWeek.Add(parsed.Tokens);
+                    if (tsUtc >= todayUtcStart) fileToday = fileToday.Add(parsed.Tokens);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+
+            _tokenFileCache[file.FullName] = (file.LastWriteTimeUtc, file.Length, fileToday, fileWeek);
+            today = today.Add(fileToday);
+            week = week.Add(fileWeek);
+        }
+
+        return AiTokenUsage.FormatSummary(today, week);
     }
 
     private static bool IsRunning(long pid)
