@@ -72,4 +72,35 @@ public class AiTokenUsageTests
         Assert.Equal("Claude / GPT, 5 hours", withPartner.Gauges[2].Label);
         Assert.Equal(0.0, withPartner.Gauges[2].Used, 2);
     }
+
+    [Fact]
+    public void ClaudeMessageRepeatedOnSeveralLinesCountsOnce()
+    {
+        string Line(string id, int output) =>
+            """{"timestamp":"2026-12-19T01:00:00Z","message":{"id":"ID","usage":{"input_tokens":100,"output_tokens":OUT,"cache_read_input_tokens":50}}}""".Replace("ID", id).Replace("OUT", output.ToString());
+        string[] lines = [Line("msg_a", 20), Line("msg_a", 20), Line("msg_a", 20), Line("msg_b", 30)];
+
+        var (today, week) = AiTokenUsage.SumLines(lines, AiTokenUsage.ParseClaudeEntry,
+            new DateTime(2026, 12, 19, 2, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(200, today.InputTokens);
+        Assert.Equal(50, today.OutputTokens);
+        Assert.Equal(100, today.CachedTokens);
+        Assert.Equal(today, week);
+    }
+
+    [Fact]
+    public void LinesWithoutAKeyAreAllCountedAndOldLinesOnlyReachTheWeek()
+    {
+        const string codex = """{"timestamp":"2026-12-19T01:00:00Z","payload":{"info":{"last_token_usage":{"input_tokens":10,"output_tokens":5}}}}""";
+        const string older = """{"timestamp":"2026-12-15T01:00:00Z","payload":{"info":{"last_token_usage":{"input_tokens":7,"output_tokens":3}}}}""";
+        (DateTimeOffset? Timestamp, AiTokenTotals Tokens, string? Key)? Parse(string line) =>
+            AiTokenUsage.ParseCodexLine(line) is { } p ? (p.Timestamp, p.Tokens, (string?)null) : null;
+
+        var (today, week) = AiTokenUsage.SumLines([codex, codex, older], Parse,
+            new DateTime(2026, 12, 19, 2, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(20, today.InputTokens);
+        Assert.Equal(27, week.InputTokens);
+    }
 }

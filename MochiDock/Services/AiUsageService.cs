@@ -1039,23 +1039,23 @@ public class AiUsageService : IDisposable
     private string ReadLocalTokenSummary(string providerId)
     {
         var dirs = new List<string>();
-        Func<string, (DateTimeOffset? Timestamp, AiTokenTotals Tokens)?> parser;
+        Func<string, (DateTimeOffset? Timestamp, AiTokenTotals Tokens, string? Key)?> parser;
         switch (providerId)
         {
             case ClaudeId:
                 string claudeDir = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") ?? Path.Combine(HomeFolder, ".claude");
                 dirs.Add(Path.Combine(claudeDir, "projects"));
-                parser = AiTokenUsage.ParseClaudeLine;
+                parser = AiTokenUsage.ParseClaudeEntry;
                 break;
             case CodexId:
                 string codexDir = Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(HomeFolder, ".codex");
                 dirs.Add(Path.Combine(codexDir, "sessions"));
-                parser = AiTokenUsage.ParseCodexLine;
+                parser = line => AiTokenUsage.ParseCodexLine(line) is { } p ? (p.Timestamp, p.Tokens, (string?)null) : null;
                 break;
             case AntigravityId:
                 dirs.Add(Path.Combine(HomeFolder, ".gemini", "antigravity"));
                 dirs.Add(Path.Combine(HomeFolder, ".t3", "userdata", "providers", "antigravity"));
-                parser = AiTokenUsage.ParseAntigravityLine;
+                parser = line => AiTokenUsage.ParseAntigravityLine(line) is { } p ? (p.Timestamp, p.Tokens, (string?)null) : null;
                 break;
             default:
                 return "";
@@ -1099,20 +1099,12 @@ public class AiUsageService : IDisposable
                 continue;
             }
 
-            var fileToday = default(AiTokenTotals);
-            var fileWeek = default(AiTokenTotals);
+            AiTokenTotals fileToday, fileWeek;
             try
             {
                 using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var reader = new StreamReader(stream);
-                string? line;
-                while ((line = reader.ReadLine()) != null)
-                {
-                    if (parser(line) is not { } parsed) continue;
-                    var tsUtc = parsed.Timestamp?.UtcDateTime ?? file.LastWriteTimeUtc;
-                    if (tsUtc >= weekCutoffUtc) fileWeek = fileWeek.Add(parsed.Tokens);
-                    if (tsUtc >= todayUtcStart) fileToday = fileToday.Add(parsed.Tokens);
-                }
+                (fileToday, fileWeek) = AiTokenUsage.SumLines(ReadLines(reader), parser, file.LastWriteTimeUtc, todayUtcStart, weekCutoffUtc);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
 
@@ -1122,6 +1114,12 @@ public class AiUsageService : IDisposable
         }
 
         return AiTokenUsage.FormatSummary(today, week);
+    }
+
+    private static IEnumerable<string> ReadLines(StreamReader reader)
+    {
+        string? line;
+        while ((line = reader.ReadLine()) != null) yield return line;
     }
 
     private static bool IsRunning(long pid)

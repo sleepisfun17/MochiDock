@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 
@@ -37,8 +38,38 @@ public static class AiTokenUsage
         return "";
     }
 
+    /// <summary>
+    /// Adds up one log file's token lines into a today total and a 7-day total. A line without a timestamp counts at the file's
+    /// write time. A parsed line with a Key (Claude's message id) counts once per file, because Claude Code repeats a message's
+    /// full usage on each of its content-block lines.
+    /// </summary>
+    public static (AiTokenTotals Today, AiTokenTotals Week) SumLines(
+        IEnumerable<string> lines,
+        Func<string, (DateTimeOffset? Timestamp, AiTokenTotals Tokens, string? Key)?> parser,
+        DateTime fileWriteUtc, DateTime todayStartUtc, DateTime weekCutoffUtc)
+    {
+        var today = default(AiTokenTotals);
+        var week = default(AiTokenTotals);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            if (parser(line) is not { } parsed || (parsed.Key is { } key && !seen.Add(key))) continue;
+            var tsUtc = parsed.Timestamp?.UtcDateTime ?? fileWriteUtc;
+            if (tsUtc >= weekCutoffUtc) week = week.Add(parsed.Tokens);
+            if (tsUtc >= todayStartUtc) today = today.Add(parsed.Tokens);
+        }
+        return (today, week);
+    }
+
     /// <summary>Parses a Claude Code JSONL line for message.usage.{input_tokens, output_tokens, cache_read_input_tokens}.</summary>
-    public static (DateTimeOffset? Timestamp, AiTokenTotals Tokens)? ParseClaudeLine(string line)
+    public static (DateTimeOffset? Timestamp, AiTokenTotals Tokens)? ParseClaudeLine(string line) =>
+        ParseClaudeEntry(line) is { } entry ? (entry.Timestamp, entry.Tokens) : null;
+
+    /// <summary>
+    /// Like <see cref="ParseClaudeLine"/>, plus the assistant message id. Claude Code writes one log line per content block of
+    /// a message, each repeating the message's full usage, so callers must count each MessageId once per file (null when absent).
+    /// </summary>
+    public static (DateTimeOffset? Timestamp, AiTokenTotals Tokens, string? MessageId)? ParseClaudeEntry(string line)
     {
         if (string.IsNullOrWhiteSpace(line) || !line.Contains("tokens", StringComparison.Ordinal)) return null;
         try
@@ -49,9 +80,10 @@ public static class AiTokenUsage
 
             DateTimeOffset? ts = ReadTimestamp(root, "timestamp");
             JsonElement usage;
+            string? messageId = null;
             if (root.TryGetProperty("message", out var msg) && msg.ValueKind == JsonValueKind.Object && msg.TryGetProperty("usage", out usage) && usage.ValueKind == JsonValueKind.Object)
             {
-                // Claude Code assistant message usage
+                if (msg.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String) messageId = id.GetString();
             }
             else if (!root.TryGetProperty("usage", out usage) || usage.ValueKind != JsonValueKind.Object)
             {
@@ -62,7 +94,7 @@ public static class AiTokenUsage
             long output = ReadLong(usage, "output_tokens");
             long cached = ReadLong(usage, "cache_read_input_tokens") + ReadLong(usage, "cache_creation_input_tokens");
             var totals = new AiTokenTotals(input, output, cached);
-            return totals.HasAny ? (ts, totals) : null;
+            return totals.HasAny ? (ts, totals, messageId) : null;
         }
         catch (JsonException) { return null; }
     }
