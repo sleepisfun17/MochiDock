@@ -136,6 +136,9 @@
                 <s:SettingRow Label="Background behind taskbar text" Description="Draw a plate behind the readout so it stays readable on transparent or restyled taskbars.">
                     <CheckBox IsChecked="{Binding Battery.ShowTaskbarBackground, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Background behind the taskbar readout"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Burn-in protection" Description="Moves the readout by a few pixels every few minutes and dims it while you are away, to help prevent burn-in. Works only while OLED care is turned on in Display, which also sets the dim delay.">
+                    <CheckBox IsChecked="{Binding Taskbar.OledCare, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="OLED care for the taskbar readout"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Expander>
 

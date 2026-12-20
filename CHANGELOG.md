@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.14.0]
+
+### Added
+
+- **Taskbar readout OLED care:** the existing OLED care switch and dim delay in **Settings → Display → Screen care** now also move the taskbar readout by a few pixels every few minutes and dim it after the chosen time without input, with a separate **Burn-in protection** toggle in **Settings → Taskbar** (on by default, only effective while OLED care is on). The shift happens inside a fixed 6 px margin, so the readout never moves relative to the tray or task buttons and never clips; the dim keeps hover and clicks working, and the prayer pill turns calm and borderless while dimmed. It pauses while locked or the display is off, waits while the pointer is on the readout, brightens at once when you point at it, and adds no timer.
+
+### Fixed
+
+- **Taskbar readout redraw:** switching the prayer alert style or the pulse state now redraws the readout immediately instead of waiting for the text to change.
+
 ## [0.13.2]
 
 ### Added

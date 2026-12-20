@@ -203,7 +203,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
     TaskbarOledFrame ComputeOledFrame()
     {
         var settings = viewModel.Settings;
-        if (!settings.OledCareEnabled)
+        if (!settings.OledCareEnabled || !settings.OledCareTaskbar)
         {
             _oledWasEnabled = false;
             _oledStep = 0;

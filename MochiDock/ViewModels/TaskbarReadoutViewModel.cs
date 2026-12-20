@@ -290,6 +290,18 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Whether OLED care (shift and idle dim, switched on in Display) also covers the taskbar readout.</summary>
+    public bool OledCare
+    {
+        get => S.OledCareTaskbar;
+        set
+        {
+            if (S.OledCareTaskbar == value) return;
+            S.OledCareTaskbar = value;
+            SaveStyle(nameof(OledCare));
+        }
+    }
+
     public string LabelColor
     {
         get => TaskbarStyle.NormalizeHexColor(S.TaskbarLabelColor);

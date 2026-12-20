@@ -83,6 +83,8 @@ public class AppSettings
     public bool OledCareEnabled { get; set; }
     /// <summary>Minutes without input before OLED care dims the compact pill; 0 never dims (MochiDock.Core.OledCarePolicy.DimAfterChoices).</summary>
     public int OledDimAfterMinutes { get; set; } = MochiDock.Core.OledCarePolicy.DefaultDimAfterMinutes;
+    /// <summary>Whether OLED care also covers the taskbar readout (only has an effect while <see cref="OledCareEnabled"/> is on). On by default.</summary>
+    public bool OledCareTaskbar { get; set; } = true;
     public bool EnableHardwareAlerts { get; set; } = true;
     /// <summary>Poll GPU temperature, clock and power through LibreHardwareMonitorLib (AMD ADL / GPU driver APIs). Turn off if a display driver or another monitor (HWiNFO64, FanControl) conflicts; GPU load and VRAM still use Windows counters / NVML.</summary>
     public bool EnableGpuHardwareSensors { get; set; } = true;
