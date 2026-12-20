@@ -253,8 +253,24 @@ public static class TaskbarReadoutRenderer
         double totalGaps = 0;
         for (int i = 1; i < layout.Count; i++) totalGaps += GapBefore(i);
         double widthDip = padding * 2 + layout.Sum(l => l.Width) + totalGaps;
-        int pixelWidth = Math.Max(1, (int)Math.Ceiling(widthDip * scale));
+        // OLED care reserves a fixed margin on both sides for the pixel shift, so the width never depends on the shift step.
+        var oled = style?.Oled ?? TaskbarOledFrame.Off;
+        int contentPixelWidth = Math.Max(1, (int)Math.Ceiling(widthDip * scale));
+        int marginPx = oled.MarginX;
+        int pixelWidth = contentPixelWidth + 2 * marginPx;
         int pixelHeight = Math.Max(1, heightPx);
+
+        // The shift is limited to the free rows around the tallest block (plus its pill) or the plate, so nothing clips.
+        int shiftXPx = 0, shiftYPx = 0;
+        if (oled.Enabled)
+        {
+            double maxTotal = layout.Max(l => l.Lines.Sum(line => line.Height));
+            int slackPx = background
+                ? (int)Math.Floor(4 * scale)
+                : Math.Max(0, (int)Math.Floor((heightDip - Math.Min(heightDip, maxTotal + 4)) / 2 * scale));
+            (shiftXPx, shiftYPx) = OledCarePolicy.ClampTaskbarShift(oled.ShiftX, oled.ShiftY, marginPx, slackPx, slackPx);
+        }
+        double contentOffsetX = marginPx + shiftXPx;   // device pixels from the bitmap edge to the content
 
         var rects = new List<TaskbarBlockRect>();
         var visual = new DrawingVisual();
@@ -263,8 +279,11 @@ public static class TaskbarReadoutRenderer
         {
             // Alpha 1 keeps the whole rectangle hit-testable (hover tooltip, click) while staying visually transparent.
             dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), null, new Rect(0, 0, pixelWidth / scale, heightDip));
+            // Dimming is drawn into the pixels (not a window alpha) so the alpha-1 hit fill above keeps the strip hit-testable.
+            if (oled.Dimmed) dc.PushOpacity(OledCarePolicy.DimOpacity);
+            if (contentOffsetX != 0 || shiftYPx != 0) dc.PushTransform(new TranslateTransform(contentOffsetX / scale, shiftYPx / scale));
             if (background)
-                dc.DrawRoundedRectangle(new SolidColorBrush(darkTaskbar ? DarkPlate : LightPlate), null, new Rect(0, 4, pixelWidth / scale, Math.Max(1, heightDip - 8)), 6, 6);
+                dc.DrawRoundedRectangle(new SolidColorBrush(darkTaskbar ? DarkPlate : LightPlate), null, new Rect(0, 4, contentPixelWidth / scale, Math.Max(1, heightDip - 8)), 6, 6);
 
             double x = padding;
             var prayerAlertStyle = style?.PrayerAlertStyle ?? TaskbarPrayerAlertStyle.Pill;
@@ -279,14 +298,9 @@ public static class TaskbarReadoutRenderer
                     bool isWarn = block.HighlightPill;
                     var tint = isWarn ? warnBase : activeBase;
                     bool strong = isWarn && prayerAlertStyle == TaskbarPrayerAlertStyle.PillPulse && prayerPulseOn;
-                    byte fillAlpha = darkTaskbar
-                        ? (strong ? (byte)96 : (byte)56)
-                        : (strong ? (byte)64 : (byte)36);
-                    byte borderAlpha = darkTaskbar
-                        ? (strong ? (byte)200 : (byte)110)
-                        : (strong ? (byte)180 : (byte)95);
+                    var (fillAlpha, borderAlpha) = OledCarePolicy.TaskbarPillAlpha(darkTaskbar, strong, oled.Dimmed);
                     var pillFill = new SolidColorBrush(Color.FromArgb(fillAlpha, tint.R, tint.G, tint.B));
-                    var pillBorder = new Pen(new SolidColorBrush(Color.FromArgb(borderAlpha, tint.R, tint.G, tint.B)), 1.0);
+                    var pillBorder = borderAlpha == 0 ? null : new Pen(new SolidColorBrush(Color.FromArgb(borderAlpha, tint.R, tint.G, tint.B)), 1.0);
                     double pillPadX = Math.Max(4, Math.Round(fontSize * 0.35));
                     double pillPadY = 2;
                     var pillRect = new Rect(
@@ -338,9 +352,21 @@ public static class TaskbarReadoutRenderer
                 // The hit region: from the middle of the gap before this block to the middle of the gap after it.
                 double left = i == 0 ? 0 : x - GapBefore(i) / 2;
                 double right = i == layout.Count - 1 ? pixelWidth / scale : x + blockWidth + GapBefore(i + 1) / 2;
-                rects.Add(new TaskbarBlockRect(block.Kind, new Rect(left * scale, 0, (right - left) * scale, pixelHeight)));
+                if (contentOffsetX == 0)
+                {
+                    rects.Add(new TaskbarBlockRect(block.Kind, new Rect(left * scale, 0, (right - left) * scale, pixelHeight)));
+                }
+                else
+                {
+                    // Interior edges follow the shifted content; the first block starts at 0 and the last ends at the bitmap edge.
+                    double leftPx = i == 0 ? 0 : left * scale + contentOffsetX;
+                    double rightPx = i == layout.Count - 1 ? pixelWidth : right * scale + contentOffsetX;
+                    rects.Add(new TaskbarBlockRect(block.Kind, new Rect(leftPx, 0, rightPx - leftPx, pixelHeight)));
+                }
                 if (i + 1 < layout.Count) x += blockWidth + GapBefore(i + 1);
             }
+            if (contentOffsetX != 0 || shiftYPx != 0) dc.Pop();
+            if (oled.Dimmed) dc.Pop();
         }
 
         var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, dpi, dpi, PixelFormats.Pbgra32);

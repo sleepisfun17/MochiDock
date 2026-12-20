@@ -80,4 +80,64 @@ public class OledCarePolicyTests
         Assert.True(odd.OledCareEnabled);
         Assert.Equal(OledCarePolicy.DefaultDimAfterMinutes, odd.OledDimAfterMinutes);
     }
+
+    [Theory]
+    [InlineData(false, 5, 60, false, false)] // feature off
+    [InlineData(true, 0, 60, false, false)]  // "Never"
+    [InlineData(true, 5, 4, false, false)]   // not idle long enough
+    [InlineData(true, 5, 60, true, false)]   // pointer on a strip
+    [InlineData(true, 5, 0, false, false)]   // unknown idle time
+    [InlineData(true, 5, 5, false, true)]    // exactly at the threshold
+    public void TaskbarDimRules(bool enabled, int dimAfter, int idleMinutes, bool pointerOnStrip, bool expected) =>
+        Assert.Equal(expected, OledCarePolicy.ShouldDimTaskbar(enabled, dimAfter, TimeSpan.FromMinutes(idleMinutes), pointerOnStrip));
+
+    [Theory]
+    [InlineData(3, 2, 3, 5, 5, 3, 2)]    // inside the room
+    [InlineData(-3, -2, 3, 5, 5, -3, -2)]
+    [InlineData(3, 0, 0, 5, 5, 0, 0)]    // no margin reserved: no sideways move
+    [InlineData(3, 2, 3, 0, 0, 3, 0)]    // no free rows: no vertical move
+    [InlineData(1, -2, 3, 1, 3, 1, -1)]  // asymmetric room clamps each direction on its own
+    [InlineData(1, 2, 3, 1, 3, 1, 2)]
+    public void TaskbarShiftIsClampedToTheRoomAroundTheContent(int x, int y, int margin, int top, int bottom, int expectedX, int expectedY) =>
+        Assert.Equal((expectedX, expectedY), OledCarePolicy.ClampTaskbarShift(x, y, margin, top, bottom));
+
+    [Fact]
+    public void EveryOrbitStepStaysInsideTheReservedMargin()
+    {
+        for (int step = 0; step < 60; step++)
+        {
+            var (x, y) = OledCarePolicy.ShiftForStep(step, allowVertical: true);
+            var (cx, cy) = OledCarePolicy.ClampTaskbarShift(x, y, OledCarePolicy.MaxShiftX, 2, 2);
+            Assert.Equal((x, y), (cx, cy));
+        }
+    }
+
+    [Theory]
+    [InlineData(true, false, 56, 110)]
+    [InlineData(true, true, 96, 200)]
+    [InlineData(false, false, 36, 95)]
+    [InlineData(false, true, 64, 180)]
+    public void PillAlphasKeepTheEstablishedLookWhenNotDimmed(bool dark, bool strong, int fill, int border) =>
+        Assert.Equal(((byte)fill, (byte)border), OledCarePolicy.TaskbarPillAlpha(dark, strong, dimmed: false));
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void DimmedPillIsCalmAndBorderless(bool dark, bool strong)
+    {
+        var (fill, border) = OledCarePolicy.TaskbarPillAlpha(dark, strong, dimmed: true);
+        Assert.Equal(0, border);
+        Assert.Equal(OledCarePolicy.TaskbarPillAlpha(dark, strong: false, dimmed: false).Fill, fill);
+    }
+
+    [Fact]
+    public void TaskbarFrameReservesTheMarginOnlyWhenEnabled()
+    {
+        Assert.Equal(0, TaskbarOledFrame.Off.MarginX);
+        Assert.Equal(OledCarePolicy.MaxShiftX, new TaskbarOledFrame(true, 0, 0, false).MarginX);
+        Assert.Equal(new TaskbarOledFrame(true, 1, 2, true), new TaskbarOledFrame(true, 1, 2, true));
+        Assert.NotEqual(new TaskbarOledFrame(true, 1, 2, false), new TaskbarOledFrame(true, 1, 2, true));
+    }
 }

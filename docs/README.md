@@ -88,7 +88,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Riot account switcher | Not runtime-verified | Opt-in, off by default; session-file policy unit-tested |
 | AMD custom scaled resolutions | Partly runtime-checked | Adding a resolution worked on the user's PC; the refresh rate in the custom mode is unconfirmed |
 | Full-screen video vs game detection, taskbar readout fitting | Not runtime-verified | `GameDetectionPolicy` and `TaskbarStyle` fitting unit-tested |
-| OLED care (pixel shift, idle dim) | Not runtime-verified | Opt-in, off by default; `OledCarePolicy` unit-tested |
+| OLED care (pixel shift, idle dim) | Not runtime-verified | Opt-in, off by default; covers the compact dock and the taskbar readout; `OledCarePolicy` unit-tested, taskbar frame render-tested |
 | Startup (logon task) and publish/installer scripts | Implemented | Installer not run on a clean machine; unsigned |
 | Media, GSMTC controls, seeking | Implemented | Art tile follows the art's shape (width rule unit-tested); real-player art and seek behavior not runtime-verified |
 | Lyrics (LRCLIB, offset, romanization) | Implemented | Race guards and cache unit-tested; live latency unmeasured |

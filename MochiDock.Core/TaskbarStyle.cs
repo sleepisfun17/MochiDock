@@ -31,6 +31,8 @@ public sealed record TaskbarAppearance
     public TaskbarBatteryLayout BatteryLayout { get; init; } = TaskbarBatteryLayout.Auto;
     public TaskbarPrayerAlertStyle PrayerAlertStyle { get; init; } = TaskbarPrayerAlertStyle.Pill;
     public bool PrayerPulseOn { get; init; } = false;
+    /// <summary>OLED care frame (margin, shift, dim); <see cref="TaskbarOledFrame.Off"/> keeps the look unchanged.</summary>
+    public TaskbarOledFrame Oled { get; init; } = TaskbarOledFrame.Off;
 
     public static TaskbarAppearance Default { get; } = new();
 }

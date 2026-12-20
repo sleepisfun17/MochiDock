@@ -108,6 +108,12 @@ public sealed class TaskbarReadoutWidget : IDisposable
     Views.TaskbarHoverCardWindow? hoverCard;
     StripWindow? hoveredStrip;
 
+    // OLED care (shared with the compact dock's setting): one shift step and dim state for every strip, advanced from the existing 1 s tick.
+    int _oledStep;
+    DateTime _oledNextShiftUtc;
+    bool _oledWasEnabled;
+    TaskbarOledFrame _oledFrame = TaskbarOledFrame.Off;
+
     /// <summary>Raised on the UI thread when any strip is right-clicked, carrying the block under the cursor when any.</summary>
     public event Action<TaskbarBlockKind?>? ContextMenuRequested;
 
@@ -189,6 +195,45 @@ public sealed class TaskbarReadoutWidget : IDisposable
         else { timer.Stop(); HideAll(); }
     }
 
+    /// <summary>Applies a changed OLED care setting now instead of on the next tick.</summary>
+    public void OnOledCareChanged() => Refresh();
+
+    // The strip frame for this tick. Nothing runs when OLED care is off; while the PC is locked or the display is off the last frame is kept
+    // (no step, no idle read). The shift never advances while the pointer is on a strip, and a dimmed strip brightens as soon as it is.
+    TaskbarOledFrame ComputeOledFrame()
+    {
+        var settings = viewModel.Settings;
+        if (!settings.OledCareEnabled)
+        {
+            _oledWasEnabled = false;
+            _oledStep = 0;
+            _oledFrame = TaskbarOledFrame.Off;
+            return _oledFrame;
+        }
+        var now = DateTime.UtcNow;
+        if (!_oledWasEnabled)
+        {
+            _oledWasEnabled = true;
+            _oledStep = 0;
+            _oledNextShiftUtc = now + OledCarePolicy.ShiftInterval;
+        }
+        if (viewModel.IsWorkstationLocked || !viewModel.IsDisplayAwake)
+            return _oledFrame.Enabled ? _oledFrame : new TaskbarOledFrame(true, 0, 0, false);
+
+        bool pointerOnStrip = strips.Values.Any(s => s.TrackingMouse) || hoverCard is { IsVisible: true };
+        bool dimmed = OledCarePolicy.ShouldDimTaskbar(
+            true, OledCarePolicy.NormalizeDimAfterMinutes(settings.OledDimAfterMinutes), UserIdleService.IdleTime(), pointerOnStrip);
+        if (now >= _oledNextShiftUtc && !pointerOnStrip)
+        {
+            _oledNextShiftUtc = now + OledCarePolicy.ShiftInterval;
+            _oledStep++;
+        }
+        // Vertical movement is clamped per strip in the renderer, against that taskbar's own free rows.
+        var (sx, sy) = OledCarePolicy.ShiftForStep(_oledStep, allowVertical: true);
+        _oledFrame = new TaskbarOledFrame(true, sx, sy, dimmed);
+        return _oledFrame;
+    }
+
     void Tick()
     {
         try
@@ -208,14 +253,15 @@ public sealed class TaskbarReadoutWidget : IDisposable
             var leftBlocks = viewModel.Taskbar.LeftBlocks;
             var rightBlocks = viewModel.Taskbar.RightBlocks;
             var background = viewModel.Battery.ShowTaskbarBackground;
-            var style = viewModel.Taskbar.CurrentAppearance;
+            var oled = ComputeOledFrame();
+            var style = viewModel.Taskbar.CurrentAppearance with { Oled = oled };
             var placement = viewModel.Taskbar.CurrentPlacement;
             int rightOffset = viewModel.Taskbar.EffectiveOffsetPx;
             int leftOffset = viewModel.Taskbar.EffectiveLeftOffsetPx;
             int verticalOffset = viewModel.Taskbar.EffectiveVerticalOffsetPx;
             bool light = TaskbarUsesLightTheme();
             bool leftAligned = TaskbarIsLeftAligned();
-            var styleKey = $"{style.FontFamily}|{style.FontSize}|{style.Bold}|{style.BlockSpacing}|{style.StableWidth}|{style.BatteryLayout}|{style.LabelColorHex}|{style.ValueColorHex}";
+            var styleKey = $"{style.FontFamily}|{style.FontSize}|{style.Bold}|{style.BlockSpacing}|{style.StableWidth}|{style.BatteryLayout}|{style.LabelColorHex}|{style.ValueColorHex}|{style.PrayerAlertStyle}|{style.PrayerPulseOn && !oled.Dimmed}|{oled}";
 
             var wantedKeys = new HashSet<(IntPtr Taskbar, TaskbarZone Zone)>();
             bool shrunkPrimaryRebar = false;
@@ -809,6 +855,12 @@ public sealed class TaskbarReadoutWidget : IDisposable
                         {
                             var tme = new TrackMouseEventStruct { Size = (uint)Marshal.SizeOf<TrackMouseEventStruct>(), Flags = TME_LEAVE, HwndTrack = hwnd };
                             strip.TrackingMouse = TrackMouseEvent(ref tme);
+                        }
+                        // OLED care: the pointer on a strip brightens it at once (idle time would only catch up on the next tick).
+                        if (_oledFrame.Dimmed)
+                        {
+                            _oledFrame = _oledFrame with { Dimmed = false };
+                            Application.Current?.Dispatcher.BeginInvoke(Tick);
                         }
                         var over = TaskbarReadoutRenderer.HitTest(strip.BlockRects, (short)(lParam.ToInt64() & 0xFFFF));
                         if (over != strip.Hovered || !ReferenceEquals(hoveredStrip, strip))

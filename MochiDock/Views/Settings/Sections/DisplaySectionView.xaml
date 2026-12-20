@@ -39,10 +39,10 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Screen care" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="OLED care" Description="Helps prevent burn-in on OLED screens. Moves the compact dock by a few pixels every few minutes so its text and edges do not stay on the same pixels, and dims it while you are away.">
+                <s:SettingRow Label="OLED care" Description="Helps prevent burn-in on OLED screens. Moves the compact dock and the taskbar readout by a few pixels every few minutes so their text and edges do not stay on the same pixels, and dims them while you are away.">
                     <CheckBox x:Name="OledCareCheck" Style="{StaticResource ModernDarkCheckBox}" Click="OledCare_Click" AutomationProperties.Name="OLED care"/>
                 </s:SettingRow>
-                <s:SettingRow x:Name="OledDimRow" Label="Dim when idle" Description="How long without keyboard or mouse input before the compact dock dims. It brightens again as soon as you are back or a notice arrives.">
+                <s:SettingRow x:Name="OledDimRow" Label="Dim when idle" Description="How long without keyboard or mouse input before the compact dock and the taskbar readout dim. They brighten again as soon as you are back, and the dock also brightens when a notice arrives.">
                     <ComboBox x:Name="OledDimCombo" Style="{StaticResource ModernDarkComboBox}" Width="140" SelectionChanged="OledDim_Changed" AutomationProperties.Name="Dim when idle"/>
                 </s:SettingRow>
             </s:SettingsGroup>

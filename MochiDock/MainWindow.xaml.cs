@@ -1067,7 +1067,7 @@ public partial class MainWindow : Window
         if (effects.HasFlag(SettingsApply.CapsuleRefresh)) UpdateCompactPillDimensions();
         if (effects.HasFlag(SettingsApply.Companion)) SyncDesktopCompanion();
         if (effects.HasFlag(SettingsApply.Theme)) _companionWindow?.ApplyTheme(_viewModel.CapsuleTheme);
-        if (effects.HasFlag(SettingsApply.OledCare)) SyncOledCare();
+        if (effects.HasFlag(SettingsApply.OledCare)) { SyncOledCare(); _batteryWidget?.OnOledCareChanged(); }
         // Dock style (vertical shift allowed or not) and zoom change how many DIPs a device pixel is.
         else if (_settings.OledCareEnabled && (effects.HasFlag(SettingsApply.Reposition) || effects.HasFlag(SettingsApply.Scale))) ApplyOledShift();
     }
