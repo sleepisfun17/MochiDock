@@ -44,6 +44,16 @@ public sealed class PrivacyScreenPolicyTests
         }
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(14.9, false)]
+    [InlineData(15, true)]
+    [InlineData(30, true)]
+    public void ShouldAutoHidePinPrompt_HidesAfterIdleTimeout(double seconds, bool expected)
+    {
+        Assert.Equal(expected, PrivacyScreenPolicy.ShouldAutoHidePinPrompt(TimeSpan.FromSeconds(seconds)));
+    }
+
     [Fact]
     public void SettingsTransfer_MarksPinHashLocalOnly()
     {

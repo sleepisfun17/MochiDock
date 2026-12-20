@@ -177,7 +177,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void OwnerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.WeekStartsOnMonday))
+        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.WeekStartsOnMonday))
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName == nameof(MainViewModel.IsTaskInputFocusRequested))
             FocusTaskInputIfRequested();
@@ -335,6 +335,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
         bool enableJp = _owner?.ShowJapanHolidays ?? true;
         bool enableId = _owner?.ShowIndonesiaHolidays ?? true;
+        string primaryCountry = _owner?.PrimaryHolidayCountry ?? "both";
 
         // Month header and selected day in the chosen date format (Settings > General).
         MonthLabel.Text = MochiDock.Core.DateDisplay.Month(_month);
@@ -343,7 +344,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         SelectedLabel.Text = MochiDock.Core.DateDisplay.Full(_selected);
 
         // Fixed-Height Holiday Status
-        var selectedHolidays = HolidayEngine.GetHolidays(_selected, enableJp, enableId);
+        var selectedHolidays = HolidayEngine.OrderByPrimary(
+            HolidayEngine.GetHolidays(_selected, enableJp, enableId),
+            enableJp, enableId, primaryCountry);
         if (selectedHolidays.Count > 0)
         {
             HolidayBanner.Opacity = 1.0;
@@ -403,8 +406,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             dayColors.TryGetValue(day.Date, out var eventDotColors);
             bool hasEvent = eventDotColors is { Count: > 0 };
             bool hasTask = taskDays.Contains(day.Date);
-            var holidays = HolidayEngine.GetHolidays(day, enableJp, enableId);
+            var holidays = HolidayEngine.OrderByPrimary(
+                HolidayEngine.GetHolidays(day, enableJp, enableId),
+                enableJp, enableId, primaryCountry);
             bool isHoliday = holidays.Count > 0;
+            bool isPrimaryHoliday = holidays.Any(h => HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
+            bool isSecondaryHoliday = holidays.Any(h => !HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
             bool isSunday = day.DayOfWeek == DayOfWeek.Sunday;
             bool isSaturday = day.DayOfWeek == DayOfWeek.Saturday;
             bool isCurrentMonth = day.Month == _month.Month;
@@ -449,7 +456,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 Text = day.Day.ToString(),
                 FontSize = 12,
-                FontWeight = (isToday || isHoliday) ? FontWeights.Bold : FontWeights.SemiBold,
+                FontWeight = (isToday || isPrimaryHoliday) ? FontWeights.Bold : FontWeights.SemiBold,
                 TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -458,8 +465,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 Opacity = isCurrentMonth ? 1.0 : 0.35
             };
 
-            // Color: Red for Sunday & Holidays, Blue for Saturday, else InkBrush
-            if (isSunday || isHoliday)
+            // Color: Red for Sunday & primary (local day-off) Holidays, Blue for Saturday, else InkBrush.
+            // Secondary (reference) holidays keep the normal weekday color so they aren't confused with days off.
+            if (isSunday || isPrimaryHoliday)
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandNegativeBrush");
             }
@@ -497,8 +505,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                     dotsPanel.Children.Add(dot);
                 }
 
-                if (isHoliday && isCurrentMonth)
+                if (isPrimaryHoliday && isCurrentMonth)
                     AddDot("IslandNegativeBrush");
+
+                if (isSecondaryHoliday && isCurrentMonth)
+                    AddDot("IslandOrangeBrush", 0.85);
 
                 if (eventDotColors != null)
                 {

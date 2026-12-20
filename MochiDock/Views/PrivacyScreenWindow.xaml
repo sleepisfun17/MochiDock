@@ -219,7 +219,12 @@
                 BorderThickness="1"
                 CornerRadius="12"
                 Padding="22,18"
-                Width="260">
+                Width="260"
+                PreviewMouseDown="PinPanel_Interact"
+                PreviewMouseMove="PinPanel_Interact">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="PinDriftTransform" X="0" Y="0" />
+            </Border.RenderTransform>
             <StackPanel>
                 <TextBlock Text="Privacy Screen"
                            FontSize="{StaticResource IslandSubheadingFontSize}"

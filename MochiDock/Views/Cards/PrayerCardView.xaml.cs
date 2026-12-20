@@ -469,12 +469,19 @@ public partial class PrayerCardView : UserControl
                 + (length > TimeSpan.Zero ? $" · {(int)length.TotalHours}h {length.Minutes:00}m" : "");
         }
 
-        FastRow Row(DateTime date, string status) => new(date, Header(date),
-            MochiDock.Core.FastingPolicy.BuildDayTags(date,
-                MochiDock.Core.FastingPolicy.IsDayOff(date, ViewModel.ShowJapanHolidays, ViewModel.ShowIndonesiaHolidays),
-                MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
-            status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone,
-            ViewModel.IsFastPlannedByHand(date) ? "Planned by you" : null);
+        FastRow Row(DateTime date, string status)
+        {
+            var (primaryJp, primaryId) = MochiDock.Core.HolidayEngine.PrimaryHolidayFlags(
+                ViewModel.ShowJapanHolidays,
+                ViewModel.ShowIndonesiaHolidays,
+                ViewModel.PrimaryHolidayCountry);
+            return new(date, Header(date),
+                MochiDock.Core.FastingPolicy.BuildDayTags(date,
+                    MochiDock.Core.FastingPolicy.IsDayOff(date, primaryJp, primaryId),
+                    MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
+                status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone,
+                ViewModel.IsFastPlannedByHand(date) ? "Planned by you" : null);
+        }
 
         var planned = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusPlanned).Select(x => Row(x.Date, x.Status)).ToList();
         var done = logged.Where(x => x.Status == MochiDock.Core.FastingPolicy.StatusDone).ToList();

@@ -4,6 +4,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.13.2]
+
+### Added
+
+- **Primary holiday country:** when both Japan and Indonesia holidays are enabled in **Settings → Calendar → Display**, choose a primary country (`Both (treat equally)`, `Japan (local days off)`, or `Indonesia (local days off)`). Primary holidays stay bold red and count for fasting/Qadha day-off logic; secondary reference holidays keep their normal weekday color with a muted amber dot.
+- **Privacy Screen PIN prompt OLED protection:** the PIN unlock overlay now shifts position on open (and every 45 seconds while active) using the same drift bounds as the screensaver, and automatically clears and hides after 15 seconds of inactivity in both normal and pure-black modes.
+
 ## [0.13.1]
 
 ### Added

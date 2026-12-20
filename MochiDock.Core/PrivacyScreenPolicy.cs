@@ -61,6 +61,11 @@ public static class PrivacyScreenPolicy
     public const string DefaultHotkey = "Ctrl+Alt+L";
     public const int MinPinLength = 4;
     public const int MaxPinLength = 8;
+    public const double PinPromptDriftMaxX = 90;
+    public const double PinPromptDriftMaxY = 55;
+    public static readonly TimeSpan PinPromptIdleTimeout = TimeSpan.FromSeconds(15);
+
+    public static bool ShouldAutoHidePinPrompt(TimeSpan idleFor) => idleFor >= PinPromptIdleTimeout;
 
     private static readonly string[] SourceOrder = { "WhatsApp", "Email", "Discord", "Apps" };
 

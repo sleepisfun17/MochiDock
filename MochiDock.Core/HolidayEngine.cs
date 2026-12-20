@@ -174,5 +174,49 @@ public static class HolidayEngine
                                         ((enableJapan && h.Country == "jp") ||
                                          (enableIndonesia && h.Country == "id")));
     }
+
+    public static string NormalizePrimaryCountry(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "both";
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "jp" or "japan" => "jp",
+            "id" or "indonesia" => "id",
+            _ => "both",
+        };
+    }
+
+    /// <summary>
+    /// Which enabled countries count as actual local days off (red calendar day + fasting/Qadha day-off logic).
+    /// When only one country is enabled, it is always treated as primary.
+    /// </summary>
+    public static (bool Japan, bool Indonesia) PrimaryHolidayFlags(bool enableJapan, bool enableIndonesia, string? primaryCountry)
+    {
+        if (enableJapan && enableIndonesia)
+        {
+            return NormalizePrimaryCountry(primaryCountry) switch
+            {
+                "jp" => (true, false),
+                "id" => (false, true),
+                _ => (true, true),
+            };
+        }
+        return (enableJapan, enableIndonesia);
+    }
+
+    public static bool IsPrimaryHoliday(HolidayItem holiday, bool enableJapan, bool enableIndonesia, string? primaryCountry)
+    {
+        var (primaryJp, primaryId) = PrimaryHolidayFlags(enableJapan, enableIndonesia, primaryCountry);
+        return (primaryJp && holiday.Country == "jp") || (primaryId && holiday.Country == "id");
+    }
+
+    /// <summary>Orders holidays so primary (local day-off) countries appear before secondary (reference) ones.</summary>
+    public static IReadOnlyList<HolidayItem> OrderByPrimary(IReadOnlyList<HolidayItem> holidays, bool enableJapan, bool enableIndonesia, string? primaryCountry)
+    {
+        if (holidays.Count <= 1) return holidays;
+        return holidays
+            .OrderByDescending(h => IsPrimaryHoliday(h, enableJapan, enableIndonesia, primaryCountry))
+            .ToList();
+    }
 }
 

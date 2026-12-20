@@ -47,7 +47,43 @@ public partial class CalendarSectionView : SettingsSectionBase
             if (_calendar != null) _calendar.Changed += OnCalendarChanged;
         }
         RefreshStatus();
-        if (ViewModel != null) LoadReminders(ViewModel.Settings);
+        if (ViewModel != null)
+        {
+            LoadReminders(ViewModel.Settings);
+            LoadPrimaryHoliday(ViewModel.Settings);
+        }
+    }
+
+    private void LoadPrimaryHoliday(MochiDock.Models.AppSettings settings)
+    {
+        string norm = HolidayEngine.NormalizePrimaryCountry(settings.PrimaryHolidayCountry);
+        foreach (ComboBoxItem item in PrimaryHolidayCombo.Items)
+        {
+            if (string.Equals(item.Tag as string, norm, StringComparison.Ordinal))
+            {
+                PrimaryHolidayCombo.SelectedItem = item;
+                break;
+            }
+        }
+        UpdatePrimaryHolidayEnabled(settings.ShowJapanHolidays, settings.ShowIndonesiaHolidays);
+    }
+
+    private void UpdatePrimaryHolidayEnabled(bool jp, bool id)
+    {
+        PrimaryHolidayRow.IsEnabled = jp && id;
+    }
+
+    private void HolidayToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        UpdatePrimaryHolidayEnabled(JapanHolidaysCheck.IsChecked == true, IndonesiaHolidaysCheck.IsChecked == true);
+    }
+
+    private void PrimaryHoliday_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrimaryHolidayCombo.SelectedItem is ComboBoxItem { Tag: string tag })
+            ViewModel.PrimaryHolidayCountry = tag;
     }
 
     // ---- Reminders (events and tasks with a due time) -------------------------------------------------------------------

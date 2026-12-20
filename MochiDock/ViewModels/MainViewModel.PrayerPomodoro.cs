@@ -52,13 +52,19 @@ public partial class MainViewModel
     public MochiDock.Core.QadhaSummary GetQadhaSummary() =>
         MochiDock.Core.FastingPolicy.ComputeQadhaSummary(_fastingService.Data, DateTime.Today);
 
-    public IReadOnlyList<MochiDock.Core.QadhaSuggestion> GetFastingSuggestions() =>
-        MochiDock.Core.FastingPolicy.SuggestBestDays(
+    public IReadOnlyList<MochiDock.Core.QadhaSuggestion> GetFastingSuggestions()
+    {
+        var (primaryJp, primaryId) = MochiDock.Core.HolidayEngine.PrimaryHolidayFlags(
+            _settings.ShowJapanHolidays,
+            _settings.ShowIndonesiaHolidays,
+            _settings.PrimaryHolidayCountry);
+        return MochiDock.Core.FastingPolicy.SuggestBestDays(
             _fastingService.Data,
             DateTime.Today,
             GetFastDurationForDate,
-            _settings.ShowJapanHolidays,
-            _settings.ShowIndonesiaHolidays);
+            primaryJp,
+            primaryId);
+    }
 
     /// <summary>Zero when no prayer location is known yet, or the day has no dawn there.</summary>
     public TimeSpan GetFastDurationForDate(DateTime date) =>
@@ -81,12 +87,16 @@ public partial class MainViewModel
 
     public void AutoPlanQadha()
     {
+        var (primaryJp, primaryId) = MochiDock.Core.HolidayEngine.PrimaryHolidayFlags(
+            _settings.ShowJapanHolidays,
+            _settings.ShowIndonesiaHolidays,
+            _settings.PrimaryHolidayCountry);
         MochiDock.Core.FastingPolicy.RebuildPlan(
             _fastingService.Data,
             DateTime.Today,
             GetFastDurationForDate,
-            _settings.ShowJapanHolidays,
-            _settings.ShowIndonesiaHolidays);
+            primaryJp,
+            primaryId);
         SaveFasting();
     }
 

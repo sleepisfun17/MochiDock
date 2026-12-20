@@ -383,6 +383,8 @@ public class AppSettings
     // Calendar Holidays
     public bool ShowJapanHolidays { get; set; } = false;
     public bool ShowIndonesiaHolidays { get; set; } = false;
+    /// <summary>Which country counts as local days off when both JP and ID holidays are enabled: "both", "jp", or "id".</summary>
+    public string PrimaryHolidayCountry { get; set; } = "both";
     public bool WeekStartsOnMonday { get; set; } = false;
     public bool DownloadAudioFormat { get; set; } = false;
     public string DownloadDirectory { get; set; } = "";

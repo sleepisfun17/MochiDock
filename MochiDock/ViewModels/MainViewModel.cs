@@ -556,6 +556,18 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool HasCustomDownloadDirectory => !string.IsNullOrWhiteSpace(DownloadDirectory);
     public bool WeekStartsOnMonday { get => _settings.WeekStartsOnMonday; set { UpdateSettings(x => x.WeekStartsOnMonday = value); OnPropertyChanged(); } }
     public bool ShowIndonesiaHolidays { get => _settings.ShowIndonesiaHolidays; set { UpdateSettings(x => x.ShowIndonesiaHolidays = value); OnPropertyChanged(); RefreshCountdowns(); } }
+    public string PrimaryHolidayCountry
+    {
+        get => MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(_settings.PrimaryHolidayCountry);
+        set
+        {
+            string norm = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(value);
+            if (string.Equals(MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(_settings.PrimaryHolidayCountry), norm, StringComparison.Ordinal)) return;
+            UpdateSettings(x => x.PrimaryHolidayCountry = norm);
+            OnPropertyChanged();
+            RefreshCountdowns();
+        }
+    }
     public bool HideInFullscreen { get=>_settings.HideInFullscreen; set { UpdateSettings(x => x.HideInFullscreen = value); OnPropertyChanged(); } }
     public bool EnablePowerAlerts { get=>_settings.EnablePowerAlerts; set { if(_settings.EnablePowerAlerts==value) return; UpdateSettings(x => x.EnablePowerAlerts = value); OnPropertyChanged(); } }
 

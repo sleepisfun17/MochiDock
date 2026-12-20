@@ -38,10 +38,17 @@
                     <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Japan holidays" Description="Mark Japanese public holidays in the calendar.">
-                    <CheckBox IsChecked="{Binding ShowJapanHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                    <CheckBox x:Name="JapanHolidaysCheck" IsChecked="{Binding ShowJapanHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" Checked="HolidayToggle_Changed" Unchecked="HolidayToggle_Changed"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
-                    <CheckBox IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                    <CheckBox x:Name="IndonesiaHolidaysCheck" IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" Checked="HolidayToggle_Changed" Unchecked="HolidayToggle_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="PrimaryHolidayRow" Label="Primary holiday country" Description="When both countries are on, the primary country's holidays appear red as local days off and count for fasting suggestions. The other country shows a muted amber dot for reference.">
+                    <ComboBox x:Name="PrimaryHolidayCombo" Style="{StaticResource ModernDarkComboBox}" Width="210" SelectionChanged="PrimaryHoliday_SelectionChanged" AutomationProperties.Name="Primary holiday country">
+                        <ComboBoxItem Content="Both (treat equally)" Tag="both"/>
+                        <ComboBoxItem Content="Japan (local days off)" Tag="jp"/>
+                        <ComboBoxItem Content="Indonesia (local days off)" Tag="id"/>
+                    </ComboBox>
                 </s:SettingRow>
                 <s:SettingRow Label="Count down to holidays" Description="Add each chosen country's next public holiday to the Countdowns tab, with its flag.">
                     <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>

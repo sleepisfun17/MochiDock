@@ -52,6 +52,10 @@ public partial class PrivacyScreenWindow : Window
     private readonly Func<PrivacyScreenSnapshot>? _snapshotProvider;
     private readonly PrivacyScreenScaleMetrics _metrics;
     private readonly DispatcherTimer? _clockTimer;
+    private readonly DispatcherTimer _pinTimer;
+    private DateTimeOffset _lastPinActivityUtc;
+    private int _pinTickCount;
+    private int _pinDriftStep;
     private string? _lastSnapshotFingerprint;
     private int _tickCount;
     private int _driftStep;
@@ -79,6 +83,25 @@ public partial class PrivacyScreenWindow : Window
 
         InitializeComponent();
 
+        _pinTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _pinTimer.Tick += (_, _) =>
+        {
+            if (PinPanel.Visibility != Visibility.Visible)
+            {
+                _pinTimer.Stop();
+                return;
+            }
+            if (PrivacyScreenPolicy.ShouldAutoHidePinPrompt(DateTimeOffset.UtcNow - _lastPinActivityUtc))
+            {
+                HidePinPrompt();
+                return;
+            }
+            if (++_pinTickCount % 45 == 0)
+            {
+                ApplyPinDrift();
+            }
+        };
+
         if (isPrimary && !pureBlack)
         {
             ScreensaverStack.Visibility = Visibility.Visible;
@@ -103,7 +126,11 @@ public partial class PrivacyScreenWindow : Window
             _clockTimer.Start();
         }
 
-        Closed += (_, _) => _clockTimer?.Stop();
+        Closed += (_, _) =>
+        {
+            _clockTimer?.Stop();
+            _pinTimer.Stop();
+        };
     }
 
     private void ApplyScaleMetrics()
@@ -303,13 +330,32 @@ public partial class PrivacyScreenWindow : Window
         DateText.Text = DateDisplay.Full(now);
     }
 
+    private void ApplyPinDrift()
+    {
+        var (dx, dy) = PrivacyScreenPolicy.NextDriftOffset(
+            ++_pinDriftStep,
+            PrivacyScreenPolicy.PinPromptDriftMaxX,
+            PrivacyScreenPolicy.PinPromptDriftMaxY);
+        PinDriftTransform.X = dx;
+        PinDriftTransform.Y = dy;
+    }
+
+    private void TouchPinActivity()
+    {
+        _lastPinActivityUtc = DateTimeOffset.UtcNow;
+    }
+
     public void ShowPinPrompt()
     {
         if (!_hasPin) return;
         Cursor = System.Windows.Input.Cursors.Arrow;
+        ApplyPinDrift();
+        _pinTickCount = 0;
+        TouchPinActivity();
         PinPanel.Visibility = Visibility.Visible;
         PinErrorText.Visibility = Visibility.Collapsed;
         PinBox.Clear();
+        _pinTimer.Start();
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
@@ -319,10 +365,17 @@ public partial class PrivacyScreenWindow : Window
 
     public void HidePinPrompt()
     {
+        _pinTimer.Stop();
         PinPanel.Visibility = Visibility.Collapsed;
         PinErrorText.Visibility = Visibility.Collapsed;
         PinBox.Clear();
         Cursor = System.Windows.Input.Cursors.None;
+    }
+
+    private void PinPanel_Interact(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (PinPanel.Visibility == Visibility.Visible)
+            TouchPinActivity();
     }
 
     private void Root_Interact(object sender, MouseButtonEventArgs e)
@@ -336,6 +389,7 @@ public partial class PrivacyScreenWindow : Window
     {
         if (PinPanel.Visibility == Visibility.Visible)
         {
+            TouchPinActivity();
             if (e.Key == Key.Escape)
             {
                 HidePinPrompt();
@@ -360,6 +414,7 @@ public partial class PrivacyScreenWindow : Window
 
     private void PinBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        TouchPinActivity();
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
@@ -369,6 +424,7 @@ public partial class PrivacyScreenWindow : Window
 
     private void PinBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
+        TouchPinActivity();
         if (PinErrorText.Visibility == Visibility.Visible)
             PinErrorText.Visibility = Visibility.Collapsed;
     }
