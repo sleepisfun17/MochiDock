@@ -599,6 +599,7 @@ public class AppSettings
         PrayerAudioWavPath ??= "";
         PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
         PrayerSoundMode ??= "Tone";
+        PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);
         OledDimAfterMinutes = MochiDock.Core.OledCarePolicy.NormalizeDimAfterMinutes(OledDimAfterMinutes);
