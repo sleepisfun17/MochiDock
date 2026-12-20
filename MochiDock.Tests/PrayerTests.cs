@@ -70,7 +70,7 @@ public class PrayerTests : IDisposable
         Assert.False(gate.Due("a",now.AddSeconds(1),now.AddSeconds(2)));
         gate.Reset(now.AddHours(1));Assert.False(gate.Due("missed",now.AddMinutes(30),now.AddHours(1)));
     }
-    [Theory][InlineData(false,"Tone","Silent")][InlineData(false,"Adzan","Silent")][InlineData(true,"Tone","Tone")][InlineData(true,"Adzan","Silent")]
+    [Theory][InlineData(false,"Tone","Silent")][InlineData(false,"Adzan","Silent")][InlineData(true,"Tone","Tone")][InlineData(true,"Adzan","Adzan")]
     public void AudioMigrationPreservesMute(bool enabled,string mode,string expected)=>Assert.Equal(expected,PrayerTime.MigrateSound(enabled,mode));
     [Fact] public async Task ChangedLocationRejectsOldResponse()
     {
@@ -93,7 +93,7 @@ public class PrayerTests : IDisposable
         await service.FetchOrCalculateScheduleAsync(default,"MWL");handler.Offline=true;
         Assert.Equal("Offline calculation",(await service.FetchOrCalculateScheduleAsync(default,"ISNA")).Source);
     }
-    [Theory][InlineData("Adzan","Silent")][InlineData("Tone","Tone")][InlineData("Silent","Silent")]
+    [Theory][InlineData("Adzan","Adzan")][InlineData("Tone","Tone")][InlineData("Silent","Silent")]
     public void SimplifiedModePersistsAndRetainsLegacyRecordingField(string mode,string expected)
     {
         string path=Path.Combine(_directory,"preferences.json");

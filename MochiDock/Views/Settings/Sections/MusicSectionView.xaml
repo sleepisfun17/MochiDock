@@ -40,5 +40,9 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
+        <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
+        <WrapPanel>
+            <Button Style="{StaticResource ActionButton}" Content="Audio output shortcut" Tag="shortcuts" Click="Link_Click" Margin="0,0,8,8"/>
+        </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

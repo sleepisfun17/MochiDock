@@ -414,6 +414,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _pomodoroService = pomodoroService;
 
         _settings = initialSettings ?? SettingsService.Load();
+        _hardwareService.SetGpuSensorsEnabled(_settings.EnableGpuHardwareSensors);
         MochiDock.Core.DateDisplay.Set(MochiDock.Core.DateDisplay.Parse(_settings.DateFormat));
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
@@ -583,6 +584,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     private bool CanShowPowerNotice()=>EnablePowerAlerts&&!_hardwarePresentationSuppressed&&!_isWorkstationLocked&&_displayAwake&&!_wasGaming&&!IsNotificationInMainPill&&!IsPrayerArrivalVisible&&!IsPrayerReminderVisible&&ShouldShowNotification("Power");
 
     public bool EnableHardwareAlerts { get=>_settings.EnableHardwareAlerts; set { UpdateSettings(x => x.EnableHardwareAlerts = value, SettingsApply.HardwareAlerts); OnPropertyChanged();_hardwareNoticeUntil=default;NotifyHardwareNotice(); } }
+    public bool EnableGpuHardwareSensors { get=>_settings.EnableGpuHardwareSensors; set { if(_settings.EnableGpuHardwareSensors==value) return; UpdateSettings(x => x.EnableGpuHardwareSensors = value); _hardwareService.SetGpuSensorsEnabled(value); OnPropertyChanged(); } }
     private bool _displayAwake=true;
     private long _hardwareSampleSeq;
     private long _appliedHardwareSampleSeq;

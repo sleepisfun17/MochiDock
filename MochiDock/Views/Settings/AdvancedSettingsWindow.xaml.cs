@@ -25,6 +25,9 @@ public partial class AdvancedSettingsWindow : Window
     private readonly System.Windows.Data.ListCollectionView _sectionsView;
     private bool _selecting;
     private readonly Dictionary<string, double> _scrollOffsets = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Stack<string> _backStack = new();
+    private readonly Stack<string> _forwardStack = new();
+    private bool _navigatingHistory;
     private string? _shownSectionId;
 
     public AdvancedSettingsWindow(MainViewModel viewModel)
@@ -39,6 +42,7 @@ public partial class AdvancedSettingsWindow : Window
         SidebarList.ItemsSource = _sectionsView;
         SourceInitialized += (s, e) => ApplyChrome(_viewModel.CapsuleTheme);
         PreviewKeyDown += AdvancedSettingsWindow_PreviewKeyDown;
+        PreviewMouseUp += AdvancedSettingsWindow_PreviewMouseUp;
         // Settings opened on Home is usually a search for something: the one search box is ready to type in.
         ContentRendered += (s, e) => { if (CurrentSectionId == SettingsSections.Home) SidebarSearchBox.Focus(); };
         ApplyInterfaceScale();
@@ -53,6 +57,11 @@ public partial class AdvancedSettingsWindow : Window
 
     private void AdvancedSettingsWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (!e.Handled && (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt)
+        {
+            if (e.SystemKey == Key.Left || e.Key == Key.Left) { GoBack(); e.Handled = true; return; }
+            if (e.SystemKey == Key.Right || e.Key == Key.Right) { GoForward(); e.Handled = true; return; }
+        }
         if (e.Key != Key.Escape || e.Handled) return;
         if (!string.IsNullOrEmpty(SidebarSearchBox.Text))
         {
@@ -230,6 +239,44 @@ public partial class AdvancedSettingsWindow : Window
         else ShowSection(section);
     }
 
+    private void BackButton_Click(object sender, RoutedEventArgs e) => GoBack();
+    private void ForwardButton_Click(object sender, RoutedEventArgs e) => GoForward();
+
+    private void AdvancedSettingsWindow_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.XButton1) { GoBack(); e.Handled = true; }
+        else if (e.ChangedButton == MouseButton.XButton2) { GoForward(); e.Handled = true; }
+    }
+
+    private void GoBack()
+    {
+        if (_backStack.Count == 0) return;
+        string targetId = _backStack.Pop();
+        if (_shownSectionId != null) _forwardStack.Push(_shownSectionId);
+        NavigateFromHistory(targetId);
+    }
+
+    private void GoForward()
+    {
+        if (_forwardStack.Count == 0) return;
+        string targetId = _forwardStack.Pop();
+        if (_shownSectionId != null) _backStack.Push(_shownSectionId);
+        NavigateFromHistory(targetId);
+    }
+
+    private void NavigateFromHistory(string targetId)
+    {
+        _navigatingHistory = true;
+        try { NavigateTo(targetId); }
+        finally { _navigatingHistory = false; UpdateHistoryButtons(); }
+    }
+
+    private void UpdateHistoryButtons()
+    {
+        BackButton.IsEnabled = _backStack.Count > 0;
+        ForwardButton.IsEnabled = _forwardStack.Count > 0;
+    }
+
     private void SidebarList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SidebarList.SelectedItem is SettingsSection section) ShowSection(section);
@@ -250,13 +297,23 @@ public partial class AdvancedSettingsWindow : Window
             }
             // Each section keeps its own scroll position while the window is open; a section not visited yet starts at the top.
             bool switching = _shownSectionId != section.Id;
-            if (switching && _shownSectionId != null) _scrollOffsets[_shownSectionId] = SectionScroller.VerticalOffset;
+            if (switching && _shownSectionId != null)
+            {
+                _scrollOffsets[_shownSectionId] = SectionScroller.VerticalOffset;
+                if (!_navigatingHistory)
+                {
+                    _backStack.Push(_shownSectionId);
+                    _forwardStack.Clear();
+                }
+            }
             SectionTitle.Text = section.Title;
             SectionDescription.Text = section.Description;
             SectionHost.Content = view;
             _shownSectionId = section.Id;
+            UpdateHistoryButtons();
             if (switching)
             {
+                PlaySectionTransition();
                 double offset = _scrollOffsets.TryGetValue(section.Id, out double saved) ? saved : 0;
                 SectionScroller.ScrollToVerticalOffset(0);
                 // The new content's height is known only after layout; skip the restore if another section was opened meanwhile.
@@ -267,6 +324,20 @@ public partial class AdvancedSettingsWindow : Window
             ScrollToSearchMatch();
         }
         finally { _selecting = false; }
+    }
+
+    private void PlaySectionTransition()
+    {
+        if (!MochiDock.Controls.MotionTokens.AnimationsEnabled) return;
+        var duration = TimeSpan.FromMilliseconds(120);
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        if (SectionHost.RenderTransform is not System.Windows.Media.TranslateTransform shift)
+        {
+            shift = new System.Windows.Media.TranslateTransform();
+            SectionHost.RenderTransform = shift;
+        }
+        SectionHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, duration) { EasingFunction = ease });
+        shift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(6.0, 0.0, duration) { EasingFunction = ease });
     }
 
     // Sections are created on first visit and then kept. Every id in SettingsSections has a view; an unknown id is a missing mapping,

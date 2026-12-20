@@ -284,12 +284,40 @@ public partial class MainViewModel
                 PrayerAudio.Stop();
                 UpdateSettings(x => x.PrayerSoundMode = normalized);
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(IsPrayerSoundAdzan));
                 OnPropertyChanged(nameof(IsPrayerSoundTone));
                 OnPropertyChanged(nameof(IsPrayerSoundSilent));
             }
         }
     }
 
+    public int PrayerAudioVolume
+    {
+        get => MochiDock.Core.PrayerTime.ClampVolumePercent(_settings?.PrayerAudioVolume ?? MochiDock.Core.PrayerTime.DefaultVolumePercent);
+        set
+        {
+            int clamped = MochiDock.Core.PrayerTime.ClampVolumePercent(value);
+            if (_settings == null || _settings.PrayerAudioVolume == clamped) return;
+            UpdateSettings(x => x.PrayerAudioVolume = clamped);
+            PrayerAudio.SetVolume(clamped);
+            OnPropertyChanged();
+        }
+    }
+
+    public string PrayerAudioPath
+    {
+        get => _settings?.PrayerAudioWavPath ?? "";
+        set
+        {
+            string trimmed = (value ?? "").Trim();
+            if (_settings == null || string.Equals(_settings.PrayerAudioWavPath, trimmed, StringComparison.Ordinal)) return;
+            PrayerAudio.Stop();
+            UpdateSettings(x => x.PrayerAudioWavPath = trimmed);
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsPrayerSoundAdzan => PrayerSoundMode == "Adzan";
     public bool IsPrayerSoundTone => PrayerSoundMode == "Tone";
     public bool IsPrayerSoundSilent => PrayerSoundMode == "Silent";
 
@@ -340,6 +368,7 @@ public partial class MainViewModel
     {
         _prayerArrivalUntil = default;
         _prayerArrivalTimer?.Stop();
+        PrayerAudio.Stop();
         NotifyPrayerArrival();
     }
 
@@ -487,7 +516,7 @@ public partial class MainViewModel
     }
     private async Task PlayPrayerEventAsync()
     {
-        try { await PrayerAudio.PlayAsync(PrayerSoundMode); }
+        try { await PrayerAudio.PlayAsync(PrayerSoundMode, PrayerAudioVolume, PrayerAudioPath); }
         catch (Exception ex) { PrayerError = ex.Message; OnPropertyChanged(nameof(PrayerError)); }
     }
     /// <summary>Plays the prayer chime once for the current sound mode (silent plays nothing); used when the user picks Tone.</summary>

@@ -123,18 +123,18 @@
                                 <RowDefinition Height="Auto" MinHeight="26"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Notify" Style="{StaticResource QuickRowLabel}"/>
-                            <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
-                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,10,2" Content="Notification sounds" IsChecked="{Binding EnableSounds, Mode=TwoWay}" />
-                                <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,10,2" Content="Quiet while gaming" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" AutomationProperties.Name="Do not disturb while gaming" ToolTip="Do not disturb while gaming" />
-                                <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Event and task reminders" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" />
-                            </WrapPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,14,2" Content="Sounds" IsChecked="{Binding EnableSounds, Mode=TwoWay}" AutomationProperties.Name="Notification sounds" ToolTip="Notification sounds" />
+                                <CheckBox x:Name="GamingDndCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,14,2" Content="Quiet in games" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" AutomationProperties.Name="Do not disturb while gaming" ToolTip="Do not disturb while gaming" />
+                                <CheckBox x:Name="RemindersCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,0,2" Content="Reminders" Checked="QuickSetting_Changed" Unchecked="QuickSetting_Changed" AutomationProperties.Name="Event and task reminders" ToolTip="Event and task reminders" />
+                            </StackPanel>
                             <TextBlock Grid.Row="1" Text="Mute" Style="{StaticResource QuickRowLabel}"/>
-                            <WrapPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <CheckBox x:Name="MuteWhatsAppCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="WhatsApp" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute WhatsApp" ToolTip="Mute WhatsApp" />
                                 <CheckBox x:Name="MuteEmailCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Email" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute email" ToolTip="Mute email" />
                                 <CheckBox x:Name="MuteDiscordCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Discord" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute Discord" ToolTip="Mute Discord" />
                                 <CheckBox x:Name="MuteAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Margin="0,2,16,2" Content="Other apps" Checked="NotificationSetting_Changed" Unchecked="NotificationSetting_Changed" AutomationProperties.Name="Mute other apps" ToolTip="Mute other apps" />
-                            </WrapPanel>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -165,13 +165,13 @@
                                 <RowDefinition Height="Auto" MinHeight="26"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Theme" Style="{StaticResource QuickRowLabel}"/>
-                            <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <RadioButton x:Name="ThemeClassicRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Default" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeHojichaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Hojicha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeKuroNightRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Kuro Night" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemePenguinRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Penguin" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
                                 <RadioButton x:Name="ThemeMatchaRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Matcha" GroupName="CapsuleThemeGroup" Margin="0,0,14,0" Checked="ThemeRadio_Checked" />
-                            </WrapPanel>
+                            </StackPanel>
                             <TextBlock Grid.Row="1" Text="Mascot" Style="{StaticResource QuickRowLabel}"/>
                             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <ComboBox x:Name="MascotCombo" Style="{StaticResource ModernDarkComboBox}" Height="28" VerticalAlignment="Center" Width="220" HorizontalAlignment="Left"

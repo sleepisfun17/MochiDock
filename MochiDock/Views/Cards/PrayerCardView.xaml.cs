@@ -286,6 +286,21 @@ public partial class PrayerCardView : UserControl
         await ViewModel.UpdatePrayerScheduleAsync();
     }
 
+    private void SoundAdzan_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PrayerSoundMode = "Adzan";
+            UpdateSoundButtonVisuals();
+        }
+    }
+
+    private void StopAudio_Click(object sender, RoutedEventArgs e)
+    {
+        MochiDock.Services.PrayerAudio.Stop();
+        UpdateSoundButtonVisuals();
+    }
+
     private void SoundTone_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel != null)
@@ -311,16 +326,18 @@ public partial class PrayerCardView : UserControl
         string mode = ViewModel?.PrayerSoundMode ?? "Tone";
         HighlightSoundButton(mode switch
         {
+            "Adzan" => SoundAdzanBtn,
             "Silent" => SoundSilentBtn,
             _ => SoundToneBtn
         });
+        StopAudioBtn.Visibility = MochiDock.Services.PrayerAudio.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void HighlightSoundButton(System.Windows.Controls.Button activeBtn)
     {
         // The chosen one is filled with the accent (the same fill as primary buttons); the other is flat and muted. The earlier chip-active
         // fill was almost the colour of the pill itself, so the choice could not be seen.
-        foreach (var button in new[] { SoundToneBtn, SoundSilentBtn })
+        foreach (var button in new[] { SoundAdzanBtn, SoundToneBtn, SoundSilentBtn })
         {
             bool active = ReferenceEquals(button, activeBtn);
             button.Tag = active ? "Selected" : null;

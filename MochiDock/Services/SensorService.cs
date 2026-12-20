@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using MochiDock.Core;
 using LibreHardwareMonitor.Hardware;
 
@@ -11,6 +12,8 @@ namespace MochiDock.Services;
 public sealed class SensorService : IDisposable
 {
     static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan OpenRetryDelay = TimeSpan.FromMinutes(1);
+    static readonly TimeSpan DisplayResetCooldown = TimeSpan.FromSeconds(3);
 
     /// <summary>The PawnIO driver address and the winget command that installs it (shown to the user; never run by the app).</summary>
     public const string PawnIoUrl = "https://pawnio.eu";
@@ -26,14 +29,18 @@ public sealed class SensorService : IDisposable
         }
     }
 
-    readonly object _gate = new();
+    // Non-reentrant gate for all LibreHardwareMonitor Computer open/update/close operations.
+    // Refresh() uses Wait(0) so overlapping timer/thread-pool ticks skip immediately instead of queuing up
+    // or calling native ADL/ADLX/PawnIO APIs concurrently.
+    readonly SemaphoreSlim _refreshGate = new(1, 1);
     Computer? _computer;
     SensorSnapshot _latest = SensorSnapshot.Empty;
     string? _gpuNameHint;
     int _refreshing;
-    bool _disposed;
-    DateTimeOffset _nextOpenAttempt = DateTimeOffset.MinValue;
-    static readonly TimeSpan OpenRetryDelay = TimeSpan.FromMinutes(1);
+    int _gpuSensorsEnabled = 1;
+    volatile bool _disposed;
+    long _lastAttemptUtcTicks;
+    long _nextOpenAttemptUtcTicks;
 
     static readonly object InstancesGate = new();
     static readonly List<WeakReference<SensorService>> Instances = new();
@@ -45,6 +52,24 @@ public sealed class SensorService : IDisposable
         {
             Instances.Add(new WeakReference<SensorService>(this));
         }
+
+        // AMD ADL2 PMLog maps a native shared-memory pointer (pLoggingAddress) that the display driver can unmap
+        // during a display reset, mode/TDR change, or sleep/resume. Closing Computer proactively avoids dereferencing
+        // a dangling pointer in AmdGpu.Update() (uncatchable AccessViolationException in .NET 10).
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+    }
+
+    /// <summary>
+    /// Enables or disables LibreHardwareMonitor GPU sensor polling (<see cref="Computer.IsGpuEnabled"/>).
+    /// Turning this off prevents native AMD ADL/ADLX calls (useful alongside HWiNFO64, FanControl, or unstable drivers)
+    /// while Windows PDH counters and NVML continue to supply GPU load and VRAM.
+    /// </summary>
+    public void SetGpuSensorsEnabled(bool enabled)
+    {
+        int next = enabled ? 1 : 0;
+        if (Interlocked.Exchange(ref _gpuSensorsEnabled, next) == next) return;
+        ResetComputer(TimeSpan.Zero, clearSnapshot: true);
     }
 
     /// <summary>
@@ -56,11 +81,7 @@ public sealed class SensorService : IDisposable
         Interlocked.Increment(ref _suspendDepth);
         foreach (var instance in SnapshotInstances())
         {
-            lock (instance._gate)
-            {
-                try { instance._computer?.Close(); } catch (Exception ex) { AppLog.Warn("Sensors", ex); }
-                instance._computer = null;
-            }
+            instance.ResetComputer(DisplayResetCooldown, clearSnapshot: false);
         }
     }
 
@@ -71,7 +92,43 @@ public sealed class SensorService : IDisposable
         if (depth < 0) Interlocked.Exchange(ref _suspendDepth, 0);
         foreach (var instance in SnapshotInstances())
         {
-            instance._nextOpenAttempt = DateTimeOffset.MinValue;
+            Interlocked.Exchange(ref instance._nextOpenAttemptUtcTicks, 0);
+        }
+    }
+
+    void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        if (Volatile.Read(ref _gpuSensorsEnabled) == 0) return;
+        ResetComputer(DisplayResetCooldown, clearSnapshot: false);
+    }
+
+    void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode is PowerModes.Suspend or PowerModes.Resume)
+            ResetComputer(DisplayResetCooldown, clearSnapshot: false);
+    }
+
+    void ResetComputer(TimeSpan cooldown, bool clearSnapshot)
+    {
+        if (_disposed) return;
+        long nextOpen = cooldown > TimeSpan.Zero ? (DateTimeOffset.UtcNow + cooldown).UtcTicks : 0;
+        Interlocked.Exchange(ref _nextOpenAttemptUtcTicks, nextOpen);
+
+        try { _refreshGate.Wait(); }
+        catch (ObjectDisposedException) { return; }
+        try
+        {
+            if (_disposed) return;
+            CloseComputerUnsafe();
+            if (clearSnapshot)
+            {
+                Volatile.Write(ref _latest, SensorSnapshot.Empty);
+                Interlocked.Exchange(ref _lastAttemptUtcTicks, 0);
+            }
+        }
+        finally
+        {
+            _refreshGate.Release();
         }
     }
 
@@ -94,11 +151,19 @@ public sealed class SensorService : IDisposable
     /// <summary>The most recent snapshot. Never blocks; schedules a background refresh when stale.</summary>
     public SensorSnapshot Latest(string? gpuNameHint)
     {
-        _gpuNameHint = gpuNameHint;
+        Volatile.Write(ref _gpuNameHint, gpuNameHint);
         var snapshot = Volatile.Read(ref _latest);
-        if (!_disposed && Volatile.Read(ref _suspendDepth) == 0
-            && DateTimeOffset.UtcNow >= _nextOpenAttempt && DateTimeOffset.UtcNow - snapshot.CapturedAt > RefreshInterval
-            && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
+        if (_disposed || Volatile.Read(ref _suspendDepth) > 0) return snapshot;
+
+        long nowTicks = DateTimeOffset.UtcNow.UtcTicks;
+        if (nowTicks < Interlocked.Read(ref _nextOpenAttemptUtcTicks)) return snapshot;
+
+        // Check both the last successful capture and the last attempt timestamp so a failed/skipped refresh
+        // never triggers a tight retry loop on every caller tick.
+        long lastTicks = Math.Max(snapshot.CapturedAt.UtcTicks, Interlocked.Read(ref _lastAttemptUtcTicks));
+        if (nowTicks - lastTicks < RefreshInterval.Ticks) return snapshot;
+
+        if (Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
         {
             Task.Run(Refresh);
         }
@@ -107,42 +172,76 @@ public sealed class SensorService : IDisposable
 
     void Refresh()
     {
+        bool acquired = false;
         try
         {
-            lock (_gate)
-            {
-                if (_disposed || Volatile.Read(ref _suspendDepth) > 0) return;
-                if (_computer is null && !Open()) return;
+            if (_disposed) return;
+            // Non-reentrant guard: if a refresh or driver reset already holds the gate, skip this tick immediately.
+            acquired = _refreshGate.Wait(0);
+            if (!acquired) return;
 
-                var raw = new List<RawSensor>();
-                foreach (var hardware in _computer!.Hardware) Collect(hardware, raw);
-                Volatile.Write(ref _latest, SensorPicker.Pick(raw, _gpuNameHint, DateTimeOffset.UtcNow));
-            }
+            if (_disposed || Volatile.Read(ref _suspendDepth) > 0) return;
+            if (DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _nextOpenAttemptUtcTicks)) return;
+            if (_computer is null && !Open()) return;
+            if (_computer is null) return; // Neither CPU (PawnIO) nor GPU sensors are enabled.
+
+            var raw = new List<RawSensor>();
+            foreach (var hardware in _computer.Hardware) Collect(hardware, raw);
+            Volatile.Write(ref _latest, SensorPicker.Pick(raw, Volatile.Read(ref _gpuNameHint), DateTimeOffset.UtcNow));
         }
+        catch (ObjectDisposedException) { }
         catch (Exception ex) { AppLog.Warn("Sensors", ex); }
-        finally { Volatile.Write(ref _refreshing, 0); }
+        finally
+        {
+            Interlocked.Exchange(ref _lastAttemptUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
+            if (acquired) _refreshGate.Release();
+            Volatile.Write(ref _refreshing, 0);
+        }
     }
 
     bool Open()
     {
         try
         {
-            if (!LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled)
+            bool pawnIoInstalled = IsPawnIoInstalled;
+            bool enableGpu = Volatile.Read(ref _gpuSensorsEnabled) != 0;
+
+            // Without PawnIO, LibreHardwareMonitorLib 0.9.6 exposes no CPU temperature or package power sensors,
+            // so enabling IsCpuEnabled only burns background CPU polling unused load/clock counters.
+            bool enableCpu = pawnIoInstalled;
+
+            if (!pawnIoInstalled)
                 AppLog.Warn("Sensors", "PawnIO driver is not installed, so CPU temperature stays estimated. GPU sensors do not need it.");
 
-            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
+            if (!enableCpu && !enableGpu)
+            {
+                Interlocked.Exchange(ref _nextOpenAttemptUtcTicks, (DateTimeOffset.UtcNow + OpenRetryDelay).UtcTicks);
+                AppLog.Warn("Sensors", "Hardware sensor polling is idle (PawnIO not installed and GPU hardware sensors disabled).");
+                return true;
+            }
+
+            // Enable only the hardware groups MochiDock actually reads (CPU when PawnIO is available, GPU when enabled).
+            // Memory, Motherboard, Storage, Network, Controller, Battery, and PSU remain disabled.
+            var computer = new Computer { IsCpuEnabled = enableCpu, IsGpuEnabled = enableGpu };
             computer.Open();
             _computer = computer;
-            AppLog.Warn("Sensors", "Sensor reader started: " + string.Join(", ", computer.Hardware.Select(h => h.HardwareType + ":" + h.Name)));
+            AppLog.Warn("Sensors", $"Sensor reader started (CPU={enableCpu}, GPU={enableGpu}): " + string.Join(", ", computer.Hardware.Select(h => h.HardwareType + ":" + h.Name)));
             return true;
         }
         catch (Exception ex)
         {
             // Try again in a minute: the driver may have been installed or started since.
-            _nextOpenAttempt = DateTimeOffset.UtcNow + OpenRetryDelay;
+            Interlocked.Exchange(ref _nextOpenAttemptUtcTicks, (DateTimeOffset.UtcNow + OpenRetryDelay).UtcTicks);
             AppLog.Warn("Sensors", ex);
             return false;
         }
+    }
+
+    void CloseComputerUnsafe()
+    {
+        if (_computer is null) return;
+        try { _computer.Close(); } catch (Exception ex) { AppLog.Warn("Sensors", ex); }
+        _computer = null;
     }
 
     static void Collect(IHardware hardware, List<RawSensor> output)
@@ -157,11 +256,20 @@ public sealed class SensorService : IDisposable
 
     public void Dispose()
     {
-        lock (_gate)
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+
+        _refreshGate.Wait();
+        try
         {
+            if (_disposed) return;
             _disposed = true;
-            try { _computer?.Close(); } catch (Exception ex) { AppLog.Warn("Sensors", ex); }
-            _computer = null;
+            CloseComputerUnsafe();
         }
+        finally
+        {
+            _refreshGate.Release();
+        }
+        _refreshGate.Dispose();
     }
 }

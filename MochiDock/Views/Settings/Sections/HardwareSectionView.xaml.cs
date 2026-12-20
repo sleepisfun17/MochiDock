@@ -44,7 +44,16 @@ public partial class HardwareSectionView : SettingsSectionBase
             }
             finally { _syncingTempColors = false; }
             UpdatePawnIoStatus();
+            var unit = TaskbarStyle.ParseNetworkUnit(vm.Taskbar.NetworkUnit);
+            UnitBytesRadio.IsChecked = unit == TaskbarNetworkUnit.Bytes;
+            UnitBitsRadio.IsChecked = unit == TaskbarNetworkUnit.Bits;
         }
+    }
+
+    private void NetUnit_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        ViewModel.Taskbar.NetworkUnit = UnitBitsRadio.IsChecked == true ? "Bits" : "Bytes";
     }
 
     private void OpenTaskbarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar);

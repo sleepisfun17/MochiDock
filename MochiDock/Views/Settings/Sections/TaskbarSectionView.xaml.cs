@@ -27,8 +27,6 @@ public partial class TaskbarSectionView : SettingsSectionBase
     private static readonly double[] FontSizeChoices = { 0, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24 };
     private static readonly int[] BlockSpacingChoices = { 0, 6, 8, 10, 12, 16, 20, 24, 32 };
     private static readonly int[] RefreshChoices = { 1, 2, 3 };
-    private static readonly int[] PrayerApproachChoices = { 0, 5, 10, 15, 20, 30, 60 };
-    private static readonly int[] PrayerElapsedChoices = { 0, 10, 15, 20, 30, 45, 60 };
 
     private static readonly TaskbarSnapshot PreviewFallback = new()
     {
@@ -119,9 +117,6 @@ public partial class TaskbarSectionView : SettingsSectionBase
         SelectFontSize(vm.Taskbar.FontSize);
         SelectBlockSpacing(vm.Taskbar.BlockSpacing);
         SelectBatteryLayout(vm.Taskbar.BatteryLayout);
-        SelectPrayerDisplay(vm.Taskbar.PrayerDisplay);
-        SelectMinutesCombo(PrayerApproachCombo, vm.Taskbar.PrayerApproachMinutes);
-        SelectMinutesCombo(PrayerElapsedCombo, vm.Taskbar.PrayerElapsedMinutes);
         SelectRefreshSeconds(vm.Taskbar.RefreshSeconds);
 
         BoldCheck.IsChecked = vm.Taskbar.FontBold;
@@ -133,10 +128,6 @@ public partial class TaskbarSectionView : SettingsSectionBase
         ArrowClassicRadio.IsChecked = arrows == TaskbarArrowStyle.Arrow;
         ArrowTriangleRadio.IsChecked = arrows == TaskbarArrowStyle.Triangle;
         ArrowEmojiRadio.IsChecked = arrows == TaskbarArrowStyle.Emoji;
-
-        var unit = TaskbarStyle.ParseNetworkUnit(vm.Taskbar.NetworkUnit);
-        UnitBytesRadio.IsChecked = unit == TaskbarNetworkUnit.Bytes;
-        UnitBitsRadio.IsChecked = unit == TaskbarNetworkUnit.Bits;
 
         var weatherIcon = TaskbarStyle.ParseWeatherIconStyle(vm.Taskbar.WeatherIcon);
         WeatherIconEmojiRadio.IsChecked = weatherIcon == TaskbarWeatherIconStyle.Emoji;
@@ -208,14 +199,6 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ("Auto (1 big, 2+ stacked)", "Auto"),
             ("Side by side (classic)", "Horizontal"),
             ("Always stacked (2-line)", "Stacked"));
-
-        AddComboItems(PrayerDisplayCombo,
-            ("Time & remaining (Asr 15:20 / in 1h 25m)", "TimeAndRemaining"),
-            ("Remaining only (Asr / in 1h 25m)", "Remaining"),
-            ("Time only (Asr / 15:20)", "Time"));
-
-        PopulateMinutesCombo(PrayerApproachCombo, PrayerApproachChoices);
-        PopulateMinutesCombo(PrayerElapsedCombo, PrayerElapsedChoices);
     }
 
     private void PopulateMonitorCombo(string currentMonitor)
@@ -303,41 +286,6 @@ public partial class TaskbarSectionView : SettingsSectionBase
                 return;
             }
         }
-    }
-
-    private void SelectPrayerDisplay(string display)
-    {
-        string target = TaskbarStyle.FormatPrayerDisplay(TaskbarStyle.ParsePrayerDisplay(display));
-        foreach (ComboBoxItem item in PrayerDisplayCombo.Items)
-        {
-            if (string.Equals(item.Tag as string, target, StringComparison.OrdinalIgnoreCase))
-            {
-                PrayerDisplayCombo.SelectedItem = item;
-                return;
-            }
-        }
-    }
-
-    private static void PopulateMinutesCombo(ComboBox combo, int[] choices)
-    {
-        foreach (int min in choices)
-            combo.Items.Add(new ComboBoxItem { Content = min <= 0 ? "Off" : $"{min} min", Tag = min });
-    }
-
-    private static void SelectMinutesCombo(ComboBox combo, int minutes)
-    {
-        int clamped = TaskbarStyle.ClampPrayerWindowMinutes(minutes);
-        foreach (ComboBoxItem item in combo.Items)
-        {
-            if (item.Tag is int m && m == clamped)
-            {
-                combo.SelectedItem = item;
-                return;
-            }
-        }
-        var custom = new ComboBoxItem { Content = $"{clamped} min", Tag = clamped };
-        combo.Items.Add(custom);
-        combo.SelectedItem = custom;
     }
 
     // ---- Live preview ----------------------------------------------------------------------------------------------------------------------
@@ -683,39 +631,12 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ViewModel.Taskbar.BatteryLayout = layout;
     }
 
-    private void PrayerDisplay_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (Loading || ViewModel == null) return;
-        if (PrayerDisplayCombo.SelectedItem is ComboBoxItem item && item.Tag is string display)
-            ViewModel.Taskbar.PrayerDisplay = display;
-    }
-
-    private void PrayerApproach_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (Loading || ViewModel == null) return;
-        if (PrayerApproachCombo.SelectedItem is ComboBoxItem item && item.Tag is int min)
-            ViewModel.Taskbar.PrayerApproachMinutes = min;
-    }
-
-    private void PrayerElapsed_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (Loading || ViewModel == null) return;
-        if (PrayerElapsedCombo.SelectedItem is ComboBoxItem item && item.Tag is int min)
-            ViewModel.Taskbar.PrayerElapsedMinutes = min;
-    }
-
     private void Arrows_Checked(object sender, RoutedEventArgs e)
     {
         if (Loading || ViewModel == null) return;
         if (ArrowEmojiRadio.IsChecked == true) ViewModel.Taskbar.NetworkArrows = "Emoji";
         else if (ArrowTriangleRadio.IsChecked == true) ViewModel.Taskbar.NetworkArrows = "Triangle";
         else ViewModel.Taskbar.NetworkArrows = "Arrow";
-    }
-
-    private void NetUnit_Checked(object sender, RoutedEventArgs e)
-    {
-        if (Loading || ViewModel == null) return;
-        ViewModel.Taskbar.NetworkUnit = UnitBitsRadio.IsChecked == true ? "Bits" : "Bytes";
     }
 
     private void WeatherIcon_Checked(object sender, RoutedEventArgs e)

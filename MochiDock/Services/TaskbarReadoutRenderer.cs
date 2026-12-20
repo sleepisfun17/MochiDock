@@ -31,6 +31,8 @@ public static class TaskbarReadoutRenderer
     static readonly Color DarkText = Color.FromRgb(0xFF, 0xFF, 0xFF);
     static readonly Color LightWarn = Color.FromRgb(0xC4, 0x2B, 0x1C);
     static readonly Color DarkWarn = Color.FromRgb(0xFF, 0x5A, 0x5A);
+    static readonly Color LightActive = Color.FromRgb(0x0F, 0x7B, 0x4E);
+    static readonly Color DarkActive = Color.FromRgb(0x3D, 0xD6, 0x8C);
     static readonly Color BoltBlue = Color.FromRgb(0x3B, 0x9E, 0xFF);
     static readonly Color LightPlate = Color.FromArgb(240, 243, 243, 243);
     static readonly Color DarkPlate = Color.FromArgb(240, 32, 32, 32);
@@ -111,6 +113,7 @@ public static class TaskbarReadoutRenderer
         var labelBase = ResolveInkColor(style?.LabelColorHex, darkTaskbar);
         var valueBase = ResolveInkColor(style?.ValueColorHex, darkTaskbar);
         var warnBase = WarnColor(darkTaskbar);
+        var activeBase = darkTaskbar ? DarkActive : LightActive;
 
         FormattedText Text(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, textFace, size, new SolidColorBrush(color), scale);
         FormattedText Icon(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, iconFace, size, new SolidColorBrush(color), scale);
@@ -184,6 +187,10 @@ public static class TaskbarReadoutRenderer
                         break;
                     case TaskbarBlockKind.Network:
                         protoVal = rawLine.EndsWith("b/s", StringComparison.Ordinal) ? "999.9 Mb/s" : "999.9 MB/s";
+                        break;
+                    case TaskbarBlockKind.Prayer:
+                        // Reserve enough width so alternating "HH:mm" <-> "in Xh Ym" and live "mm:ss" never jitter neighboring blocks.
+                        protoVal = labelText.EndsWith(" ") ? "88:88" : "in 9h 59m";
                         break;
                 }
                 return protoVal.Length == 0 ? 0 : prefix + MeasureWidth(protoVal);
@@ -260,11 +267,35 @@ public static class TaskbarReadoutRenderer
                 dc.DrawRoundedRectangle(new SolidColorBrush(darkTaskbar ? DarkPlate : LightPlate), null, new Rect(0, 4, pixelWidth / scale, Math.Max(1, heightDip - 8)), 6, 6);
 
             double x = padding;
+            var prayerAlertStyle = style?.PrayerAlertStyle ?? TaskbarPrayerAlertStyle.Pill;
+            bool prayerPulseOn = style?.PrayerPulseOn ?? false;
             for (int i = 0; i < layout.Count; i++)
             {
                 var (block, lines, blockWidth) = layout[i];
                 double total = lines.Sum(l => l.Height);
                 double y = (heightDip - total) / 2;
+                if ((block.HighlightPill || block.HighlightElapsedPill) && prayerAlertStyle != TaskbarPrayerAlertStyle.TextOnly)
+                {
+                    bool isWarn = block.HighlightPill;
+                    var tint = isWarn ? warnBase : activeBase;
+                    bool strong = isWarn && prayerAlertStyle == TaskbarPrayerAlertStyle.PillPulse && prayerPulseOn;
+                    byte fillAlpha = darkTaskbar
+                        ? (strong ? (byte)96 : (byte)56)
+                        : (strong ? (byte)64 : (byte)36);
+                    byte borderAlpha = darkTaskbar
+                        ? (strong ? (byte)200 : (byte)110)
+                        : (strong ? (byte)180 : (byte)95);
+                    var pillFill = new SolidColorBrush(Color.FromArgb(fillAlpha, tint.R, tint.G, tint.B));
+                    var pillBorder = new Pen(new SolidColorBrush(Color.FromArgb(borderAlpha, tint.R, tint.G, tint.B)), 1.0);
+                    double pillPadX = Math.Max(4, Math.Round(fontSize * 0.35));
+                    double pillPadY = 2;
+                    var pillRect = new Rect(
+                        x - pillPadX,
+                        Math.Max(2, y - pillPadY),
+                        blockWidth + pillPadX * 2,
+                        Math.Min(heightDip - 4, total + pillPadY * 2));
+                    dc.DrawRoundedRectangle(pillFill, pillBorder, pillRect, 5, 5);
+                }
                 bool alignValueRight = stableWidth && block.Kind != TaskbarBlockKind.Batteries && block.Kind != TaskbarBlockKind.Prayer && block.Kind != TaskbarBlockKind.Weather;
                 foreach (var line in lines)
                 {

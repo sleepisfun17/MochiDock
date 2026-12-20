@@ -71,6 +71,30 @@ public partial class MainWindow
                 menu.Items.Add(Item(openLabel, openIcon, () => _viewModel.OpenTaskbarBlock(k)));
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
                     menu.Items.Add(Item("Refresh device batteries", null, () => _viewModel.Battery.RefreshDevices()));
+                if (k == MochiDock.Core.TaskbarBlockKind.Prayer)
+                {
+                    var alertMenu = new MenuItem { Header = "Alert style", Style = itemStyle };
+                    string curStyle = _viewModel.Taskbar.PrayerAlertStyle;
+                    foreach (var (label, value) in new[] { ("Tinted pill", "Pill"), ("Tinted pill (pulsing)", "PillPulse"), ("Text only", "TextOnly") })
+                    {
+                        var sub = new MenuItem { Header = label, IsCheckable = true, IsChecked = string.Equals(curStyle, value, StringComparison.OrdinalIgnoreCase), Style = itemStyle };
+                        string captured = value;
+                        sub.Click += (_, _) => _viewModel.Taskbar.PrayerAlertStyle = captured;
+                        alertMenu.Items.Add(sub);
+                    }
+                    menu.Items.Add(alertMenu);
+
+                    var altMenu = new MenuItem { Header = "Alternate remaining", Style = itemStyle };
+                    int curAlt = _viewModel.Taskbar.PrayerAlternateSeconds;
+                    foreach (var (label, seconds) in new[] { ("Off", 0), ("5s", 5), ("10s", 10), ("15s", 15), ("30s", 30) })
+                    {
+                        var sub = new MenuItem { Header = label, IsCheckable = true, IsChecked = curAlt == seconds, Style = itemStyle };
+                        int captured = seconds;
+                        sub.Click += (_, _) => _viewModel.Taskbar.PrayerAlternateSeconds = captured;
+                        altMenu.Items.Add(sub);
+                    }
+                    menu.Items.Add(altMenu);
+                }
 
                 var targetZone = _viewModel.Taskbar.GetBlockZone(k) == MochiDock.Core.TaskbarZone.Left
                     ? MochiDock.Core.TaskbarZone.Right
@@ -79,6 +103,12 @@ public partial class MainWindow
                     () => _viewModel.Taskbar.SetBlockZone(k, targetZone)));
 
                 menu.Items.Add(new Separator { Style = sepStyle });
+                if (k == MochiDock.Core.TaskbarBlockKind.Prayer)
+                    menu.Items.Add(Item("Prayer settings…", "NavMoon", () => App.OpenSettings(MochiDock.Core.SettingsSections.Location)));
+                else if (k == MochiDock.Core.TaskbarBlockKind.Weather)
+                    menu.Items.Add(Item("Weather settings…", "NavWeather", () => App.OpenSettings(MochiDock.Core.SettingsSections.Location)));
+                else if (k is MochiDock.Core.TaskbarBlockKind.System or MochiDock.Core.TaskbarBlockKind.MemoryDisk or MochiDock.Core.TaskbarBlockKind.Network or MochiDock.Core.TaskbarBlockKind.Batteries)
+                    menu.Items.Add(Item("Hardware settings…", "NavGauge", () => App.OpenSettings(MochiDock.Core.SettingsSections.Hardware)));
                 menu.Items.Add(Item("Taskbar settings…", "NavGear", () => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar)));
                 menu.Items.Add(Item("Settings…", "NavGear", () => App.OpenSettings()));
                 menu.Items.Add(new Separator { Style = sepStyle });

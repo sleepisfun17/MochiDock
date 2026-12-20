@@ -541,21 +541,43 @@ public class TaskbarReadoutsTests
 
         var warn10 = Assert.Single(TaskbarReadouts.Build(snap with { PrayerRemaining = TimeSpan.FromMinutes(10) }, new TaskbarOptions { Prayer = true }));
         Assert.True(warn10.BottomWarn);
+        Assert.True(warn10.HighlightPill);
+        Assert.Equal(("Maghrib 16:40", "10:00"), (warn10.Top, warn10.Bottom));
         var noWarn11 = Assert.Single(TaskbarReadouts.Build(snap with { PrayerRemaining = TimeSpan.FromMinutes(11) }, new TaskbarOptions { Prayer = true }));
         Assert.False(noWarn11.BottomWarn);
+        Assert.False(noWarn11.HighlightPill);
 
-        // Even in Time only mode, an approaching prayer within PrayerWarnMinutes switches bottom to the highlighted countdown.
+        // Even in Time only mode, an approaching prayer within PrayerWarnMinutes switches to name+time on top and live mm:ss countdown below.
         var timeModeClose = Assert.Single(TaskbarReadouts.Build(
             snap with { PrayerRemaining = TimeSpan.FromMinutes(8) },
             new TaskbarOptions { Prayer = true, PrayerDisplay = TaskbarPrayerDisplay.Time, PrayerWarnMinutes = 10 }));
-        Assert.Equal(("Maghrib", "in 8m"), (timeModeClose.Top, timeModeClose.Bottom));
+        Assert.Equal(("Maghrib 16:40", "08:00"), (timeModeClose.Top, timeModeClose.Bottom));
         Assert.True(timeModeClose.BottomWarn);
+        Assert.True(timeModeClose.HighlightPill);
+
+        // Alternate phase in Time mode shows relative time outside the approach window.
+        var timeModeAlt = Assert.Single(TaskbarReadouts.Build(
+            snap,
+            new TaskbarOptions { Prayer = true, PrayerDisplay = TaskbarPrayerDisplay.Time, PrayerShowAlternateRemaining = true }));
+        Assert.Equal(("Maghrib", "in 1h 25m"), (timeModeAlt.Top, timeModeAlt.Bottom));
+        Assert.False(timeModeAlt.BottomWarn);
+        Assert.False(timeModeAlt.HighlightPill);
 
         var timeModeApproachOff = Assert.Single(TaskbarReadouts.Build(
             snap with { PrayerRemaining = TimeSpan.FromMinutes(8) },
             new TaskbarOptions { Prayer = true, PrayerDisplay = TaskbarPrayerDisplay.Time, PrayerWarnMinutes = 0 }));
         Assert.Equal(("Maghrib", "16:40"), (timeModeApproachOff.Top, timeModeApproachOff.Bottom));
         Assert.False(timeModeApproachOff.BottomWarn);
+        Assert.False(timeModeApproachOff.HighlightPill);
+
+        Assert.Equal("04:59", TaskbarReadouts.FormatPrayerLiveCountdown(TimeSpan.FromSeconds(299)));
+        Assert.Equal("00:42", TaskbarReadouts.FormatPrayerLiveCountdown(TimeSpan.FromSeconds(42)));
+        Assert.Equal("00:00", TaskbarReadouts.FormatPrayerLiveCountdown(TimeSpan.Zero));
+        Assert.Equal(TaskbarPrayerAlertStyle.Pill, TaskbarStyle.ParsePrayerAlertStyle(null));
+        Assert.Equal(TaskbarPrayerAlertStyle.TextOnly, TaskbarStyle.ParsePrayerAlertStyle("TextOnly"));
+        Assert.Equal(TaskbarPrayerAlertStyle.PillPulse, TaskbarStyle.ParsePrayerAlertStyle("PillPulse"));
+        Assert.Equal(0, TaskbarStyle.ClampPrayerAlternateSeconds(-5));
+        Assert.Equal(60, TaskbarStyle.ClampPrayerAlternateSeconds(120));
     }
 
     [Theory]
@@ -589,8 +611,9 @@ public class TaskbarReadoutsTests
         var activeTimeMode = Assert.Single(TaskbarReadouts.Build(
             baseSnap,
             new TaskbarOptions { Prayer = true, PrayerDisplay = TaskbarPrayerDisplay.Time, PrayerElapsedMinutes = 15 }));
-        Assert.Equal(("Asr", "+5m"), (activeTimeMode.Top, activeTimeMode.Bottom));
+        Assert.Equal(("Asr 14:27", "+5m"), (activeTimeMode.Top, activeTimeMode.Bottom));
         Assert.False(activeTimeMode.BottomWarn);
+        Assert.True(activeTimeMode.HighlightElapsedPill);
         Assert.Contains("Current prayer: Asr (14:27, +5m)", activeTimeMode.Tooltip);
         Assert.Contains("Next prayer: Maghrib at 16:48", activeTimeMode.Tooltip);
 
@@ -613,8 +636,9 @@ public class TaskbarReadoutsTests
         var approachWins = Assert.Single(TaskbarReadouts.Build(
             baseSnap with { PrayerRemaining = TimeSpan.FromMinutes(7) },
             new TaskbarOptions { Prayer = true, PrayerDisplay = TaskbarPrayerDisplay.Time, PrayerWarnMinutes = 10, PrayerElapsedMinutes = 15 }));
-        Assert.Equal(("Maghrib", "in 7m"), (approachWins.Top, approachWins.Bottom));
+        Assert.Equal(("Maghrib 16:48", "07:00"), (approachWins.Top, approachWins.Bottom));
         Assert.True(approachWins.BottomWarn);
+        Assert.True(approachWins.HighlightPill);
     }
 
     [Fact]

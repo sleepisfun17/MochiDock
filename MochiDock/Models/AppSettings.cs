@@ -52,6 +52,8 @@ public class AppSettings
     public string TaskbarPrayerDisplay { get; set; } = "TimeAndRemaining";
     public int TaskbarPrayerApproachMinutes { get; set; } = 10;
     public int TaskbarPrayerElapsedMinutes { get; set; } = 15;
+    public int TaskbarPrayerAlternateSeconds { get; set; } = MochiDock.Core.TaskbarStyle.DefaultPrayerAlternateSeconds;
+    public string TaskbarPrayerAlertStyle { get; set; } = "Pill";
     public string TaskbarWeatherIcon { get; set; } = "Emoji";
     public bool ShowAiUsageTab { get; set; } = false;
     public bool ShowScriptTab { get; set; } = false;
@@ -82,6 +84,8 @@ public class AppSettings
     /// <summary>Minutes without input before OLED care dims the compact pill; 0 never dims (MochiDock.Core.OledCarePolicy.DimAfterChoices).</summary>
     public int OledDimAfterMinutes { get; set; } = MochiDock.Core.OledCarePolicy.DefaultDimAfterMinutes;
     public bool EnableHardwareAlerts { get; set; } = true;
+    /// <summary>Poll GPU temperature, clock and power through LibreHardwareMonitorLib (AMD ADL / GPU driver APIs). Turn off if a display driver or another monitor (HWiNFO64, FanControl) conflicts; GPU load and VRAM still use Windows counters / NVML.</summary>
+    public bool EnableGpuHardwareSensors { get; set; } = true;
     // Silent capsule notices when the charger is connected / removed and when the battery runs low (laptops only).
     public bool EnablePowerAlerts { get; set; } = true;
     public double? IslandHorizontalRatio { get; set; } = null;
@@ -371,6 +375,7 @@ public class AppSettings
     public bool EnableAdhanAudio { get; set; } = false;
     public string PrayerAudioWavPath { get; set; } = "";
     public int PrayerAudioVersion { get; set; }
+    public int PrayerAudioVolume { get; set; } = MochiDock.Core.PrayerTime.DefaultVolumePercent;
     public string PrayerSoundMode { get; set; } = "Tone"; // "Adzan", "Tone", "Silent"
     public bool EnablePrayerPreNotification { get; set; } = true;
     public bool ShowPrayerInCapsule { get; set; } = true;
@@ -548,6 +553,8 @@ public class AppSettings
         TaskbarNetworkUnit ??= "Bytes";
         TaskbarBatteryLayout ??= "Auto";
         TaskbarPrayerDisplay ??= "TimeAndRemaining";
+        TaskbarPrayerAlertStyle = MochiDock.Core.TaskbarStyle.FormatPrayerAlertStyle(MochiDock.Core.TaskbarStyle.ParsePrayerAlertStyle(TaskbarPrayerAlertStyle));
+        TaskbarPrayerAlternateSeconds = MochiDock.Core.TaskbarStyle.ClampPrayerAlternateSeconds(TaskbarPrayerAlternateSeconds);
         TaskbarWeatherIcon ??= "Emoji";
         TargetMonitor ??= "";
         DockStyle = string.IsNullOrWhiteSpace(DockStyle) ? "Floating" : DockStyle;
@@ -588,6 +595,7 @@ public class AppSettings
         DateFormat = string.IsNullOrWhiteSpace(DateFormat) ? "Automatic" : DateFormat;
         PrayerCalculationMethod = string.IsNullOrWhiteSpace(PrayerCalculationMethod) ? "Kemenag" : PrayerCalculationMethod;
         PrayerAudioWavPath ??= "";
+        PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
         PrayerSoundMode ??= "Tone";
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);

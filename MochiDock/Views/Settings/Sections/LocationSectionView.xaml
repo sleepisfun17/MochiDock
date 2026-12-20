@@ -38,11 +38,30 @@
                         <ComboBoxItem Content="Karachi (Pakistan)" Tag="Karachi"/>
                     </ComboBox>
                 </s:SettingRow>
-                <s:SettingRow Label="Prayer sound" Description="What plays when a prayer time arrives.">
-                    <ComboBox x:Name="SoundCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" SelectionChanged="Sound_SelectionChanged">
-                        <ComboBoxItem Content="Silent" Tag="Silent"/>
-                        <ComboBoxItem Content="Tone" Tag="Tone"/>
-                    </ComboBox>
+                <s:SettingRow Label="Prayer sound" Description="What plays when a prayer time arrives. Adzan falls back to Tone if no file is found.">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox x:Name="SoundCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="Sound_SelectionChanged">
+                            <ComboBoxItem Content="Silent" Tag="Silent"/>
+                            <ComboBoxItem Content="Tone" Tag="Tone"/>
+                            <ComboBoxItem Content="Adzan (audio file)" Tag="Adzan"/>
+                        </ComboBox>
+                        <Button x:Name="PreviewSoundBtn" Style="{StaticResource ActionButton}" Content="Preview" Click="PreviewSound_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="AdzanFileRow" Label="Adzan audio file" Description="Choose an MP3, WAV, M4A, or WMA Adzan recording from your PC.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock x:Name="AdzanFileText" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource ActionButton}" Content="Choose file…" Click="ChooseAdzanFile_Click" Margin="0"/>
+                            <Button x:Name="ClearAdzanBtn" Style="{StaticResource ActionButton}" Content="Clear" Click="ClearAdzanFile_Click" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="PrayerVolumeRow" Label="Prayer sound volume" Description="Volume for both Tone and Adzan playback.">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="PrayerVolumeSlider" Style="{StaticResource ModernDarkSlider}" Width="180" Minimum="0" Maximum="100" ValueChanged="PrayerVolume_Changed"/>
+                        <TextBlock x:Name="PrayerVolumeText" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
                     <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
@@ -64,10 +83,34 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Taskbar readout" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Show next prayer on taskbar" Description="Display the prayer countdown block beside the Windows tray (reorder or pick Left/Right in Taskbar).">
+                    <CheckBox IsChecked="{Binding Taskbar.ShowPrayer, Mode=TwoWay}" IsEnabled="{Binding EnablePrayerTimes}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Show next prayer on taskbar"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Next prayer display" Description="Show the scheduled time, remaining countdown, or both.">
+                    <ComboBox x:Name="PrayerDisplayCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerDisplay_Changed" AutomationProperties.Name="Next prayer taskbar display"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Alternate with remaining time" Description="In Time only mode, flip between the scheduled time and 'in Xh Ym' on this interval.">
+                    <ComboBox x:Name="PrayerAlternateCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerAlternate_Changed" AutomationProperties.Name="Alternate prayer time with remaining interval"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Countdown before prayer" Description="Show '&lt;Name&gt; HH:mm' and a live mm:ss countdown (in all modes) when the next prayer is within this window.">
+                    <ComboBox x:Name="PrayerApproachCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerApproach_Changed" AutomationProperties.Name="Countdown window before next prayer"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Show current prayer after start" Description="Show '&lt;Name&gt; HH:mm' and elapsed time (for example '+5m') with a green highlight for this long after it begins.">
+                    <ComboBox x:Name="PrayerElapsedCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerElapsed_Changed" AutomationProperties.Name="Show current prayer elapsed duration"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Alert highlight style" Description="How the approaching (red) and current (green) prayer windows stand out on the taskbar.">
+                    <ComboBox x:Name="PrayerAlertStyleCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerAlertStyle_Changed" AutomationProperties.Name="Taskbar prayer alert highlight style"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
         <WrapPanel>
             <Button Style="{StaticResource ActionButton}" Content="Capsule weather and prayer" Tag="capsule" Click="Link_Click" Margin="0,0,8,8"/>
-            <Button Style="{StaticResource ActionButton}" Content="Taskbar weather and prayer" Tag="taskbar" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Taskbar layout &amp; order" Tag="taskbar" Click="Link_Click" Margin="0,0,8,8"/>
         </WrapPanel>
     </StackPanel>
 </s:SettingsSectionBase>

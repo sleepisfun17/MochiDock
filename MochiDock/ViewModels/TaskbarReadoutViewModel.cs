@@ -49,6 +49,10 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     // The sampler runs only while a CPU, GPU, memory, disk or network item is on; prayer, weather and battery blocks refresh when their own
     // data changes, with no polling. It pauses while the PC is locked or the display is off, and stops with the dock.
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _prayerTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _showAlternatePrayerRemaining;
+    private bool _prayerPulseOn;
+    private int _prayerAlternateElapsedSeconds;
     private TaskbarSample _sample = new();
     private IReadOnlyList<TaskbarBlock> _leftBlocks = Array.Empty<TaskbarBlock>();
     private IReadOnlyList<TaskbarBlock> _rightBlocks = Array.Empty<TaskbarBlock>();
@@ -62,6 +66,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _timer.Tick += (_, _) => Tick();
+        _prayerTimer.Tick += (_, _) => OnPrayerTick();
     }
 
     private AppSettings S => _host.Settings;
@@ -107,6 +112,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     {
         _stopped = true;
         _timer.Stop();
+        _prayerTimer.Stop();
     }
 
     /// <summary>After import or reload replaced every setting: refreshes all bindings, the sampler and the blocks.</summary>
@@ -121,7 +127,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
 
     private void OnHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ITaskbarReadoutHost.CurrentPrayerSchedule)) { HookSchedule(); RefreshBlocks(); }
+        if (e.PropertyName == nameof(ITaskbarReadoutHost.CurrentPrayerSchedule)) { HookSchedule(); ApplyPrayerTimer(); RefreshBlocks(); }
         else if (e.PropertyName == nameof(ITaskbarReadoutHost.WeatherInfo)) RefreshBlocks();
     }
 
@@ -393,6 +399,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             _host.UpdateSettings(x => x.TaskbarPrayerDisplay = normalized);
             OnPropertyChanged(nameof(PrayerDisplay));
             StyleChanged?.Invoke();
+            ApplyPrayerTimer();
+            RefreshBlocks();
         }
     }
 
@@ -406,6 +414,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             _host.UpdateSettings(x => x.TaskbarPrayerApproachMinutes = clamped);
             OnPropertyChanged(nameof(PrayerApproachMinutes));
             StyleChanged?.Invoke();
+            ApplyPrayerTimer();
+            RefreshBlocks();
         }
     }
 
@@ -419,6 +429,39 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             _host.UpdateSettings(x => x.TaskbarPrayerElapsedMinutes = clamped);
             OnPropertyChanged(nameof(PrayerElapsedMinutes));
             StyleChanged?.Invoke();
+        }
+    }
+
+    public int PrayerAlternateSeconds
+    {
+        get => TaskbarStyle.ClampPrayerAlternateSeconds(S.TaskbarPrayerAlternateSeconds);
+        set
+        {
+            int clamped = TaskbarStyle.ClampPrayerAlternateSeconds(value);
+            if (S.TaskbarPrayerAlternateSeconds == clamped) return;
+            _host.UpdateSettings(x => x.TaskbarPrayerAlternateSeconds = clamped);
+            _prayerAlternateElapsedSeconds = 0;
+            if (clamped == 0) _showAlternatePrayerRemaining = false;
+            OnPropertyChanged(nameof(PrayerAlternateSeconds));
+            StyleChanged?.Invoke();
+            ApplyPrayerTimer();
+            RefreshBlocks();
+        }
+    }
+
+    public string PrayerAlertStyle
+    {
+        get => TaskbarStyle.FormatPrayerAlertStyle(TaskbarStyle.ParsePrayerAlertStyle(S.TaskbarPrayerAlertStyle));
+        set
+        {
+            string normalized = TaskbarStyle.FormatPrayerAlertStyle(TaskbarStyle.ParsePrayerAlertStyle(value));
+            if (string.Equals(S.TaskbarPrayerAlertStyle, normalized, StringComparison.Ordinal)) return;
+            _host.UpdateSettings(x => x.TaskbarPrayerAlertStyle = normalized);
+            if (TaskbarStyle.ParsePrayerAlertStyle(normalized) != TaskbarPrayerAlertStyle.PillPulse)
+                _prayerPulseOn = false;
+            OnPropertyChanged(nameof(PrayerAlertStyle));
+            StyleChanged?.Invoke();
+            ApplyPrayerTimer();
         }
     }
 
@@ -450,6 +493,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         BlockSpacing = TaskbarStyle.ClampBlockSpacing(S.TaskbarBlockSpacing),
         StableWidth = S.TaskbarStableWidth,
         BatteryLayout = TaskbarStyle.ParseBatteryLayout(S.TaskbarBatteryLayout),
+        PrayerAlertStyle = TaskbarStyle.ParsePrayerAlertStyle(S.TaskbarPrayerAlertStyle),
+        PrayerPulseOn = _prayerPulseOn,
     };
 
     public void MoveBlock(TaskbarBlockKind kind, int delta) => SaveBlockOrder(TaskbarReadouts.MoveBlock(BlockOrder, kind, delta));
@@ -504,6 +549,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         WeatherIconStyle = TaskbarStyle.ParseWeatherIconStyle(S.TaskbarWeatherIcon),
         PrayerWarnMinutes = TaskbarStyle.ClampPrayerWindowMinutes(S.TaskbarPrayerApproachMinutes),
         PrayerElapsedMinutes = TaskbarStyle.ClampPrayerWindowMinutes(S.TaskbarPrayerElapsedMinutes),
+        PrayerShowAlternateRemaining = _showAlternatePrayerRemaining,
         CpuAlert = S.CpuAlertThreshold,
         GpuAlert = S.GpuAlertThreshold,
         TempAlert = S.GpuTempHotThreshold,
@@ -559,6 +605,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             or nameof(PrayerSchedule.CurrentPrayerElapsedText)
             or nameof(PrayerSchedule.IsDaytime))
         {
+            ApplyPrayerTimer();
             RefreshBlocks();
             return;
         }
@@ -592,6 +639,87 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         {
             _timer.Stop();
             if (!options.NeedsSampler) _sample = new TaskbarSample();
+        }
+        ApplyPrayerTimer();
+    }
+
+    private void ApplyPrayerTimer()
+    {
+        if (!_started) return;
+        bool active = S.TaskbarShowPrayer && S.EnablePrayerTimes && !_stopped && !_host.IsWorkstationLocked && _host.IsDisplayAwake;
+        bool approaching = active && IsPrayerApproaching();
+        bool alternating = active && !approaching
+            && TaskbarStyle.ParsePrayerDisplay(S.TaskbarPrayerDisplay) == TaskbarPrayerDisplay.Time
+            && TaskbarStyle.ClampPrayerAlternateSeconds(S.TaskbarPrayerAlternateSeconds) > 0;
+        bool wanted = approaching || alternating;
+        if (wanted && !_prayerTimer.IsEnabled)
+        {
+            _prayerTimer.Start();
+        }
+        else if (!wanted && _prayerTimer.IsEnabled)
+        {
+            _prayerTimer.Stop();
+            _prayerAlternateElapsedSeconds = 0;
+            bool changed = _showAlternatePrayerRemaining || _prayerPulseOn;
+            _showAlternatePrayerRemaining = false;
+            _prayerPulseOn = false;
+            if (changed) { StyleChanged?.Invoke(); RefreshBlocks(); }
+        }
+    }
+
+    private bool IsPrayerApproaching()
+    {
+        int warnMinutes = TaskbarStyle.ClampPrayerWindowMinutes(S.TaskbarPrayerApproachMinutes);
+        if (warnMinutes <= 0 || _host.CurrentPrayerSchedule?.NextPrayerInstant is not { } nextAt) return false;
+        var rem = nextAt - DateTimeOffset.UtcNow;
+        return rem > TimeSpan.Zero && rem <= TimeSpan.FromMinutes(warnMinutes);
+    }
+
+    private void OnPrayerTick()
+    {
+        if (_stopped || !S.TaskbarShowPrayer || !S.EnablePrayerTimes || _host.IsWorkstationLocked || !_host.IsDisplayAwake)
+        {
+            ApplyPrayerTimer();
+            return;
+        }
+        if (IsPrayerApproaching())
+        {
+            _showAlternatePrayerRemaining = false;
+            _prayerAlternateElapsedSeconds = 0;
+            if (TaskbarStyle.ParsePrayerAlertStyle(S.TaskbarPrayerAlertStyle) == TaskbarPrayerAlertStyle.PillPulse)
+            {
+                _prayerPulseOn = !_prayerPulseOn;
+                StyleChanged?.Invoke();
+            }
+            else if (_prayerPulseOn)
+            {
+                _prayerPulseOn = false;
+                StyleChanged?.Invoke();
+            }
+            RefreshBlocks();
+            return;
+        }
+
+        if (_prayerPulseOn)
+        {
+            _prayerPulseOn = false;
+            StyleChanged?.Invoke();
+        }
+
+        int interval = TaskbarStyle.ClampPrayerAlternateSeconds(S.TaskbarPrayerAlternateSeconds);
+        if (interval > 0 && TaskbarStyle.ParsePrayerDisplay(S.TaskbarPrayerDisplay) == TaskbarPrayerDisplay.Time)
+        {
+            _prayerAlternateElapsedSeconds++;
+            if (_prayerAlternateElapsedSeconds >= interval)
+            {
+                _prayerAlternateElapsedSeconds = 0;
+                _showAlternatePrayerRemaining = !_showAlternatePrayerRemaining;
+                RefreshBlocks();
+            }
+        }
+        else
+        {
+            ApplyPrayerTimer();
         }
     }
 
@@ -637,10 +765,10 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         NetDownBytesPerSecond = _sample.NetDownBytesPerSecond, NetUpBytesPerSecond = _sample.NetUpBytesPerSecond,
         PrayerName = _host.CurrentPrayerSchedule?.NextPrayer?.Name ?? "",
         PrayerTime = _host.CurrentPrayerSchedule?.NextPrayer?.FormattedTime ?? "",
-        PrayerRemaining = _host.CurrentPrayerSchedule?.NextPrayerInstant is not null ? _host.CurrentPrayerSchedule.TimeUntilNextPrayer : null,
+        PrayerRemaining = _host.CurrentPrayerSchedule?.NextPrayerInstant is { } nextAt ? nextAt - DateTimeOffset.UtcNow : null,
         CurrentPrayerName = _host.CurrentPrayerSchedule?.CurrentPrayer?.Name ?? "",
         CurrentPrayerTime = _host.CurrentPrayerSchedule?.CurrentPrayer?.FormattedTime ?? "",
-        CurrentPrayerElapsed = _host.CurrentPrayerSchedule?.CurrentPrayerInstant is not null ? _host.CurrentPrayerSchedule.TimeSinceCurrentPrayer : null,
+        CurrentPrayerElapsed = _host.CurrentPrayerSchedule?.CurrentPrayerInstant is { } curAt ? DateTimeOffset.UtcNow - curAt : null,
         WeatherTempC = _host.WeatherInfo?.Temperature,
         WindMetersPerSecond = _host.WeatherInfo?.WindSpeed,
         WeatherGlyph = ResolveWeatherGlyph(),

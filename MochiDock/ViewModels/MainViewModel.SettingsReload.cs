@@ -106,6 +106,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(ShowRiotLaunch));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
+        OnPropertyChanged(nameof(EnableGpuHardwareSensors));
+        _hardwareService.SetGpuSensorsEnabled(_settings.EnableGpuHardwareSensors);
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
         OnPropertyChanged(nameof(PersistPinnedClipboard));

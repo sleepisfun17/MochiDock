@@ -14,6 +14,8 @@ public enum TaskbarBatteryLayout { Auto, Horizontal, Stacked }
 
 public enum TaskbarPrayerDisplay { TimeAndRemaining, Remaining, Time }
 
+public enum TaskbarPrayerAlertStyle { TextOnly, Pill, PillPulse }
+
 public enum TaskbarWeatherIconStyle { Emoji, Monochrome }
 
 /// <summary>Visual styling options for the taskbar readout (empty strings / 0 mean automatic defaults).</summary>
@@ -27,6 +29,8 @@ public sealed record TaskbarAppearance
     public int BlockSpacing { get; init; } = 0;
     public bool StableWidth { get; init; } = true;
     public TaskbarBatteryLayout BatteryLayout { get; init; } = TaskbarBatteryLayout.Auto;
+    public TaskbarPrayerAlertStyle PrayerAlertStyle { get; init; } = TaskbarPrayerAlertStyle.Pill;
+    public bool PrayerPulseOn { get; init; } = false;
 
     public static TaskbarAppearance Default { get; } = new();
 }
@@ -46,6 +50,9 @@ public static class TaskbarStyle
     public const double MinContrastRatio = 4.5;
     public const int MinPrayerWindowMinutes = 0;
     public const int MaxPrayerWindowMinutes = 60;
+    public const int MinPrayerAlternateSeconds = 0;
+    public const int MaxPrayerAlternateSeconds = 60;
+    public const int DefaultPrayerAlternateSeconds = 10;
 
     public static int ClampOffset(int px) => Math.Clamp(px, MinOffsetPx, MaxOffsetPx);
 
@@ -56,6 +63,8 @@ public static class TaskbarStyle
     public static int ClampRefreshSeconds(int sec) => sec <= 1 ? 1 : (sec >= 3 ? 3 : 2);
 
     public static int ClampPrayerWindowMinutes(int minutes) => Math.Clamp(minutes, MinPrayerWindowMinutes, MaxPrayerWindowMinutes);
+
+    public static int ClampPrayerAlternateSeconds(int seconds) => Math.Clamp(seconds, MinPrayerAlternateSeconds, MaxPrayerAlternateSeconds);
 
     public static double ClampFontSize(double size) =>
         !double.IsFinite(size) || size <= 0 ? 0 : Math.Clamp(Math.Round(size, 1), MinFontSize, MaxFontSize);
@@ -122,6 +131,20 @@ public static class TaskbarStyle
         TaskbarPrayerDisplay.Remaining => "Remaining",
         TaskbarPrayerDisplay.Time => "Time",
         _ => "TimeAndRemaining",
+    };
+
+    public static TaskbarPrayerAlertStyle ParsePrayerAlertStyle(string? value)
+    {
+        if (string.Equals(value?.Trim(), "TextOnly", StringComparison.OrdinalIgnoreCase)) return TaskbarPrayerAlertStyle.TextOnly;
+        if (string.Equals(value?.Trim(), "PillPulse", StringComparison.OrdinalIgnoreCase)) return TaskbarPrayerAlertStyle.PillPulse;
+        return TaskbarPrayerAlertStyle.Pill;
+    }
+
+    public static string FormatPrayerAlertStyle(TaskbarPrayerAlertStyle style) => style switch
+    {
+        TaskbarPrayerAlertStyle.TextOnly => "TextOnly",
+        TaskbarPrayerAlertStyle.PillPulse => "PillPulse",
+        _ => "Pill",
     };
 
     public static TaskbarWeatherIconStyle ParseWeatherIconStyle(string? value) =>

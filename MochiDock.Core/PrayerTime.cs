@@ -75,6 +75,13 @@ public static class PrayerTime
         return new ActivePrayerPeriod("Isha", isha, tomorrowFajr, rem, IsDhuha: false);
     }
 
-    public static string NormalizeSound(string mode) => mode == "Tone" ? "Tone" : "Silent";
+    public const int DefaultVolumePercent = 70;
+    public static int ClampVolumePercent(int value) => Math.Clamp(value, 0, 100);
+    public static string NormalizeSound(string mode) => mode switch
+    {
+        "Adzan" => "Adzan",
+        "Tone" => "Tone",
+        _ => "Silent",
+    };
     public static string MigrateSound(bool enabled,string mode) => !enabled ? "Silent" : NormalizeSound(mode);
 }

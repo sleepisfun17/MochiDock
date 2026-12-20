@@ -35,8 +35,13 @@
     </UserControl.Resources>
 
     <Grid VerticalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
         <!-- 1. TOP ROW: Seven equal-width 40-DIP module chips (CPU, GPU, Memory, Drives, Network, Battery, Games) with 6-DIP gaps. -->
-        <Grid x:Name="HardwareModuleStrip" Grid.Row="0" Margin="0,0,0,10">
+        <Grid x:Name="HardwareModuleStrip" Grid.Column="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="6" />
@@ -219,6 +224,8 @@
                     <Viewbox Grid.Row="2" Height="4" Stretch="Fill" ClipToBounds="True"><Canvas Width="80" Height="4"><Polyline Points="{Binding HardwareStats.FpsChipSparkPoints}" Stroke="{DynamicResource IslandStatusBrush}" StrokeThickness="1.5" Opacity="0.8" /></Canvas></Viewbox>
                 </Grid>
             </Border>
+        </Grid>
+        <controls:CardSettingsButton Grid.Column="1" Section="hardware" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Hardware &amp; Power settings" AutomationProperties.Name="Hardware &amp; Power settings"/>
         </Grid>
 
         <!-- 2. MAIN 3-COLUMN DASHBOARD (182px | * | 172px, 14px gap) -->

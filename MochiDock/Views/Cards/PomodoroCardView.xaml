@@ -44,10 +44,13 @@
                     <TextBlock Text="{Binding PomodoroModeLabel}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" />
                 </StackPanel>
 
-                <!-- Quick Reset / Stop Button -->
-                <Button Grid.Column="1" Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
-                    <TextBlock Text="✕" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
-                </Button>
+                <!-- Quick Reset / Stop & Settings Buttons -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <controls:CardSettingsButton Section="notifications" Margin="0,0,4,0" ToolTip="Focus &amp; Auto-quiet settings" AutomationProperties.Name="Focus &amp; Auto-quiet settings"/>
+                    <Button Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
+                        <TextBlock Text="✕" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <!-- Action Controls & Presets -->

@@ -16,6 +16,7 @@ public sealed class HardwareMonitorService : IDisposable
     private readonly CpuTelemetryReader _cpuTelemetry = new();
     private readonly SensorService _sensors = new();
     private readonly EnergyMeterReader _energyMeter = new();
+    public void SetGpuSensorsEnabled(bool enabled) => _sensors.SetGpuSensorsEnabled(enabled);
     public void StopCpuTelemetry() { _cpuTelemetry.Dispose(); _sensors.Dispose(); _energyMeter.Dispose(); }
 
     [DllImport("kernel32.dll")] private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
@@ -712,6 +713,10 @@ public sealed class HardwareMonitorService : IDisposable
     private IntPtr _pdhCopyCounter = IntPtr.Zero;
     private IntPtr _pdhDecodeCounter = IntPtr.Zero;
     private IntPtr _pdhEncodeCounter = IntPtr.Zero;
+    private long _lastPdhGpuTicks;
+    private float _cachedPdh3D, _cachedPdhCopy, _cachedPdhDecode, _cachedPdhEncode, _cachedPdhMax;
+    private bool _cachedPdhValid;
+    private DateTimeOffset _cachedPdhAt;
     private PerformanceCounter? _diskReadCounter;
     private PerformanceCounter? _diskWriteCounter;
     private readonly NetworkService _networkService = new();
@@ -1697,55 +1702,69 @@ private float _lastGpuUsage;
         {
             try
             {
-                bool pdhCollected = PdhCollectQueryData(_pdhGpuQuery) == 0;
-                bool pdhValid = false;
-
-                double ReadPdhArray(IntPtr hCounter)
+                // PDH GPU Engine wildcard queries enumerate every process's GPU engines across Windows.
+                // Throttle to at most once per second so 300ms gaming ticks reuse the last sample instead of burning CPU.
+                long nowTicks = Stopwatch.GetTimestamp();
+                if (_lastPdhGpuTicks == 0 || nowTicks - _lastPdhGpuTicks >= Stopwatch.Frequency)
                 {
-                    if (hCounter == IntPtr.Zero) return 0;
-                    uint bufSize = 0, itemCount = 0;
-                    PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, IntPtr.Zero);
-                    if (bufSize == 0) return 0;
+                    _lastPdhGpuTicks = nowTicks;
+                    bool pdhCollected = PdhCollectQueryData(_pdhGpuQuery) == 0;
+                    bool pdhValid = false;
 
-                    byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent((int)bufSize);
-                    var pin = GCHandle.Alloc(rented, GCHandleType.Pinned);
-                    try
+                    double ReadPdhArray(IntPtr hCounter)
                     {
-                        IntPtr buffer = pin.AddrOfPinnedObject();
-                        if (PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, buffer) == 0)
+                        if (hCounter == IntPtr.Zero) return 0;
+                        uint bufSize = 0, itemCount = 0;
+                        PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, IntPtr.Zero);
+                        if (bufSize == 0) return 0;
+
+                        byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent((int)bufSize);
+                        var pin = GCHandle.Alloc(rented, GCHandleType.Pinned);
+                        try
                         {
-                            double total = 0;
-                            int itemSize = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
-                            for (int i = 0; i < itemCount; i++)
+                            IntPtr buffer = pin.AddrOfPinnedObject();
+                            if (PdhGetFormattedCounterArray(hCounter, PDH_FMT_DOUBLE, ref bufSize, ref itemCount, buffer) == 0)
                             {
-                                var item = Marshal.PtrToStructure<PDH_FMT_COUNTERVALUE_ITEM>(IntPtr.Add(buffer, i * itemSize));
-                                if ((item.CStatus == 0 || item.CStatus == 1) && double.IsFinite(item.doubleValue) && item.doubleValue >= 0)
+                                double total = 0;
+                                int itemSize = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
+                                for (int i = 0; i < itemCount; i++)
                                 {
-                                    pdhValid = true;
-                                    total += item.doubleValue;
+                                    var item = Marshal.PtrToStructure<PDH_FMT_COUNTERVALUE_ITEM>(IntPtr.Add(buffer, i * itemSize));
+                                    if ((item.CStatus == 0 || item.CStatus == 1) && double.IsFinite(item.doubleValue) && item.doubleValue >= 0)
+                                    {
+                                        pdhValid = true;
+                                        total += item.doubleValue;
+                                    }
                                 }
+                                return Math.Clamp(total, 0.0, 100.0);
                             }
-                            return Math.Clamp(total, 0.0, 100.0);
                         }
+                        finally
+                        {
+                            pin.Free();
+                            System.Buffers.ArrayPool<byte>.Shared.Return(rented);
+                        }
+                        return 0;
                     }
-                    finally
-                    {
-                        pin.Free();
-                        System.Buffers.ArrayPool<byte>.Shared.Return(rented);
-                    }
-                    return 0;
+
+                    _cachedPdh3D = (float)Math.Round(ReadPdhArray(_pdh3DCounter), 0);
+                    _cachedPdhCopy = (float)Math.Round(ReadPdhArray(_pdhCopyCounter), 0);
+                    _cachedPdhDecode = (float)Math.Round(ReadPdhArray(_pdhDecodeCounter), 0);
+                    _cachedPdhEncode = (float)Math.Round(ReadPdhArray(_pdhEncodeCounter), 0);
+                    _cachedPdhMax = Math.Max(_cachedPdh3D, Math.Max(_cachedPdhCopy, Math.Max(_cachedPdhDecode, _cachedPdhEncode)));
+                    _cachedPdhValid = pdhCollected && pdhValid;
+                    _cachedPdhAt = DateTimeOffset.UtcNow;
                 }
 
-                stats.GpuEngine3DPercent = (float)Math.Round(ReadPdhArray(_pdh3DCounter), 0);
-                stats.GpuEngineCopyPercent = (float)Math.Round(ReadPdhArray(_pdhCopyCounter), 0);
-                stats.GpuEngineDecodePercent = (float)Math.Round(ReadPdhArray(_pdhDecodeCounter), 0);
-                stats.GpuEngineEncodePercent = (float)Math.Round(ReadPdhArray(_pdhEncodeCounter), 0);
+                stats.GpuEngine3DPercent = _cachedPdh3D;
+                stats.GpuEngineCopyPercent = _cachedPdhCopy;
+                stats.GpuEngineDecodePercent = _cachedPdhDecode;
+                stats.GpuEngineEncodePercent = _cachedPdhEncode;
 
-                float pdhMax = Math.Max(stats.GpuEngine3DPercent, Math.Max(stats.GpuEngineCopyPercent, Math.Max(stats.GpuEngineDecodePercent, stats.GpuEngineEncodePercent)));
-                if (pdhMax > 0 || stats.GpuUsage <= 0)
+                if (_cachedPdhMax > 0 || stats.GpuUsage <= 0)
                 {
-                    stats.GpuUsage = pdhMax;
-                    if (pdhCollected && pdhValid) stats.GpuUsageReading = new(pdhMax, "Windows PDH GPU engine", DateTimeOffset.UtcNow);
+                    stats.GpuUsage = _cachedPdhMax;
+                    if (_cachedPdhValid) stats.GpuUsageReading = new(_cachedPdhMax, "Windows PDH GPU engine", _cachedPdhAt);
                 }
             }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }

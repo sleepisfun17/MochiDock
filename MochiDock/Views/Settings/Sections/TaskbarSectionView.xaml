@@ -157,25 +157,16 @@
                         </RadioButton>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow Label="Network speed unit" Description="Show network throughput in bytes per second (KB/s, MB/s) or bits per second (Kb/s, Mb/s), as internet speeds are usually quoted. Applies to the taskbar readout and the Stats card's network speeds.">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="UnitBytesRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bytes (KB/s, MB/s)" GroupName="TaskbarNetUnit" Checked="NetUnit_Checked" Margin="0,0,14,0"/>
-                        <RadioButton x:Name="UnitBitsRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bits (Kb/s, Mb/s)" GroupName="TaskbarNetUnit" Checked="NetUnit_Checked"/>
-                    </StackPanel>
+                <s:SettingRow Label="Network unit (Bytes / Bits)" Description="Choose bytes per second or bits per second in Hardware &amp; Power. Applies to both the Stats card and the taskbar readout.">
+                    <Button Style="{StaticResource ActionButton}" Content="Open Hardware &amp; Power" Tag="hardware" Click="Link_Click"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Swap upload and download" Description="Show download on the top line and upload on the bottom line.">
                     <CheckBox x:Name="SwapNetCheck" IsChecked="{Binding Taskbar.SwapNetworkLines, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Swap upload and download lines"/>
                 </s:SettingRow>
 
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,18,0,2"/>
-                <s:SettingRow Label="Next prayer display" Description="Show the scheduled time, remaining countdown, or both.">
-                    <ComboBox x:Name="PrayerDisplayCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" SelectionChanged="PrayerDisplay_Changed" AutomationProperties.Name="Next prayer taskbar display"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Countdown before prayer" Description="Highlight and show 'in Xm' (even in Time only mode) when the next prayer is within this window.">
-                    <ComboBox x:Name="PrayerApproachCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="PrayerApproach_Changed" AutomationProperties.Name="Countdown window before next prayer"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Show current prayer after start" Description="Show the ongoing prayer and elapsed time (for example 'Asr / +5m') for this long after it begins.">
-                    <ComboBox x:Name="PrayerElapsedCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" SelectionChanged="PrayerElapsed_Changed" AutomationProperties.Name="Show current prayer elapsed duration"/>
+                <s:SettingRow Label="Prayer display, countdown &amp; highlight" Description="Next prayer display mode, alternate remaining interval, approaching countdown, elapsed highlight, and alert style live in Weather &amp; Prayer.">
+                    <Button Style="{StaticResource ActionButton}" Content="Open Weather &amp; Prayer" Tag="location" Click="Link_Click"/>
                 </s:SettingRow>
 
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather and batteries" Margin="0,18,0,2"/>

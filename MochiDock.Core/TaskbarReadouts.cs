@@ -22,6 +22,8 @@ public sealed record TaskbarBlock(TaskbarBlockKind Kind, string Top, string Bott
     public string BottomLabel { get; init; } = "";
     public string TopEmojiKey { get; init; } = "";
     public string BottomEmojiKey { get; init; } = "";
+    public bool HighlightPill { get; init; }
+    public bool HighlightElapsedPill { get; init; }
 
     public bool HasBottom => Bottom.Length > 0;
 
@@ -99,6 +101,7 @@ public sealed record TaskbarOptions
     public TaskbarWeatherIconStyle WeatherIconStyle { get; init; } = TaskbarWeatherIconStyle.Emoji;
     public int PrayerWarnMinutes { get; init; } = 10;
     public int PrayerElapsedMinutes { get; init; } = 15;
+    public bool PrayerShowAlternateRemaining { get; init; }
 
     /// <summary>CPU / GPU load at or over this is a warning (the existing alert settings).</summary>
     public double CpuAlert { get; init; } = 90;
@@ -543,6 +546,16 @@ public static class TaskbarReadouts
         return hours > 0 ? $"{hours}h {minutes}m" : $"{minutes}m";
     }
 
+    /// <summary>Live countdown formatted as "mm:ss" (e.g., "04:59", "00:42", "00:00") for the approaching prayer window.</summary>
+    public static string FormatPrayerLiveCountdown(TimeSpan remaining)
+    {
+        if (remaining <= TimeSpan.Zero) return "00:00";
+        int totalSeconds = (int)Math.Ceiling(remaining.TotalSeconds);
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        return $"{minutes:D2}:{seconds:D2}";
+    }
+
     /// <summary>"Now", "+5m", "+1h 5m".</summary>
     public static string FormatPrayerElapsed(TimeSpan elapsed)
     {
@@ -579,18 +592,20 @@ public static class TaskbarReadouts
                     : $"Next prayer: {s.PrayerName} at {s.PrayerTime}");
             }
 
-            if (o.PrayerDisplay == TaskbarPrayerDisplay.TimeAndRemaining && !string.IsNullOrWhiteSpace(s.CurrentPrayerTime))
+            if (!string.IsNullOrWhiteSpace(s.CurrentPrayerTime))
             {
                 string currentLabel = s.CurrentPrayerName + " ";
                 return new TaskbarBlock(TaskbarBlockKind.Prayer, currentLabel + s.CurrentPrayerTime, elapsedText, false, false, tip)
                 {
                     TopLabel = currentLabel,
+                    HighlightElapsedPill = true,
                 };
             }
 
             return new TaskbarBlock(TaskbarBlockKind.Prayer, s.CurrentPrayerName, elapsedText, false, false, tip)
             {
                 TopLabel = s.CurrentPrayerName,
+                HighlightElapsedPill = true,
             };
         }
 
@@ -599,7 +614,18 @@ public static class TaskbarReadouts
             ? $"Next prayer: {s.PrayerName} at {s.PrayerTime} ({rem})"
             : $"Next prayer: {s.PrayerName} at {s.PrayerTime}";
 
-        if (rem is null || (o.PrayerDisplay == TaskbarPrayerDisplay.Time && !approaching))
+        if (approaching && s.PrayerRemaining is { } approachingSpan)
+        {
+            string topLabel = s.PrayerName + " ";
+            string liveCountdown = FormatPrayerLiveCountdown(approachingSpan);
+            return new TaskbarBlock(TaskbarBlockKind.Prayer, topLabel + s.PrayerTime, liveCountdown, false, true, nextTip)
+            {
+                TopLabel = topLabel,
+                HighlightPill = true,
+            };
+        }
+
+        if (rem is null || (o.PrayerDisplay == TaskbarPrayerDisplay.Time && !o.PrayerShowAlternateRemaining))
         {
             return new TaskbarBlock(TaskbarBlockKind.Prayer, s.PrayerName, s.PrayerTime, false, false, nextTip)
             {
@@ -609,16 +635,16 @@ public static class TaskbarReadouts
 
         if (o.PrayerDisplay == TaskbarPrayerDisplay.Remaining || o.PrayerDisplay == TaskbarPrayerDisplay.Time)
         {
-            return new TaskbarBlock(TaskbarBlockKind.Prayer, s.PrayerName, rem, false, approaching, nextTip)
+            return new TaskbarBlock(TaskbarBlockKind.Prayer, s.PrayerName, rem, false, false, nextTip)
             {
                 TopLabel = s.PrayerName,
             };
         }
 
-        string topLabel = s.PrayerName + " ";
-        return new TaskbarBlock(TaskbarBlockKind.Prayer, topLabel + s.PrayerTime, rem, false, approaching, nextTip)
+        string bothTopLabel = s.PrayerName + " ";
+        return new TaskbarBlock(TaskbarBlockKind.Prayer, bothTopLabel + s.PrayerTime, rem, false, false, nextTip)
         {
-            TopLabel = topLabel,
+            TopLabel = bothTopLabel,
         };
     }
 

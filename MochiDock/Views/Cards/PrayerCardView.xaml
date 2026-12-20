@@ -43,9 +43,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel x:Name="FastingSwitch" Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6" Visibility="Collapsed">
-            <Button x:Name="ScheduleTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Schedule" Tag="Selected" Click="ScheduleTab_Click" Margin="0,0,4,0"/>
-            <Button x:Name="FastingTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Fasting" Click="FastingTab_Click"/>
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6">
+            <StackPanel x:Name="FastingSwitch" Orientation="Horizontal" Visibility="Collapsed">
+                <Button x:Name="ScheduleTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Schedule" Tag="Selected" Click="ScheduleTab_Click" Margin="0,0,4,0"/>
+                <Button x:Name="FastingTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Fasting" Click="FastingTab_Click"/>
+            </StackPanel>
             <controls:CardSettingsButton Section="location" Margin="6,0,0,0" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
         </StackPanel>
 
@@ -197,11 +199,13 @@
 
             <!-- Right Actions: Sound Mode & Reminder Toggle -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Tone / Silent Segmented Pill -->
+                <!-- Adzan / Tone / Silent Segmented Pill -->
                 <Border Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2" Margin="0,0,10,0">
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="SoundToneBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Tone" Click="SoundTone_Click" Margin="0" ToolTip="Play the prayer chime at prayer time" />
+                        <Button x:Name="SoundAdzanBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Adzan" Click="SoundAdzan_Click" Margin="0" ToolTip="Play the configured Adzan audio file at prayer time" />
+                        <Button x:Name="SoundToneBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Tone" Click="SoundTone_Click" Margin="2,0,0,0" ToolTip="Play the prayer chime at prayer time" />
                         <Button x:Name="SoundSilentBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Silent" Click="SoundSilent_Click" Margin="2,0,0,0" ToolTip="No sound at prayer time" />
+                        <Button x:Name="StopAudioBtn" Style="{StaticResource PrayerSoundPillButton}" Content="■ Stop" Click="StopAudio_Click" Margin="2,0,0,0" Visibility="Collapsed" ToolTip="Stop playing Adzan" AutomationProperties.Name="Stop prayer audio" />
                     </StackPanel>
                 </Border>
 

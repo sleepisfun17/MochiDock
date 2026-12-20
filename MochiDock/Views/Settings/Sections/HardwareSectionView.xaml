@@ -72,6 +72,9 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Sensors and history" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
+                <s:SettingRow Label="GPU hardware sensors" Description="Read GPU temperature, clock and power from the GPU driver (LibreHardwareMonitor / AMD ADL). Turn off if MochiDock crashes alongside HWiNFO64, FanControl, or AMD Adrenalin; GPU load and VRAM still work through Windows counters and NVML.">
+                    <CheckBox IsChecked="{Binding EnableGpuHardwareSensors, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
                 <s:SettingRow x:Name="HistoryRow" Label="Keep a 24-hour history" Description="Records CPU and GPU load and temperature and memory once every 15 seconds (one point a minute) for the Stats charts' 24 h view. Paused while the PC is locked or the screen is off. Kept on this PC only, in StatsHistory.json.">
                     <StackPanel Orientation="Horizontal">
                         <CheckBox IsChecked="{Binding RecordStatsHistory, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center"/>
@@ -110,6 +113,12 @@
                 </s:SettingRow>
                 <s:SettingRow Label="Device batteries on the taskbar" Description="The taskbar readout (and its plate) now lives in Settings > Taskbar.">
                     <Button Style="{StaticResource ActionButton}" Content="Open Taskbar settings" Click="OpenTaskbarSettings_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Network speed unit" Description="Show network throughput in bytes per second (KB/s, MB/s) or bits per second (Kb/s, Mb/s). Applies to both the Stats card and the taskbar readout.">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="UnitBytesRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bytes (KB/s, MB/s)" GroupName="HardwareNetUnit" Checked="NetUnit_Checked" Margin="0,0,14,0"/>
+                        <RadioButton x:Name="UnitBitsRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Bits (Kb/s, Mb/s)" GroupName="HardwareNetUnit" Checked="NetUnit_Checked"/>
+                    </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
