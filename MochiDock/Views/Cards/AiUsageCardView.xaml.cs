@@ -11,6 +11,7 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
 {
     private AiUsageService? _usageService;
     private bool _isScanning;
+    private readonly HashSet<string> _expandedProjects = new(StringComparer.OrdinalIgnoreCase);
 
     public AiUsageCardView()
     {
@@ -256,11 +257,12 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 double leftPct = Math.Clamp(100.0 - usedPct, 0, 100);
 
                 // The fill is a proportion of the track (star columns), so it always spans the bar it sits in.
+                var barTrack = new Grid();
                 if (leftPct > 0)
                 {
-                    var barTrack = new Grid();
-                    barTrack.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(leftPct, 2), GridUnitType.Star) });
-                    barTrack.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(100 - leftPct, 0.001), GridUnitType.Star) });
+                    var fillGrid = new Grid();
+                    fillGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(leftPct, 2), GridUnitType.Star) });
+                    fillGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(100 - leftPct, 0.001), GridUnitType.Star) });
                     var barFill = new Border
                     {
                         Height = 7,
@@ -269,9 +271,31 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                             : leftPct <= 35 ? (System.Windows.Media.Brush)FindResource("IslandWarningBrush")
                             : (System.Windows.Media.Brush)FindResource("IslandPositiveBrush")
                     };
-                    barTrack.Children.Add(barFill);
-                    progressBarBorder.Child = barTrack;
+                    fillGrid.Children.Add(barFill);
+                    barTrack.Children.Add(fillGrid);
                 }
+                if (win.Pace is { } pace)
+                {
+                    double elapsedPct = Math.Clamp(pace.ElapsedFraction * 100.0, 0, 100);
+                    double tickStart = Math.Clamp(100.0 - elapsedPct, 0, 100);
+                    var tickGrid = new Grid();
+                    tickGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(tickStart, 0.001), GridUnitType.Star) });
+                    tickGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Pixel) });
+                    tickGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(100.0 - tickStart, 0.001), GridUnitType.Star) });
+                    var tick = new Border
+                    {
+                        Height = 7,
+                        Background = pace.IsDeficit
+                            ? (System.Windows.Media.Brush)FindResource("IslandWarningBrush")
+                            : (System.Windows.Media.Brush)FindResource("IslandInkBrush"),
+                        Opacity = pace.IsDeficit ? 0.9 : 0.55
+                    };
+                    Grid.SetColumn(tick, 1);
+                    tickGrid.Children.Add(tick);
+                    barTrack.Children.Add(tickGrid);
+                    winGrid.ToolTip = $"{winGrid.ToolTip}\nPace: {pace.Describe(DateTimeOffset.Now)}";
+                }
+                progressBarBorder.Child = barTrack;
                 Grid.SetColumn(progressBarBorder, 1);
                 winGrid.Children.Add(progressBarBorder);
 
@@ -312,14 +336,58 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
 
             if (!string.IsNullOrEmpty(p.TokenSummary))
             {
-                stack.Children.Add(new TextBlock
+                bool hasBreakdown = p.ProjectBreakdown is { Count: > 0 };
+                bool expanded = hasBreakdown && _expandedProjects.Contains(p.ProviderId);
+                string prefix = hasBreakdown ? (expanded ? "▾ " : "▸ ") : "";
+                var tokenBlock = new TextBlock
                 {
-                    Text = p.TokenSummary,
+                    Text = prefix + p.TokenSummary,
                     FontSize = 10.5,
                     Foreground = (System.Windows.Media.Brush)FindResource("IslandSecondaryInkBrush"),
                     Margin = new Thickness(0, 6, 0, 0),
                     TextTrimming = TextTrimming.CharacterEllipsis
-                });
+                };
+                if (hasBreakdown)
+                {
+                    tokenBlock.Cursor = System.Windows.Input.Cursors.Hand;
+                    tokenBlock.ToolTip = "Click to show or hide top projects (7d)";
+                    string providerId = p.ProviderId;
+                    tokenBlock.MouseLeftButtonUp += (_, _) =>
+                    {
+                        if (!_expandedProjects.Add(providerId)) _expandedProjects.Remove(providerId);
+                        if (_usageService != null) RenderSnapshots(_usageService.Snapshots);
+                    };
+                }
+                stack.Children.Add(tokenBlock);
+
+                if (expanded && p.ProjectBreakdown is { Count: > 0 } rows)
+                {
+                    foreach (var row in rows)
+                    {
+                        var projGrid = new Grid { Margin = new Thickness(8, 2, 0, 0) };
+                        projGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        projGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });
+                        var nameBlock = new TextBlock
+                        {
+                            Text = row.ProjectName,
+                            FontSize = 10,
+                            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
+                            TextTrimming = TextTrimming.CharacterEllipsis
+                        };
+                        var valBlock = new TextBlock
+                        {
+                            Text = $"{row.SharePercent:0}%",
+                            FontSize = 10,
+                            Foreground = (System.Windows.Media.Brush)FindResource("IslandMutedInkBrush"),
+                            HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+                        };
+                        Grid.SetColumn(nameBlock, 0);
+                        Grid.SetColumn(valBlock, 1);
+                        projGrid.Children.Add(nameBlock);
+                        projGrid.Children.Add(valBlock);
+                        stack.Children.Add(projGrid);
+                    }
+                }
             }
 
             if (!string.IsNullOrEmpty(p.LimitRatio))
@@ -333,6 +401,27 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     ToolTip = "Estimated from how your 5-hour and weekly limits moved together over the last 7 days."
                 });
+            }
+
+            if (DataContext is MainViewModel vmCard && vmCard.AiAgentActivityService.ActiveSessions is { Count: > 0 } liveSessions)
+            {
+                var matching = liveSessions.Where(s => string.Equals(s.ProviderId, p.ProviderId, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (matching.Count > 0)
+                {
+                    bool waiting = matching.Any(s => s.State == AiAgentState.WaitingForInput);
+                    string label = waiting
+                        ? $"● Waiting for input ({matching.Count})"
+                        : $"● Working ({matching.Count})";
+                    stack.Children.Add(new TextBlock
+                    {
+                        Text = label,
+                        FontSize = 10.5,
+                        FontWeight = (FontWeight)FindResource("IslandSmallLabelWeight"),
+                        Foreground = (System.Windows.Media.Brush)FindResource(waiting ? "IslandWarningBrush" : "IslandPositiveBrush"),
+                        Margin = new Thickness(0, 4, 0, 0),
+                        ToolTip = string.Join("\n", matching.Select(s => $"{s.SessionName}: {s.Detail}"))
+                    });
+                }
             }
 
             cardBorder.Child = stack;

@@ -27,11 +27,11 @@ internal sealed class UsageRateLimitedException(TimeSpan? retryAfter) : Exceptio
     public TimeSpan? RetryAfter { get; } = retryAfter;
 }
 
-/// <summary>One bar on the AI card: the limit's name, the spent share (0..1) and when it renews, as text.</summary>
-public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText);
+/// <summary>One bar on the AI card: the limit's name, the spent share (0..1), when it renews as text, and optional pace info.</summary>
+public record AiUsageWindow(string Label, double UsedRatio, string ResetsInText, DateTimeOffset? RenewsAt = null, TimeSpan? WindowSpan = null, AiWindowPace? Pace = null);
 
 /// <summary>What the AI card shows for one tool. Windows are empty whenever no real figure is known.</summary>
-public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "", string TokenSummary = "", string LimitRatio = "");
+public record AiProviderSnapshot(string ProviderId, string ProviderName, string Plan, string MaskedAccount, List<AiUsageWindow> Windows, string StatusMessage, bool IsError, AiProviderState State = AiProviderState.Ok, string Hint = "", string TokenSummary = "", string LimitRatio = "", IReadOnlyList<AiProjectUsageRow>? ProjectBreakdown = null);
 
 /// <summary>
 /// Reads plan usage from the AI coding tools signed in on this PC, using each tool's own saved sign-in. Sign-ins are only
@@ -44,7 +44,7 @@ public class AiUsageService : IDisposable
     private static readonly TimeSpan CalmToolSpacing = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ManualSpacing = TimeSpan.FromSeconds(15);
     // Anthropic's usage endpoint is shared with Claude Code and trips its limit easily, so a manual refresh waits longer.
-    private static readonly TimeSpan ClaudeManualSpacing = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan ClaudeManualSpacing = AiUsageBackoff.ClaudeMinAttemptFloor;
     private static readonly TimeSpan VisiblePeriod = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan BackgroundPeriod = TimeSpan.FromMinutes(5);
 
@@ -75,8 +75,10 @@ public class AiUsageService : IDisposable
     private readonly Dictionary<string, Memory> _memory = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly AiUsageAlertPolicy _alertPolicy = new();
+    private readonly AiUsageResetPolicy _resetPolicy = new();
     private readonly AiLimitHistory _limitHistory = new();
     private readonly object _gate = new();
+    private static string BackoffPath => Path.Combine(AppDataPaths.Local, "ai-backoff.json");
     private System.Threading.Timer? _ticker;
     private bool _cardVisible;
     private bool _alertsOn;
@@ -86,6 +88,9 @@ public class AiUsageService : IDisposable
 
     /// <summary>Raised (possibly on a background thread) when a provider newly falls under the low-usage limit.</summary>
     public event Action<AiUsageAlertReading>? LowUsageDetected;
+
+    /// <summary>Raised (possibly on a background thread) when a used quota window rolls over to a fresh cycle.</summary>
+    public event Action<AiUsageResetEvent>? QuotaResetDetected;
 
     /// <summary>While on, reads continue in the background (every 5 minutes) so alerts do not need the AI card open.</summary>
     public bool AlertsEnabled
@@ -145,6 +150,7 @@ public class AiUsageService : IDisposable
             new("gemini", "Gemini CLI", CalmToolSpacing, ReadGeminiAsync),
             new("copilot", "GitHub Copilot", CalmToolSpacing, ReadCopilotAsync),
         };
+        LoadBackoff();
     }
 
     // ---- scheduling ---------------------------------------------------------------------------------------------------
@@ -278,8 +284,8 @@ public class AiUsageService : IDisposable
 
         if (reading is not null && string.IsNullOrEmpty(reading.TokenSummary) && provider.Id is ClaudeId or CodexId or AntigravityId)
         {
-            string summary = ReadLocalTokenSummary(provider.Id);
-            if (!string.IsNullOrEmpty(summary)) reading = reading with { TokenSummary = summary };
+            var (summary, breakdown) = ReadLocalTokenInfo(provider.Id);
+            if (!string.IsNullOrEmpty(summary)) reading = reading with { TokenSummary = summary, ProjectBreakdown = breakdown };
         }
         if (reading is { Windows.Count: > 0 })
         {
@@ -325,7 +331,42 @@ public class AiUsageService : IDisposable
             if (!_memory.TryGetValue(providerId, out var memory)) return;
             memory.RateLimitFailures++;
             memory.BlockedUntil = DateTimeOffset.UtcNow + AiUsageBackoff.Delay(memory.RateLimitFailures, retryAfter);
+            SaveBackoffLocked();
         }
+    }
+
+    private void LoadBackoff()
+    {
+        try
+        {
+            if (!File.Exists(BackoffPath)) return;
+            var entries = AiUsageBackoff.Parse(File.ReadAllText(BackoffPath), DateTimeOffset.UtcNow);
+            lock (_gate)
+            {
+                foreach (var (id, entry) in entries)
+                {
+                    if (!_memory.TryGetValue(id, out var memory)) _memory[id] = memory = new Memory();
+                    memory.RateLimitFailures = entry.Failures;
+                    memory.BlockedUntil = entry.BlockedUntil;
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void SaveBackoffLocked()
+    {
+        try
+        {
+            var map = _memory
+                .Where(kv => kv.Value.BlockedUntil > DateTimeOffset.UtcNow)
+                .ToDictionary(kv => kv.Key, kv => new AiBackoffEntry(kv.Value.RateLimitFailures, kv.Value.BlockedUntil), StringComparer.OrdinalIgnoreCase);
+            Directory.CreateDirectory(AppDataPaths.Local);
+            string temp = BackoffPath + ".tmp";
+            File.WriteAllText(temp, AiUsageBackoff.Serialize(map, DateTimeOffset.UtcNow));
+            File.Move(temp, BackoffPath, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private AiProviderSnapshot RateLimitedCopy(Provider provider, Memory memory) =>
@@ -349,6 +390,17 @@ public class AiUsageService : IDisposable
             try { LowUsageDetected?.Invoke(alert); }
             catch (Exception ex) { AppLog.Warn("AiUsage", ex); }
         }
+        var now = DateTimeOffset.UtcNow;
+        foreach (var s in snapshots)
+        {
+            bool fresh = s.State == AiProviderState.Ok && !s.IsError && s.Windows.Count > 0;
+            var inputs = s.Windows.Select(w => new AiResetWindowInput(w.Label, w.UsedRatio, w.RenewsAt)).ToList();
+            foreach (var reset in _resetPolicy.Observe(s.ProviderId, s.ProviderName, fresh, inputs, now))
+            {
+                try { QuotaResetDetected?.Invoke(reset); }
+                catch (Exception ex) { AppLog.Warn("AiUsage", ex); }
+            }
+        }
     }
 
     // ---- building snapshots ---------------------------------------------------------------------------------------------
@@ -362,7 +414,14 @@ public class AiUsageService : IDisposable
     private static List<AiUsageWindow> Bars(IEnumerable<QuotaGauge> gauges)
     {
         var now = DateTimeOffset.Now;
-        return AiUsageParsing.OrderByWindowLength(gauges).Select(g => new AiUsageWindow(g.Label, g.Used, AiUsageParsing.RenewalText(g.RenewsAt, now))).ToList();
+        return AiUsageParsing.OrderByWindowLength(gauges)
+            .Select(g =>
+            {
+                var span = UsageLabels.SpanOf(g.Label);
+                var pace = AiUsagePace.Compute(g.Used, span, g.RenewsAt, now);
+                return new AiUsageWindow(g.Label, g.Used, AiUsageParsing.RenewalText(g.RenewsAt, now), g.RenewsAt, span, pace);
+            })
+            .ToList();
     }
 
     // Answers that are not a usable success. Null means the body can be parsed.
@@ -470,6 +529,11 @@ public class AiUsageService : IDisposable
         string credentialsPath = Path.Combine(configDir, ".credentials.json");
         string profilePath = Path.Combine(HomeFolder, ".claude.json");
         string account = ClaudeAccount(profilePath);
+        string? orgId = ClaudeOrganizationId(profilePath);
+
+        // Tier 1: Claude Desktop Chromium Simple Cache (avoids hitting Anthropic's OAuth API and 429 limits).
+        if (await ClaudeDesktopCacheReadingAsync(orgId, "", account, token) is { } cached)
+            return cached;
 
         if (!File.Exists(credentialsPath))
         {
@@ -530,6 +594,107 @@ public class AiUsageService : IDisposable
     {
         using var profile = LoadJson(profilePath);
         return profile is null ? "" : HideAddress(StringAt(profile.RootElement, "oauthAccount", "emailAddress"));
+    }
+
+    private static string? ClaudeOrganizationId(string profilePath)
+    {
+        using var profile = LoadJson(profilePath);
+        return profile is null ? null : StringAt(profile.RootElement, "oauthAccount", "organizationUuid");
+    }
+
+    private static byte[]? DecompressZstd(byte[] data)
+    {
+        try
+        {
+            using var decompressor = new ZstdSharp.Decompressor();
+            var span = decompressor.Unwrap(data);
+            return span.Length > ChromiumSimpleCache.MaxDecompressedBytes ? null : span.ToArray();
+        }
+        catch (Exception) { return null; }
+    }
+
+    private static IEnumerable<string> ClaudeDesktopCacheDirs()
+    {
+        var dirs = new List<string> { Path.Combine(RoamingFolder, "Claude", "Cache", "Cache_Data") };
+        try
+        {
+            string dataRoot = Path.Combine(LocalFolder, "Claude-Data");
+            if (Directory.Exists(dataRoot))
+                dirs.AddRange(Directory.GetDirectories(dataRoot).Select(d => Path.Combine(d, "Cache", "Cache_Data")));
+
+            string packagesRoot = Path.Combine(LocalFolder, "Packages");
+            if (Directory.Exists(packagesRoot))
+                dirs.AddRange(Directory.GetDirectories(packagesRoot, "Claude_*")
+                    .Select(d => Path.Combine(d, "LocalCache", "Roaming", "Claude", "Cache", "Cache_Data")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return dirs.Where(Directory.Exists);
+    }
+
+    private static Task<AiProviderSnapshot?> ClaudeDesktopCacheReadingAsync(string? expectedOrg, string plan, string account, CancellationToken token)
+    {
+        return Task.Run<AiProviderSnapshot?>(() =>
+        {
+            var candidates = new List<FileInfo>();
+            foreach (var dir in ClaudeDesktopCacheDirs())
+            {
+                try
+                {
+                    foreach (var path in Directory.EnumerateFiles(dir, "*_0"))
+                    {
+                        var info = new FileInfo(path);
+                        if (info.Length > ChromiumSimpleCache.HeaderBytes && info.Length <= ChromiumSimpleCache.MaxEntryBytes)
+                            candidates.Add(info);
+                    }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+
+            if (candidates.Count == 0) return null;
+            var recent = candidates.OrderByDescending(f => f.LastWriteTimeUtc).Take(4000).ToList();
+            byte[] headerBuf = new byte[ChromiumSimpleCache.HeaderBytes];
+
+            foreach (var file in recent)
+            {
+                if (token.IsCancellationRequested) return null;
+                try
+                {
+                    using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    if (stream.Read(headerBuf, 0, headerBuf.Length) != headerBuf.Length) continue;
+                    if (ChromiumSimpleCache.ReadKeyLength(headerBuf) is not { } keyLen) continue;
+                    byte[] keyBuf = new byte[keyLen];
+                    if (stream.Read(keyBuf, 0, keyLen) != keyLen) continue;
+                    string key = Encoding.UTF8.GetString(keyBuf);
+                    string? org = ChromiumSimpleCache.ExtractUsageOrganization(key);
+                    if (org is null) continue;
+                    if (!string.IsNullOrEmpty(expectedOrg) && !string.Equals(org, expectedOrg, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    stream.Position = 0;
+                    byte[] all = new byte[stream.Length];
+                    int total = 0;
+                    while (total < all.Length)
+                    {
+                        int n = stream.Read(all, total, all.Length - total);
+                        if (n <= 0) break;
+                        total += n;
+                    }
+                    var entry = ChromiumSimpleCache.ParseEntry(all.AsSpan(0, total), DecompressZstd);
+                    if (entry is null) continue;
+                    if (!string.IsNullOrEmpty(expectedOrg) && !string.Equals(entry.OrganizationId, expectedOrg, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    var limits = AiUsageParsing.ReadClaudeLimits(entry.JsonBody);
+                    if (limits.Count == 0) continue;
+
+                    var takenAt = entry.ResponseDate ?? new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero);
+                    var age = DateTimeOffset.UtcNow - takenAt;
+                    if (age <= TimeSpan.FromMinutes(30))
+                        return Healthy(ClaudeId, ClaudeName, plan, account, limits, "Live, via Claude app");
+                    return null;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            return null;
+        }, token);
     }
 
     /// <summary>
@@ -635,14 +800,43 @@ public class AiUsageService : IDisposable
 
     private static async Task<PlanReading?> CodexFromLogsAsync(string sessionsDir, CancellationToken token)
     {
-        if (!Directory.Exists(sessionsDir)) return null;
-        List<FileInfo> newest;
-        try
+        var newest = new List<FileInfo>();
+        string? codexHome = Path.GetDirectoryName(sessionsDir);
+        if (!string.IsNullOrEmpty(codexHome))
         {
-            newest = new DirectoryInfo(sessionsDir).EnumerateFiles("rollout-*.jsonl", SearchOption.AllDirectories)
-                .OrderByDescending(f => f.LastWriteTimeUtc).Take(4).ToList();
+            string stateDb = Path.Combine(codexHome, "state_5.sqlite");
+            if (File.Exists(stateDb))
+            {
+                try
+                {
+                    using var conn = new SqliteConnection($"Data Source={stateDb};Mode=ReadOnly;Pooling=False;");
+                    await conn.OpenAsync(token);
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = "SELECT rollout_path FROM threads WHERE archived = 0 ORDER BY updated_at DESC LIMIT 8";
+                    await using var reader = await cmd.ExecuteReaderAsync(token);
+                    while (await reader.ReadAsync(token))
+                    {
+                        if (!reader.IsDBNull(0))
+                        {
+                            string p = reader.GetString(0);
+                            if (File.Exists(p)) newest.Add(new FileInfo(p));
+                        }
+                    }
+                }
+                catch (SqliteException) { }
+            }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+
+        if (newest.Count == 0 && Directory.Exists(sessionsDir))
+        {
+            try
+            {
+                newest = new DirectoryInfo(sessionsDir).EnumerateFiles("rollout-*.jsonl", SearchOption.AllDirectories)
+                    .OrderByDescending(f => f.LastWriteTimeUtc).Take(4).ToList();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+        if (newest.Count == 0) return null;
 
         foreach (var file in newest)
         {
@@ -847,8 +1041,9 @@ public class AiUsageService : IDisposable
                 .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
             if (oauthToken != null) break;
         }
+        oauthToken ??= await ReadGitHubCliTokenAsync(token);
         if (oauthToken is null)
-            return Trouble(CopilotId, CopilotName, AiProviderState.SignedOut, NotSignedInStatus, "Sign in to GitHub Copilot in your editor to see your limits.");
+            return Trouble(CopilotId, CopilotName, AiProviderState.SignedOut, NotSignedInStatus, "Sign in to GitHub Copilot in your editor or run gh auth login.");
 
         var (code, body) = await FetchAsync(Get("https://api.github.com/copilot_internal/user", "token " + oauthToken), token);
         if (RejectedAnswer(CopilotId, CopilotName, code, "Sign in to GitHub Copilot again in your editor.") is { } rejected) return rejected;
@@ -856,6 +1051,42 @@ public class AiUsageService : IDisposable
         if (AiUsageParsing.ReadCopilot(body) is not { } reading)
             return Trouble(CopilotId, CopilotName, AiProviderState.Unreadable, "Answer unreadable", "GitHub's answer could not be read.");
         return Healthy(CopilotId, CopilotName, reading.Plan, "", reading.Gauges, reading.Gauges.Count > 0 ? LiveStatus : "No limits reported");
+    }
+
+    private static async Task<string?> ReadGitHubCliTokenAsync(CancellationToken token)
+    {
+        string? envToken = Environment.GetEnvironmentVariable("GH_TOKEN") ?? Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+        if (!string.IsNullOrWhiteSpace(envToken)) return envToken.Trim();
+
+        string[] hostFiles =
+        {
+            Path.Combine(RoamingFolder, "GitHub CLI", "hosts.yml"),
+            Path.Combine(HomeFolder, ".config", "gh", "hosts.yml")
+        };
+        foreach (var path in hostFiles)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    string? parsed = AiProfileDiscovery.ParseGitHubHostsYmlToken(await File.ReadAllTextAsync(path, token));
+                    if (!string.IsNullOrWhiteSpace(parsed)) return parsed;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            using var proc = DeElevatedProcessLauncher.LaunchDeElevatedWithOutput("gh", "auth token --hostname github.com");
+            string? output = proc.StandardOutput != null ? await proc.StandardOutput.ReadToEndAsync(cts.Token) : null;
+            await proc.WaitForExitAsync(cts.Token);
+            string? trimmed = output?.Trim();
+            return !string.IsNullOrWhiteSpace(trimmed) && !trimmed.Contains(' ') ? trimmed : null;
+        }
+        catch (Exception) { return null; }
     }
 
     // ---- Antigravity IDE ----------------------------------------------------------------------------------------------------
@@ -920,7 +1151,8 @@ public class AiUsageService : IDisposable
     private AiProviderSnapshot SaveAndReturnAntigravity(AntigravityLiveReading live)
     {
         SaveAntigravityReading(new AntigravitySavedReading(DateTimeOffset.UtcNow, live.Plan, live.Gauges.ToList()));
-        return Healthy(AntigravityId, AntigravityName, live.Plan, AntigravityAccount, live.Gauges) with { TokenSummary = ReadLocalTokenSummary(AntigravityId) };
+        var (summary, breakdown) = ReadLocalTokenInfo(AntigravityId);
+        return Healthy(AntigravityId, AntigravityName, live.Plan, AntigravityAccount, live.Gauges) with { TokenSummary = summary, ProjectBreakdown = breakdown };
     }
 
     private async Task<AiProviderSnapshot> AntigravityFallbackAsync(string statePath, CancellationToken token)
@@ -938,14 +1170,16 @@ public class AiUsageService : IDisposable
             catch (SqliteException e) { AppLog.Warn("AiUsage", e); }
         }
         if (stored.Count > 0) return AntigravityLastSeen("", stored, new DateTimeOffset(File.GetLastWriteTimeUtc(statePath), TimeSpan.Zero));
-        return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity IDE or agy CLI once so it saves its quota.", "", AntigravityAccount) with { TokenSummary = ReadLocalTokenSummary(AntigravityId) };
+        var (summary, breakdown) = ReadLocalTokenInfo(AntigravityId);
+        return Trouble(AntigravityId, AntigravityName, AiProviderState.Unreadable, "No quota found", "Start Antigravity IDE or agy CLI once so it saves its quota.", "", AntigravityAccount) with { TokenSummary = summary, ProjectBreakdown = breakdown };
     }
 
     private AiProviderSnapshot AntigravityLastSeen(string plan, IEnumerable<QuotaGauge> gauges, DateTimeOffset seenAt)
     {
         var now = DateTimeOffset.UtcNow;
+        var (summary, breakdown) = ReadLocalTokenInfo(AntigravityId);
         return new AiProviderSnapshot(AntigravityId, AntigravityName, plan, AntigravityAccount, Bars(AiUsageParsing.AgeSavedGauges(gauges, now)),
-            $"Last seen {Clock(seenAt, now)}", false, AiProviderState.LastSeen, AntigravityStartHint, ReadLocalTokenSummary(AntigravityId));
+            $"Last seen {Clock(seenAt, now)}", false, AiProviderState.LastSeen, AntigravityStartHint, summary, ProjectBreakdown: breakdown);
     }
 
     private static AntigravitySavedReading? LoadAntigravitySaved()
@@ -1045,7 +1279,9 @@ public class AiUsageService : IDisposable
     private readonly Dictionary<string, (DateTime LastWriteUtc, long Length, AiTokenTotals Today, AiTokenTotals Week)> _tokenFileCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Scans recent (7-day) local CLI JSONL session logs for Claude Code, Codex, or Antigravity/T3 and formats a compact token summary.</summary>
-    private string ReadLocalTokenSummary(string providerId)
+    private string ReadLocalTokenSummary(string providerId) => ReadLocalTokenInfo(providerId).Summary;
+
+    private (string Summary, IReadOnlyList<AiProjectUsageRow> Breakdown) ReadLocalTokenInfo(string providerId)
     {
         var dirs = new List<string>();
         Func<string, (DateTimeOffset? Timestamp, AiTokenTotals Tokens, string? Key)?> parser;
@@ -1067,7 +1303,7 @@ public class AiUsageService : IDisposable
                 parser = line => AiTokenUsage.ParseAntigravityLine(line) is { } p ? (p.Timestamp, p.Tokens, (string?)null) : null;
                 break;
             default:
-                return "";
+                return ("", Array.Empty<AiProjectUsageRow>());
         }
 
         var nowUtc = DateTime.UtcNow;
@@ -1097,32 +1333,58 @@ public class AiUsageService : IDisposable
 
         var today = default(AiTokenTotals);
         var week = default(AiTokenTotals);
+        var byProject = new List<(string Project, long TodayTokens, long WeekTokens)>();
         foreach (var file in files.OrderByDescending(f => f.LastWriteTimeUtc).Take(60))
         {
+            AiTokenTotals fileToday, fileWeek;
             if (_tokenFileCache.TryGetValue(file.FullName, out var cached) &&
                 cached.LastWriteUtc == file.LastWriteTimeUtc &&
                 cached.Length == file.Length)
             {
-                today = today.Add(cached.Today);
-                week = week.Add(cached.Week);
-                continue;
+                fileToday = cached.Today;
+                fileWeek = cached.Week;
             }
-
-            AiTokenTotals fileToday, fileWeek;
-            try
+            else
             {
-                using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                using var reader = new StreamReader(stream);
-                (fileToday, fileWeek) = AiTokenUsage.SumLines(ReadLines(reader), parser, file.LastWriteTimeUtc, todayUtcStart, weekCutoffUtc);
+                try
+                {
+                    using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var reader = new StreamReader(stream);
+                    (fileToday, fileWeek) = AiTokenUsage.SumLines(ReadLines(reader), parser, file.LastWriteTimeUtc, todayUtcStart, weekCutoffUtc);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                _tokenFileCache[file.FullName] = (file.LastWriteTimeUtc, file.Length, fileToday, fileWeek);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
 
-            _tokenFileCache[file.FullName] = (file.LastWriteTimeUtc, file.Length, fileToday, fileWeek);
             today = today.Add(fileToday);
             week = week.Add(fileWeek);
+            long tSum = fileToday.InputTokens + fileToday.OutputTokens;
+            long wSum = fileWeek.InputTokens + fileWeek.OutputTokens;
+            if (tSum > 0 || wSum > 0)
+            {
+                string projFolder = ProjectFolderForLog(providerId, file, dirs);
+                byProject.Add((projFolder, tSum, wSum));
+            }
         }
 
-        return AiTokenUsage.FormatSummary(today, week);
+        return (AiTokenUsage.FormatSummary(today, week), AiProjectAttribution.Rollup(byProject));
+    }
+
+    private static string ProjectFolderForLog(string providerId, FileInfo file, IReadOnlyList<string> roots)
+    {
+        if (providerId == ClaudeId)
+        {
+            foreach (var root in roots)
+            {
+                if (file.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    string rel = Path.GetRelativePath(root, file.FullName);
+                    int sep = rel.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
+                    if (sep > 0) return rel[..sep];
+                }
+            }
+        }
+        return file.Directory?.Name ?? "Unknown";
     }
 
     private static IEnumerable<string> ReadLines(StreamReader reader)

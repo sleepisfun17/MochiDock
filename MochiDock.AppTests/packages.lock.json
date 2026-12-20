@@ -328,7 +328,8 @@
           "Microsoft.Data.Sqlite": "[11.0.1, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
           "MochiDock.Core": "[1.0.0, )",
-          "System.Management": "[11.0.1, )"
+          "System.Management": "[11.0.1, )",
+          "ZstdSharp.Port": "[0.8.6, )"
         }
       },
       "mochidock.core": {
@@ -387,6 +388,12 @@
         "dependencies": {
           "System.CodeDom": "11.0.1"
         }
+      },
+      "ZstdSharp.Port": {
+        "type": "CentralTransitive",
+        "requested": "[0.8.6, )",
+        "resolved": "0.8.6",
+        "contentHash": "iP4jVLQoQmUjMU88g1WObiNr6YKZGvh4aOXn3yOJsHqZsflwRsxZPcIBvNXgjXO3vQKSLctXGLTpcBPLnWPS8A=="
       }
     },
     "net10.0-windows10.0.19041/win-x64": {

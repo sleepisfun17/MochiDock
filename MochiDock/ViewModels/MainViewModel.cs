@@ -425,6 +425,10 @@ public partial class MainViewModel : INotifyPropertyChanged
         _aiUsageService = new AiUsageService { HiddenProviders = _settings.HiddenAiProviders ?? new() };
         _aiUsageService.AlertsEnabled = _settings.EnableAiUsageAlerts;
         _aiUsageService.LowUsageDetected += OnAiLowUsage;
+        _aiUsageService.QuotaResetDetected += OnAiQuotaReset;
+        _aiAgentActivityService.SessionsChanged += OnAiAgentSessionsChanged;
+        _aiAgentActivityService.TransitionDetected += OnAiAgentTransition;
+        _aiAgentActivityService.Start();
         SoundService.Enabled = _settings.EnableSounds;
 
         _weatherPollTimer = new DispatcherTimer
@@ -674,6 +678,58 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
             ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, $"{reading.ProviderName} {MochiDock.Core.AiUsageParsing.FormatLeftPercent(reading.LeftPercent)} left");
+            NotifyHardwareNotice();
+        });
+    }
+
+    private readonly Services.AiAgentActivityService _aiAgentActivityService = new();
+    public Services.AiAgentActivityService AiAgentActivityService => _aiAgentActivityService;
+    public bool IsAiAgentWorking { get; private set; }
+    public bool IsAiAgentWaiting { get; private set; }
+    public string AiAgentStatusText { get; private set; } = "";
+
+    private void OnAiAgentSessionsChanged(IReadOnlyList<MochiDock.Core.AiAgentSession> sessions)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher == null) return;
+        dispatcher.BeginInvoke(() =>
+        {
+            IsAiAgentWaiting = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput);
+            IsAiAgentWorking = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.Working);
+            var primary = sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput)
+                ?? sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.Working);
+            AiAgentStatusText = primary is null ? "" : $"{primary.ProviderName}: {primary.Detail}";
+            OnPropertyChanged(nameof(IsAiAgentWorking));
+            OnPropertyChanged(nameof(IsAiAgentWaiting));
+            OnPropertyChanged(nameof(AiAgentStatusText));
+        });
+    }
+
+    private void OnAiAgentTransition(MochiDock.Core.AiAgentTransition transition)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher == null) return;
+        dispatcher.BeginInvoke(() =>
+        {
+            if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
+                IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
+            string message = transition.Kind == MochiDock.Core.AiAgentTransitionKind.NeedsInput
+                ? $"{transition.Session.ProviderName} needs input"
+                : $"{transition.Session.ProviderName} finished";
+            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, message);
+            NotifyHardwareNotice();
+        });
+    }
+
+    private void OnAiQuotaReset(MochiDock.Core.AiUsageResetEvent reset)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher == null) return;
+        dispatcher.BeginInvoke(() =>
+        {
+            if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
+                IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
+            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, $"{reset.ProviderName} {reset.WindowLabel} reset");
             NotifyHardwareNotice();
         });
     }
@@ -958,7 +1014,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     private readonly DispatcherTimer? _clockTimer;
-    public void StopPresentationTimers(){_clockTimer?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){_clockTimer?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}

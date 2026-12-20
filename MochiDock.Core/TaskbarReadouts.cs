@@ -3,7 +3,10 @@ using System.Globalization;
 namespace MochiDock.Core;
 
 /// <summary>The groups of the taskbar readout, in the order chosen by the user.</summary>
-public enum TaskbarBlockKind { System, MemoryDisk, Network, Prayer, Weather, Batteries }
+public enum TaskbarBlockKind { System, MemoryDisk, Network, Prayer, Weather, Batteries, AiUsage }
+
+/// <summary>Compact AI provider quota summary for the taskbar readout block.</summary>
+public sealed record TaskbarAiProvider(string ShortName, string Name, int UsedPercent, string WindowLabel, string ResetsInText, bool IsStale, bool IsWarning, bool IsWorking = false, bool IsWaiting = false);
 
 /// <summary>
 /// One two-line block of the taskbar readout (like Traffic Monitor): the top and bottom line, whether each is a warning (drawn in the warning
@@ -72,6 +75,7 @@ public sealed record TaskbarSnapshot
     public string WeatherGlyph { get; init; } = "";
     public string WeatherCondition { get; init; } = "";
     public IReadOnlyList<TaskbarBattery> Batteries { get; init; } = Array.Empty<TaskbarBattery>();
+    public IReadOnlyList<TaskbarAiProvider> AiProviders { get; init; } = Array.Empty<TaskbarAiProvider>();
 }
 
 /// <summary>Which individual items are switched on, their block order, arrow style, and alert thresholds.</summary>
@@ -89,6 +93,7 @@ public sealed record TaskbarOptions
     public bool WeatherTemp { get; init; }
     public bool WeatherWind { get; init; }
     public bool Batteries { get; init; }
+    public bool AiUsage { get; init; }
 
     public IReadOnlyList<TaskbarBlockKind>? BlockOrder { get; init; }
     public IReadOnlyDictionary<TaskbarBlockKind, TaskbarZone>? BlockZones { get; init; }
@@ -147,6 +152,7 @@ public static class TaskbarReadouts
         TaskbarBlockKind.Prayer,
         TaskbarBlockKind.Weather,
         TaskbarBlockKind.Batteries,
+        TaskbarBlockKind.AiUsage,
     };
 
     public static IReadOnlyList<string> DefaultOrderNames { get; } = DefaultOrder.Select(k => k.ToString()).ToArray();
@@ -254,6 +260,7 @@ public static class TaskbarReadouts
             TaskbarBlockKind.Prayer => ("Prayer Times", "NavMoon"),
             TaskbarBlockKind.Weather => ("Weather", "NavWeather"),
             TaskbarBlockKind.Batteries => ("Device Batteries", "NavGauge"),
+            TaskbarBlockKind.AiUsage => ("AI Usage", "NavGauge"),
             _ => ("Taskbar", "NavGauge"),
         };
 
@@ -304,9 +311,47 @@ public static class TaskbarReadouts
                 case TaskbarBlockKind.Batteries:
                     if (options.Batteries) blocks.AddRange(BatteryBlocks(snapshot, options));
                     break;
+                case TaskbarBlockKind.AiUsage:
+                    if (options.AiUsage && AiUsageBlock(snapshot) is { } ai) blocks.Add(ai);
+                    break;
             }
         }
         return blocks;
+    }
+
+    private static TaskbarBlock? AiUsageBlock(TaskbarSnapshot snapshot)
+    {
+        if (snapshot.AiProviders.Count == 0) return null;
+        var ordered = snapshot.AiProviders
+            .OrderByDescending(p => p.UsedPercent)
+            .ToList();
+        var top = ordered[0];
+        var bottom = ordered.Count > 1 ? ordered[1] : null;
+        string FormatLine(TaskbarAiProvider p)
+        {
+            string dot = p.IsWaiting || p.IsWorking ? "● " : "";
+            return $"{dot}{p.ShortName} {Math.Clamp(100 - p.UsedPercent, 0, 100)}%";
+        }
+        string tip = string.Join("\r\n", ordered.Select(p =>
+        {
+            string state = p.IsWaiting ? " · Waiting for input" : p.IsWorking ? " · Working" : "";
+            return string.IsNullOrEmpty(p.ResetsInText)
+                ? $"{p.Name}: {Math.Clamp(100 - p.UsedPercent, 0, 100)}% left ({p.WindowLabel}){state}"
+                : $"{p.Name}: {Math.Clamp(100 - p.UsedPercent, 0, 100)}% left ({p.WindowLabel}, {p.ResetsInText}){state}";
+        }));
+        return new TaskbarBlock(
+            TaskbarBlockKind.AiUsage,
+            FormatLine(top),
+            bottom is null ? "" : FormatLine(bottom),
+            top.IsWarning || top.IsWaiting,
+            (bottom?.IsWarning ?? false) || (bottom?.IsWaiting ?? false),
+            tip)
+        {
+            TopLabel = (top.IsWaiting || top.IsWorking ? "● " : "") + top.ShortName + " ",
+            BottomLabel = bottom is null ? "" : (bottom.IsWaiting || bottom.IsWorking ? "● " : "") + bottom.ShortName + " ",
+            TopDim = top.IsStale,
+            BottomDim = bottom?.IsStale ?? false,
+        };
     }
 
     // ---- formatting --------------------------------------------------------------------------------------------------------------------

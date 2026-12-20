@@ -70,7 +70,7 @@ public static class SettingsSections
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,
             "music lyrics synced spotify lrclib pronunciation romaji furigana japanese korean chinese offset timing earlier later audio output switch device devices cycle speakers headset readings"),
         new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupDaily,
-            "ai usage claude codex gemini cursor antigravity copilot provider providers tracked alerts limit"),
+            "ai usage claude codex gemini cursor antigravity copilot provider providers tracked alerts limit reset renew quota pace taskbar strip"),
         new(Gaming, "Gaming", "Gaming mode, sessions, ping, match stats, excluded apps and per-game profiles.", GroupPerformance,
             "gaming games game mode click-through offset do not disturb disturb dnd let through allow while gaming summary session fps break reminder playtime ping host backup hosts fallback dns lol league legends pubg match stats api key profile profiles per-game player name excluded process processes riot valorant account switcher another games tab shortcuts shortcut launcher launch"),
         new(Display, "Display", "Dock monitor, resolution, OLED care and AMD custom scaled resolutions.", GroupPerformance,

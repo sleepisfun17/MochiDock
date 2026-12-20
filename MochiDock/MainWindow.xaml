@@ -955,6 +955,40 @@
 
                             <!-- Dynamic Right Anchors: Pomodoro & Weather side-by-side without overlap -->
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,4,0">
+                                <!-- Live AI agent status dot: green when working, amber when waiting for input; yields to gaming, notices, prayer and waveform -->
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{Binding AiAgentStatusText}">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Setter Property="Fill" Value="{DynamicResource IslandPositiveBrush}" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsAiAgentWorking}" Value="True" />
+                                                        <Condition Binding="{Binding IsGamingSessionActive}" Value="False" />
+                                                        <Condition Binding="{Binding IsNotificationInMainPill}" Value="False" />
+                                                        <Condition Binding="{Binding IsHardwareNoticeVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsPrayerReminderVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsAudioWaveformVisible}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsAiAgentWaiting}" Value="True" />
+                                                        <Condition Binding="{Binding IsGamingSessionActive}" Value="False" />
+                                                        <Condition Binding="{Binding IsNotificationInMainPill}" Value="False" />
+                                                        <Condition Binding="{Binding IsHardwareNoticeVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsPrayerReminderVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsAudioWaveformVisible}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Fill" Value="{DynamicResource IslandWarningBrush}" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
                                 <!-- Update available dot: static, no sound or text; yields to gaming, notifications, hardware notices and the waveform -->
                                 <TextBlock Text="&#x2191;" Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandBadgeFontSize}" FontWeight="Bold" VerticalAlignment="Center"
                                            HorizontalAlignment="Center" Margin="0,0,3,0" ToolTip="Update available">

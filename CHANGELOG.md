@@ -4,6 +4,17 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.0]
+
+### Added
+
+- **AI usage reader accuracy:** reads Claude Desktop's Chromium HTTP cache (plain, gzip, brotli, and zstd via `ZstdSharp.Port`) before calling Anthropic's OAuth API, persists HTTP 429 backoff deadlines to `%LocalAppData%\MochiDock\ai-backoff.json`, enforces a 5-minute manual attempt floor for Claude, checks Codex's `state_5.sqlite` thread index before walking date folders, and adds GitHub CLI (`gh auth token` / `hosts.yml` / `GH_TOKEN`) fallback for Copilot.
+- **Pace tick & burn-rate forecast:** timed AI usage bars now show a 1.5 px elapsed-time tick mark (warning color when ahead of pace) and a `Pace: ...` tooltip with a straight-line run-out forecast (suppressed during the first 1/15th of a window).
+- **Quota reset notices:** watches consecutive fresh readings and raises a capsule notice when a used quota window (≥ 10%) rolls over, with a 15-minute cooldown.
+- **Per-project token attribution:** clicking `Tokens today / 7d` on Claude Code, Codex, or Antigravity expands the top projects list with 7-day percentage shares (subagent logs rolled up under the parent project).
+- **Live AI agent activity:** zero-setup, read-only, mtime-gated watcher across Cursor, Codex, Claude Code, and Antigravity (IDE, `agy` CLI, and T3 Code) with `● Working` / `● Waiting for input` badges on the AI usage card, a right-side status dot in the collapsed capsule, and capsule finish/waiting notices.
+- **Taskbar AI usage block:** optional `AI usage` block in **Settings → Taskbar** (linked from **Settings → AI Usage → Show on taskbar**) showing remaining `%` for the top two providers with a live `●` working/waiting indicator and click-to-open **AI usage**.
+
 ## [0.14.0]
 
 ### Added

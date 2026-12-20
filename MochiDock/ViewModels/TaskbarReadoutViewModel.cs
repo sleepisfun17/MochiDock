@@ -152,6 +152,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     public bool ShowPrayer { get => S.TaskbarShowPrayer; set => SetOption(S.TaskbarShowPrayer, value, v => S.TaskbarShowPrayer = v); }
     public bool ShowWeatherTemp { get => S.TaskbarShowWeatherTemp; set => SetOption(S.TaskbarShowWeatherTemp, value, v => S.TaskbarShowWeatherTemp = v); }
     public bool ShowWeatherWind { get => S.TaskbarShowWeatherWind; set => SetOption(S.TaskbarShowWeatherWind, value, v => S.TaskbarShowWeatherWind = v); }
+    public bool ShowAiUsage { get => S.TaskbarShowAiUsage; set => SetOption(S.TaskbarShowAiUsage, value, v => S.TaskbarShowAiUsage = v); }
 
     public IReadOnlyList<TaskbarBlockKind> BlockOrder => TaskbarReadouts.NormalizeOrder(S.TaskbarBlockOrder);
 
@@ -549,6 +550,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         Prayer = S.TaskbarShowPrayer && S.EnablePrayerTimes,
         WeatherTemp = S.TaskbarShowWeatherTemp && S.ShowWeatherTab,
         WeatherWind = S.TaskbarShowWeatherWind && S.ShowWeatherTab,
+        AiUsage = S.TaskbarShowAiUsage && S.ShowAiUsageTab,
         Batteries = S.EnableDeviceBatteries && S.ShowDeviceBatteriesOnTaskbar,
         BlockOrder = TaskbarReadouts.NormalizeOrder(S.TaskbarBlockOrder),
         BlockZones = TaskbarReadouts.ParseZones(S.TaskbarBlockZones),
@@ -596,6 +598,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             WeatherGlyph = !string.IsNullOrWhiteSpace(live.WeatherGlyph) ? live.WeatherGlyph : sampleFallback.WeatherGlyph,
             WeatherCondition = !string.IsNullOrWhiteSpace(live.WeatherCondition) ? live.WeatherCondition : sampleFallback.WeatherCondition,
             Batteries = live.Batteries.Count > 0 ? live.Batteries : sampleFallback.Batteries,
+            AiProviders = live.AiProviders.Count > 0 ? live.AiProviders : sampleFallback.AiProviders,
         };
         return TaskbarReadouts.BuildSplit(merged, options);
     }
@@ -788,7 +791,36 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         Batteries = options.Batteries
             ? _host.TaskbarDeviceBatteries.Select(r => new TaskbarBattery(MochiDock.Views.Cards.DeviceBatteryRowConverter.Glyph(r.Kind), r.Name, r.Via, r.Percent, r.Charging, r.Stale, r.ReadAtUtc)).ToArray()
             : Array.Empty<TaskbarBattery>(),
+        AiProviders = options.AiUsage ? BuildAiProviders() : Array.Empty<TaskbarAiProvider>(),
     };
+
+    private IReadOnlyList<TaskbarAiProvider> BuildAiProviders()
+    {
+        if (_host is not MainViewModel vm) return Array.Empty<TaskbarAiProvider>();
+        var list = new List<TaskbarAiProvider>();
+        foreach (var s in vm.AiUsageService.Snapshots)
+        {
+            if (s.Windows.Count == 0) continue;
+            var tightest = s.Windows.MaxBy(w => w.UsedRatio)!;
+            int usedPct = (int)Math.Round(Math.Clamp(tightest.UsedRatio * 100.0, 0, 100));
+            string code = s.ProviderId.ToLowerInvariant() switch
+            {
+                "claude" => "CLD",
+                "codex" => "CDX",
+                "antigravity" => "AGY",
+                "cursor" => "CRS",
+                "gemini" => "GEM",
+                "copilot" => "COP",
+                _ => s.ProviderName.Length >= 3 ? s.ProviderName[..3].ToUpperInvariant() : s.ProviderName.ToUpperInvariant(),
+            };
+            bool stale = s.IsError || s.State is Services.AiProviderState.LastSeen or Services.AiProviderState.Offline;
+            var active = vm.AiAgentActivityService.ActiveSessions;
+            bool isWorking = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
+            bool isWaiting = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.WaitingForInput);
+            list.Add(new TaskbarAiProvider(code, s.ProviderName, usedPct, tightest.Label, tightest.ResetsInText, stale, usedPct >= 85, isWorking, isWaiting));
+        }
+        return list;
+    }
 
     private string ResolveWeatherGlyph()
     {
@@ -842,6 +874,9 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                     x.TaskbarShowWeatherTemp = false;
                     x.TaskbarShowWeatherWind = false;
                     break;
+                case TaskbarBlockKind.AiUsage:
+                    x.TaskbarShowAiUsage = false;
+                    break;
             }
         });
 
@@ -871,6 +906,9 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             case TaskbarBlockKind.Batteries:
                 _host.HideDeviceBatteriesOnTaskbar();
                 return;
+            case TaskbarBlockKind.AiUsage:
+                OnPropertyChanged(nameof(ShowAiUsage));
+                break;
         }
 
         StyleChanged?.Invoke();

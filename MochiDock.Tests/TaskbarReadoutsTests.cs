@@ -41,14 +41,14 @@ public class TaskbarReadoutsTests
 
         var clampedUp = TaskbarReadouts.MoveBlock(order, TaskbarBlockKind.Network, -1);
         Assert.Equal(order, clampedUp);
-        var clampedDown = TaskbarReadouts.MoveBlock(order, TaskbarBlockKind.Batteries, +1);
+        var clampedDown = TaskbarReadouts.MoveBlock(order, TaskbarBlockKind.AiUsage, +1);
         Assert.Equal(order, clampedDown);
 
         var normalized = TaskbarReadouts.NormalizeOrder(new[] { "Weather", "bogus", "Weather", "Batteries" });
         Assert.Equal(new[]
         {
             TaskbarBlockKind.Weather, TaskbarBlockKind.Batteries,
-            TaskbarBlockKind.System, TaskbarBlockKind.MemoryDisk, TaskbarBlockKind.Network, TaskbarBlockKind.Prayer,
+            TaskbarBlockKind.System, TaskbarBlockKind.MemoryDisk, TaskbarBlockKind.Network, TaskbarBlockKind.Prayer, TaskbarBlockKind.AiUsage,
         }, normalized);
 
         var blocks = TaskbarReadouts.Build(Full(), All() with { BlockOrder = new[] { TaskbarBlockKind.Batteries, TaskbarBlockKind.Network, TaskbarBlockKind.System } });

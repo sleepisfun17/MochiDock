@@ -414,6 +414,10 @@ public partial class TaskbarSectionView : SettingsSectionBase
                 items.Children.Add(ItemCheck("Device batteries", vm.Battery, nameof(vm.Battery.ShowDevicesOnTaskbar), "Show wireless device batteries on the taskbar", s.EnableDeviceBatteries));
                 if (!s.EnableDeviceBatteries) left.Children.Add(NoteText("Turn on wireless device batteries in Hardware & Power first."));
                 break;
+            case TaskbarBlockKind.AiUsage:
+                items.Children.Add(ItemCheck("AI usage", vm.Taskbar, nameof(vm.Taskbar.ShowAiUsage), "Show AI usage limits on the taskbar", s.ShowAiUsageTab));
+                if (!s.ShowAiUsageTab) left.Children.Add(NoteText("Turn on the AI usage tab in Tabs & Modules first."));
+                break;
         }
         left.Children.Add(items);
         Grid.SetColumn(left, 1);
@@ -515,6 +519,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
         TaskbarBlockKind.Prayer => "Next prayer",
         TaskbarBlockKind.Weather => "Weather",
         TaskbarBlockKind.Batteries => "Device batteries",
+        TaskbarBlockKind.AiUsage => "AI usage",
         _ => kind.ToString(),
     };
 

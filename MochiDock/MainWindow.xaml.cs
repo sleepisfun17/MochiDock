@@ -684,6 +684,8 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(MainViewModel.IsAiAgentWorking) or nameof(MainViewModel.IsAiAgentWaiting))
+            UpdateCompactPillWidth();
         if (e.PropertyName == nameof(MainViewModel.HeaderTabOrder))
             ApplyHeaderTabOrder();
         if (e.PropertyName == nameof(MainViewModel.CapsuleTheme))

@@ -8,6 +8,12 @@
                 <s:SettingRow Label="Usage alerts" Description="Notify when an AI tool is close to its usage limit.">
                     <CheckBox IsChecked="{Binding AiUsageAlertsEnabled, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Show on taskbar" Description="Display AI usage limits in the taskbar readout strip.">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox IsChecked="{Binding Taskbar.ShowAiUsage, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Button Content="Taskbar settings ›" Style="{StaticResource IslandSecondaryButtonStyle}" Click="Link_Click" Tag="taskbar" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow Label="Tracked providers" Description="Choose which AI tools appear in the AI usage tab.">
                     <StackPanel x:Name="ProviderPanel"/>
                 </s:SettingRow>

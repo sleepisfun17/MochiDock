@@ -26,7 +26,14 @@ public partial class MainViewModel : ITaskbarReadoutHost
             case TaskbarBlockKind.Prayer: ShowPrayer(); break;
             case TaskbarBlockKind.Weather: ShowWeather(); break;
             case TaskbarBlockKind.Batteries: OpenBatteryModule(); break;
+            case TaskbarBlockKind.AiUsage: NavigateManually(IslandCardType.AiUsage); ShowAiUsage(); break;
         }
+    }
+
+    private void ShowAiUsage()
+    {
+        ActiveCardType = IslandCardType.AiUsage;
+        IsExpanded = true;
     }
 
     private void OpenStatsModule(string module)
