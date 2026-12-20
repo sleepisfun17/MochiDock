@@ -4,6 +4,23 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.13.1]
+
+### Added
+
+- **Taskbar prayer countdown & alert highlights:** entering the approach window switches all display modes (including `Time` only) to `<Name> HH:mm` with a live second-by-second `mm:ss` countdown and a tinted pill highlight. The post-prayer elapsed window uses the same layout with a green highlight.
+- **Configurable prayer alert & alternate interval:** `TaskbarPrayerAlertStyle` (`Pill`, `PillPulse`, `TextOnly`) and `TaskbarPrayerAlternateSeconds` (default `10s`, `0` = off to flip between `HH:mm` and `in Xh Ym` in `Time` mode), available in **Weather & Prayer** and quick submenus when right-clicking the Prayer taskbar block.
+- **Adzan audio & volume control:** select a local `.mp3`, `.wav`, `.m4a`, or `.wma` Adzan recording with live volume control (`0%`–`100%`), Preview/Stop in **Weather & Prayer**, and **Adzan** / **■ Stop** pills on the Prayer card. Missing files fall back gracefully to Tone.
+- **Settings Back / Forward navigation:** `←` / `→` buttons beside the section title, `Alt+Left` / `Alt+Right` shortcuts, and mouse side button (`XButton1` / `XButton2`) history navigation, plus a subtle `120 ms` section transition.
+- **Settings organization & card shortcuts:** consolidated all prayer taskbar readout controls under **Weather & Prayer**, mirrored **Network speed unit** (`Bytes`/`Bits`) in **Hardware & Power**, added `CardSettingsButton` to Stats, Media, Games, and Pomodoro cards, and added missing two-way `"Also in"` links and taskbar right-click `"<Feature> settings…"` items.
+
+### Fixed
+
+- Fixed the taskbar prayer `mm:ss` countdown freezing on whole minutes by computing live remaining/elapsed time directly against `DateTimeOffset.UtcNow` and starting the 1-second prayer timer across all display modes.
+- Stabilized the taskbar Prayer block width to prevent horizontal jitter during alternating flips and `mm:ss` ticks.
+- Fixed the Prayer card gear button being hidden when the Fasting Tracker is off.
+- Fixed Quick Settings **Alerts → Notify**, **Mute**, and **Look → Theme** rows transiently wrapping onto an extra line while the dock opens.
+
 ## [0.13.0]
 
 ### Added
