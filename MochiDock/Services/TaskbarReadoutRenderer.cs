@@ -125,7 +125,13 @@ public static class TaskbarReadoutRenderer
 
         Segment MakeSegment(string glyph, string emojiKey, bool charging, string labelText, string valueText, bool warn, bool dim, double segFontSize, bool isBattery)
         {
-            BitmapSource? emoji = emojiKey.Length > 0 ? EmojiImages.Get(emojiKey) : null;
+            BitmapSource? emoji = emojiKey.Length > 0
+                ? emojiKey.StartsWith("ai-mono:", StringComparison.OrdinalIgnoreCase)
+                    ? MochiDock.Helpers.AiProviderIcons.CreateBitmap(emojiKey[8..], 32, labelBase)
+                    : emojiKey.StartsWith("ai:", StringComparison.OrdinalIgnoreCase)
+                        ? MochiDock.Helpers.AiProviderIcons.CreateBitmap(emojiKey[3..])
+                        : EmojiImages.Get(emojiKey)
+                : null;
             string effectiveLabel = labelText;
             if (emojiKey.Length > 0 && emoji is null)
             {
@@ -133,8 +139,11 @@ public static class TaskbarReadoutRenderer
                 else if (emojiKey == TaskbarReadouts.DownloadEmojiKey) effectiveLabel = "▼ " + labelText;
             }
 
-            var lColor = Shade(warn ? warnBase : labelBase, dim);
-            var vColor = Shade(warn ? warnBase : valueBase, dim);
+            bool isAiStatusDot = emojiKey.StartsWith("ai", StringComparison.OrdinalIgnoreCase) && effectiveLabel.StartsWith("• ", StringComparison.Ordinal);
+            var lColor = isAiStatusDot
+                ? Shade(warn ? System.Windows.Media.Color.FromRgb(0xF5, 0x9E, 0x0B) : System.Windows.Media.Color.FromRgb(0x34, 0xD3, 0x99), dim)
+                : Shade(warn ? warnBase : labelBase, dim);
+            var vColor = Shade(warn && !isAiStatusDot ? warnBase : valueBase, dim);
             double glyphGap = isBattery ? 4.0 : 3.0;
             double glyphSize = segFontSize + 1;
             double boltSize = isBattery ? Math.Max(8, segFontSize - 1) : glyphSize;

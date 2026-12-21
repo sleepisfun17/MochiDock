@@ -711,6 +711,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         if (dispatcher == null) return;
         dispatcher.BeginInvoke(() =>
         {
+            if (transition.Kind == MochiDock.Core.AiAgentTransitionKind.Finished)
+                _ = _aiUsageService.RefreshAllAsync(force: false);
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
             string message = transition.Kind == MochiDock.Core.AiAgentTransitionKind.NeedsInput

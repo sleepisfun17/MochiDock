@@ -199,6 +199,20 @@ public sealed class AiAgentActivityService : IDisposable
         return list;
     }
 
+    private static string? ReadTail(string path, int maxBytes = 32 * 1024)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            long len = stream.Length;
+            if (len == 0) return null;
+            stream.Seek(Math.Max(0, len - maxBytes), SeekOrigin.Begin);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            return reader.ReadToEnd();
+        }
+        catch (Exception) { return null; }
+    }
+
     private static List<AiAgentSession> ScanTranscriptMtime(
         string providerId,
         string providerName,
@@ -208,7 +222,7 @@ public sealed class AiAgentActivityService : IDisposable
         DateTimeOffset nowUtc)
     {
         var list = new List<AiAgentSession>();
-        var cutoff = nowUtc.UtcDateTime - activeWindow;
+        var cutoff = nowUtc.UtcDateTime - TimeSpan.FromSeconds(75);
         foreach (var root in roots)
         {
             if (!Directory.Exists(root)) continue;
@@ -216,19 +230,29 @@ public sealed class AiAgentActivityService : IDisposable
             {
                 var newest = new DirectoryInfo(root)
                     .EnumerateFiles(pattern, SearchOption.AllDirectories)
+                    .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}subagents{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(f => f.LastWriteTimeUtc)
                     .FirstOrDefault();
-                if (newest != null && newest.LastWriteTimeUtc >= cutoff)
+                if (newest == null || newest.LastWriteTimeUtc < cutoff) continue;
+
+                var quiet = nowUtc.UtcDateTime - newest.LastWriteTimeUtc;
+                string? tail = ReadTail(newest.FullName);
+                AiAgentState? state = providerId switch
                 {
-                    list.Add(new AiAgentSession(
-                        $"{providerId}:{newest.Directory?.Name ?? newest.Name}",
-                        providerId,
-                        providerName,
-                        AiProjectAttribution.ShortProjectName(newest.Directory?.Name),
-                        "Working",
-                        AiAgentState.Working,
-                        new DateTimeOffset(newest.LastWriteTimeUtc, TimeSpan.Zero)));
-                }
+                    "antigravity" => AiAgentTransitionPolicy.ClassifyAntigravityTail(tail, quiet),
+                    "claude" => AiAgentTransitionPolicy.ClassifyClaudeTail(tail, quiet),
+                    _ => quiet <= activeWindow ? AiAgentState.Working : AiAgentState.Idle,
+                };
+                if (state is null or AiAgentState.Idle) continue;
+
+                list.Add(new AiAgentSession(
+                    $"{providerId}:{newest.Directory?.Name ?? newest.Name}",
+                    providerId,
+                    providerName,
+                    AiProjectAttribution.ShortProjectName(newest.Directory?.Name),
+                    state == AiAgentState.WaitingForInput ? "Waiting for input" : "Working",
+                    state.Value,
+                    new DateTimeOffset(newest.LastWriteTimeUtc, TimeSpan.Zero)));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }

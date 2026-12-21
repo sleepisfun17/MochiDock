@@ -94,6 +94,7 @@ public sealed record TaskbarOptions
     public bool WeatherWind { get; init; }
     public bool Batteries { get; init; }
     public bool AiUsage { get; init; }
+    public bool AiMonoIcons { get; init; }
 
     public IReadOnlyList<TaskbarBlockKind>? BlockOrder { get; init; }
     public IReadOnlyDictionary<TaskbarBlockKind, TaskbarZone>? BlockZones { get; init; }
@@ -312,14 +313,14 @@ public static class TaskbarReadouts
                     if (options.Batteries) blocks.AddRange(BatteryBlocks(snapshot, options));
                     break;
                 case TaskbarBlockKind.AiUsage:
-                    if (options.AiUsage && AiUsageBlock(snapshot) is { } ai) blocks.Add(ai);
+                    if (options.AiUsage && AiUsageBlock(snapshot, options.AiMonoIcons) is { } ai) blocks.Add(ai);
                     break;
             }
         }
         return blocks;
     }
 
-    private static TaskbarBlock? AiUsageBlock(TaskbarSnapshot snapshot)
+    private static TaskbarBlock? AiUsageBlock(TaskbarSnapshot snapshot, bool monoIcons)
     {
         if (snapshot.AiProviders.Count == 0) return null;
         var ordered = snapshot.AiProviders
@@ -327,11 +328,19 @@ public static class TaskbarReadouts
             .ToList();
         var top = ordered[0];
         var bottom = ordered.Count > 1 ? ordered[1] : null;
-        string FormatLine(TaskbarAiProvider p)
+        string prefix = monoIcons ? "ai-mono:" : "ai:";
+        string EmojiKeyFor(string shortName) => shortName.ToUpperInvariant() switch
         {
-            string dot = p.IsWaiting || p.IsWorking ? "● " : "";
-            return $"{dot}{p.ShortName} {Math.Clamp(100 - p.UsedPercent, 0, 100)}%";
-        }
+            "CLD" => prefix + "claude",
+            "AGY" => prefix + "antigravity",
+            "CDX" => prefix + "codex",
+            "GEM" => prefix + "gemini",
+            "CRS" => prefix + "cursor",
+            "COP" => prefix + "copilot",
+            _ => "",
+        };
+        string DotPrefix(TaskbarAiProvider p) => p.IsWaiting || p.IsWorking ? "• " : "";
+        string FormatLine(TaskbarAiProvider p) => $"{DotPrefix(p)}{Math.Clamp(100 - p.UsedPercent, 0, 100)}%";
         string tip = string.Join("\r\n", ordered.Select(p =>
         {
             string state = p.IsWaiting ? " · Waiting for input" : p.IsWorking ? " · Working" : "";
@@ -347,8 +356,10 @@ public static class TaskbarReadouts
             (bottom?.IsWarning ?? false) || (bottom?.IsWaiting ?? false),
             tip)
         {
-            TopLabel = (top.IsWaiting || top.IsWorking ? "● " : "") + top.ShortName + " ",
-            BottomLabel = bottom is null ? "" : (bottom.IsWaiting || bottom.IsWorking ? "● " : "") + bottom.ShortName + " ",
+            TopLabel = DotPrefix(top),
+            BottomLabel = bottom is null ? "" : DotPrefix(bottom),
+            TopEmojiKey = EmojiKeyFor(top.ShortName),
+            BottomEmojiKey = bottom is null ? "" : EmojiKeyFor(bottom.ShortName),
             TopDim = top.IsStale,
             BottomDim = bottom?.IsStale ?? false,
         };

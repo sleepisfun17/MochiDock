@@ -28,6 +28,7 @@ public class AppSettings
     public bool TaskbarShowWeatherTemp { get; set; }
     public bool TaskbarShowWeatherWind { get; set; }
     public bool TaskbarShowAiUsage { get; set; }
+    public bool TaskbarAiMonoIcons { get; set; }
     public List<string> TaskbarBlockOrder { get; set; } = new(MochiDock.Core.TaskbarReadouts.DefaultOrderNames);
     public Dictionary<string, string> TaskbarBlockZones { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string TaskbarMonitor { get; set; } = "";

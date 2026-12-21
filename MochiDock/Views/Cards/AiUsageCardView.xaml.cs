@@ -148,6 +148,15 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
             topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });
 
+            var titleRow = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            titleRow.Children.Add(MochiDock.Helpers.AiProviderIcons.CreateBadge(
+                p.ProviderId,
+                15,
+                (System.Windows.Media.Brush)FindResource("IslandInkBrush")));
             var titleBlock = new TextBlock
             {
                 Text = p.ProviderName,
@@ -156,8 +165,9 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 Foreground = (System.Windows.Media.Brush)FindResource("IslandInkBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(titleBlock, 0);
-            topGrid.Children.Add(titleBlock);
+            titleRow.Children.Add(titleBlock);
+            Grid.SetColumn(titleRow, 0);
+            topGrid.Children.Add(titleRow);
 
             // Green only for a live reading; a saved reading of a closed tool (LastSeen) gets the neutral chip.
             bool live = !p.IsError && p.State != AiProviderState.LastSeen;

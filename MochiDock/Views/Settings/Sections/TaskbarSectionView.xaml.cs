@@ -416,6 +416,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
                 break;
             case TaskbarBlockKind.AiUsage:
                 items.Children.Add(ItemCheck("AI usage", vm.Taskbar, nameof(vm.Taskbar.ShowAiUsage), "Show AI usage limits on the taskbar", s.ShowAiUsageTab));
+                items.Children.Add(ItemCheck("Monochrome icons", vm.Taskbar, nameof(vm.Taskbar.AiMonoIcons), "Draw AI provider icons in a single monochrome color matching the taskbar text", s.ShowAiUsageTab));
                 if (!s.ShowAiUsageTab) left.Children.Add(NoteText("Turn on the AI usage tab in Tabs & Modules first."));
                 break;
         }

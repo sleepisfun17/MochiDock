@@ -153,6 +153,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     public bool ShowWeatherTemp { get => S.TaskbarShowWeatherTemp; set => SetOption(S.TaskbarShowWeatherTemp, value, v => S.TaskbarShowWeatherTemp = v); }
     public bool ShowWeatherWind { get => S.TaskbarShowWeatherWind; set => SetOption(S.TaskbarShowWeatherWind, value, v => S.TaskbarShowWeatherWind = v); }
     public bool ShowAiUsage { get => S.TaskbarShowAiUsage; set => SetOption(S.TaskbarShowAiUsage, value, v => S.TaskbarShowAiUsage = v); }
+    public bool AiMonoIcons { get => S.TaskbarAiMonoIcons; set => SetOption(S.TaskbarAiMonoIcons, value, v => S.TaskbarAiMonoIcons = v); }
 
     public IReadOnlyList<TaskbarBlockKind> BlockOrder => TaskbarReadouts.NormalizeOrder(S.TaskbarBlockOrder);
 
@@ -551,6 +552,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         WeatherTemp = S.TaskbarShowWeatherTemp && S.ShowWeatherTab,
         WeatherWind = S.TaskbarShowWeatherWind && S.ShowWeatherTab,
         AiUsage = S.TaskbarShowAiUsage && S.ShowAiUsageTab,
+        AiMonoIcons = S.TaskbarAiMonoIcons,
         Batteries = S.EnableDeviceBatteries && S.ShowDeviceBatteriesOnTaskbar,
         BlockOrder = TaskbarReadouts.NormalizeOrder(S.TaskbarBlockOrder),
         BlockZones = TaskbarReadouts.ParseZones(S.TaskbarBlockZones),
@@ -1090,6 +1092,35 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                         : (!string.IsNullOrWhiteSpace(via) ? via : history);
                     if (!string.IsNullOrWhiteSpace(detail))
                         rows.Add(new TaskbarHoverRow(detail, "", TaskbarHoverRowKind.Muted));
+                }
+                return rows;
+            }
+
+            case TaskbarBlockKind.AiUsage:
+            {
+                if (_host is not MainViewModel vm) return null;
+                var snaps = vm.AiUsageService.Snapshots.Where(s => s.Windows.Count > 0).ToList();
+                if (snaps.Count == 0) return null;
+                var active = vm.AiAgentActivityService.ActiveSessions;
+                for (int i = 0; i < snaps.Count; i++)
+                {
+                    var s = snaps[i];
+                    if (i > 0) rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
+                    rows.Add(new TaskbarHoverRow(s.ProviderName.ToUpperInvariant(), s.StatusMessage, TaskbarHoverRowKind.Section));
+                    bool isWaiting = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.WaitingForInput);
+                    bool isWorking = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
+                    if (isWaiting)
+                        rows.Add(new TaskbarHoverRow("Waiting for input", "", TaskbarHoverRowKind.PillWarning));
+                    else if (isWorking)
+                        rows.Add(new TaskbarHoverRow("Working now", "", TaskbarHoverRowKind.PillAccent));
+                    foreach (var w in s.Windows)
+                    {
+                        int leftPct = (int)Math.Round(Math.Clamp((1.0 - w.UsedRatio) * 100.0, 0, 100));
+                        string val = !string.IsNullOrEmpty(w.ResetsInText) && w.ResetsInText != "Ready"
+                            ? $"{leftPct}% left · {w.ResetsInText.Replace("Renews in ", "")}"
+                            : $"{leftPct}% left";
+                        rows.Add(new TaskbarHoverRow(w.Label, val, TaskbarHoverRowKind.KeyValue, Highlight: leftPct <= 15));
+                    }
                 }
                 return rows;
             }

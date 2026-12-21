@@ -4,6 +4,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.1]
+
+### Added
+
+- **Real AI provider icons:** replaced placeholder marks with the official SVG brand logos and colors on both the **AI usage** card and the **taskbar** readout block, with a **Monochrome icons** toggle under **Settings → Taskbar → AI usage**.
+- **Structured taskbar AI hover popup:** replaced plain wrapped lines with provider sections, dividers, live `Working now` / `Waiting for input` pills, and aligned window rows.
+
+### Improved
+
+- **Sharper live agent timing:** added transcript-tail state parsing for Antigravity / T3 Code and Claude Code so `finished` clears immediately on reply completion instead of waiting on a fixed timeout, and triggers an automatic usage refresh when a turn finishes.
+- **Taskbar AI status dot:** smaller `•` dot rendered in green (working) or amber (waiting for input).
+- **Today card readability:** wrapped task/event titles onto 2 lines and wrapped the time column onto two compact stacked lines so titles and details have more room.
+
 ## [0.15.0]
 
 ### Added

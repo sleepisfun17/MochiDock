@@ -109,4 +109,80 @@ public sealed class AiAgentTransitionPolicy
 
         return null;
     }
+
+    /// <summary>
+    /// Parses the tail of a Claude Code session JSONL transcript into an agent state.
+    /// Ignores <c>isSidechain</c> subagent lines and non-conversation bookkeeping entries.
+    /// </summary>
+    public static AiAgentState? ClassifyClaudeTail(string? tail, TimeSpan quiet)
+    {
+        if (string.IsNullOrWhiteSpace(tail)) return null;
+        var lines = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (int i = lines.Length - 1; i >= 0; i--)
+        {
+            string line = lines[i];
+            if (!line.StartsWith('{')) continue;
+            if (line.Contains("\"isSidechain\":true", StringComparison.Ordinal) ||
+                line.Contains("\"isSidechain\": true", StringComparison.Ordinal))
+                continue;
+
+            if (line.Contains("\"type\":\"assistant\"", StringComparison.Ordinal) ||
+                line.Contains("\"type\": \"assistant\"", StringComparison.Ordinal))
+            {
+                if (line.Contains("\"stop_reason\":\"tool_use\"", StringComparison.Ordinal) ||
+                    line.Contains("\"stop_reason\": \"tool_use\"", StringComparison.Ordinal))
+                    return quiet >= TimeSpan.FromSeconds(20) ? AiAgentState.WaitingForInput : AiAgentState.Working;
+                return quiet >= TimeSpan.FromSeconds(2.5) ? AiAgentState.Idle : AiAgentState.Working;
+            }
+
+            if (line.Contains("\"type\":\"user\"", StringComparison.Ordinal) ||
+                line.Contains("\"type\": \"user\"", StringComparison.Ordinal))
+            {
+                if (line.Contains("[Request interrupted", StringComparison.Ordinal))
+                    return AiAgentState.Idle;
+                return quiet < TimeSpan.FromSeconds(75) ? AiAgentState.Working : AiAgentState.Idle;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Parses the tail of an Antigravity / T3 Code <c>transcript.jsonl</c> into an agent state.
+    /// Returns <see cref="AiAgentState.Idle"/> immediately when the newest model reply has no tool calls,
+    /// <see cref="AiAgentState.WaitingForInput"/> on <c>ask_question</c> / <c>RequestFeedback</c>,
+    /// and <see cref="AiAgentState.Working"/> while tool steps or user input are in flight.
+    /// </summary>
+    public static AiAgentState? ClassifyAntigravityTail(string? tail, TimeSpan quiet)
+    {
+        if (string.IsNullOrWhiteSpace(tail)) return null;
+        if (quiet > TimeSpan.FromSeconds(60)) return AiAgentState.Idle;
+
+        var lines = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        bool sawLaterRecord = false;
+        for (int i = lines.Length - 1; i >= 0; i--)
+        {
+            string line = lines[i];
+            if (!line.StartsWith('{')) continue;
+
+            if (line.Contains("\"PLANNER_RESPONSE\"", StringComparison.Ordinal))
+            {
+                if (line.Contains("\"ask_question\"", StringComparison.Ordinal) ||
+                    line.Contains("\"RequestFeedback\":true", StringComparison.Ordinal) ||
+                    line.Contains("\"RequestFeedback\": true", StringComparison.Ordinal))
+                    return AiAgentState.WaitingForInput;
+
+                bool hasToolCalls = line.Contains("\"tool_calls\":[{", StringComparison.Ordinal) ||
+                                    line.Contains("\"tool_calls\": [{", StringComparison.Ordinal);
+                if (!hasToolCalls && !sawLaterRecord)
+                    return AiAgentState.Idle;
+                return quiet < TimeSpan.FromSeconds(45) ? AiAgentState.Working : AiAgentState.Idle;
+            }
+
+            if (line.Contains("\"USER_INPUT\"", StringComparison.Ordinal))
+                return quiet < TimeSpan.FromSeconds(45) ? AiAgentState.Working : AiAgentState.Idle;
+
+            sawLaterRecord = true;
+        }
+        return null;
+    }
 }
