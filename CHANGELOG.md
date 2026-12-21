@@ -4,6 +4,18 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.2]
+
+### Added
+
+- **Provider logos in the taskbar AI hover card:** each provider section starts with its logo (brand color, or the card's text color when **Monochrome icons** is on), and the live state is a small green `Working` or amber `Waiting for input` label on the right of the header instead of a full-width bar.
+- **Today hover cards:** hovering an event or task shows its full title, a status line (in progress, starts in, overdue) and time, length, place and calendar. Hovering a calendar day lists that day's holiday and fasting notes and its schedule (up to 6 lines, then `+N more`), so another day can be checked without selecting it.
+
+### Improved
+
+- **Compact Today rows:** the three always-visible task buttons are one `⋯` button (Edit, Snooze, Mark done, Delete; the same menu as right-click) that is faint until the row is hovered, and a task without a time no longer reserves the empty time column.
+- The AI provider logos are now covered by the trademark notice in `THIRD-PARTY-NOTICES.txt`, and the release workflow comment no longer says it creates a draft.
+
 ## [0.15.1]
 
 ### Added

@@ -38,7 +38,10 @@ public sealed record TaskbarBlock(TaskbarBlockKind Kind, string Top, string Bott
 public enum TaskbarHoverRowKind { KeyValue, Section, PillAccent, PillWarning, Muted, Divider }
 
 /// <summary>One formatted row inside <see cref="TaskbarHoverInfo"/>.</summary>
-public sealed record TaskbarHoverRow(string Label, string Value = "", TaskbarHoverRowKind Kind = TaskbarHoverRowKind.KeyValue, bool Highlight = false);
+public sealed record TaskbarHoverRow(string Label, string Value = "", TaskbarHoverRowKind Kind = TaskbarHoverRowKind.KeyValue, bool Highlight = false, string? IconKey = null, TaskbarHoverStatus Status = TaskbarHoverStatus.None);
+
+/// <summary>Live state shown as a small colored label on the right of a <see cref="TaskbarHoverRowKind.Section"/> header (its text is the row's Value).</summary>
+public enum TaskbarHoverStatus { None, Working, Waiting }
 
 /// <summary>Structured content for the themed taskbar hover card.</summary>
 public sealed record TaskbarHoverInfo(string Title, string IconKey, IReadOnlyList<string> Lines, bool HasWarning)

@@ -347,3 +347,6 @@ product names and logos are trademarks of their owners. MochiDock is an
 independent project and is not affiliated with, endorsed by or sponsored by
 any of them. The WhatsApp logo (MochiDock/Assets/Icons/whatsapp.png) is used
 only to label WhatsApp notifications.
+The Claude, Codex, Antigravity, Gemini, Cursor and GitHub Copilot marks drawn
+by MochiDock (MochiDock/Helpers/AiProviderIcons.cs) are used only to label the
+matching tool on the AI usage card, the taskbar readout and its hover card.

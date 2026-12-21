@@ -65,7 +65,7 @@ public partial class TaskbarHoverCardWindow : Window
     public void ShowAt(TaskbarHoverInfo info, int anchorX, int taskbarTop, int taskbarBottom, MonitorRect monitorBounds, double monitorDpi)
     {
         string rowsKey = info.Rows.Count > 0
-            ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.Label}={r.Value}"))
+            ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.IconKey}:{(int)r.Status}:{r.Label}={r.Value}"))
             : "";
         string key = $"{info.Title}|{info.IconKey}|{info.HasWarning}|{rowsKey}|{string.Join("\n", info.Lines)}";
         if (!string.Equals(key, _contentKey, StringComparison.Ordinal))
@@ -230,6 +230,18 @@ public partial class TaskbarHoverCardWindow : Window
         RootGrid.BeginAnimation(OpacityProperty, fade);
     }
 
+    /// <summary>"ai:&lt;provider&gt;" draws the brand-colored logo; "ai-mono:&lt;provider&gt;" tints it with the card's text color.</summary>
+    private static UIElement? BuildHeaderIcon(string? iconKey)
+    {
+        if (string.IsNullOrEmpty(iconKey)) return null;
+        bool mono = iconKey.StartsWith("ai-mono:", StringComparison.Ordinal);
+        if (!mono && !iconKey.StartsWith("ai:", StringComparison.Ordinal)) return null;
+        string id = iconKey[(mono ? 8 : 3)..];
+        var fallback = System.Windows.Application.Current?.TryFindResource("IslandInkBrush") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.White;
+        var badge = MochiDock.Helpers.AiProviderIcons.CreateBadge(id, 14, fallback, mono, 7);
+        return badge is FrameworkElement { Width: > 0 } ? badge : null;
+    }
+
     private static FrameworkElement BuildRowElement(TaskbarHoverRow row)
     {
         switch (row.Kind)
@@ -242,11 +254,39 @@ public partial class TaskbarHoverCardWindow : Window
             }
             case TaskbarHoverRowKind.Section:
             {
-                var tb = new TextBlock { Text = row.Label, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, Margin = new Thickness(0, 1, 0, 2) };
+                var tb = new TextBlock { Text = row.Label, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center };
                 tb.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
                 tb.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
                 tb.SetResourceReference(TextBlock.FontWeightProperty, "IslandSmallLabelWeight");
-                return tb;
+                if (string.IsNullOrEmpty(row.IconKey) && row.Status == TaskbarHoverStatus.None)
+                {
+                    tb.Margin = new Thickness(0, 1, 0, 2);
+                    return tb;
+                }
+
+                // Header with an optional provider logo on the left and a colored live-status label on the right.
+                var header = new Grid { Margin = new Thickness(0, 1, 0, 3) };
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                if (BuildHeaderIcon(row.IconKey) is { } icon)
+                {
+                    Grid.SetColumn(icon, 0);
+                    header.Children.Add(icon);
+                }
+                Grid.SetColumn(tb, 1);
+                header.Children.Add(tb);
+                if (row.Status != TaskbarHoverStatus.None && row.Value.Length > 0)
+                {
+                    bool waiting = row.Status == TaskbarHoverStatus.Waiting;
+                    var status = new TextBlock { Text = row.Value, FontSize = 10.5, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                    status.SetResourceReference(TextBlock.ForegroundProperty, waiting ? "IslandWarningBrush" : "IslandPositiveBrush");
+                    status.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
+                    status.SetResourceReference(TextBlock.FontWeightProperty, "IslandSmallLabelWeight");
+                    Grid.SetColumn(status, 2);
+                    header.Children.Add(status);
+                }
+                return header;
             }
             case TaskbarHoverRowKind.PillAccent:
             case TaskbarHoverRowKind.PillWarning:

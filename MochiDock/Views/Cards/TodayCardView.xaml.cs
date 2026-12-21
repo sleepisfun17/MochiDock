@@ -18,7 +18,8 @@ public sealed class AgendaRow
     public string TimeText { get; init; } = "";
     public string Title { get; init; } = "";
     public string Detail { get; init; } = "";
-    public string? RowToolTip { get; init; }
+    /// <summary>A plain string, or a ready-made hover card (<see cref="ScheduleCardViews"/>) for events and tasks.</summary>
+    public object? RowToolTip { get; init; }
     /// <summary>The calendar event behind this row, or null for a task.</summary>
     public AgendaEvent? Event { get; init; }
     /// <summary>The task behind this row, or null for a calendar event.</summary>
@@ -31,7 +32,8 @@ public sealed class AgendaRow
     // Tasks and fasts share the checkbox. A fast on a later day cannot be ticked yet.
     public Visibility CheckVisibility => Task != null || FastDate != null ? Visibility.Visible : Visibility.Collapsed;
     public bool CheckEnabled => FastDate is not { } day || day <= DateTime.Today;
-    public Visibility SnoozeVisibility => Task != null && !IsDone ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Rows without a time ("—") drop the time column so the title gets the width.</summary>
+    public Visibility TimeVisibility => TimeText is "" or "—" ? Visibility.Collapsed : Visibility.Visible;
     public TextDecorationCollection? TitleDecorations => IsDone ? TextDecorations.Strikethrough : null;
     public string? JoinUrl { get; init; }
     public System.Windows.Media.Brush RowBackground { get; init; } = System.Windows.Media.Brushes.Transparent;
@@ -230,35 +232,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             _owner?.SetFasted(day, box.IsChecked == true);
     }
 
-    private void EditTask_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } }) BeginEditTask(task);
-    }
-
     private void CancelEdit_Click(object sender, RoutedEventArgs e) => CancelEdit();
 
-    private void SnoozeTask_Click(object sender, RoutedEventArgs e)
+    // The single "..." button on a task row opens the same menu as a right-click: Edit, Snooze, Mark done, Delete.
+    private void TaskMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: AgendaRow { Task: { } task } } element || _owner == null) return;
-        var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
-        var sepStyle = (Style)FindResource("ModernTraySeparatorStyle");
-        var menu = new ContextMenu
-        {
-            Style = (Style)FindResource("ModernTrayMenuStyle"),
-            PlacementTarget = element,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-        };
-        PopulateSnoozeMenu(menu.Items, itemStyle, sepStyle, task);
-        menu.IsOpen = true;
-    }
-
-    private void DeleteTask_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } })
-        {
-            if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
-            _owner?.DeleteTask(task);
-        }
+        if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } } button)
+            OpenTaskContextMenu(button, task, System.Windows.Controls.Primitives.PlacementMode.Bottom);
     }
 
     private void AgendaRow_LeftClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -363,6 +343,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         System.Windows.Controls.Button? selectedBtn = null;
         DaysPanel.Children.Clear();
         var allEvents = _feed?.Events ?? Array.Empty<AgendaEvent>();
+        var cardTasks = (_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>())
+            .Select(t => new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted)).ToList();
         var firstDay = _owner?.WeekStartsOnMonday == true ? DayOfWeek.Monday : DayOfWeek.Sunday;
         var monthDays = LocalCalendar.Days(_month, firstDay).ToList();
         var dayColors = monthDays.Count > 0 ? AgendaLogic.DayEventColors(allEvents, monthDays[0], monthDays[^1].AddDays(1)) : new Dictionary<DateTime, List<string>>();
@@ -561,6 +543,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 System.Windows.Automation.AutomationProperties.SetHelpText(btn, fasting);
             }
 
+            // Hover card: the day's notes (holiday, fasting) plus its schedule, so another day can be checked without selecting it.
+            var dayNotes = (btn.ToolTip as string)?.Split('\n') ?? Array.Empty<string>();
+            var dayCard = ScheduleCards.ForDay(day, allEvents, cardTasks, DateTime.Now, dayNotes);
+            btn.ToolTip = dayCard.IsEmpty ? null : ScheduleCardViews.BuildDay(dayCard);
+
             var capturedDay = day;
             btn.Click += (_, _) =>
             {
@@ -600,12 +587,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             bool isFocus = focus != null && ReferenceEquals(focus.Event, e);
             string detail = CalendarFeedPolicy.FormatDetail(e.CalendarName, showCalendarLabels, isFocus ? focus!.Text : null, e.Place);
-            string tip = e.Title;
+            string hint = "";
             if (!e.AllDay)
             {
                 var activity = AgendaLogic.ClassifyActivity(e, rules);
-                tip = $"{e.Title}\nMascot badge: {ActivityLabel(activity)} · Right-click to change";
+                hint = $"Mascot badge: {ActivityLabel(activity)} · Right-click to change";
             }
+            var tip = ScheduleCardViews.Build(ScheduleCards.ForEvent(e, DateTime.Now, showCalendarLabels, hint));
             var row = new AgendaRow
             {
                 TimeText = AgendaLogic.TimeText(e),
@@ -637,7 +625,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 TimeText = timeText,
                 Title = t.Title,
                 Detail = string.IsNullOrEmpty(countdown) ? (floatingOverdue ? "Task · overdue" : "Task") : "Task · " + countdown,
-                RowToolTip = $"{t.Title}\nDouble-click to edit · Right-click for snooze & actions",
+                RowToolTip = ScheduleCardViews.Build(ScheduleCards.ForTask(
+                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted), DateTime.Now,
+                    "Double-click to edit · Right-click or ⋯ for actions")),
                 Task = t,
                 RowBackground = ReferenceEquals(t, _editingTask) ? Brush("IslandChipActiveBrush") : System.Windows.Media.Brushes.Transparent,
                 TitleBrush = Brush(t.IsCompleted ? "IslandMutedInkBrush" : "IslandInkBrush"),
@@ -831,7 +821,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
     }
 
-    private void OpenTaskContextMenu(FrameworkElement element, Models.TodoTaskItem task)
+    private void OpenTaskContextMenu(FrameworkElement element, Models.TodoTaskItem task,
+        System.Windows.Controls.Primitives.PlacementMode placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint)
     {
         var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
         var sepStyle = (Style)FindResource("ModernTraySeparatorStyle");
@@ -839,7 +830,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             Style = (Style)FindResource("ModernTrayMenuStyle"),
             PlacementTarget = element,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
+            Placement = placement,
         };
 
         var editItem = new MenuItem { Header = "Edit task", Style = itemStyle };

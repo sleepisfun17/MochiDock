@@ -1,5 +1,5 @@
-# Pushing a version tag (for example v0.1.2-beta) builds the self-contained installer on GitHub and creates a DRAFT release with
-# it attached. Nothing is published automatically: review the draft on GitHub and publish it by hand.
+# Pushing a version tag (for example v0.1.2) builds the self-contained installer on GitHub and publishes a normal release with
+# it attached (not a draft, and not a pre-release, so it is the "Latest" release as soon as the workflow finishes).
 # Before tagging, bump <Version> in MochiDock/MochiDock.csproj and MyAppVersion in installer/MochiDock.iss (the tests check
 # they match) and add a "## [x.y.z]" section to CHANGELOG.md; this workflow stops if the tag and the version differ.
 name: Release

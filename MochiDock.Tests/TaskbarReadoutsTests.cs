@@ -1025,3 +1025,17 @@ public class TaskbarSamplingTests
         Assert.Null(TaskbarReadouts.BuildDetailedHoverInfo(TaskbarBlockKind.Weather, blocks, rows));
     }
 }
+
+public class TaskbarHoverStatusTests
+{
+    [Fact]
+    public void SectionRowsCarryTheProviderIconAndLiveStatusWhileOldRowsStayPlain()
+    {
+        var header = new TaskbarHoverRow("CLAUDE CODE", "Working", TaskbarHoverRowKind.Section, IconKey: "ai:claude", Status: TaskbarHoverStatus.Working);
+        Assert.Equal("ai:claude", header.IconKey);
+        Assert.Equal(TaskbarHoverStatus.Working, header.Status);
+        var plain = new TaskbarHoverRow("Load", "12%");
+        Assert.Null(plain.IconKey);
+        Assert.Equal(TaskbarHoverStatus.None, plain.Status);
+    }
+}

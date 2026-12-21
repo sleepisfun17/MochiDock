@@ -1106,13 +1106,14 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                 {
                     var s = snaps[i];
                     if (i > 0) rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
-                    rows.Add(new TaskbarHoverRow(s.ProviderName.ToUpperInvariant(), s.StatusMessage, TaskbarHoverRowKind.Section));
                     bool isWaiting = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.WaitingForInput);
-                    bool isWorking = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
-                    if (isWaiting)
-                        rows.Add(new TaskbarHoverRow("Waiting for input", "", TaskbarHoverRowKind.PillWarning));
-                    else if (isWorking)
-                        rows.Add(new TaskbarHoverRow("Working now", "", TaskbarHoverRowKind.PillAccent));
+                    bool isWorking = !isWaiting && active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
+                    rows.Add(new TaskbarHoverRow(
+                        s.ProviderName.ToUpperInvariant(),
+                        isWaiting ? "Waiting for input" : isWorking ? "Working" : "",
+                        TaskbarHoverRowKind.Section,
+                        IconKey: (S.TaskbarAiMonoIcons ? "ai-mono:" : "ai:") + s.ProviderId,
+                        Status: isWaiting ? TaskbarHoverStatus.Waiting : isWorking ? TaskbarHoverStatus.Working : TaskbarHoverStatus.None));
                     foreach (var w in s.Windows)
                     {
                         int leftPct = (int)Math.Round(Math.Clamp((1.0 - w.UsedRatio) * 100.0, 0, 100));

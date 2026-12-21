@@ -66,13 +66,13 @@ public static class AiProviderIcons
         _ => null,
     };
 
-    public static UIElement CreateBadge(string? providerId, double size, System.Windows.Media.Brush fallbackForeground)
+    public static UIElement CreateBadge(string? providerId, double size, System.Windows.Media.Brush fallbackForeground, bool monochrome = false, double rightMargin = 6)
     {
         if (Get(providerId) is not { } info)
             return new FrameworkElement { Width = 0, Height = 0 };
 
         System.Windows.Media.Brush brush = fallbackForeground;
-        if (!string.IsNullOrEmpty(info.HexColor))
+        if (!monochrome && !string.IsNullOrEmpty(info.HexColor))
         {
             var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(info.HexColor);
             brush = new SolidColorBrush(color);
@@ -83,7 +83,7 @@ public static class AiProviderIcons
             Width = size,
             Height = size,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0),
+            Margin = new Thickness(0, 0, rightMargin, 0),
             Child = new Canvas
             {
                 Width = 24,
