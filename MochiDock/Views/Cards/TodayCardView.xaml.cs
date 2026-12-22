@@ -493,7 +493,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         DaysPanel.Children.Clear();
         var allEvents = _feed?.Events ?? Array.Empty<AgendaEvent>();
         var cardTasks = (_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>())
-            .Select(t => new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted)).ToList();
+            .Select(t => new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, DoneAt: t.DoneAt)).ToList();
         var firstDay = _owner?.WeekStartsOnMonday == true ? DayOfWeek.Monday : DayOfWeek.Sunday;
         var monthDays = LocalCalendar.Days(_month, firstDay).ToList();
         var dayColors = monthDays.Count > 0 ? AgendaLogic.DayEventColors(allEvents, monthDays[0], monthDays[^1].AddDays(1)) : new Dictionary<DateTime, List<string>>();
@@ -786,7 +786,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
         foreach (var t in _owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>())
         {
-            var group = AgendaLogic.TaskGroup(t.DueTime, t.IsCompleted, shown, DateTime.Today);
+            var group = AgendaLogic.TaskGroup(t.DueTime, t.IsCompleted, shown, DateTime.Today, t.DoneAt);
             if (group == AgendaTaskGroup.None) continue;
             string countdown = t.CountdownText;
             string timeText = t.DueTime is { } due
@@ -811,8 +811,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 DetailBrush = Brush((t.IsDueSoon || t.IsOverdue) && !t.IsCompleted ? "IslandRedBrush" : "IslandMutedInkBrush"),
                 TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
             };
-            // All-day tasks on the selected day sit at the top with all-day events; open tasks without a time come last.
-            int rowGroup = group == AgendaTaskGroup.Floating ? 2 : (t.AllDay ? 0 : 1);
+            // All-day tasks on the selected day sit at the top with all-day events; open tasks without a time come later, then what was finished that day.
+            int rowGroup = group == AgendaTaskGroup.Finished ? 3 : group == AgendaTaskGroup.Floating ? 2 : (t.AllDay ? 0 : 1);
             timed.Add((t.DueTime ?? DateTime.MaxValue, rowGroup, row));
         }
 

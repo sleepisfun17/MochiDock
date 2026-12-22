@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.20.0]
+
 ### Added
 
 - **Search in Today:** the magnifier in the Today card finds tasks (finished ones too), their notes and calendar events. Click a result to go to its day.
@@ -11,6 +13,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Focus on a task:** **Focus on this** in a task's `⋯` menu starts the focus timer for it. The Focus card shows the task and can tick it off, and the time spent is added up on the task.
 - **Your own focus lengths:** Settings > Notifications > **Focus timer** sets the two focus lengths and the break, and can start the break by itself.
 - **UV index and air quality** in the Weather card, with an optional notice for strong sun or poor air (Settings > Weather & Prayer, off by default).
+
+### Changed
+
+- A finished task without a date, or one finished late, now stays crossed out in the list on the day you finished it. Before, it vanished from Today and could not be unticked.
 
 ## [0.19.0]
 

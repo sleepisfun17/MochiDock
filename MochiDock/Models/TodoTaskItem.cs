@@ -99,6 +99,10 @@ public class TodoTaskItem : INotifyPropertyChanged
         set { if (_completedAt != value) { _completedAt = value; OnPropertyChanged(); } }
     }
 
+    /// <summary>The day a finished task is listed on besides its due day. One finished before that was recorded uses the day it was added.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime? DoneAt => !IsCompleted ? null : CompletedAt ?? (DueTime == null ? CreatedAt : null);
+
     /// <summary>How the task repeats, or null. A ticked-off occurrence keeps it, so unticking can bring the series back.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public MochiDock.Core.TaskRepeat? Repeat

@@ -7,7 +7,7 @@ public sealed record ScheduleCardLine(string Label, string Value);
 public sealed record ScheduleCard(string Title, string Status, bool StatusIsAlert, IReadOnlyList<ScheduleCardLine> Lines, string Hint, string Note = "");
 
 /// <summary>A task as the schedule cards need it.</summary>
-public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "", string Note = "", int FocusMinutes = 0);
+public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "", string Note = "", int FocusMinutes = 0, DateTime? DoneAt = null);
 
 /// <summary>One agenda line of the day card: "10:00", "All day" or "Task" and the title.</summary>
 public sealed record ScheduleDayItem(string Label, string Title, bool IsTask);
@@ -129,10 +129,10 @@ public static class ScheduleCards
         }
         foreach (var t in tasks)
         {
-            var group = AgendaLogic.TaskGroup(t.Due, t.Completed, day, now);
+            var group = AgendaLogic.TaskGroup(t.Due, t.Completed, day, now, t.DoneAt);
             if (group == AgendaTaskGroup.None) continue;
-            string label = group == AgendaTaskGroup.Floating || t.Due is null ? "Task" : t.AllDay ? "All day" : $"{t.Due:HH:mm}";
-            int order = group == AgendaTaskGroup.Floating ? 2 : (t.AllDay ? 0 : 1);
+            string label = group != AgendaTaskGroup.OnDay || t.Due is null ? "Task" : t.AllDay ? "All day" : $"{t.Due:HH:mm}";
+            int order = group == AgendaTaskGroup.Finished ? 3 : group == AgendaTaskGroup.Floating ? 2 : (t.AllDay ? 0 : 1);
             all.Add((order, t.Due ?? DateTime.MaxValue, new ScheduleDayItem(label, t.Title, true)));
         }
 

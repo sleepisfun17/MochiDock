@@ -114,6 +114,28 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void AFinishedTaskWithoutADateStaysOnTheDayItWasDone() => wpf.Run(() =>
+    {
+        var (view, service) = Show(DateTime.Today);
+        service.Tasks.Add(new TodoTaskItem { Title = "Buy paint" });
+        service.Tasks.Add(new TodoTaskItem { Title = "Call Ana" });
+        service.Tasks.Add(new TodoTaskItem { Title = "Paint the wall", IsCompleted = true, CompletedAt = DateTime.Today.AddDays(-3) });
+        service.ToggleTaskCompleted(service.Tasks[0]);
+        Call(view, "Render");
+        Assert.Equal("Call Ana,Buy paint", string.Join(",", Rows(view).Select(r => r.Title)));
+        Assert.True(Rows(view)[1].IsDone);
+        Capture(view, "finished");
+        Call(view, "Search_Click", view, new RoutedEventArgs());
+        ((TextBox)view.FindName("SearchBox")).Text = "paint";
+        Assert.Equal("Buy paint,Paint the wall", string.Join(",", Rows(view).Select(r => r.Title)));
+        Call(view, "GoToDay", Rows(view)[1].Day);
+        Assert.Equal("Paint the wall", Assert.Single(Rows(view)).Title);
+        service.ToggleTaskCompleted(service.Tasks[0]);
+        Call(view, "GoToDay", DateTime.Today);
+        Assert.Equal(2, Rows(view).Length);
+    });
+
+    [Fact]
     public void ANoteIsSavedAndGoesToTheNextOccurrence() => wpf.Run(() =>
     {
         var (view, service) = Show(DateTime.Today, ("Gym", "daily"));

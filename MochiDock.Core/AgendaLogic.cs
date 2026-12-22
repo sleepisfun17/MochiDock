@@ -5,7 +5,7 @@ namespace MochiDock.Core;
 public enum AgendaFocusKind { Now, Next }
 
 /// <summary>Where a task belongs in the agenda of a selected day.</summary>
-public enum AgendaTaskGroup { None, OnDay, Floating }
+public enum AgendaTaskGroup { None, OnDay, Floating, Finished }
 
 /// <summary>What an active timed calendar event represents for the mascot's ambient badge, ordered by priority.</summary>
 public enum CalendarActivityKind { None, Working, Workout, Eating, Meeting }
@@ -109,11 +109,13 @@ public static class AgendaLogic
     /// <summary>
     /// Whether a task shows in the agenda of <paramref name="selectedDay"/>: <see cref="AgendaTaskGroup.OnDay"/> when it is due that day
     /// (done or not), <see cref="AgendaTaskGroup.Floating"/> for open tasks with no due time or an overdue one (today only), else none.
+    /// A finished task without a date, or finished after its day, is also listed on the day it was done (<paramref name="doneAt"/>).
     /// </summary>
-    public static AgendaTaskGroup TaskGroup(DateTime? due, bool done, DateTime selectedDay, DateTime today)
+    public static AgendaTaskGroup TaskGroup(DateTime? due, bool done, DateTime selectedDay, DateTime today, DateTime? doneAt = null)
     {
         if (due is { } at && at.Date == selectedDay.Date) return AgendaTaskGroup.OnDay;
         if (selectedDay.Date == today.Date && !done && (due is null || due.Value.Date < today.Date)) return AgendaTaskGroup.Floating;
+        if (done && doneAt?.Date == selectedDay.Date && (due is null || due.Value.Date < doneAt.Value.Date)) return AgendaTaskGroup.Finished;
         return AgendaTaskGroup.None;
     }
 

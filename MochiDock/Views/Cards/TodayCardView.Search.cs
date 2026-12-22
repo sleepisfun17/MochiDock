@@ -60,7 +60,7 @@ public partial class TodayCardView
         var hits = allEvents.Where(e => AgendaSearch.Matches(query, e.Title, e.Place, e.CalendarName))
             .Select(e => new AgendaSearchHit<object>(e, e.Start, e.Title))
             .Concat((_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>()).Where(t => AgendaSearch.Matches(query, t.Title, t.Note))
-                .Select(t => new AgendaSearchHit<object>(t, t.DueTime)));
+                .Select(t => new AgendaSearchHit<object>(t, t.DueTime ?? t.DoneAt)));
 
         // The rows are the ones the day itself would show, so a result looks and works the same.
         var byDay = new Dictionary<DateTime, List<AgendaRow>>();
@@ -71,7 +71,6 @@ public partial class TodayCardView
             var day = hit.At?.Date ?? today;
             if (!byDay.TryGetValue(day, out var dayRows)) byDay[day] = dayRows = RowsFor(day, allEvents);
             var row = dayRows.FirstOrDefault(r => ReferenceEquals(r.Event, hit.Item) || ReferenceEquals(r.Task, hit.Item));
-            // A finished task without a date is on no day's list.
             if (row == null) continue;
             if (group != day) row.DayHeader = (day == today ? "TODAY · " : day < today ? "EARLIER · " : "") + DateDisplay.Full(day);
             group = day;

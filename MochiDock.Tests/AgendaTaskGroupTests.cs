@@ -26,6 +26,14 @@ public class AgendaTaskGroupTests
     public void CompletedTasksOnOtherDaysAndFutureTasksAreNotListed()
     {
         Assert.Equal(AgendaTaskGroup.None, AgendaLogic.TaskGroup(null, true, Today, Today));
+        // Finished without a date, or late: listed on the day it was done, and only there.
+        Assert.Equal(AgendaTaskGroup.Finished, AgendaLogic.TaskGroup(null, true, Today, Today, Today.AddHours(9)));
+        Assert.Equal(AgendaTaskGroup.Finished, AgendaLogic.TaskGroup(Today.AddDays(-2), true, Today, Today, Today.AddHours(9)));
+        Assert.Equal(AgendaTaskGroup.Finished, AgendaLogic.TaskGroup(null, true, Today.AddDays(-1), Today, Today.AddDays(-1)));
+        Assert.Equal(AgendaTaskGroup.None, AgendaLogic.TaskGroup(null, true, Today, Today, Today.AddDays(-1)));
+        // Finished early: it stays on its own day.
+        Assert.Equal(AgendaTaskGroup.None, AgendaLogic.TaskGroup(Today.AddDays(2), true, Today, Today, Today));
+        Assert.Equal(AgendaTaskGroup.OnDay, AgendaLogic.TaskGroup(Today, true, Today, Today, Today));
         Assert.Equal(AgendaTaskGroup.None, AgendaLogic.TaskGroup(Today.AddDays(-2), true, Today, Today));
         Assert.Equal(AgendaTaskGroup.None, AgendaLogic.TaskGroup(Today.AddDays(2), false, Today, Today));
     }
