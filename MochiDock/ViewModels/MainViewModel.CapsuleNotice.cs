@@ -24,6 +24,7 @@ public partial class MainViewModel
         _noticeModule = module;
         _noticeMeeting = meeting?.Occurrence is null ? null : meeting;
         HasMeetingReminderJoinLink = CurrentMeetingReminderLink() is not null;
+        _noticeTask = meeting is { TaskId.Length: > 0 } ? meeting : null;
         _hardwareNoticeText = text;
         _hardwareNoticeUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
         StartHardwareNoticeTimer(seconds);
@@ -35,6 +36,7 @@ public partial class MainViewModel
         _noticeKind = CapsuleNoticeKind.None;
         _noticeModule = null;
         _noticeMeeting = null;
+        _noticeTask = null;
         HasMeetingReminderJoinLink = false;
     }
 
@@ -77,6 +79,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HardwareNoticeText));
         OnPropertyChanged(nameof(HardwareNoticeToolTip));
         OnPropertyChanged(nameof(HasMeetingReminderJoinLink));
+        OnPropertyChanged(nameof(HasTaskReminderActions));
         OnPropertyChanged(nameof(CompactCapsuleText));
         OnPropertyChanged(nameof(HasCompactLyricRomaji));
         OnPropertyChanged(nameof(IsAudioWaveformVisible));
@@ -140,6 +143,8 @@ public partial class MainViewModel
             case CapsuleNoticeKind.Timer: ShowPomodoro(false); break;
             case CapsuleNoticeKind.FxRate: OpenCard(IslandCardType.FxRates, false); break;
             case CapsuleNoticeKind.LowDisk: SelectSystemModule("Drives"); ShowHardware(false); break;
+            case CapsuleNoticeKind.PhoneText: ShowFileShelf(false); break;
+            case CapsuleNoticeKind.Habit: OpenCard(IslandCardType.Countdowns, false); break;
             default: ShowHardware(false); break;   // hardware alerts and the PUBG result
         }
     }

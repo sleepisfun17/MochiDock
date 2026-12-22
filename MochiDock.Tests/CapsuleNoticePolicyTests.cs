@@ -27,10 +27,10 @@ public class CapsuleNoticePolicyTests
     }
 
     [Fact]
-    public void OnlyDownloadFastingAndTimerIgnoreTheHardwareMute()
+    public void OnlyWhatTheUserStartedAndFastingIgnoreTheHardwareMute()
     {
         var kinds = Enum.GetValues<CapsuleNoticeKind>().Where(CapsuleNoticePolicy.IgnoresHardwareMute);
-        Assert.Equal([CapsuleNoticeKind.Download, CapsuleNoticeKind.Fasting, CapsuleNoticeKind.Timer], kinds);
+        Assert.Equal([CapsuleNoticeKind.Download, CapsuleNoticeKind.Fasting, CapsuleNoticeKind.Timer, CapsuleNoticeKind.PhoneText], kinds);
     }
 
     [Theory]

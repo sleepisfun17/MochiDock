@@ -4,6 +4,21 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-23
+
+### Added
+
+- **Command box:** one shortcut (off by default, Ctrl+Alt+T) opens a small box over any app. Type a timer ("tea 4 min"), a task ("Dentist tomorrow 10:00"), an amount ("5000 yen"), a calculation ("125000 * 11%") or the name of a setting ("charger"). It shows what Enter will do before you press it, and the arrow keys choose another meaning. Results of calculations and conversions are copied.
+- **Done and +10 min on task reminders:** answer a reminder in the capsule without opening Today.
+- **Paste from the clipboard history:** a shortcut (off by default, Ctrl+Alt+V) lists what you copied last and your pinned items where you are working. Press a number and it is pasted.
+- **Text to and from the phone:** the Phone Drop page has a text box that fills the PC's clipboard, and **Send to phone** on a copied text offers it on that page. Only what you mark can be seen there.
+- **Habit reminder:** one quiet notice in the evening when a habit is not ticked yet, at a time you choose. Off by default, in Settings > Notifications.
+
+### Changed
+
+- The quick-add task shortcut now opens the command box. It keeps your keys and whether it is on, and works without opening the dock.
+- A task you snooze for a few minutes no longer gives an "in 10 min" reminder right away; the next one comes when it is due.
+
 ## [0.23.0] - 2026-12-22
 
 ### Added

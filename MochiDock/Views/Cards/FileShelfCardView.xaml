@@ -27,7 +27,7 @@
                 <TextBlock Text=" (Drag files here)" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="4,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Start Phone Drop" IsEnabled="{Binding CanStartPhoneDrop}" Click="TogglePhoneDrop_Click" Margin="0" ToolTip="Send files between your phone and this PC" />
+                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Start Phone Drop" IsEnabled="{Binding CanStartPhoneDrop}" Click="TogglePhoneDrop_Click" Margin="0" ToolTip="Send files and text between your phone and this PC" />
                 <Button Content="Clear" Click="ClearShelf_Click" Margin="8,0,0,0">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource IslandSecondaryButtonStyle}">
@@ -54,7 +54,7 @@
                 </DockPanel>
                 <TextBlock Text="{Binding PhoneDropStatus}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                 <TextBlock Text="{Binding PhoneDropState}" Style="{StaticResource CardSectionLabel}"/>
-                <TextBlock Text="Same Wi-Fi only. Copy the session link to your phone; approve each upload here. Files marked Send to phone can be downloaded there." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding PhoneDropHelp}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
         <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" Padding="8" Margin="0,0,0,6">

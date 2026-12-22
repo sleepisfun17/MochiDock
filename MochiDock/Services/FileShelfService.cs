@@ -23,6 +23,8 @@ public class FileShelfService
     public string Status => _server.Status;
     public bool HasPendingApproval => _server.HasPendingApproval;
     public event Action? Changed;
+    /// <summary>Puts text from a phone on the clipboard; runs on the UI thread.</summary>
+    public Func<string, bool>? PhoneTextReceived { get; set; }
     /// <summary>A file arrived from a phone (not one added by hand).</summary>
     public event Action? PhoneFileReceived;
     public event Action<DropProposal>? ApprovalRequested;
@@ -38,6 +40,11 @@ public class FileShelfService
         LocalIpAddress = GetAddresses().FirstOrDefault() ?? "";
         _server.Changed += OnServerChanged;
         _server.ApprovalRequested += proposal => ApprovalRequested?.Invoke(proposal);
+        _server.TextReceived = async text =>
+        {
+            var dispatcher = App.Current?.Dispatcher;
+            return dispatcher is { HasShutdownStarted: false } && await dispatcher.InvokeAsync(() => PhoneTextReceived?.Invoke(text) == true);
+        };
         _server.FileReceived += path =>
         {
             var dispatcher = App.Current?.Dispatcher;
@@ -54,10 +61,30 @@ public class FileShelfService
         if (stopped)
         {
             _server.SetShared([]);
-            App.Current?.Dispatcher.BeginInvoke(() => { foreach (var item in ShelfFiles) item.IsShared = false; });
+            App.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                foreach (var item in ShelfFiles) item.IsShared = false;
+                SetSharedTexts([]);
+            });
         }
         Changed?.Invoke();
     }
+    private readonly List<ClipboardHistoryItem> _sharedTexts = new();
+    /// <summary>The copied texts offered to the phone.</summary>
+    public IReadOnlyList<ClipboardHistoryItem> SharedTexts => _sharedTexts;
+    /// <summary>Offers exactly these copied texts to the phone. Call on the UI thread.</summary>
+    public void SetSharedTexts(IEnumerable<ClipboardHistoryItem> items)
+    {
+        var next = items.Where(i => !i.IsImage).ToList();
+        foreach (var item in _sharedTexts) item.IsShared = false;
+        _sharedTexts.Clear();
+        _sharedTexts.AddRange(next);
+        foreach (var item in next) item.IsShared = true;
+        _server.SetSharedTexts(next.Select(i => new SharedText(i.Id, i.Text)));
+        SharedTextsChanged?.Invoke();
+    }
+    public event Action? SharedTextsChanged;
+
     /// <summary>Offers a file to the phone, or takes it back.</summary>
     public void SetShared(ShelfFileItem item, bool shared)
     {

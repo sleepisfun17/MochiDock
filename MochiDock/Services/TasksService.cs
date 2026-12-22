@@ -221,11 +221,11 @@ public class TasksService
         return true;
     }
 
-    public void SnoozeTask(TodoTaskItem task, int minutes = 10)
+    /// <summary>Moves an open task to a new time; a repeating one keeps its schedule.</summary>
+    public void MoveTask(TodoTaskItem task, DateTime due)
     {
-        task.DueTime = DateTime.Now.AddMinutes(minutes);
+        task.DueTime = due;
         task.AllDay = false;
-        task.IsCompleted = false;
         SaveTasks();
     }
 

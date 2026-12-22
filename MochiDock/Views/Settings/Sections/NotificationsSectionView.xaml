@@ -153,6 +153,12 @@
                 <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
                     <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Habit reminder" Description="One notice in the evening, without a sound, when a habit is not ticked yet. Needs the Countdowns tab, where the habits are.">
+                    <CheckBox x:Name="HabitReminderCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Habit reminder"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="HabitTimeRow" Label="Habit reminder time" Description="24-hour time, for example 20:00. During a game or quiet hours it waits until midnight at most.">
+                    <TextBox x:Name="HabitTimeBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="HabitTime_LostFocus" KeyDown="HabitTime_KeyDown" AutomationProperties.Name="Habit reminder time"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
 

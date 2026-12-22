@@ -16,5 +16,13 @@
                 Style="{StaticResource ActionButton}" Width="48" Padding="10,4" Margin="8,0,0,0"
                 ToolTip="Open the meeting link"
                 Visibility="{Binding HasMeetingReminderJoinLink, Converter={StaticResource BoolToVisibility}}" />
+        <!-- In the place of Join: a reminder is about a meeting or a task, never both. -->
+        <StackPanel x:Name="TaskReminderButtons" Grid.Column="1" Orientation="Horizontal"
+                    Visibility="{Binding HasTaskReminderActions, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+            <Button x:Name="TaskReminderDoneButton" Content="Done" Click="TaskDone_Click"
+                    Style="{StaticResource ActionButton}" Width="52" Padding="8,4" Margin="8,0,0,0" ToolTip="Tick off this task" />
+            <Button x:Name="TaskReminderLaterButton" Content="+10 min" Click="TaskLater_Click"
+                    Style="{StaticResource ActionButton}" Width="66" Padding="8,4" Margin="6,0,0,0" ToolTip="Move this task ten minutes later" />
+        </StackPanel>
     </Grid>
 </UserControl>

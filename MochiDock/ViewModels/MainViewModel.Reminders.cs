@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Threading;
 using MochiDock.Core;
+using MochiDock.Models;
 using MochiDock.Services;
 
 namespace MochiDock.ViewModels;
@@ -112,6 +113,7 @@ public partial class MainViewModel
             calendar.Changed -= OnCountdownCalendarChanged;
         }
         _noticeMeeting = null;
+        _noticeTask = null;
         HasMeetingReminderJoinLink = false;
     }
 
@@ -128,6 +130,42 @@ public partial class MainViewModel
         ClearCapsuleNotice();
         NotifyHardwareNotice();
         AcknowledgeShownReminders(meeting.ItemKey);
+    }
+
+    private AgendaReminder? _noticeTask;
+
+    // The named task, as long as it is still open and due at the time the notice was about.
+    private TodoTaskItem? CurrentReminderTask() =>
+        _noticeTask is { } notice ? Tasks.FirstOrDefault(t => t.Id == notice.TaskId && !t.IsCompleted && !t.AllDay && t.DueTime == notice.Start) : null;
+
+    /// <summary>The capsule's Done and +10 min buttons: only on a task reminder. With several tasks due they are for the named one.</summary>
+    public bool HasTaskReminderActions => CurrentReminderTask() != null;
+
+    public void CompleteReminderTask() => AnswerTaskReminder(task => { ToggleTask(task); return null; });
+
+    public void PostponeReminderTask() => AnswerTaskReminder(task =>
+    {
+        var due = AgendaReminderPolicy.TenMinutesLater(task.DueTime!.Value, DateTime.Now);
+        _tasksService.MoveTask(task, due);
+        SkipHeadsUp(task);
+        UpdateOverdueMood();
+        UpdateDayFace(force: true);
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Moved to {due:HH:mm}");
+    });
+
+    private void AnswerTaskReminder(Func<TodoTaskItem, string?> answer)
+    {
+        if (!IsHardwareNoticeVisible || CurrentReminderTask() is not { } task) return;
+        ClearCapsuleNotice();
+        if (answer(task) is { } text) ShowCapsuleNotice(CapsuleNoticeKind.Agenda, text, seconds: 3);
+        NotifyHardwareNotice(raiseCompanionSpeech: false);
+    }
+
+    // A task moved by a few minutes is already inside its lead time. The user just dealt with it, so the next reminder is the one when it is due.
+    private void SkipHeadsUp(TodoTaskItem task)
+    {
+        foreach (var reminder in DueReminders())
+            if (reminder.TaskId == task.Id) _shownReminders.Add(reminder.Key);
     }
 
     /// <summary>Asks the dock window to show a Windows notification (title, text) for a reminder the hidden dock cannot show.</summary>

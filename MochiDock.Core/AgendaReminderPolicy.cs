@@ -17,6 +17,8 @@ public readonly record struct AgendaOccurrence(string CalendarSourceId, string U
 public sealed record AgendaReminder(string Key, string Text, DateTime Start, string ItemKey = "", ReminderStage Stage = ReminderStage.Before)
 {
     public AgendaOccurrence? Occurrence { get; init; }
+    /// <summary>The task it is about; empty for a calendar event.</summary>
+    public string TaskId { get; init; } = "";
 }
 
 /// <summary>The moments at which one item is reminded: before its start, at its start, and (tasks only) again when it stays undone.</summary>
@@ -57,11 +59,11 @@ public static class AgendaReminderPolicy
         foreach (var t in tasks)
         {
             if (t.Done || t.Due is not { } at) continue;
-            Consider(TaskItemKey(t.Id, at), Shorten(t.Title), at, isTask: true);
+            Consider(TaskItemKey(t.Id, at), Shorten(t.Title), at, isTask: true, taskId: t.Id);
         }
         return due.OrderBy(r => r.Start).ToList();
 
-        void Consider(string itemKey, string title, DateTime start, bool isTask, AgendaOccurrence? occurrence = null)
+        void Consider(string itemKey, string title, DateTime start, bool isTask, AgendaOccurrence? occurrence = null, string taskId = "")
         {
             if (acknowledged != null && acknowledged.Contains(itemKey)) return;
             var stage = CurrentStage(now, start, lead, isTask, remindOverdue);
@@ -71,6 +73,7 @@ public static class AgendaReminderPolicy
             due.Add(new AgendaReminder(key, Text(title, start, now, lead, isTask, s), start, itemKey, s)
             {
                 Occurrence = occurrence,
+                TaskId = taskId,
             });
         }
     }
@@ -84,6 +87,9 @@ public static class AgendaReminderPolicy
 
     /// <summary>The key of a task as an item (what acknowledging stores), shared by the reminders and Mochi.</summary>
     public static string TaskItemKey(string id, DateTime due) => $"task:{id}|{due:O}";
+
+    /// <summary>"+10 min" on a reminder: ten minutes after the due time while that is still ahead, else ten minutes from now.</summary>
+    public static DateTime TenMinutesLater(DateTime due, DateTime now) => (due > now ? due : now).AddMinutes(10);
 
     /// <summary>True when clicking a reminder should acknowledge the item and suppress later stages/overdue Angry. Clicking an early "in X min" heads-up only opens Today.</summary>
     public static bool ShouldAcknowledgeOnClick(ReminderStage stage) => stage != ReminderStage.Before;

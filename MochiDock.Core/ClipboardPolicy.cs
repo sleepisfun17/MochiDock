@@ -5,6 +5,7 @@ public static class ClipboardPolicy
 {
     public const int MaxTextLength = 32_768;
     public const int MaxHistoryItems = 30;
+    public const string DefaultPickerHotkey = "Ctrl+Alt+V";
     /// <summary>Images are kept in memory only, so few of them, and not very large ones.</summary>
     public const int MaxImages = 10, MaxImagePixels = 50_000_000, MaxImageBytes = 40_000_000, MaxTotalImageBytes = 120_000_000;
     public const string ExcludeFromMonitorProcessingFormat = "ExcludeClipboardContentFromMonitorProcessing";
@@ -42,6 +43,22 @@ public static class ClipboardPolicy
         for (int i = items.Count - 1; i >= 0; i--)
             if (items[i].ImageBytes > 0 && !items[i].IsPinned) return i;
         return -1;
+    }
+
+    /// <summary>Rows of the paste picker that have a number key, and how many of them the newest copies get at least.</summary>
+    public const int NumberedRows = 9, NewestRows = 5;
+
+    /// <summary>
+    /// The order in the paste picker, as indexes in the history (pinned first there): the newest copies, then the pinned items, then the
+    /// older copies. The last thing copied is what is wanted most, and the pinned items still get a number.
+    /// </summary>
+    public static IReadOnlyList<int> PickerOrder(IReadOnlyList<bool> pinnedFlags)
+    {
+        var all = Enumerable.Range(0, pinnedFlags.Count).ToList();
+        var pinned = all.Where(i => pinnedFlags[i]).ToList();
+        var copies = all.Where(i => !pinnedFlags[i]).ToList();
+        int newest = Math.Max(NewestRows, NumberedRows - pinned.Count);
+        return [.. copies.Take(newest), .. pinned, .. copies.Skip(newest)];
     }
 
     /// <summary>Parses a 4-byte little-endian DWORD from <c>CanIncludeInClipboardHistory</c>; 0 means disallowed.</summary>

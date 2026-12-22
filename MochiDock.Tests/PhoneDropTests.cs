@@ -347,6 +347,50 @@ public sealed class PhoneDropTests : IAsyncLifetime
         await Assert.ThrowsAnyAsync<Exception>(() => running.Content.ReadAsByteArrayAsync());
         File.Delete(Path.Combine(_root, "mine", "big.bin"));   // no longer in use
     }
+    // ---- Text ----
+
+    private async Task<HttpResponseMessage> PostText(object value) =>
+        await _client.PostAsync("text", new StringContent(JsonSerializer.Serialize(value), System.Text.Encoding.UTF8, "application/json"));
+
+    [Fact] public async Task TextFromThePhoneReachesTheClipboardAndTheResult()
+    {
+        string? received = null; bool works = true;
+        _server.TextReceived = text => { received = text; return Task.FromResult(works); };
+        using var sent = await PostText(" https://example.test/a?b=1\nsecond \"line\" \u0000");
+        sent.EnsureSuccessStatusCode();
+        Assert.Equal("https://example.test/a?b=1\r\nsecond \"line\"", received);
+        works = false;   // another program holds the clipboard: the phone is told
+        using var busy = await PostText("again");
+        Assert.Equal(HttpStatusCode.Conflict, busy.StatusCode);
+        Assert.Empty(Directory.GetFiles(_root));
+    }
+    [Fact] public async Task TextNeedsTheSecretAndHasALimit()
+    {
+        int received = 0;
+        _server.TextReceived = _ => { received++; return Task.FromResult(true); };
+        using var empty = await PostText("  ");
+        using var unreadable = await PostText(new { a = 1 });
+        using var tooLong = await PostText(new string('x', PhoneDropPolicy.MaxTextLength + 1));
+        using var huge = await PostText(new string('x', PhoneDropPolicy.MaxTextRequestBytes));
+        Assert.Equal([HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.RequestEntityTooLarge],
+            new[] { empty, unreadable, tooLong, huge }.Select(r => r.StatusCode));
+        _client.DefaultRequestHeaders.Authorization = null;
+        using var stranger = await PostText("hello");
+        Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
+        Assert.Equal(0, received);
+    }
+    [Fact] public async Task OnlyOfferedTextIsListedUntilItIsTakenBackOrTheSessionEnds()
+    {
+        async Task<string[]> Listed() => (await _client.GetFromJsonAsync<JsonElement>("files")).GetProperty("texts").EnumerateArray().Select(t => t.GetString()!).ToArray();
+        Assert.Empty(await Listed());
+        _server.SetSharedTexts([new SharedText("1", "<b>first</b>"), new SharedText("2", "second")]);
+        Assert.Equal(["<b>first</b>", "second"], await Listed());
+        _server.SetSharedTexts([new SharedText("2", "second")]);
+        Assert.Equal(["second"], await Listed());
+        await _server.StopAsync();
+        await _server.StartAsync(IPAddress.Loopback, _port); SetToken();
+        Assert.Empty(await Listed());
+    }
     [Fact] public async Task AnEmptyFileIsSentToo()
     {
         Offer("empty.txt", []);

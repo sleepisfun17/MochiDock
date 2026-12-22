@@ -105,7 +105,6 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
         _timer.Start();
         Render();
-        FocusTaskInputIfRequested();
     }
 
     private void Stop(object s, RoutedEventArgs e)
@@ -223,8 +222,6 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.SecondClockCity))
             UpdateSecondClock();
-        else if (e.PropertyName == nameof(MainViewModel.IsTaskInputFocusRequested))
-            FocusTaskInputIfRequested();
     }
 
     private void UpdateSecondClock() => SecondClockText.Text = SecondClock.Text(_owner?.SecondClockCity, DateTimeOffset.Now);
@@ -232,22 +229,6 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     // The calendar status shares the row and gives way to the clock.
     private void SecondClock_SizeChanged(object sender, SizeChangedEventArgs e) =>
         CalendarStatusText.Margin = new Thickness(2, 0, e.NewSize.Width > 0 ? e.NewSize.Width + 12 : 2, 6);
-
-    // The quick-add task hotkey asks for the task box. Focus it once the card is laid out (Input priority runs after the
-    // window's activation), and clear the request so a later visit to Today does not grab focus again.
-    private void FocusTaskInputIfRequested()
-    {
-        if (_owner is not { IsTaskInputFocusRequested: true } owner || !IsVisible) return;
-        owner.IsTaskInputFocusRequested = false;
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (!IsVisible) return;
-            CloseNote(save: true);   // it covers the task box
-            TaskInputBox.Focus();
-            System.Windows.Input.Keyboard.Focus(TaskInputBox);
-            TaskInputBox.SelectAll();
-        }, DispatcherPriority.Input);
-    }
 
     // ---- Tasks (merged from the former Tasks tab) -------------------------------------------------------------------
 

@@ -71,6 +71,17 @@ public static partial class FxConverter
         return ($"{Money(amount, from)} = {string.Join(" · ", worth.Select(w => Money(w.Value, w.Code)))}", null);
     }
 
+    /// <summary>Whether the text is an amount with a currency ("5000 yen", "$20", "5000 to usd"), so not a plain number or something else with one in it.</summary>
+    public static bool NamesCurrency(string? text)
+    {
+        var match = Amount().Match((text ?? "").Trim());
+        if (!match.Success) return false;
+        string before = match.Groups["before"].Value.Trim(), after = match.Groups["after"].Value.Trim(), target = match.Groups["target"].Value.Trim();
+        if (before.Length > 0 && after.Length > 0) return false;
+        string word = before + after;
+        return word.Length > 0 ? Currency(word, []) != null : target.Length > 0 && Currency(target, []) != null;
+    }
+
     // The nearest pairs first, so a currency that is shown directly against this one uses that rate.
     private static List<(string Code, decimal Value)> Worth(decimal amount, string from, Dictionary<string, List<(string Code, decimal Rate)>> links)
     {
@@ -104,7 +115,7 @@ public static partial class FxConverter
     }
 
     // "16.500" and "16,500" are both 16500; "12,5" is 12.5; "1.234,56" and "1,234.56" are the same.
-    private static decimal? Number(string text)
+    internal static decimal? Number(string text)
     {
         string number = string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         int point = number.LastIndexOf('.'), comma = number.LastIndexOf(',');

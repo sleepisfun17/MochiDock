@@ -52,6 +52,21 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
         }
     }
 
+    private bool _isShared;
+    /// <summary>Offered on the Phone Drop page.</summary>
+    public bool IsShared
+    {
+        get => _isShared;
+        set
+        {
+            if (_isShared == value) return;
+            _isShared = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsShared)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShareLabel)));
+        }
+    }
+    public string ShareLabel => IsShared ? "✓ On phone page" : "Send to phone";
+
     public bool IsExpanded
     {
         get => _isExpanded;

@@ -5,6 +5,17 @@ public static class PhoneDropPolicy
 {
     public const long MaxFileBytes = 512L * 1024 * 1024;
     public const long MaxBatchBytes = 1024L * 1024 * 1024;
+    /// <summary>Text is for the clipboard, so it has the clipboard history's limit. As JSON it can be up to six times as large.</summary>
+    public const int MaxTextLength = ClipboardPolicy.MaxTextLength, MaxTextRequestBytes = MaxTextLength * 6 + 64;
+
+    /// <summary>Text from the phone as it goes on the clipboard: Windows line ends, no null characters, nothing around it.</summary>
+    public static string CleanText(string? text)
+    {
+        text = (text ?? "").Replace("\0", "").Trim();
+        if (text.Length == 0) throw new ArgumentException("Type or paste some text first.");
+        if (text.Length > MaxTextLength) throw new ArgumentException($"The text can have at most {MaxTextLength:N0} characters.");
+        return text.ReplaceLineEndings("\r\n");
+    }
     public static DropFile[] Validate(IReadOnlyList<DropFile> files)
     {
         if (files.Count is < 1 or > 10) throw new ArgumentException("Choose between 1 and 10 files.");

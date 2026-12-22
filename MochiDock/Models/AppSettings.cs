@@ -78,6 +78,9 @@ public class AppSettings
     public bool CountdownBirthday { get; set; } = true;
     /// <summary>A one-off capsule notice when a new week starts and last week's review is ready (Settings > Notifications).</summary>
     public bool WeekReviewNotice { get; set; } = true;
+    /// <summary>One capsule notice in the evening, from <see cref="HabitReminderTime"/> on, while a habit is not ticked.</summary>
+    public bool EnableHabitReminder { get; set; }
+    public string HabitReminderTime { get; set; } = MochiDock.Core.HabitReminder.DefaultTime;
     /// <summary>The accessory the mascot wears, chosen in the Room; worn only once unlocked (MochiDock.Core.AccessoryCatalog).</summary>
     public string MascotAccessory { get; set; } = "";
     public bool HideInFullscreen { get; set; }
@@ -212,14 +215,16 @@ public class AppSettings
     public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
     public List<string> AudioCycleDeviceIds { get; set; } = new();
 
-    // Quick-add task hotkey: opens Today with the task box focused (off by default)
+    // The command box; the names are from when this shortcut only added tasks (off by default)
     public bool EnableQuickAddTaskHotkey { get; set; } = false;
     public bool EnableMicMuteHotkey { get; set; }
     public string MicMuteHotkey { get; set; } = MochiDock.Core.MicMute.DefaultHotkey;
     public bool ShowMicMutedIcon { get; set; } = true;
     public bool EnableScreenTextHotkey { get; set; }
     public string ScreenTextHotkey { get; set; } = MochiDock.Core.ScreenSelection.DefaultHotkey;
-    public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey;
+    public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.CommandInput.DefaultHotkey;
+    public bool EnableClipboardPickerHotkey { get; set; }
+    public string ClipboardPickerHotkey { get; set; } = MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey;
 
     // Messaging Integrations
     /// <summary>Ask GitHub for a newer release 30 seconds after startup and then every 4 hours. Read-only; the user installs updates themselves.</summary>
@@ -521,6 +526,7 @@ public class AppSettings
         GameShortcuts = MochiDock.Core.GameShortcuts.Normalize(GameShortcuts);
         Countdowns.RemoveAll(c => c is null);
         Habits ??= new();
+        if (!MochiDock.Core.TimeInput.TryParse(HabitReminderTime, out _)) HabitReminderTime = MochiDock.Core.HabitReminder.DefaultTime;
         Habits.RemoveAll(h => h is null);
         HiddenAiProviders.RemoveAll(string.IsNullOrWhiteSpace);
 
@@ -616,7 +622,8 @@ public class AppSettings
         PrivacyScreenSize = MochiDock.Core.PrivacyScreenPolicy.NormalizeSize(PrivacyScreenSize);
         PrivacyScreenNotificationDetail = MochiDock.Core.PrivacyScreenPolicy.NormalizeNotificationDetail(PrivacyScreenNotificationDetail);
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
-        QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey : QuickAddTaskHotkey;
+        QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.CommandInput.DefaultHotkey : QuickAddTaskHotkey;
+        ClipboardPickerHotkey = string.IsNullOrWhiteSpace(ClipboardPickerHotkey) ? MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey : ClipboardPickerHotkey;
         MicMuteHotkey = string.IsNullOrWhiteSpace(MicMuteHotkey) ? MochiDock.Core.MicMute.DefaultHotkey : MicMuteHotkey;
         ScreenTextHotkey = string.IsNullOrWhiteSpace(ScreenTextHotkey) ? MochiDock.Core.ScreenSelection.DefaultHotkey : ScreenTextHotkey;
         LastAnnouncedUpdate ??= "";

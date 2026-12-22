@@ -6,14 +6,27 @@
         <TextBlock Style="{StaticResource SettingsRowDescription}" Margin="0,0,0,10"
                    Text="Keyboard shortcuts that work from any app. Tick one to turn it on, then click its box and press the keys. Pick keys no other program uses."/>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Quick-add task" Margin="0,0,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Command box" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow x:Name="QuickAddRow" Label="Quick-add task shortcut" Description="Opens Today with the task box ready, for example 'Call Sam tomorrow 5pm'. Needs the Today tab; does nothing while a game runs. Default Ctrl+Alt+T.">
+                <s:SettingRow x:Name="QuickAddRow" Label="Command box shortcut" Description="Opens a small box over any app. Type a timer (tea 4 min), a task (Dentist tomorrow 10:00), an amount (5000 yen), a calculation (125000 * 11%) or the name of a setting, and press Enter. Does nothing while a game runs. Default Ctrl+Alt+T.">
                     <StackPanel Orientation="Horizontal">
-                        <CheckBox x:Name="QuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Quick-add task shortcut on"/>
-                        <TextBox x:Name="QuickAddBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="QuickAddBox_PreviewKeyDown" AutomationProperties.Name="Quick-add task shortcut keys"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="QuickAddReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the quick-add task shortcut"/>
+                        <CheckBox x:Name="QuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Command box shortcut on"/>
+                        <TextBox x:Name="QuickAddBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="QuickAddBox_PreviewKeyDown" AutomationProperties.Name="Command box shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="QuickAddReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the command box shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Clipboard history" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="PickerRow" Label="Paste from history shortcut" Description="Shows what you copied last and your pinned items where you are working. Press a number, or choose with the arrow keys and Enter, and it is pasted there. Needs the Clipboard tab; does nothing while a game runs. Default Ctrl+Alt+V.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="PickerCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Paste from history shortcut on"/>
+                        <TextBox x:Name="PickerBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="PickerBox_PreviewKeyDown" AutomationProperties.Name="Paste from history shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="PickerReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the paste from history shortcut"/>
                     </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>

@@ -48,6 +48,15 @@ public sealed class ShelfSharingTests(WpfFixture wpf)
         Assert.Equal("✓ On phone page", button.Content);
         Assert.Equal(1, Offered());
 
+        var text = new ClipboardHistoryItem { Text = "https://example.test/a-link-for-the-phone" };
+        shelf.SetSharedTexts([text]);
+        Assert.True(text.IsShared);
+        card = new FileShelfCardView { DataContext = model };
+        CardPicture.Render(card, 410 - 36, "shelf-text-" + theme);
+        Assert.Contains(CardPicture.Descendants(card).OfType<TextBlock>(), t => t.Text.Contains("“https://example.test/a-link-for-the-phone”"));
+        shelf.SetSharedTexts([]);
+        Assert.False(text.IsShared);
+
         model.RemoveShelfFile(shelf.ShelfFiles.Single(f => f.IsShared));
         Assert.Equal(0, Offered());
         model.ShareShelfFile(shelf.ShelfFiles[0], true);

@@ -103,31 +103,19 @@ public partial class MainViewModel
     }
 
     private string _quickAddTaskHotkeyProblem = "";
-    /// <summary>Why the quick-add task hotkey is not active (invalid text or taken by another application); empty when fine or off.</summary>
+    /// <summary>Why the command box shortcut is not active (invalid text or taken by another application); empty when fine or off.</summary>
     public string QuickAddTaskHotkeyProblem
     {
         get => _quickAddTaskHotkeyProblem;
         set { if (_quickAddTaskHotkeyProblem == value) return; _quickAddTaskHotkeyProblem = value; OnPropertyChanged(); }
     }
 
-    private bool _isTaskInputFocusRequested;
-    /// <summary>
-    /// Set by the quick-add task hotkey. The Today card focuses its task box when it starts or sees this turn on, then clears it,
-    /// so the request also works when the card is created by the same navigation.
-    /// </summary>
-    public bool IsTaskInputFocusRequested
+    private string _clipboardPickerHotkeyProblem = "";
+    /// <summary>Why the shortcut for the clipboard picker is not active; empty when fine or off.</summary>
+    public string ClipboardPickerHotkeyProblem
     {
-        get => _isTaskInputFocusRequested;
-        set { if (_isTaskInputFocusRequested == value) return; _isTaskInputFocusRequested = value; OnPropertyChanged(); }
-    }
-
-    /// <summary>Opens the dock on Today and asks the card to focus its task box. Call on the UI thread, only when the Today tab is on.</summary>
-    public void ShowTodayForQuickAdd()
-    {
-        ClearTransientCompanionView();
-        NavigateManually(IslandCardType.Today);
-        IsExpanded = true;
-        IsTaskInputFocusRequested = true;
+        get => _clipboardPickerHotkeyProblem;
+        set { if (_clipboardPickerHotkeyProblem == value) return; _clipboardPickerHotkeyProblem = value; OnPropertyChanged(); }
     }
 
     public event Action? PrivacyScreenRequested;

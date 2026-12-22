@@ -100,6 +100,7 @@ public sealed class ClipboardImageTests(WpfFixture wpf)
         service.AddCapturedImage(Item(Picture(120, 700, "Tall")));
         var model = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
         typeof(MainViewModel).GetField("_clipboardService", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(model, service);
+        typeof(MainViewModel).GetField("_settings", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(model, new AppSettings { ShowFileShelfTab = true });
         foreach (string theme in new[] { ThemePolicy.Default, ThemePolicy.Matcha })
         {
             ThemeService.ApplyTheme(new Window(), theme);
@@ -110,6 +111,7 @@ public sealed class ClipboardImageTests(WpfFixture wpf)
             Assert.Equal(2, pictures.Count);
             var labels = CardPicture.Descendants(card).OfType<TextBlock>().Where(t => t.Text is "Copy text" or "Save as…").ToList();
             Assert.Equal(4, labels.Count);   // two images; the text row has none
+            Assert.Single(CardPicture.Descendants(card).OfType<TextBlock>(), t => t.Text == "Send to phone");   // only text
         }
     });
 

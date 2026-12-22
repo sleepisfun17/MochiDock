@@ -56,9 +56,10 @@ public partial class MainWindow : Window
     private const int HOTKEY_ID_SCRIPT = 9003;
     private const int HOTKEY_ID_PRIVACY_SCREEN = 9004;
     private const int HOTKEY_ID_AUDIO_SWITCH = 9005;
-    private const int HOTKEY_ID_QUICK_ADD_TASK = 9006;
+    private const int HOTKEY_ID_COMMAND_BOX = 9006;
     private const int HOTKEY_ID_MIC_MUTE = 9007;
     private const int HOTKEY_ID_SCREEN_TEXT = 9008;
+    private const int HOTKEY_ID_CLIPBOARD_PICKER = 9009;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -412,7 +413,8 @@ public partial class MainWindow : Window
                 ApplyResolutionHotkey();
                 ApplyPrivacyScreenHotkey();
                 ApplyAudioSwitchHotkey();
-                ApplyQuickAddTaskHotkey();
+                ApplyCommandBoxHotkey();
+                ApplyClipboardPickerHotkey();
                 ApplyMicMuteHotkey();
                 ApplyScreenTextHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
@@ -465,6 +467,7 @@ public partial class MainWindow : Window
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _screenArea.Dispose();
+        _quickBox?.CloseBox();
         _viewModel.StopMicrophone();
         App.CloseSettingsWindow(); // commit pending edits before the final flush below
         if (_hwndSource != null)
@@ -477,7 +480,8 @@ public partial class MainWindow : Window
                     UnregisterHotKey(h.Handle, HOTKEY_ID_RESOLUTION);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_AUDIO_SWITCH);
-                    UnregisterHotKey(h.Handle, HOTKEY_ID_QUICK_ADD_TASK);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_COMMAND_BOX);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_CLIPBOARD_PICKER);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_MIC_MUTE);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCREEN_TEXT);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
@@ -798,6 +802,7 @@ public partial class MainWindow : Window
                  e.PropertyName == nameof(MainViewModel.IsBothPomodoroAndWeatherInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.IsNotificationInMainPill) ||
                  e.PropertyName == nameof(MainViewModel.HasMeetingReminderJoinLink) ||
+                 e.PropertyName == nameof(MainViewModel.HasTaskReminderActions) ||
                  e.PropertyName == nameof(MainViewModel.IsHardwareNoticeVisible))
         {
             UpdateCompactPillWidth();
@@ -920,10 +925,15 @@ public partial class MainWindow : Window
             bool muted = _viewModel.AudioService.IsMuted();
             ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
         }
-        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_QUICK_ADD_TASK)
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_COMMAND_BOX)
         {
             handled = true;
-            OpenQuickAddTask();
+            OpenCommandBox();
+        }
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_CLIPBOARD_PICKER)
+        {
+            handled = true;
+            OpenClipboardPicker();
         }
         else if (msg == WM_HOTKEY && wp == HOTKEY_ID_MIC_MUTE)
         {
@@ -1007,8 +1017,10 @@ public partial class MainWindow : Window
 
     private void ApplyAudioSwitchHotkey() => ApplyHotkey(HOTKEY_ID_AUDIO_SWITCH, _viewModel.Settings.EnableAudioSwitchHotkey,
         _viewModel.Settings.AudioSwitchHotkey, MochiDock.Core.AudioMixer.DefaultSwitchHotkey, problem => _viewModel.AudioSwitchHotkeyProblem = problem);
-    private void ApplyQuickAddTaskHotkey() => ApplyHotkey(HOTKEY_ID_QUICK_ADD_TASK, _viewModel.Settings.EnableQuickAddTaskHotkey,
-        _viewModel.Settings.QuickAddTaskHotkey, MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey, problem => _viewModel.QuickAddTaskHotkeyProblem = problem);
+    private void ApplyCommandBoxHotkey() => ApplyHotkey(HOTKEY_ID_COMMAND_BOX, _viewModel.Settings.EnableQuickAddTaskHotkey,
+        _viewModel.Settings.QuickAddTaskHotkey, MochiDock.Core.CommandInput.DefaultHotkey, problem => _viewModel.QuickAddTaskHotkeyProblem = problem);
+    private void ApplyClipboardPickerHotkey() => ApplyHotkey(HOTKEY_ID_CLIPBOARD_PICKER, _viewModel.Settings.EnableClipboardPickerHotkey,
+        _viewModel.Settings.ClipboardPickerHotkey, MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey, problem => _viewModel.ClipboardPickerHotkeyProblem = problem);
     private void ApplyMicMuteHotkey() => ApplyHotkey(HOTKEY_ID_MIC_MUTE, _viewModel.Settings.EnableMicMuteHotkey,
         _viewModel.Settings.MicMuteHotkey, MochiDock.Core.MicMute.DefaultHotkey, problem => _viewModel.MicMuteHotkeyProblem = problem);
     private void ApplyScreenTextHotkey() => ApplyHotkey(HOTKEY_ID_SCREEN_TEXT, _viewModel.Settings.EnableScreenTextHotkey,
@@ -1064,22 +1076,6 @@ public partial class MainWindow : Window
         ShowResolutionNotice(message, icon: TextNoticeGeometry);
     }, "ScreenText");
 
-    // The quick-add hotkey: open Today with the task box focused. A hotkey press lets this process take the foreground,
-    // so Activate gives the dock keyboard focus; the Today card then focuses its task box (IsTaskInputFocusRequested).
-    private void OpenQuickAddTask()
-    {
-        switch (MochiDock.Core.QuickAddTaskPolicy.Decide(_viewModel.ShowTodayTab, _viewModel.IsGamingSessionActive))
-        {
-            case MochiDock.Core.QuickAddTaskAction.OpenToday:
-                _viewModel.ShowTodayForQuickAdd();
-                Activate();
-                break;
-            case MochiDock.Core.QuickAddTaskAction.NeedsTodayTab:
-                ShowResolutionNotice(MochiDock.Core.QuickAddTaskPolicy.NeedsTodayTabNotice);
-                break;
-        }
-    }
-
     private void OnSettingsChanged(SettingsApply effects)
     {
         if (effects.HasFlag(SettingsApply.Hotkey))
@@ -1090,7 +1086,8 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_RESOLUTION);
                 UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
                 UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
-                UnregisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK);
+                UnregisterHotKey(hwnd, HOTKEY_ID_COMMAND_BOX);
+                UnregisterHotKey(hwnd, HOTKEY_ID_CLIPBOARD_PICKER);
                 UnregisterHotKey(hwnd, HOTKEY_ID_MIC_MUTE);
                 UnregisterHotKey(hwnd, HOTKEY_ID_SCREEN_TEXT);
                 UnregisterWindowSizeShortcuts(hwnd);
@@ -1098,7 +1095,8 @@ public partial class MainWindow : Window
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
             ApplyAudioSwitchHotkey();
-            ApplyQuickAddTaskHotkey();
+            ApplyCommandBoxHotkey();
+            ApplyClipboardPickerHotkey();
             ApplyMicMuteHotkey();
             ApplyScreenTextHotkey();
             ApplyWindowSizeShortcuts();

@@ -206,6 +206,7 @@ public partial class MainViewModel
     /// <summary>Mochi is angry while an open task is 1 to 90 minutes overdue and nobody acknowledged it (needs overdue reminders on).</summary>
     private void UpdateOverdueMood()
     {
+        if (_noticeTask != null) OnPropertyChanged(nameof(HasTaskReminderActions));   // the task may be done, moved or gone
         bool angry = _settings.EnableAgendaReminders && _settings.RemindOverdueTasks &&
             MascotTriggers.UnacknowledgedOverdue(Tasks.Select(t => new ReminderTask(t.Id, t.Title, t.AllDay ? null : t.DueTime, t.IsCompleted)).ToList(), DateTime.Now, _acknowledgedReminders);
         if (angry == _mascotOverdue) return;

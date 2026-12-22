@@ -1,0 +1,75 @@
+using MochiDock.Core;
+using MochiDock.Models;
+using MochiDock.Services;
+using MochiDock.Views;
+
+namespace MochiDock;
+
+/// <summary>The two boxes a shortcut opens over any app: the command box and the clipboard picker. One is open at a time.</summary>
+public partial class MainWindow
+{
+    private static readonly System.Windows.Media.Geometry DoneNoticeGeometry = FreezeNoticeGeometry("M9,16.2L4.8,12L3.4,13.4L9,19L21,7L19.6,5.6Z");
+    private QuickBoxWindow? _quickBox;
+
+    // False when the shortcut only closes the open box, or must leave a game or the privacy screen alone.
+    private bool CanOpenQuickBox()
+    {
+        if (_quickBox is { } open) { open.CloseBox(); return false; }
+        return !_privacyScreen.IsActive && !_viewModel.IsGamingSessionActive;
+    }
+
+    private QuickBoxWindow NewQuickBox(string title, string? placeholder)
+    {
+        var box = _quickBox = new QuickBoxWindow(title, placeholder, _viewModel.CapsuleTheme, _viewModel.Settings.ExcludeFromScreenCapture);
+        box.Closed += (_, _) => { if (_quickBox == box) _quickBox = null; };
+        return box;
+    }
+
+    private void OpenCommandBox()
+    {
+        if (!CanOpenQuickBox()) return;
+        var box = NewQuickBox("Command box", "Timer, task, amount, calculation or setting");
+        void Read(string text)
+        {
+            var reading = _viewModel.ReadCommand(text);
+            box.Show(reading.Options.Select(o => new QuickBoxRow(o.Text, o.Action, o)), reading.Options.Count > 1 ? "↑ ↓ to choose another · Enter to confirm" : reading.Hint);
+        }
+        box.Typed += Read;
+        box.Take = row =>
+        {
+            var option = (CommandOption)row.Item;
+            box.GiveKeyboardBack = option.Kind != CommandKind.OpenPage;
+            var (notice, problem) = _viewModel.RunCommand(option);
+            if (!string.IsNullOrEmpty(notice)) ShowResolutionNotice(notice, icon: DoneNoticeGeometry);
+            return problem;
+        };
+        Read("");
+        box.Open();
+    }
+
+    private void OpenClipboardPicker()
+    {
+        if (!CanOpenQuickBox()) return;
+        if (!_viewModel.ShowClipboardTab) { ShowResolutionNotice("Turn on the Clipboard tab to paste from it", icon: TextNoticeGeometry); return; }
+        var history = _viewModel.ClipboardHistory;
+        if (history.Count == 0) { ShowResolutionNotice("Nothing copied yet", icon: TextNoticeGeometry); return; }
+
+        var box = NewQuickBox("Paste from the clipboard history", null);
+        ClipboardHistoryItem? chosen = null;
+        box.Take = row => { chosen = (ClipboardHistoryItem)row.Item; return null; };
+        box.Closed += (_, _) => { if (chosen != null) UiAsync.Fire(() => PasteAsync(chosen, box.UsedBefore), "ClipboardPicker"); };
+        box.Show(QuickBoxRows(history), "1–9, or ↑ ↓ and Enter, to paste · Esc to close");
+        box.Open();
+    }
+
+    internal static IEnumerable<QuickBoxRow> QuickBoxRows(IReadOnlyList<ClipboardHistoryItem> history) =>
+        ClipboardPolicy.PickerOrder(history.Select(i => i.IsPinned).ToList()).Select((index, row) => (Item: history[index], Row: row)).Select(x =>
+            new QuickBoxRow(x.Item.PreviewText, x.Item.IsPinned ? "Pinned" : x.Item.FormattedTime, x.Item, x.Row < 9 ? $"{x.Row + 1}" : "", x.Item.Thumbnail, HasNumbers: true));
+
+    // The item goes on the clipboard and stays there, so it can be pasted by hand when the window did not take it.
+    private async Task PasteAsync(ClipboardHistoryItem item, IntPtr window)
+    {
+        if (!_viewModel.ClipboardServiceInstance.CopyToClipboard(item)) ShowResolutionNotice("The clipboard is busy. Try again", icon: TextNoticeGeometry);
+        else if (!await ForegroundApp.PasteAsync(window) && !_windowClosed) ShowResolutionNotice("Copied. Press Ctrl+V to paste", icon: TextNoticeGeometry);
+    }
+}

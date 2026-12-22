@@ -396,7 +396,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _fileShelfService.Changed += () => App.Current.Dispatcher.BeginInvoke(() =>
         {
             if (!_fileShelfService.IsRunning && PhoneDropState == "Running") SetDropState("Stopped");
-            OnPropertyChanged(nameof(DropServerUrl)); OnPropertyChanged(nameof(PhoneDropStatus)); OnPropertyChanged(nameof(IsPhoneDropRunning));
+            OnPropertyChanged(nameof(DropServerUrl)); OnPropertyChanged(nameof(PhoneDropStatus)); OnPropertyChanged(nameof(IsPhoneDropRunning)); OnPropertyChanged(nameof(PhoneDropHelp));
             if (!_fileShelfService.IsRunning || !_fileShelfService.HasPendingApproval)
             {
                 _dropProposal = null; OnPropertyChanged(nameof(HasDropProposal)); OnPropertyChanged(nameof(DropProposalText));
@@ -408,6 +408,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(HasDropProposal)); OnPropertyChanged(nameof(DropProposalText));
         });
         _clipboardService = clipboardService;
+        StartPhoneText();
         _mediaService = mediaService;
         _mailService = mailService;
         Email = new EmailViewModel(this, mailService);
@@ -1251,6 +1252,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void SnoozeTask(TodoTaskItem task, MochiDock.Core.TaskSnoozePreset preset)
     {
         _tasksService.RescheduleTask(task, preset);
+        SkipHeadsUp(task);
         UpdateOverdueMood();
         UpdateDayFace(force: true);
     }
@@ -1343,7 +1345,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     {
         PhoneDropState = state;
         OnPropertyChanged(nameof(PhoneDropState)); OnPropertyChanged(nameof(CanStartPhoneDrop));
-        OnPropertyChanged(nameof(CanStopPhoneDrop)); OnPropertyChanged(nameof(IsPhoneDropRunning));
+        OnPropertyChanged(nameof(CanStopPhoneDrop)); OnPropertyChanged(nameof(IsPhoneDropRunning)); OnPropertyChanged(nameof(PhoneDropHelp));
         OnPropertyChanged(nameof(PhoneDropStatus)); OnPropertyChanged(nameof(DropServerUrl));
     }
     public async Task StartPhoneDropServerAsync()

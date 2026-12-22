@@ -56,6 +56,9 @@ public partial class NotificationsSectionView : SettingsSectionBase
             QuietSummaryCheck.IsChecked = settings.ShowQuietSummary;
             OvernightGreetingCheck.IsChecked = settings.EnableOvernightGreeting;
             WeekNoticeCheck.IsChecked = settings.WeekReviewNotice;
+            HabitReminderCheck.IsChecked = settings.EnableHabitReminder;
+            SetText(HabitTimeBox, settings.HabitReminderTime);
+            HabitTimeBox.IsEnabled = settings.EnableHabitReminder;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
             AllowList.ItemsSource = settings.GamingAllowList.ToList();
         }
@@ -68,7 +71,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
         bool muteEmail = MuteEmailCheck.IsChecked == true, muteDiscord = MuteDiscordCheck.IsChecked == true, muteApps = MuteAppsCheck.IsChecked == true, muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
         bool dnd = GamingDndCheck.IsChecked == true;
         bool quiet = QuietHoursCheck.IsChecked == true, autoExpand = MinimalNoticeCheck.IsChecked != true;
-        bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true;
+        bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true, habits = HabitReminderCheck.IsChecked == true;
         bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
         bool quietFullScreen = AutoQuietFullScreenCheck.IsChecked == true, quietSummary = QuietSummaryCheck.IsChecked == true;
         bool autoBreak = AutoBreakCheck.IsChecked == true;
@@ -83,6 +86,7 @@ public partial class NotificationsSectionView : SettingsSectionBase
             x.AutoExpandNotificationsOnArrival = autoExpand;
             x.EnableOvernightGreeting = greeting;
             x.WeekReviewNotice = weekNotice;
+            x.EnableHabitReminder = habits;
             x.AutoQuietDuringMeetings = quietMeetings;
             x.AutoQuietDuringFocus = quietFocus;
             x.AutoQuietDuringFullScreen = quietFullScreen;
@@ -121,6 +125,23 @@ public partial class NotificationsSectionView : SettingsSectionBase
         if (e.Key != System.Windows.Input.Key.Enter) return;
         CommitQuietHours();
         e.Handled = true;
+    }
+
+    private void HabitTime_LostFocus(object sender, RoutedEventArgs e) => CommitHabitTime();
+
+    private void HabitTime_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        CommitHabitTime();
+        e.Handled = true;
+    }
+
+    private void CommitHabitTime()
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        string saved = ViewModel.Settings.HabitReminderTime, time = saved;
+        HabitTimeRow.Validation = Normalize(HabitTimeBox, HabitTimeRow, ref time, saved);
+        if (time != saved) ViewModel.UpdateSettings(x => x.HabitReminderTime = time, SettingsApply.None);
     }
 
     // Each time is committed on its own so one bad value never blocks the other; an invalid one keeps its last good value.

@@ -160,6 +160,12 @@ public partial class ClipboardCardView : UserControl
         item.ReadLabel = ClipboardHistoryItem.CopyTextLabel;
     }, "ClipboardCard");
 
+    private void SendToPhone_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: ClipboardHistoryItem item }) ViewModel?.ShareClipboardText(item, !item.IsShared);
+    }
+
     private void SaveImage_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;

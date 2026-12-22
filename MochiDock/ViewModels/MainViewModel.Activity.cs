@@ -56,6 +56,19 @@ public partial class MainViewModel
         }
         catch (Exception ex) { AppLog.Warn("Activity", ex); }
         MaybeShowWeekNotice();
+        MaybeShowHabitNotice(now);
+    }
+
+    // Checked once a minute while someone is at the PC, so a notice that had to wait (a game, quiet hours, a message) comes when it can.
+    private void MaybeShowHabitNotice(DateTime now)
+    {
+        if (!_settings.EnableHabitReminder || !ShowCountdownsTab || !HabitReminder.IsTime(_settings.HabitReminderTime, now, Activity.HabitNoticeShownOn)) return;
+        if (HabitReminder.Text(Habits.Where(h => !IsHabitDoneToday(h.Id)).Select(h => h.Name).ToList()) is not { } text) return;
+        if (!CanShowCapsuleNotice() || IsHardwareNoticeVisible || !ShouldShowNotification("Hardware")) return;
+        try { _activity.Change(l => l.HabitNoticeShownOn = ActivityLedger.Key(now)); }
+        catch (Exception ex) { AppLog.Warn("Activity", ex); return; }
+        ShowCapsuleNotice(CapsuleNoticeKind.Habit, text, 12);
+        NotifyHardwareNotice(raiseCompanionSpeech: false);
     }
 
     /// <summary>

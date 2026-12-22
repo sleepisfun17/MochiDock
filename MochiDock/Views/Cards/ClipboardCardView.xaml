@@ -5,6 +5,28 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              FontFamily="{DynamicResource IslandUiFont}">
+    <UserControl.Resources>
+        <!-- An action beside the time of a copied item. -->
+        <Style x:Key="RowLink" TargetType="Button">
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandAccentBrush}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Label" Property="TextDecorations" Value="Underline"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid VerticalAlignment="Stretch">
         <Grid.RowDefinitions>
             <!-- Header bar: Title & Clear Button -->
@@ -115,57 +137,27 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                             <TextBlock Text="{Binding FormattedTime}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
                                             <TextBlock Text="· Pinned" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandAccentBrush}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}" Margin="5,0,0,0" Visibility="{Binding IsPinned, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Click="ToggleExpand_Click" Margin="6,0,0,0" Padding="2,0" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
-                                                    FocusVisualStyle="{StaticResource IslandFocusVisual}" AutomationProperties.Name="{Binding ExpandToggleLabel}"
-                                                    Visibility="{Binding CanExpand, Converter={StaticResource BoolToVisibility}}">
-                                                <Button.Template>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <ContentPresenter />
-                                                    </ControlTemplate>
-                                                </Button.Template>
-                                                <TextBlock Text="{Binding ExpandToggleLabel}" Foreground="{DynamicResource IslandAccentBrush}">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                                                    <Setter Property="TextDecorations" Value="Underline" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Button>
-                                            <Button Click="ReadImageText_Click" Margin="6,0,0,0" Padding="2,0" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
-                                                    FocusVisualStyle="{StaticResource IslandFocusVisual}" AutomationProperties.Name="Copy the text in this image" ToolTip="Reads the text in the image on this PC and copies it"
-                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                                                <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                                <TextBlock Text="{Binding ReadLabel}" Foreground="{DynamicResource IslandAccentBrush}">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                                                    <Setter Property="TextDecorations" Value="Underline" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Button>
-                                            <Button Click="SaveImage_Click" Margin="6,0,0,0" Padding="2,0" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
-                                                    FocusVisualStyle="{StaticResource IslandFocusVisual}" AutomationProperties.Name="Save this image as a file" ToolTip="Save the image as a PNG file"
-                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                                                <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                                <TextBlock Text="Save as…" Foreground="{DynamicResource IslandAccentBrush}">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                                                    <Setter Property="TextDecorations" Value="Underline" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                            <Button Style="{StaticResource RowLink}" Content="{Binding ExpandToggleLabel}" Click="ToggleExpand_Click" AutomationProperties.Name="{Binding ExpandToggleLabel}"
+                                                    Visibility="{Binding CanExpand, Converter={StaticResource BoolToVisibility}}"/>
+                                            <Button Style="{StaticResource RowLink}" Content="{Binding ReadLabel}" Click="ReadImageText_Click" AutomationProperties.Name="Copy the text in this image" ToolTip="Reads the text in the image on this PC and copies it"
+                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
+                                            <Button Style="{StaticResource RowLink}" Content="Save as…" Click="SaveImage_Click" AutomationProperties.Name="Save this image as a file" ToolTip="Save the image as a PNG file"
+                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
+                                            <Button Content="{Binding ShareLabel}" Click="SendToPhone_Click" ToolTip="Offer this text on the Phone Drop page, to copy it on your phone. Click again to take it back.">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource RowLink}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsImage}" Value="False"/>
+                                                                    <Condition Binding="{Binding DataContext.ShowFileShelfTab, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </MultiDataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
                                             </Button>
                                         </StackPanel>
                                     </StackPanel>

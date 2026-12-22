@@ -7,7 +7,7 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
-/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): quick-add task, text from the screen, microphone mute, cycle audio
+/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): command box, clipboard picker, text from the screen, microphone mute, cycle audio
 /// output, toggle resolution and the window sizes. Each is a tick to turn it on and a box that records the keys pressed (<see cref="HotkeyCapture"/>). The dock
 /// window registers them on <see cref="SettingsApply.Hotkey"/> and reports a key it could not get in the matching *Problem.
 /// </summary>
@@ -23,7 +23,12 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         QuickAddCheck.IsChecked = s.EnableQuickAddTaskHotkey;
         QuickAddBox.Text = HotkeyCapture.Display(s.QuickAddTaskHotkey);
         QuickAddBox.IsEnabled = s.EnableQuickAddTaskHotkey;
-        QuickAddRow.Validation = QuickAddValidation(vm);
+        QuickAddRow.Validation = vm.QuickAddTaskHotkeyProblem;
+
+        PickerCheck.IsChecked = s.EnableClipboardPickerHotkey;
+        PickerBox.Text = HotkeyCapture.Display(s.ClipboardPickerHotkey);
+        PickerBox.IsEnabled = s.EnableClipboardPickerHotkey;
+        PickerRow.Validation = PickerValidation(vm);
 
         ScreenTextCheck.IsChecked = s.EnableScreenTextHotkey;
         ScreenTextBox.Text = HotkeyCapture.Display(s.ScreenTextHotkey);
@@ -48,23 +53,24 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         LoadWindowSizes(s);
     }
 
-    // The quick-add shortcut also needs the Today tab, which is said in the same place as a key Windows refused.
-    private static string QuickAddValidation(MainViewModel vm)
+    // This shortcut also needs the Clipboard tab, which is said in the same place as a key Windows refused.
+    private static string PickerValidation(MainViewModel vm)
     {
-        if (!string.IsNullOrEmpty(vm.QuickAddTaskHotkeyProblem)) return vm.QuickAddTaskHotkeyProblem;
-        return vm.Settings.EnableQuickAddTaskHotkey && !vm.ShowTodayTab
-            ? "The Today tab is off, so the shortcut only shows a notice. Turn it on in Tabs & Modules."
+        if (!string.IsNullOrEmpty(vm.ClipboardPickerHotkeyProblem)) return vm.ClipboardPickerHotkeyProblem;
+        return vm.Settings.EnableClipboardPickerHotkey && !vm.ShowClipboardTab
+            ? "The Clipboard tab is off, so nothing you copy is remembered. Turn it on in Tabs & Modules."
             : "";
     }
 
     private void Toggle_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
-        bool quickAdd = QuickAddCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
+        bool quickAdd = QuickAddCheck.IsChecked == true, picker = PickerCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
              audio = AudioCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
         ViewModel.UpdateSettings(x =>
         {
             x.EnableQuickAddTaskHotkey = quickAdd;
+            x.EnableClipboardPickerHotkey = picker;
             x.EnableScreenTextHotkey = screenText;
             x.EnableMicMuteHotkey = mic;
             x.EnableAudioSwitchHotkey = audio;
@@ -84,6 +90,10 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     private void QuickAddBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.QuickAddTaskHotkey = text, SettingsApply.Hotkey),
             ViewModel?.Settings.QuickAddTaskHotkey, problem => QuickAddRow.Validation = problem);
+
+    private void PickerBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        Record(e, text => ViewModel!.UpdateSettings(x => x.ClipboardPickerHotkey = text, SettingsApply.Hotkey),
+            ViewModel?.Settings.ClipboardPickerHotkey, problem => PickerRow.Validation = problem);
 
     private void ScreenTextBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.ScreenTextHotkey = text, SettingsApply.Hotkey),
@@ -112,7 +122,10 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     }
 
     private void QuickAddReset_Click(object sender, RoutedEventArgs e) =>
-        ViewModel?.UpdateSettings(x => x.QuickAddTaskHotkey = QuickAddTaskPolicy.DefaultHotkey, SettingsApply.Hotkey);
+        ViewModel?.UpdateSettings(x => x.QuickAddTaskHotkey = CommandInput.DefaultHotkey, SettingsApply.Hotkey);
+
+    private void PickerReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.ClipboardPickerHotkey = ClipboardPolicy.DefaultPickerHotkey, SettingsApply.Hotkey);
 
     private void ScreenTextReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.ScreenTextHotkey = ScreenSelection.DefaultHotkey, SettingsApply.Hotkey);
