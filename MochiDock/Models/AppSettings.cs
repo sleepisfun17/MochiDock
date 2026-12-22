@@ -375,6 +375,8 @@ public class AppSettings
     public bool EnableFastingTracker { get; set; } = false;
     /// <summary>A capsule notice after Isha when the next day has a planned fast.</summary>
     public bool EnableFastingReminder { get; set; } = true;
+    /// <summary>Minutes before imsak for a notice on Ramadan mornings; 0 is off.</summary>
+    public int ImsakReminderMinutes { get; set; }
     public string PrayerCalculationMethod { get; set; } = "Kemenag"; // "Kemenag", "MWL", "ISNA", "Egypt", "UmmAlQura"
     public bool EnableAdhanAudio { get; set; } = false;
     public string PrayerAudioWavPath { get; set; } = "";
@@ -605,6 +607,7 @@ public class AppSettings
         PrayerAudioWavPath ??= "";
         PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
         PrayerSoundMode ??= "Tone";
+        ImsakReminderMinutes = MochiDock.Core.RamadanClock.NormalizeReminder(ImsakReminderMinutes);
         PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);

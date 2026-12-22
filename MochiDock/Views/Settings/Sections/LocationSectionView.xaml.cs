@@ -56,6 +56,7 @@ public partial class LocationSectionView : SettingsSectionBase
         }
         UpdatePlaybackUi();
         Select(RamadanOffsetCombo, vm.Fasting.Data.RamadanStartOffsetDays.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        SelectInt(ImsakReminderCombo, RamadanClock.NormalizeReminder(settings.ImsakReminderMinutes), "min before");
         Select(PrayerDisplayCombo, vm.Taskbar.PrayerDisplay);
         SelectInt(PrayerAlternateCombo, TaskbarStyle.ClampPrayerAlternateSeconds(vm.Taskbar.PrayerAlternateSeconds), "seconds");
         SelectInt(PrayerApproachCombo, TaskbarStyle.ClampPrayerWindowMinutes(vm.Taskbar.PrayerApproachMinutes), "min");
@@ -72,6 +73,8 @@ public partial class LocationSectionView : SettingsSectionBase
         PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Remaining only (Asr / in 1h 25m)", Tag = "Remaining" });
         PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Time only (Asr / 15:20)", Tag = "Time" });
 
+        foreach (int min in RamadanClock.ReminderChoices)
+            ImsakReminderCombo.Items.Add(new ComboBoxItem { Content = min <= 0 ? "Off" : $"{min} min before", Tag = min });
         foreach (int sec in PrayerAlternateChoices)
             PrayerAlternateCombo.Items.Add(new ComboBoxItem { Content = sec <= 0 ? "Off" : $"{sec} seconds", Tag = sec });
         foreach (int min in PrayerApproachChoices)
@@ -132,6 +135,13 @@ public partial class LocationSectionView : SettingsSectionBase
         if (!IsLoaded || Loading || ViewModel == null) return;
         if (PrayerAlertStyleCombo.SelectedItem is ComboBoxItem { Tag: string style })
             ViewModel.Taskbar.PrayerAlertStyle = style;
+    }
+
+    private void ImsakReminder_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (ImsakReminderCombo.SelectedItem is ComboBoxItem { Tag: int minutes } && minutes != ViewModel.Settings.ImsakReminderMinutes)
+            ViewModel.UpdateSettings(x => x.ImsakReminderMinutes = minutes);
     }
 
     private void RamadanOffset_SelectionChanged(object sender, SelectionChangedEventArgs e)

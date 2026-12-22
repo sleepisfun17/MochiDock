@@ -343,6 +343,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 minuteChanged = true;
                 _lastClockMinute = nowMinute;
                 CheckFastingReminder();   // once a minute
+                CheckImsakReminder();
                 OnPropertyChanged(nameof(CurrentTimeText));
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));

@@ -215,6 +215,18 @@ public class PrayerSchedule : INotifyPropertyChanged
         foreach(var item in new[]{Fajr,Dhuhr,Asr,Maghrib,Isha})yield return(item.Name,MochiDock.Core.PrayerTime.At(Date.Date.Add(item.Time),zone));
         if(TomorrowFajr.HasValue)yield return("Fajr",TomorrowFajr.Value);
     }
+    /// <summary>The countdown to imsak or iftar at the prayer place. <paramref name="isFasted"/> says whether a date is a fasted Ramadan day.</summary>
+    public MochiDock.Core.RamadanCountdown? RamadanCountdown(Func<DateTime, bool> isFasted)
+    {
+        if (string.IsNullOrWhiteSpace(TimeZoneId) || Maghrib.Time <= Fajr.Time) return null;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+        DateTimeOffset At(TimeSpan time) => MochiDock.Core.PrayerTime.At(Date.Date.Add(time), zone);
+        // Imsak is a few minutes before Fajr; near the poles it can fall on the evening before.
+        var lead = Fajr.Time - Imsak.Time;
+        if (lead < TimeSpan.Zero) lead += TimeSpan.FromDays(1);
+        return MochiDock.Core.RamadanClock.Next(NowUtc, isFasted(Date.Date), isFasted(Date.Date.AddDays(1)),
+            At(Fajr.Time) - lead, At(Maghrib.Time), TomorrowFajr - lead);
+    }
     public void UpdateCountdown()
     {
         NowUtc=Clock();
