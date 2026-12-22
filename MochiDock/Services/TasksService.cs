@@ -90,13 +90,14 @@ public class TasksService
     {
         if (string.IsNullOrWhiteSpace(input)) return new TodoTaskItem();
 
-        var parsed = MochiDock.Core.AgendaLogic.ParseTaskInput(input, DateTime.Now, explicitDueMinutes, selectedDate);
+        var parsed = MochiDock.Core.TaskRepeatInput.ParseNew(input, DateTime.Now, explicitDueMinutes, selectedDate);
         var task = new TodoTaskItem
         {
             Title = parsed.Title,
             DueTime = parsed.DueTime,
             AllDay = parsed.AllDay,
-            IsCompleted = false
+            IsCompleted = false,
+            Repeat = parsed.Repeat
         };
 
         Tasks.Insert(0, task);
@@ -108,6 +109,52 @@ public class TasksService
     {
         task.IsCompleted = !task.IsCompleted;
         task.CompletedAt = task.IsCompleted ? DateTime.Now : null;
+        if (task.IsCompleted) AddNextOccurrence(task);
+        else TakeBackNextOccurrence(task);
+        SaveTasks();
+    }
+
+    private void AddNextOccurrence(TodoTaskItem task)
+    {
+        if (task.Repeat?.Next(DateTime.Now) is not { } repeat) return;
+        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat };
+        task.NextId = next.Id;
+        Tasks.Insert(0, next);
+    }
+
+    // Unticking undoes the next occurrence too, unless it was changed or done since; then this one becomes a one-off task.
+    private void TakeBackNextOccurrence(TodoTaskItem task)
+    {
+        if (task.NextId is not { } id) return;
+        task.NextId = null;
+        var next = Tasks.FirstOrDefault(t => t.Id == id);
+        bool untouched = next is { IsCompleted: false, Repeat: { } repeat } && next.Title == task.Title
+            && next.DueTime == repeat.Scheduled && next.AllDay == repeat.AllDay && repeat.Rule == task.Repeat?.Rule;
+        if (untouched) Tasks.Remove(next!);
+        else task.Repeat = null;
+    }
+
+    /// <summary>Sets how an open task repeats; null stops it. A task without a date starts on the first matching day from today.</summary>
+    public void SetRepeat(TodoTaskItem task, MochiDock.Core.TaskRepeatRule? rule)
+    {
+        if (rule is null) task.Repeat = null;
+        else
+        {
+            var (due, allDay) = MochiDock.Core.TaskRepeatInput.Start(rule, task.DueTime, task.AllDay, DateTime.Today);
+            task.DueTime = due;
+            task.AllDay = allDay;
+            task.Repeat = new MochiDock.Core.TaskRepeat(rule.ToString(), due, allDay);
+        }
+        SaveTasks();
+    }
+
+    /// <summary>Moves an open repeating task on to its next occurrence without marking it done.</summary>
+    public void SkipOccurrence(TodoTaskItem task)
+    {
+        if (task.IsCompleted || task.Repeat?.Next(DateTime.Now) is not { } next) return;
+        task.DueTime = next.Scheduled;
+        task.AllDay = next.AllDay;
+        task.Repeat = next;
         SaveTasks();
     }
 
@@ -115,18 +162,21 @@ public class TasksService
     {
         if (string.IsNullOrWhiteSpace(input)) return false;
 
-        var parsed = MochiDock.Core.AgendaLogic.ParseTaskEdit(
+        var parsed = MochiDock.Core.TaskRepeatInput.ParseEdit(
             input,
             DateTime.Now,
             explicitDueMinutes,
             (selectedDate ?? DateTime.Today).Date,
             task.DueTime,
-            task.AllDay);
+            task.AllDay,
+            task.IsCompleted ? null : task.Repeat);
         if (string.IsNullOrWhiteSpace(parsed.Title)) return false;
 
         task.Title = parsed.Title;
         task.DueTime = parsed.DueTime;
         task.AllDay = parsed.AllDay;
+        // A ticked-off occurrence has handed its schedule to the next one; editing its text must not start a second series.
+        if (!task.IsCompleted) task.Repeat = parsed.Repeat;
         SaveTasks();
         return true;
     }
@@ -145,6 +195,7 @@ public class TasksService
         task.DueTime = due;
         task.AllDay = allDay;
         if (preset != MochiDock.Core.TaskSnoozePreset.ClearDue) task.IsCompleted = false;
+        else if (!task.IsCompleted) task.Repeat = null;   // without a date there is no schedule to follow
         SaveTasks();
     }
 

@@ -1236,6 +1236,18 @@ public partial class MainViewModel : INotifyPropertyChanged
         UpdateOverdueMood();
         UpdateDayFace(force: true);
     }
+    public void SetTaskRepeat(TodoTaskItem task, MochiDock.Core.TaskRepeatRule? rule)
+    {
+        _tasksService.SetRepeat(task, rule);
+        UpdateOverdueMood();
+        UpdateDayFace(force: true);
+    }
+    public void SkipTaskOccurrence(TodoTaskItem task)
+    {
+        _tasksService.SkipOccurrence(task);
+        UpdateOverdueMood();
+        UpdateDayFace(force: true);
+    }
     public void ToggleTask(TodoTaskItem task)
     {
         var completedAt = task.CompletedAt;

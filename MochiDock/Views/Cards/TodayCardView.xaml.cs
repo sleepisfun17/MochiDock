@@ -210,7 +210,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         else if (e.Key == System.Windows.Input.Key.Escape && _editingTask != null) { CancelEdit(); e.Handled = true; }
     }
 
-    // Natural language such as "Review in 30m" is parsed by the view model.
+    // Natural language such as "Review in 30m" or "Gym every Monday 19:00" is parsed by the view model.
     private void SubmitTask()
     {
         string text = TaskInputBox.Text.Trim();
@@ -265,7 +265,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         _editingTask = task;
         if (_owner != null) _owner.IsEditingInDock = true;
-        TaskInputBox.Text = AgendaLogic.FormatTaskForEdit(task.Title, task.DueTime, task.AllDay);
+        TaskInputBox.Text = TaskRepeatInput.FormatForEdit(task.Title, task.DueTime, task.AllDay, task.IsCompleted ? null : task.Repeat);
         TaskSubmitButton.Content = "Save";
         EditBanner.Visibility = Visibility.Visible;
         UpdateEditBanner();
@@ -637,9 +637,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 TimeText = timeText,
                 Title = t.Title,
-                Detail = string.IsNullOrEmpty(countdown) ? (floatingOverdue ? "Task · overdue" : "Task") : "Task · " + countdown,
+                Detail = (string.IsNullOrEmpty(countdown) ? (floatingOverdue ? "Task · overdue" : "Task") : "Task · " + countdown)
+                    + (t.RepeatText.Length > 0 ? " · " + t.RepeatText : ""),
                 RowToolTip = ScheduleCardViews.Build(ScheduleCards.ForTask(
-                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted), DateTime.Now,
+                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, t.RepeatText), DateTime.Now,
                     "Double-click to edit · Right-click or ⋯ for actions")),
                 Task = t,
                 RowBackground = ReferenceEquals(t, _editingTask) ? Brush("IslandChipActiveBrush") : System.Windows.Media.Brushes.Transparent,
@@ -855,11 +856,26 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             var snoozeSub = new MenuItem { Header = "Snooze", Style = itemStyle };
             PopulateSnoozeMenu(snoozeSub.Items, itemStyle, sepStyle, task);
             menu.Items.Add(snoozeSub);
+
+            var repeatSub = new MenuItem { Header = "Repeat", Style = itemStyle };
+            PopulateRepeatMenu(repeatSub.Items, itemStyle, task);
+            menu.Items.Add(repeatSub);
         }
 
         var toggleItem = new MenuItem { Header = task.IsCompleted ? "Mark undone" : "Mark done", Style = itemStyle };
         toggleItem.Click += (_, _) => _owner?.ToggleTask(task);
         menu.Items.Add(toggleItem);
+
+        if (!task.IsCompleted && task.Repeat?.Next(DateTime.Now) is { } nextTime)
+        {
+            var skipItem = new MenuItem { Header = $"Skip to {MochiDock.Core.DateDisplay.Short(nextTime.Scheduled)}", Style = itemStyle };
+            skipItem.Click += (_, _) =>
+            {
+                if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
+                _owner?.SkipTaskOccurrence(task);
+            };
+            menu.Items.Add(skipItem);
+        }
 
         if (task.IsCompleted && task.DueTime != null)
         {
@@ -869,7 +885,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
 
         menu.Items.Add(new Separator { Style = sepStyle });
-        var deleteItem = new MenuItem { Header = "Delete task", Style = itemStyle };
+        var deleteItem = new MenuItem { Header = task.RepeatText.Length > 0 ? "Delete repeating task" : "Delete task", Style = itemStyle };
         deleteItem.Click += (_, _) =>
         {
             if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
@@ -878,6 +894,25 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         menu.Items.Add(deleteItem);
 
         menu.IsOpen = true;
+    }
+
+    private void PopulateRepeatMenu(ItemCollection items, Style itemStyle, Models.TodoTaskItem task)
+    {
+        var current = task.Repeat?.ParsedRule();
+        void Add(string label, TaskRepeatRule? rule)
+        {
+            var item = new MenuItem { Header = label, IsChecked = Equals(current, rule), Style = itemStyle };
+            item.Click += (_, _) =>
+            {
+                if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
+                _owner?.SetTaskRepeat(task, rule);
+            };
+            items.Add(item);
+        }
+
+        Add("Does not repeat", null);
+        foreach (var rule in TaskRepeatInput.Choices(task.Repeat?.Scheduled ?? task.DueTime ?? _selected, current))
+            Add(char.ToUpperInvariant(rule.Text[0]) + rule.Text[1..], rule);
     }
 
     private void PopulateSnoozeMenu(ItemCollection items, Style itemStyle, Style sepStyle, Models.TodoTaskItem task)

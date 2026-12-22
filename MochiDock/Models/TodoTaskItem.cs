@@ -13,6 +13,7 @@ public class TodoTaskItem : INotifyPropertyChanged
     private bool _isCompleted;
     private DateTime _createdAt = DateTime.Now;
     private DateTime? _completedAt;
+    private MochiDock.Core.TaskRepeat? _repeat;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -95,6 +96,22 @@ public class TodoTaskItem : INotifyPropertyChanged
         get => _completedAt;
         set { if (_completedAt != value) { _completedAt = value; OnPropertyChanged(); } }
     }
+
+    /// <summary>How the task repeats, or null. A ticked-off occurrence keeps it, so unticking can bring the series back.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MochiDock.Core.TaskRepeat? Repeat
+    {
+        get => _repeat;
+        set { if (_repeat != value) { _repeat = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>On a ticked-off occurrence: the task that was created for the next one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? NextId { get; set; }
+
+    /// <summary>"every Monday" for an open repeating task, otherwise empty.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RepeatText => IsCompleted ? "" : Repeat?.ParsedRule()?.Text ?? "";
 
     public string FormattedDueTime => AllDay ? "All day" : (DueTime.HasValue ? DueTime.Value.ToString("HH:mm") : "");
     public bool IsDueSoon => !AllDay && DueTime.HasValue && !IsCompleted && (DueTime.Value - DateTime.Now).TotalMinutes <= 15 && (DueTime.Value - DateTime.Now).TotalSeconds > -60;

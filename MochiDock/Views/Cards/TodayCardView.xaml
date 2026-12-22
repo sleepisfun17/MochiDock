@@ -210,7 +210,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <TextBox x:Name="TaskInputBox" TextChanged="TaskInputBox_TextChanged" KeyDown="TaskInputBox_KeyDown" AutomationProperties.Name="New task" VerticalAlignment="Center" controls:TextBoxHint.Text="New task, or 'Review in 30m'..."/>
+                            <TextBox x:Name="TaskInputBox" TextChanged="TaskInputBox_TextChanged" KeyDown="TaskInputBox_KeyDown" AutomationProperties.Name="New task" VerticalAlignment="Center" controls:TextBoxHint.Text="New task, or 'Gym every Monday 19:00'..."/>
                         </Grid>
                         <Button x:Name="TaskSubmitButton" Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+ Add" IsEnabled="False" Click="AddTask_Click" Margin="8,0,0,0"/>
                     </Grid>
