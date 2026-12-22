@@ -26,6 +26,7 @@ public class MailspringMailService : IMailService
     private string _lastMaxId = "";
     private bool _initialized;
     private (DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) _lastDbSig;
+    private (DateTime WriteUtc, long Length) _configSig;
     private List<string> _accountIds = new();
 
     public MailspringMailService()
@@ -93,7 +94,9 @@ public class MailspringMailService : IMailService
             return;
         }
         var sig = GetDbSignature(_dbPath);
-        if (sig.DbTime == DateTime.MinValue || sig == _lastDbSig) return;
+        bool accountsChanged = GetConfigSignature() != _configSig;
+        if (sig.DbTime == DateTime.MinValue || (sig == _lastDbSig && !accountsChanged)) return;
+        if (accountsChanged) LoadAccountsFromConfig();
         CheckNewEmails(sig);
     }
 
@@ -105,31 +108,44 @@ public class MailspringMailService : IMailService
         return (db.LastWriteTimeUtc, db.Length, wal.Exists ? wal.LastWriteTimeUtc : DateTime.MinValue, wal.Exists ? wal.Length : 0);
     }
 
+    private (DateTime WriteUtc, long Length) GetConfigSignature()
+    {
+        var config = new FileInfo(_configPath);
+        return config.Exists ? (config.LastWriteTimeUtc, config.Length) : (DateTime.MinValue, 0);
+    }
+
     private void LoadAccountsFromConfig()
     {
-        _accountMap.Clear();
-        if (!File.Exists(_configPath)) return;
-
+        var sig = GetConfigSignature();
+        var accounts = new Dictionary<string, string>();
         try
         {
-            using var stream = File.OpenRead(_configPath);
-            using var doc = JsonDocument.Parse(stream);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("*", out var starProp) && starProp.TryGetProperty("accounts", out var accsProp))
+            if (sig.WriteUtc != DateTime.MinValue)
             {
-                foreach (var acc in accsProp.EnumerateArray())
+                using var stream = File.OpenRead(_configPath);
+                using var doc = JsonDocument.Parse(stream);
+                var root = doc.RootElement;
+
+                if (root.TryGetProperty("*", out var starProp) && starProp.TryGetProperty("accounts", out var accsProp))
                 {
-                    string id = acc.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? "" : "";
-                    string email = acc.TryGetProperty("emailAddress", out var emailProp) ? emailProp.GetString() ?? "" : "";
-                    if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(email))
+                    foreach (var acc in accsProp.EnumerateArray())
                     {
-                        _accountMap[id] = email;
+                        string id = acc.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? "" : "";
+                        string email = acc.TryGetProperty("emailAddress", out var emailProp) ? emailProp.GetString() ?? "" : "";
+                        if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(email))
+                        {
+                            accounts[id] = email;
+                        }
                     }
                 }
             }
         }
-        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
+        // A half-written config keeps the accounts already known and is read again on the next poll.
+        catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); return; }
+
+        _accountMap.Clear();
+        foreach (var (id, email) in accounts) _accountMap[id] = email;
+        _configSig = sig;
     }
 
     private void InitLastMaxDate()
@@ -189,16 +205,18 @@ public class MailspringMailService : IMailService
             _accountIds = _accountMap.Keys.ToList();
             return;
         }
-        if (_accountIds.Count > 0) return;
 
+        // Without a config, ask the database each time so a new account is seen. Steps through the accountId index.
         var found = new List<string>();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT DISTINCT accountId FROM Message WHERE accountId IS NOT NULL;";
+        cmd.CommandText = @"
+            WITH RECURSIVE a(id) AS (
+                SELECT min(accountId) FROM Message
+                UNION ALL
+                SELECT (SELECT min(accountId) FROM Message WHERE accountId > a.id) FROM a WHERE a.id IS NOT NULL)
+            SELECT id FROM a WHERE id IS NOT NULL;";
         using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            if (!reader.IsDBNull(0)) found.Add(reader.GetString(0));
-        }
+        while (reader.Read()) found.Add(reader.GetString(0));
         _accountIds = found;
     }
 
@@ -220,7 +238,6 @@ public class MailspringMailService : IMailService
             con.Open();
             EnsureAccountIds(con);
 
-            const int pageSize = 25;
             var batch = new List<(string Id, string AccountId, string Subject, long DateUnix, string DataJson)>();
 
             foreach (var acc in _accountIds)
@@ -232,11 +249,9 @@ public class MailspringMailService : IMailService
                     FROM Message
                     WHERE accountId = @acc AND date >= @lastDate
                       AND unread = 1 AND draft = 0
-                    ORDER BY date DESC
-                    LIMIT @limit;";
+                    ORDER BY date DESC;";
                 cmd.Parameters.AddWithValue("@acc", acc);
                 cmd.Parameters.AddWithValue("@lastDate", _lastMaxDate);
-                cmd.Parameters.AddWithValue("@limit", pageSize);
 
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())

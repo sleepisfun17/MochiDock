@@ -1,10 +1,10 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-19. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-22. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Latest tag:** `v0.13.0` (0.13.0 added the weekly cost of a 5-hour window to the AI usage card; 0.12.0 added the Antigravity CLI quota, local token counts, per-card settings gear and AI usage rate-limit handling; 0.12.1 fixes the Claude token double counting).
+- **Latest tag:** `v0.15.4` (0.15.x added AI usage accuracy, live agent status, the taskbar AI block and Today hover cards; 0.15.3 cut idle disk I/O; 0.15.4 fixes the Mailspring, agent status and token total regressions found by auditing it). See [CHANGELOG.md](../CHANGELOG.md).
 - **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 

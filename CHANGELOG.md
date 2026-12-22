@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.4]
+
+### Fixed
+
+- **Mailspring:** an account added while MochiDock is running is now checked without a restart, and a large batch of new mail (more than 25 per account, for example after sleep) is delivered in full instead of dropping the oldest. Both came from 0.15.3 or earlier account handling.
+- **AI agent status:** every recently active session is followed, not only the newest one per tool, so two busy sessions no longer raise false "finished" notices. Antigravity conversations have their own identity and are no longer named "logs". A watched folder that is deleted and recreated is picked up again without a restart.
+- **AI token totals:** session logs over 4 MB are no longer skipped, which undercounted long sessions. Each log is now read only from where the last read ended, and yesterday's tokens no longer stay under "today" when a log has not changed.
+
 ## [0.15.3]
 
 ### Fixed

@@ -1278,7 +1278,8 @@ public class AiUsageService : IDisposable
         }
     }
 
-    private readonly Dictionary<string, (DateTime LastWriteUtc, long Length, AiTokenTotals Today, AiTokenTotals Week)> _tokenFileCache = new(StringComparer.OrdinalIgnoreCase);
+    private const long MaxTokenLogBytes = 256L * 1024 * 1024;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, AiTokenLog> _tokenLogs = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Scans recent (7-day) local CLI JSONL session logs for Claude Code, Codex, or Antigravity/T3 and formats a compact token summary.</summary>
     private string ReadLocalTokenSummary(string providerId) => ReadLocalTokenInfo(providerId).Summary;
@@ -1328,7 +1329,7 @@ public class AiUsageService : IDisposable
                         try
                         {
                             var info = new FileInfo(path);
-                            if (info.LastWriteTimeUtc >= weekCutoffUtc && info.Length is > 0 and <= 4 * 1024 * 1024)
+                            if (info.LastWriteTimeUtc >= weekCutoffUtc && info.Length is > 0 and <= MaxTokenLogBytes)
                                 files.Add(info);
                         }
                         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -1346,24 +1347,16 @@ public class AiUsageService : IDisposable
         foreach (var file in files.OrderByDescending(f => f.LastWriteTimeUtc).Take(60))
         {
             AiTokenTotals fileToday, fileWeek;
-            if (_tokenFileCache.TryGetValue(file.FullName, out var cached) &&
-                cached.LastWriteUtc == file.LastWriteTimeUtc &&
-                cached.Length == file.Length)
+            var log = _tokenLogs.GetOrAdd(file.FullName, static _ => new AiTokenLog());
+            try
             {
-                fileToday = cached.Today;
-                fileWeek = cached.Week;
-            }
-            else
-            {
-                try
+                lock (log)
                 {
-                    using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                    using var reader = new StreamReader(stream);
-                    (fileToday, fileWeek) = AiTokenUsage.SumLines(ReadLines(reader), parser, file.LastWriteTimeUtc, todayUtcStart, weekCutoffUtc);
+                    log.Update(file.FullName, parser);
+                    (fileToday, fileWeek) = log.Sum(file.LastWriteTimeUtc, todayUtcStart, weekCutoffUtc);
                 }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
-                _tokenFileCache[file.FullName] = (file.LastWriteTimeUtc, file.Length, fileToday, fileWeek);
             }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
 
             today = today.Add(fileToday);
             week = week.Add(fileWeek);
@@ -1434,12 +1427,6 @@ public class AiUsageService : IDisposable
             }
         }
         return file.Directory?.Name ?? "Unknown";
-    }
-
-    private static IEnumerable<string> ReadLines(StreamReader reader)
-    {
-        string? line;
-        while ((line = reader.ReadLine()) != null) yield return line;
     }
 
     private static bool IsRunning(long pid)

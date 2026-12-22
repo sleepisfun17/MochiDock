@@ -43,10 +43,41 @@ public sealed class AiAgentActivityService : IDisposable
     private readonly ConcurrentDictionary<string, DateTime> _antigravityCandidates = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _claudeCandidates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (DateTime LastWriteUtc, long Length, string? Tail)> _tailCache = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<FileSystemWatcher> _watchers = new();
-    private readonly HashSet<string> _watchedRoots = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase); // by root
     private DateTime _lastWatcherCheckUtc;
-    private bool _initialScanDone;
+    private volatile bool _initialScanDone;
+
+    private readonly string _cursorDb;
+    private readonly string _codexDir;
+    private readonly string _claudeProjectsDir;
+    private readonly string[] _antigravityRoots;
+
+    public AiAgentActivityService()
+        : this(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"),
+            Environment.GetEnvironmentVariable("CODEX_HOME"))
+    {
+    }
+
+    internal AiAgentActivityService(string home, string roaming, string? claudeConfigDir = null, string? codexHome = null)
+    {
+        _cursorDb = Path.Combine(roaming, "Cursor", "User", "globalStorage", "state.vscdb");
+        _codexDir = codexHome ?? Path.Combine(home, ".codex");
+        _claudeProjectsDir = Path.Combine(claudeConfigDir ?? Path.Combine(home, ".claude"), "projects");
+        _antigravityRoots = new[]
+        {
+            Path.Combine(home, ".gemini", "antigravity"),
+            Path.Combine(home, ".t3", "userdata", "providers", "antigravity"),
+        };
+    }
+
+    /// <summary>Lets tests attach watchers and scan by hand, without the poll timer.</summary>
+    internal void StartWatchingWithoutTimer()
+    {
+        lock (_gate) _running = true;
+    }
 
     public IReadOnlyList<AiAgentSession> ActiveSessions { get; private set; } = Array.Empty<AiAgentSession>();
 
@@ -93,33 +124,38 @@ public sealed class AiAgentActivityService : IDisposable
 
     private void DisposeWatchersLocked()
     {
-        foreach (var w in _watchers)
+        foreach (var w in _watchers.Values)
         {
             try { w.Dispose(); } catch { }
         }
         _watchers.Clear();
-        _watchedRoots.Clear();
     }
 
-    private void EnsureWatchers(string home)
+    private void DropWatcherLocked(string root)
+    {
+        if (!_watchers.Remove(root, out var watcher)) return;
+        try { watcher.Dispose(); } catch { }
+        _lastWatcherCheckUtc = default;   // recreate on the next scan
+        _initialScanDone = false;         // and pick up what was written meanwhile
+    }
+
+    private void EnsureWatchers()
     {
         var now = DateTime.UtcNow;
-        if (_watchers.Count > 0 && now - _lastWatcherCheckUtc < WatcherRetryInterval) return;
-        _lastWatcherCheckUtc = now;
-
-        var targets = new (string Root, string Filter, ConcurrentDictionary<string, DateTime> Bucket)[]
-        {
-            (Path.Combine(home, ".gemini", "antigravity"), "transcript.jsonl", _antigravityCandidates),
-            (Path.Combine(home, ".t3", "userdata", "providers", "antigravity"), "transcript.jsonl", _antigravityCandidates),
-            (Path.Combine(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") ?? Path.Combine(home, ".claude"), "projects"), "*.jsonl", _claudeCandidates),
-        };
+        var targets = _antigravityRoots
+            .Select(root => (Root: root, Filter: "transcript.jsonl", Bucket: _antigravityCandidates))
+            .Append((Root: _claudeProjectsDir, Filter: "*.jsonl", Bucket: _claudeCandidates));
 
         lock (_gate)
         {
             if (_disposed || !_running) return;
+            if (_watchers.Count > 0 && now - _lastWatcherCheckUtc < WatcherRetryInterval) return;
+            _lastWatcherCheckUtc = now;
+
             foreach (var (root, filter, bucket) in targets)
             {
-                if (_watchedRoots.Contains(root) || !Directory.Exists(root)) continue;
+                if (!Directory.Exists(root)) { DropWatcherLocked(root); continue; }
+                if (_watchers.ContainsKey(root)) continue;
                 try
                 {
                     var watcher = new FileSystemWatcher(root, filter)
@@ -131,10 +167,11 @@ public sealed class AiAgentActivityService : IDisposable
                     watcher.Changed += (_, e) => RecordCandidate(bucket, e.FullPath);
                     watcher.Created += (_, e) => RecordCandidate(bucket, e.FullPath);
                     watcher.Renamed += (_, e) => RecordCandidate(bucket, e.FullPath);
-                    watcher.Error += (_, _) => _initialScanDone = false;
+                    // Raised on a buffer overflow and when the watched folder is deleted: replace the watcher.
+                    watcher.Error += (_, _) => { lock (_gate) DropWatcherLocked(root); };
                     watcher.EnableRaisingEvents = true;
-                    _watchers.Add(watcher);
-                    _watchedRoots.Add(root);
+                    _watchers[root] = watcher;
+                    _initialScanDone = false;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
             }
@@ -170,36 +207,23 @@ public sealed class AiAgentActivityService : IDisposable
         }
     }
 
-    private List<AiAgentSession> ScanAll()
+    internal List<AiAgentSession> ScanAll()
     {
         var results = new List<AiAgentSession>();
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var nowUtc = DateTimeOffset.UtcNow;
 
-        EnsureWatchers(home);
+        EnsureWatchers();
 
         if (!_initialScanDone)
         {
             _initialScanDone = true;
-            SeedRecentCandidates(
-                new[]
-                {
-                    Path.Combine(home, ".gemini", "antigravity"),
-                    Path.Combine(home, ".t3", "userdata", "providers", "antigravity"),
-                },
-                "transcript.jsonl",
-                _antigravityCandidates,
-                nowUtc.UtcDateTime - ActiveFileKeepWindow);
-            SeedRecentCandidates(
-                new[] { Path.Combine(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") ?? Path.Combine(home, ".claude"), "projects") },
-                "*.jsonl",
-                _claudeCandidates,
-                nowUtc.UtcDateTime - ActiveFileKeepWindow);
+            var cutoff = nowUtc.UtcDateTime - ActiveFileKeepWindow;
+            SeedRecentCandidates(_antigravityRoots, "transcript.jsonl", _antigravityCandidates, cutoff);
+            SeedRecentCandidates(new[] { _claudeProjectsDir }, "*.jsonl", _claudeCandidates, cutoff);
         }
 
-        results.AddRange(ScanCursor(Path.Combine(roaming, "Cursor", "User", "globalStorage", "state.vscdb"), nowUtc));
-        results.AddRange(ScanCodex(home, nowUtc));
+        results.AddRange(ScanCursor(_cursorDb, nowUtc));
+        results.AddRange(ScanCodex(nowUtc));
         results.AddRange(EvaluateCandidates("antigravity", "Antigravity", _antigravityCandidates, AntigravityActiveWindow, nowUtc));
         results.AddRange(EvaluateCandidates("claude", "Claude Code", _claudeCandidates, ClaudeActiveWindow, nowUtc));
 
@@ -258,10 +282,9 @@ public sealed class AiAgentActivityService : IDisposable
         return list;
     }
 
-    private List<AiAgentSession> ScanCodex(string home, DateTimeOffset nowUtc)
+    private List<AiAgentSession> ScanCodex(DateTimeOffset nowUtc)
     {
-        string codexDir = Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(home, ".codex");
-        string turnsDb = Path.Combine(codexDir, "thread_history_1.sqlite");
+        string turnsDb = Path.Combine(_codexDir, "thread_history_1.sqlite");
         var sig = GetDbSignature(turnsDb);
         if (sig.DbTime == DateTime.MinValue) return new();
         if (sig == _codexSig) return _codexCache;
@@ -325,13 +348,10 @@ public sealed class AiAgentActivityService : IDisposable
             if (!Directory.Exists(root)) continue;
             try
             {
-                var newest = new DirectoryInfo(root)
-                    .EnumerateFiles(pattern, SearchOption.AllDirectories)
-                    .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}subagents{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(f => f.LastWriteTimeUtc)
-                    .FirstOrDefault();
-                if (newest != null && newest.LastWriteTimeUtc >= cutoffUtc)
-                    bucket[newest.FullName] = newest.LastWriteTimeUtc;
+                foreach (var file in new DirectoryInfo(root).EnumerateFiles(pattern, SearchOption.AllDirectories))
+                {
+                    if (file.LastWriteTimeUtc >= cutoffUtc) RecordCandidate(bucket, file.FullName);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -348,48 +368,48 @@ public sealed class AiAgentActivityService : IDisposable
         if (bucket.IsEmpty) return list;
 
         var cutoff = nowUtc.UtcDateTime - ActiveFileKeepWindow;
-        FileInfo? newest = null;
-
-        foreach (var kv in bucket)
+        // Every recently written transcript is its own session. Following only the newest one reported a
+        // "finished" each time two busy sessions took turns writing.
+        foreach (var path in bucket.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
         {
+            FileInfo info;
             try
             {
-                var info = new FileInfo(kv.Key);
+                info = new FileInfo(path);
                 if (!info.Exists || info.LastWriteTimeUtc < cutoff)
                 {
-                    bucket.TryRemove(kv.Key, out _);
-                    _tailCache.Remove(kv.Key);
+                    bucket.TryRemove(path, out _);
+                    _tailCache.Remove(path);
                     continue;
                 }
-                if (newest == null || info.LastWriteTimeUtc > newest.LastWriteTimeUtc)
-                    newest = info;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                bucket.TryRemove(kv.Key, out _);
+                bucket.TryRemove(path, out _);
+                continue;
             }
+
+            var quiet = nowUtc.UtcDateTime - info.LastWriteTimeUtc;
+            string? tail = ReadTailCached(info.FullName, info.LastWriteTimeUtc, info.Length);
+            AiAgentState? state = providerId switch
+            {
+                "antigravity" => AiAgentTransitionPolicy.ClassifyAntigravityTail(tail, quiet),
+                "claude" => AiAgentTransitionPolicy.ClassifyClaudeTail(tail, quiet),
+                _ => quiet <= activeWindow ? AiAgentState.Working : AiAgentState.Idle,
+            };
+            if (state is null or AiAgentState.Idle) continue;
+
+            // Antigravity keeps each conversation in <id>/.system_generated/logs, so the folder is not a project name.
+            bool generated = info.FullName.Contains(".system_generated", StringComparison.OrdinalIgnoreCase);
+            list.Add(new AiAgentSession(
+                $"{providerId}:{info.FullName}",
+                providerId,
+                providerName,
+                generated ? $"{providerName} session" : AiProjectAttribution.ShortProjectName(info.Directory?.Name),
+                state == AiAgentState.WaitingForInput ? "Waiting for input" : "Working",
+                state.Value,
+                new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero)));
         }
-
-        if (newest == null) return list;
-
-        var quiet = nowUtc.UtcDateTime - newest.LastWriteTimeUtc;
-        string? tail = ReadTailCached(newest.FullName, newest.LastWriteTimeUtc, newest.Length);
-        AiAgentState? state = providerId switch
-        {
-            "antigravity" => AiAgentTransitionPolicy.ClassifyAntigravityTail(tail, quiet),
-            "claude" => AiAgentTransitionPolicy.ClassifyClaudeTail(tail, quiet),
-            _ => quiet <= activeWindow ? AiAgentState.Working : AiAgentState.Idle,
-        };
-        if (state is null or AiAgentState.Idle) return list;
-
-        list.Add(new AiAgentSession(
-            $"{providerId}:{newest.Directory?.Name ?? newest.Name}",
-            providerId,
-            providerName,
-            AiProjectAttribution.ShortProjectName(newest.Directory?.Name),
-            state == AiAgentState.WaitingForInput ? "Waiting for input" : "Working",
-            state.Value,
-            new DateTimeOffset(newest.LastWriteTimeUtc, TimeSpan.Zero)));
         return list;
     }
 }
