@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.17.0]
+
 ### Added
 
 - **Repeating tasks:** type "Gym every Monday 19:00", "Medicine every day" or "Pay rent every month on the 25th" (or in Indonesian, "setiap hari Senin") in the Today card, or pick **Repeat** in a task's `⋯` menu. Ticking one off adds the next on its schedule, missed ones come back once instead of piling up, and **Skip** moves on without ticking. Snoozing or moving one does not shift the later ones.
