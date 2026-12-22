@@ -572,6 +572,20 @@ public partial class MainViewModel : INotifyPropertyChanged
             RefreshCountdowns();
         }
     }
+    public bool CountJointLeaveAsDayOff { get => _settings.CountJointLeaveAsDayOff; set { if (_settings.CountJointLeaveAsDayOff == value) return; UpdateSettings(x => x.CountJointLeaveAsDayOff = value); OnPropertyChanged(); RefreshCountdowns(); } }
+
+    /// <summary>Keeps the holiday dates current; null in tests that do not need it.</summary>
+    public HolidayUpdateService? HolidayUpdates { get; private set; }
+    /// <summary>Changes when the holiday list was replaced, so the calendar redraws.</summary>
+    public DateOnly HolidayListDate => MochiDock.Core.HolidayEngine.Data.Updated;
+    public void ConfigureHolidays(HolidayUpdateService service)
+    {
+        HolidayUpdates = service;
+        service.LoadSaved();
+        RefreshCountdowns();
+        service.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { if (service.IsChecking) return; OnPropertyChanged(nameof(HolidayListDate)); RefreshCountdowns(); });
+        service.Start(() => _settings.ShowJapanHolidays || _settings.ShowIndonesiaHolidays);
+    }
     public bool HideInFullscreen { get=>_settings.HideInFullscreen; set { UpdateSettings(x => x.HideInFullscreen = value); OnPropertyChanged(); } }
     public bool EnablePowerAlerts { get=>_settings.EnablePowerAlerts; set { if(_settings.EnablePowerAlerts==value) return; UpdateSettings(x => x.EnablePowerAlerts = value); OnPropertyChanged(); } }
 

@@ -389,6 +389,8 @@ public class AppSettings
     public bool ShowIndonesiaHolidays { get; set; } = false;
     /// <summary>Which country counts as local days off when both JP and ID holidays are enabled: "both", "jp", or "id".</summary>
     public string PrimaryHolidayCountry { get; set; } = "both";
+    /// <summary>Indonesia's joint leave (cuti bersama) counts as a day off; off because employers may choose not to give it.</summary>
+    public bool CountJointLeaveAsDayOff { get; set; } = false;
     public bool WeekStartsOnMonday { get; set; } = false;
     public bool DownloadAudioFormat { get; set; } = false;
     public string DownloadDirectory { get; set; } = "";

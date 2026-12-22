@@ -1,0 +1,124 @@
+# Keeps data/holidays.json current. Installed copies of MochiDock read that file from main about once a week, so a push here
+# reaches users without a release; the holiday tests must pass first.
+# Japan: dates are taken from the Cabinet Office's official list. Indonesia has no official data file, so an issue is opened when
+# the next year's decree (SKB 3 Menteri) is out, and a person adds the dates.
+# The checks run with a read-only token; only the later jobs, which run no repository code, can push or open an issue.
+name: Holidays
+
+on:
+  schedule:
+    - cron: '20 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holidays
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    outputs:
+      file: ${{ steps.japan.outputs.file }}
+      year: ${{ steps.indonesia.outputs.year }}
+      found: ${{ steps.indonesia.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # First, so a problem with Japan's list cannot hide Indonesia's reminder.
+      - name: Look for Indonesia's next decree
+        id: indonesia
+        shell: pwsh
+        run: |
+          $year = (Get-Content data/holidays.json -Raw | ConvertFrom-Json).countries.id.through + 1
+          $url = "https://www.setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_$year"
+          $found = $false
+          try { $found = (Invoke-WebRequest $url -TimeoutSec 60).Content -match "Cuti Bersama (Tahun )?$year" }
+          catch { Write-Output "No decree page for $year ($($_.Exception.Message))." }
+          # The address can change, so ask for a look anyway from November: the decree usually comes in September or October.
+          $due = $found -or [datetime]::UtcNow -ge [datetime]::new($year - 1, 11, 1)
+          if ($due) { "year=$year" >> $env:GITHUB_OUTPUT }
+          "found=$("$found".ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Update Japan's dates
+        shell: pwsh
+        run: ./scripts/update-holidays.ps1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Check the holiday file
+        run: |
+          dotnet restore MochiDock.Tests/MochiDock.Tests.csproj --locked-mode
+          dotnet test MochiDock.Tests/MochiDock.Tests.csproj -c Release --no-restore --filter "FullyQualifiedName~Holiday"
+
+      - name: Collect the change
+        id: japan
+        shell: pwsh
+        run: |
+          git diff --quiet -- data/holidays.json
+          if ($LASTEXITCODE -eq 0) { Write-Output 'Nothing to update.'; exit 0 }
+          git diff --stat -- data/holidays.json
+          $text = [IO.File]::ReadAllText("$PWD/data/holidays.json") -replace "`r`n", "`n"
+          "file=$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))" >> $env:GITHUB_OUTPUT
+          exit 0
+
+  push:
+    needs: check
+    if: needs.check.outputs.file != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Commit and push the holiday file
+        env:
+          FILE: ${{ needs.check.outputs.file }}
+        run: |
+          printf '%s' "$FILE" | base64 --decode > data/holidays.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update Japan's holiday dates" -- data/holidays.json
+          # No force push: if main moved meanwhile, this fails and next week's run tries again.
+          git push origin HEAD:refs/heads/main
+
+  remind:
+    needs: check
+    if: always() && needs.check.outputs.year != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue for Indonesia's dates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          YEAR: ${{ needs.check.outputs.year }}
+          FOUND: ${{ needs.check.outputs.found }}
+        run: |
+          title="Add Indonesia's $YEAR holidays"
+          if gh issue list --state open --limit 200 --json title --jq '.[].title' | grep -Fxq "$title"; then
+            echo 'The reminder is already open.'
+            exit 0
+          fi
+          if [ "$FOUND" = true ]; then
+            state="The $YEAR decree is out: https://www.setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_$YEAR"
+          else
+            state="The $YEAR decree (SKB 3 Menteri) was not found automatically, but it is usually out by now."
+          fi
+          printf '%s\n\nAdd the national holidays and joint leave days (`"kind": "joint"`) to the `id` section of `data/holidays.json`, in date order. Set its `through` to %s and `updated` to the current date, then run the holiday tests. Copies of MochiDock pick the file up from `main` within about a week.\n' "$state" "$YEAR" > body.md
+          gh issue create --title "$title" --body-file body.md

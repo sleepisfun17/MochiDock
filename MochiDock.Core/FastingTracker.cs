@@ -110,7 +110,8 @@ public static class FastingPolicy
         DateTime today,
         Func<DateTime, TimeSpan> getFastDuration,
         bool includeJpHolidays,
-        bool includeIdHolidays)
+        bool includeIdHolidays,
+        bool countJointLeave = false)
     {
         string todayKey = Key(today);
         foreach (var k in data.QadhaDays
@@ -123,7 +124,7 @@ public static class FastingPolicy
             string.CompareOrdinal(kv.Key, todayKey) >= 0 && string.CompareOrdinal(kv.Key, ramadanKey) < 0);
 
         var plan = BuildEvenPlan(data, today, getFastDuration, includeJpHolidays, includeIdHolidays,
-            ComputeQadhaSummary(data, today).Remaining - kept, data.MaxConsecutiveFastingDays);
+            ComputeQadhaSummary(data, today).Remaining - kept, data.MaxConsecutiveFastingDays, countJointLeave: countJointLeave);
         foreach (var item in plan) data.QadhaDays[Key(item.Date)] = StatusPlanned;
     }
 
@@ -239,10 +240,10 @@ public static class FastingPolicy
         return day is 13 or 14 or 15;
     }
 
-    public static bool IsDayOff(DateTime date, bool includeJpHolidays, bool includeIdHolidays)
+    public static bool IsDayOff(DateTime date, bool includeJpHolidays, bool includeIdHolidays, bool countJointLeave = false)
     {
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return true;
-        return HolidayEngine.IsHoliday(date, includeJpHolidays, includeIdHolidays);
+        return HolidayEngine.IsHoliday(date, includeJpHolidays, includeIdHolidays, countJointLeave);
     }
 
     public static DateTime FindNextRamadanStart(DateTime fromDate, int ramadanOffsetDays = 0)
@@ -300,7 +301,8 @@ public static class FastingPolicy
         bool includeJpHolidays,
         bool includeIdHolidays,
         int maxCount = 6,
-        int bufferDays = 7)
+        int bufferDays = 7,
+        bool countJointLeave = false)
     {
         var nextRamadan = FindNextRamadanStart(today, data.RamadanStartOffsetDays);
         var deadline = nextRamadan.AddDays(-bufferDays);
@@ -310,7 +312,7 @@ public static class FastingPolicy
         for (var d = today.Date.AddDays(1); d < deadline; d = d.AddDays(1))
         {
             TimeSpan dur = getFastDuration(d);
-            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays);
+            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays, countJointLeave);
             bool ayyam = IsAyyamulBidh(d, data.RamadanStartOffsetDays);
             int score = ScoreQadhaDay(d, dur, dayOff, ayyam, data.RamadanStartOffsetDays);
             if (score == int.MinValue) continue;
@@ -342,7 +344,8 @@ public static class FastingPolicy
         bool includeIdHolidays,
         int neededCount,
         int maxConsecutive = 2,
-        int bufferDays = 7)
+        int bufferDays = 7,
+        bool countJointLeave = false)
     {
         if (neededCount <= 0) return Array.Empty<QadhaSuggestion>();
         maxConsecutive = Math.Clamp(maxConsecutive, 1, 3);
@@ -355,7 +358,7 @@ public static class FastingPolicy
         for (var d = today.Date.AddDays(1); d < deadline; d = d.AddDays(1))
         {
             TimeSpan dur = getFastDuration(d);
-            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays);
+            bool dayOff = IsDayOff(d, includeJpHolidays, includeIdHolidays, countJointLeave);
             bool ayyam = IsAyyamulBidh(d, data.RamadanStartOffsetDays);
             int score = ScoreQadhaDay(d, dur, dayOff, ayyam, data.RamadanStartOffsetDays);
             if (score == int.MinValue) continue;

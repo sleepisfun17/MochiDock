@@ -178,7 +178,7 @@ public partial class DownloadsCardView : UserControl
 
         try
         {
-            var ytdlpPath = await MediaDownloadService.EnsureYtDlpAsync(ct);
+            var ytdlpPath = await MediaDownloadService.EnsureYtDlpAsync(() => Dispatcher.BeginInvoke(() => { if (_isDownloading) StatusLogText.Text = "Downloading the latest yt-dlp..."; }), ct);
             if (string.IsNullOrEmpty(ytdlpPath) || !File.Exists(ytdlpPath))
             {
                 StatusTitleText.Text = "yt-dlp not available";
@@ -275,6 +275,8 @@ public partial class DownloadsCardView : UserControl
                 if (string.IsNullOrWhiteSpace(_lastError)) _lastError = "yt-dlp exited with code " + result.ExitCode + ". Last output: " + StatusLogText.Text;
                 StatusLogText.Text = _lastError;
                 ViewModel?.CompleteDownloadNotice(succeeded: false);
+                if (await MediaDownloadService.AdviceAfterFailureAsync(ytdlpPath, ct) is { } advice)
+                    StatusLogText.Text = advice + " " + _lastError;
             }
             ShowResultActions(result.ExitCode == 0, result.ExitCode != 0);
         }

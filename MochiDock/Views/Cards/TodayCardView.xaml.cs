@@ -179,7 +179,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void OwnerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.WeekStartsOnMonday))
+        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.CountJointLeaveAsDayOff) or nameof(MainViewModel.HolidayListDate) or nameof(MainViewModel.WeekStartsOnMonday))
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName == nameof(MainViewModel.IsTaskInputFocusRequested))
             FocusTaskInputIfRequested();
@@ -316,6 +316,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         bool enableJp = _owner?.ShowJapanHolidays ?? true;
         bool enableId = _owner?.ShowIndonesiaHolidays ?? true;
         string primaryCountry = _owner?.PrimaryHolidayCountry ?? "both";
+        bool countJointLeave = _owner?.CountJointLeaveAsDayOff ?? false;
 
         // Month header and selected day in the chosen date format (Settings > General).
         MonthLabel.Text = MochiDock.Core.DateDisplay.Month(_month);
@@ -331,6 +332,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         {
             HolidayBanner.Opacity = 1.0;
             HolidayLabel.Fill(HolidayBannerText, selectedHolidays, onePerLine: false);
+        }
+        else if (HolidayEngine.MissingText(_selected.Year, enableJp, enableId) is { Length: > 0 } missing)
+        {
+            // Past the last announced year an empty day would look like "no holiday".
+            HolidayBanner.Opacity = 1.0;
+            HolidayBannerText.Text = missing;
         }
         else
         {
@@ -392,7 +399,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 HolidayEngine.GetHolidays(day, enableJp, enableId),
                 enableJp, enableId, primaryCountry);
             bool isHoliday = holidays.Count > 0;
-            bool isPrimaryHoliday = holidays.Any(h => HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
+            // Joint leave of the user's own country: softer than a holiday, because not every employer gives it.
+            bool isJointLeave = !countJointLeave && holidays.Any(h => h.IsJointLeave && HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
+            bool isPrimaryHoliday = holidays.Any(h => (countJointLeave || !h.IsJointLeave) && HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
             bool isSecondaryHoliday = holidays.Any(h => !HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
             bool isSunday = day.DayOfWeek == DayOfWeek.Sunday;
             bool isSaturday = day.DayOfWeek == DayOfWeek.Saturday;
@@ -453,6 +462,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandNegativeBrush");
             }
+            else if (isJointLeave)
+            {
+                dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandOrangeBrush");
+            }
             else if (isSaturday)
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandSaturdayBrush");
@@ -490,7 +503,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 if (isPrimaryHoliday && isCurrentMonth)
                     AddDot("IslandNegativeBrush");
 
-                if (isSecondaryHoliday && isCurrentMonth)
+                if ((isSecondaryHoliday || isJointLeave) && isCurrentMonth)
                     AddDot("IslandOrangeBrush", 0.85);
 
                 if (eventDotColors != null)
@@ -527,7 +540,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 }
             }
             System.Windows.Automation.AutomationProperties.SetName(btn,
-                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, isHoliday ? holidays.Count : 0, eventDotColors?.Count ?? 0, hasTask));
+                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave)));
             if (isSelected) selectedBtn = btn;
 
             // Holiday tooltip

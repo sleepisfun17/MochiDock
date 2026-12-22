@@ -21,7 +21,7 @@ Result: `installer\Output\MochiDock-Setup-<version>.exe`. Override the version w
 
 ## Optional Downloads tools
 
-Place `ffmpeg.exe` and/or `yt-dlp.exe` in `installer\redist\` (git-ignored) before compiling; they are installed to `{app}\Tools` and a "Downloads tools" task appears. Without them the app still works: yt-dlp is downloaded and checksum-verified on first use, and MP3 extraction shows a clear "ffmpeg is required" message until `ffmpeg.exe` is in `{app}\Tools`, `%LocalAppData%\MochiDock\Tools` or on PATH. If you redistribute ffmpeg, follow its licence (see `THIRD-PARTY-NOTICES.txt`).
+Place `ffmpeg.exe` and/or `yt-dlp.exe` in `installer\redist\` (git-ignored) before compiling; they are installed to `{app}\Tools` and a "Downloads tools" task appears. Without them the app still works: yt-dlp is downloaded and checksum-verified on first use and then kept up to date, and MP3 extraction shows a clear "ffmpeg is required" message until `ffmpeg.exe` is in `{app}\Tools`, `%LocalAppData%\MochiDock\Tools` or on PATH. If you redistribute ffmpeg, follow its licence (see `THIRD-PARTY-NOTICES.txt`).
 
 ## Not bundled (fresh-PC prerequisites)
 

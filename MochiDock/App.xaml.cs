@@ -9,6 +9,8 @@ namespace MochiDock;
 public partial class App : System.Windows.Application
 {
     private static Mutex? _singleInstanceMutex;
+    private HolidayUpdateService? _holidays;
+    private SecondLaunchSignal? _secondLaunch;
     private EventWaitHandle? _exitSignal;
     private RegisteredWaitHandle? _exitSignalWait;
     private MediaService? _mediaService;
@@ -127,6 +129,8 @@ public partial class App : System.Windows.Application
             // Another instance is already running! Exit immediately. Its mutex is not ours to release in OnExit.
             _singleInstanceMutex.Dispose();
             _singleInstanceMutex = null;
+            // The running copy opens its dock; the message is only for when it cannot be reached.
+            if (SecondLaunchSignal.TrySend()) { Shutdown(); return; }
             System.Windows.MessageBox.Show(
                 "MochiDock is already running in the background.\nPlease check your System Tray (taskbar overflow chevron ^) to access it.",
                 "MochiDock",
@@ -146,6 +150,8 @@ public partial class App : System.Windows.Application
                     Dispatcher.BeginInvoke(() => Shutdown());
             }, null, -1, executeOnlyOnce: true);
         }
+        catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
+        try { _secondLaunch = new SecondLaunchSignal(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         SettingsService.PersistenceError += ReportPersistenceError;
         AtomicJsonStore.Error += message => MochiDock.Services.AppLog.Warn("Persistence", message);
@@ -183,9 +189,11 @@ public partial class App : System.Windows.Application
             // A suspend leaves a gap the log ignores; save what we have first in case the PC never comes back (battery runs out).
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
             _calendarFeed = new CalendarFeedService(new DpapiProtector());viewModel.ConfigureCalendar(_calendarFeed);
+            _holidays = new HolidayUpdateService();viewModel.ConfigureHolidays(_holidays);
             _mainWindow = new MainWindow(viewModel);
             _settingsWindows = new SettingsWindowService(_mainWindow, viewModel);
             _mainWindow.Show();
+            _secondLaunch?.Listen(() => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => _mainWindow?.OpenDock()); });
             // Local dashboard pipe (\\.\pipe\MochiDock.Dashboard): opened only while EnableDashboardPipe is on (off by default).
             try { _dashboard = new DashboardBridge(viewModel, viewModel.AudioService, Dispatcher); _dashboard.Start(); }
             catch (Exception ex) { MochiDock.Services.AppLog.Warn("Dashboard", ex); }
@@ -247,9 +255,11 @@ public partial class App : System.Windows.Application
         _fxRates?.Dispose();_fxHttp?.Dispose();_deviceBatteries?.Dispose();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;_powerLog?.Dispose();
         _calendarFeed?.Dispose();
+        _holidays?.Dispose();
 
         try
         {
+            _secondLaunch?.Dispose();
             _exitSignalWait?.Unregister(null);
             _exitSignal?.Dispose();
             _singleInstanceMutex?.ReleaseMutex();

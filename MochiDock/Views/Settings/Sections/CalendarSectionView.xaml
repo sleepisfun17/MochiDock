@@ -50,6 +50,15 @@
                         <ComboBoxItem Content="Indonesia (local days off)" Tag="id"/>
                     </ComboBox>
                 </s:SettingRow>
+                <s:SettingRow x:Name="JointLeaveRow" Label="Count joint leave as days off" Description="Indonesia's joint leave (cuti bersama) is optional for private employers, so it shows in orange. Turn this on if yours gives it: those days then show red and count for fasting suggestions and countdowns.">
+                    <CheckBox IsChecked="{Binding CountJointLeaveAsDayOff, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count joint leave as days off"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="HolidayUpdateRow" Label="Holiday dates" Description="Checked about once a week while a country is on.">
+                    <StackPanel>
+                        <Button x:Name="HolidayUpdateBtn" Style="{StaticResource ActionButton}" Content="Update now" Click="HolidayUpdate_Click" Margin="0" HorizontalAlignment="Right" AutomationProperties.Name="Update holiday dates now"/>
+                        <TextBlock x:Name="HolidayStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="280" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow Label="Count down to holidays" Description="Add each chosen country's next public holiday to the Countdowns tab, with its flag.">
                     <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>
                 </s:SettingRow>

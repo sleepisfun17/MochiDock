@@ -19,6 +19,7 @@ namespace MochiDock.Views.Settings.Sections;
 public partial class CalendarSectionView : SettingsSectionBase
 {
     private CalendarFeedService? _calendar;
+    private HolidayUpdateService? _holidays;
     private bool _syncingColors;
 
     public CalendarSectionView()
@@ -47,6 +48,13 @@ public partial class CalendarSectionView : SettingsSectionBase
             if (_calendar != null) _calendar.Changed += OnCalendarChanged;
         }
         RefreshStatus();
+        if (!ReferenceEquals(ViewModel?.HolidayUpdates, _holidays))
+        {
+            if (_holidays != null) _holidays.Changed -= OnHolidaysChanged;
+            _holidays = ViewModel?.HolidayUpdates;
+            if (_holidays != null) _holidays.Changed += OnHolidaysChanged;
+        }
+        RefreshHolidayStatus();
         if (ViewModel != null)
         {
             LoadReminders(ViewModel.Settings);
@@ -71,12 +79,29 @@ public partial class CalendarSectionView : SettingsSectionBase
     private void UpdatePrimaryHolidayEnabled(bool jp, bool id)
     {
         PrimaryHolidayRow.IsEnabled = jp && id;
+        JointLeaveRow.IsEnabled = id;
     }
+
+    private void OnHolidaysChanged() => Dispatcher.BeginInvoke(RefreshHolidayStatus);
+
+    private void RefreshHolidayStatus()
+    {
+        bool checking = _holidays?.IsChecking == true;
+        HolidayUpdateBtn.IsEnabled = _holidays != null && !checking;
+        string missing = HolidayEngine.MissingText(DateTime.Today.Year + 1, JapanHolidaysCheck.IsChecked == true, IndonesiaHolidaysCheck.IsChecked == true);
+        HolidayStatusText.Text = _holidays == null ? "" : _holidays.StatusText + (missing.Length > 0 ? " " + missing + "." : "");
+    }
+
+    private void HolidayUpdate_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
+    {
+        if (_holidays != null) await _holidays.CheckAsync();
+    }, "Holidays");
 
     private void HolidayToggle_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
         UpdatePrimaryHolidayEnabled(JapanHolidaysCheck.IsChecked == true, IndonesiaHolidaysCheck.IsChecked == true);
+        RefreshHolidayStatus();
     }
 
     private void PrimaryHoliday_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -149,6 +174,8 @@ public partial class CalendarSectionView : SettingsSectionBase
     {
         if (_calendar != null) _calendar.Changed -= OnCalendarChanged;
         _calendar = null;
+        if (_holidays != null) _holidays.Changed -= OnHolidaysChanged;
+        _holidays = null;
     }
 
     private void OnCalendarChanged() => Dispatcher.BeginInvoke(RefreshStatus);

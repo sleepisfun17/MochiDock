@@ -477,7 +477,7 @@ public partial class PrayerCardView : UserControl
                 ViewModel.PrimaryHolidayCountry);
             return new(date, Header(date),
                 MochiDock.Core.FastingPolicy.BuildDayTags(date,
-                    MochiDock.Core.FastingPolicy.IsDayOff(date, primaryJp, primaryId),
+                    MochiDock.Core.FastingPolicy.IsDayOff(date, primaryJp, primaryId, ViewModel.CountJointLeaveAsDayOff),
                     MochiDock.Core.FastingPolicy.IsAyyamulBidh(date, data.RamadanStartOffsetDays)),
                 status == MochiDock.Core.FastingPolicy.StatusPlanned, status == MochiDock.Core.FastingPolicy.StatusDone,
                 ViewModel.IsFastPlannedByHand(date) ? "Planned by you" : null);

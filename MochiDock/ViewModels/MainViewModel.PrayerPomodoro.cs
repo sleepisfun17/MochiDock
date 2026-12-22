@@ -63,7 +63,8 @@ public partial class MainViewModel
             DateTime.Today,
             GetFastDurationForDate,
             primaryJp,
-            primaryId);
+            primaryId,
+            countJointLeave: _settings.CountJointLeaveAsDayOff);
     }
 
     /// <summary>Zero when no prayer location is known yet, or the day has no dawn there.</summary>
@@ -96,7 +97,8 @@ public partial class MainViewModel
             DateTime.Today,
             GetFastDurationForDate,
             primaryJp,
-            primaryId);
+            primaryId,
+            countJointLeave: _settings.CountJointLeaveAsDayOff);
         SaveFasting();
     }
 

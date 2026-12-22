@@ -55,7 +55,7 @@ public partial class MainViewModel
         if (_settings.CountdownNextHoliday)
         {
             // Each enabled country's next holiday (Settings > Calendar), with its flag in the card.
-            foreach (var (date, holiday) in HolidayEngine.NextPerCountry(today, _settings.ShowJapanHolidays, _settings.ShowIndonesiaHolidays))
+            foreach (var (date, holiday) in HolidayEngine.NextPerCountry(today, _settings.ShowJapanHolidays, _settings.ShowIndonesiaHolidays, _settings.CountJointLeaveAsDayOff))
                 list.Add(new UpcomingCountdown($"auto-holiday-{holiday.Country}", holiday.NameEn, date, (date - today).Days, true, holiday.Country));
         }
         _upcomingCountdowns = CountdownPolicy.Merge(list, CountdownPolicy.FromCalendar(CalendarFeed?.Events, today));

@@ -327,7 +327,7 @@ public partial class MainWindow
         }
 
         // Open
-        menu.Items.Add(Item("Show dock", "dango.png", () => { _viewModel.PrepareHoverExpand(); _viewModel.IsExpanded = true; ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Show dock", "dango.png", OpenDock));
         menu.Items.Add(Item("Media", "NavMusic", () => { _viewModel.ShowMedia(); ActivateForKeyboard(); }));
         menu.Items.Add(Item("Stats", "NavGauge", () => { _viewModel.ShowHardware(); ActivateForKeyboard(); }));
         if (settings.ShowGamesTab)

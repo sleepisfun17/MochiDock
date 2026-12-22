@@ -581,6 +581,14 @@ public partial class MainWindow : Window
         _viewModel.ReportScreenCaptureAffinityResult(exclude, applied);
     }
 
+    /// <summary>Opens the dock with the keyboard in it: the tray's Show dock, and starting MochiDock while it already runs.</summary>
+    internal void OpenDock()
+    {
+        _viewModel.PrepareHoverExpand();
+        _viewModel.IsExpanded = true;
+        ActivateForKeyboard();
+    }
+
     private void ActivateForKeyboard()
     {
         if (_viewModel.IsGamingSessionActive) return;

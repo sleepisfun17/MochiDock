@@ -25,40 +25,23 @@ public static class MediaDownloadService
 
     private static readonly HttpClient s_http = new() { Timeout = TimeSpan.FromSeconds(60) };
 
-    public static async Task<string?> EnsureYtDlpAsync(CancellationToken ct = default)
+    private static readonly YtDlpUpdater s_updater = new(s_http, AppDataPaths.Local);
+
+    /// <summary>The yt-dlp to use, or null. MochiDock's own copy is downloaded when none is installed and brought up to date about once a week.</summary>
+    public static async Task<string?> EnsureYtDlpAsync(Action? updating = null, CancellationToken ct = default)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var appDir = AppDomain.CurrentDomain.BaseDirectory;
-        var existing = ToolLocator.FindYtDlp(appDir, localAppData, Environment.GetEnvironmentVariable("PATH"), File.Exists);
-        if (!string.IsNullOrEmpty(existing)) return existing;
+        var existing = ToolLocator.FindYtDlp(AppDomain.CurrentDomain.BaseDirectory, localAppData, Environment.GetEnvironmentVariable("PATH"), File.Exists);
+        if (!string.IsNullOrEmpty(existing) && !s_updater.IsOwn(existing)) return existing;
+        await s_updater.UpdateAsync(downloading: updating, ct: ct);
+        return File.Exists(s_updater.OwnPath) ? s_updater.OwnPath : null;
+    }
 
-        var localFolder = AppDataPaths.Local;
-        Directory.CreateDirectory(localFolder);
-        var targetPath = Path.Combine(localFolder, "yt-dlp.exe");
-
-        try
-        {
-            const string baseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
-            var sums = await s_http.GetStringAsync(baseUrl + "SHA2-256SUMS", ct);
-            var expected = YtDlpCommand.FindExpectedHash(sums, "yt-dlp.exe");
-            var bytes = await s_http.GetByteArrayAsync(baseUrl + "yt-dlp.exe", ct);
-            if (bytes.Length > 10000 && YtDlpCommand.HashMatches(bytes, expected))
-            {
-                var tempPath = targetPath + ".download-" + Guid.NewGuid().ToString("N");
-                try
-                {
-                    await File.WriteAllBytesAsync(tempPath, bytes, ct);
-                    File.Move(tempPath, targetPath, overwrite: true);
-                }
-                finally { if (File.Exists(tempPath)) File.Delete(tempPath); }
-                return targetPath;
-            }
-            AppLog.Warn("Downloads", "yt-dlp download rejected: checksum missing or mismatched.");
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("Downloads", ex); }
-
-        return null;
+    /// <summary>After a failed download: updates MochiDock's own yt-dlp when a newer one is out, and returns advice to show, or null.</summary>
+    public static async Task<string?> AdviceAfterFailureAsync(string ytdlpPath, CancellationToken ct = default)
+    {
+        if (!s_updater.IsOwn(ytdlpPath)) return "If other downloads fail too, update your yt-dlp.";
+        return await s_updater.UpdateAsync(afterFailure: true, ct: ct) ? "yt-dlp was updated. Try again." : null;
     }
 
     public static async Task<MediaDownloadResult> DownloadAsync(

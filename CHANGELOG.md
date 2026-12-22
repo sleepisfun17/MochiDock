@@ -4,6 +4,22 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Holiday updates:** holiday dates are now checked online about once a week while a country's holidays are on, so corrections and new years arrive without a new version. Settings > Calendar shows the state and has an **Update now** button. A bad or missing download keeps the last good list.
+- **Joint leave (cuti bersama):** Indonesia's joint leave days show in orange, apart from real holidays, because not every employer gives them. Turn on **Count joint leave as days off** in Settings > Calendar to treat them as holidays in the calendar, fasting suggestions and countdowns.
+- **Starting MochiDock again opens the dock** of the copy that is already running, instead of showing a message.
+- **Downloads:** the yt-dlp that MochiDock downloads is now kept up to date, checked about once a week and again after a failed download. A yt-dlp you installed yourself is left alone.
+
+### Fixed
+
+- **Indonesian holidays:** wrong or missing dates are corrected against the government's lists: Nyepi and Eid al-Fitr in 2026 and 2027, Eid al-Adha in 2025 and 2027, and the second Isra Mi'raj in 2027.
+- The Today card says when a year's holidays are not announced yet instead of showing none.
+
+### Changed
+
+- Updated MailKit to 5.2.0, which includes security fixes for reading email, and ZstdSharp to 0.9.1.
+
 ## [0.15.6]
 
 ### Fixed
