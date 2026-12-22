@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.21.0]
+
 ### Added
 
 - **Images in the clipboard:** the Clipboard card can list copied pictures and screenshots, up to 10. Click one to copy it again, or save it as a file. Off by default (Settings > Tabs & Modules > **Keep copied images**), and images stay in memory only.
