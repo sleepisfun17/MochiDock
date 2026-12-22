@@ -5,6 +5,8 @@ public static class ClipboardPolicy
 {
     public const int MaxTextLength = 32_768;
     public const int MaxHistoryItems = 30;
+    /// <summary>Images are kept in memory only, so few of them, and not very large ones.</summary>
+    public const int MaxImages = 10, MaxImagePixels = 50_000_000, MaxImageBytes = 40_000_000, MaxTotalImageBytes = 120_000_000;
     public const string ExcludeFromMonitorProcessingFormat = "ExcludeClipboardContentFromMonitorProcessing";
     public const string CanIncludeInClipboardHistoryFormat = "CanIncludeInClipboardHistory";
 
@@ -27,6 +29,20 @@ public static class ClipboardPolicy
     /// </summary>
     public static bool IsListedRepeat(string text, string lastCopied, IEnumerable<string> history) =>
         text.Equals(lastCopied, StringComparison.Ordinal) && history.Contains(text, StringComparer.Ordinal);
+
+    public static bool IsUsableImage(int width, int height) => width >= 2 && height >= 2 && (long)width * height <= MaxImagePixels;
+
+    /// <summary>
+    /// The image to drop next, as an index in the newest-first history: the oldest unpinned one while there are more than
+    /// <see cref="MaxImages"/> or they take too much memory. -1 when nothing has to go or every image is pinned.
+    /// </summary>
+    public static int ImageToRemove(IReadOnlyList<(int ImageBytes, bool IsPinned)> items)
+    {
+        if (items.Count(x => x.ImageBytes > 0) <= MaxImages && items.Sum(x => (long)x.ImageBytes) <= MaxTotalImageBytes) return -1;
+        for (int i = items.Count - 1; i >= 0; i--)
+            if (items[i].ImageBytes > 0 && !items[i].IsPinned) return i;
+        return -1;
+    }
 
     /// <summary>Parses a 4-byte little-endian DWORD from <c>CanIncludeInClipboardHistory</c>; 0 means disallowed.</summary>
     public static bool IsDisallowedInHistoryFlag(ReadOnlySpan<byte> data) =>

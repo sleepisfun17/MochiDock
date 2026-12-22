@@ -53,6 +53,7 @@ public partial class FxRatesCardView : UserControl
     readonly FxPairTileModel[] _tileModels = [new(), new(), new()];
     RadioButton[] Tiles => [Pair1, Pair2, Pair3];
     FxRatesService? owner;
+    MainViewModel? alertSource;
     string pair = FxPairPolicy.Defaults[2];
     string span = "7D";
     IReadOnlyDictionary<string, MarketQuote>? marketFixture;
@@ -107,6 +108,8 @@ public partial class FxRatesCardView : UserControl
     void Attach()
     {
         Detach();
+        alertSource = ViewModel;
+        if (alertSource is not null) alertSource.FxAlertsChanged += AlertsChanged;
         owner = (DataContext as MainViewModel)?.Fx;
         if (owner is not null)
         {
@@ -150,6 +153,8 @@ public partial class FxRatesCardView : UserControl
             owner.SetVisible(false);
         }
         owner = null;
+        if (alertSource is not null) alertSource.FxAlertsChanged -= AlertsChanged;
+        alertSource = null;
     }
 
     void Changed()
@@ -180,6 +185,7 @@ public partial class FxRatesCardView : UserControl
         pair = selected;
         if (Pair1 is not null)
             foreach (var tile in Tiles) tile.IsChecked = (string)tile.Tag == pair;
+        ShowAlert();
         if (request)
         {
             owner?.SelectMarket(pair, span == "7D");
@@ -193,6 +199,50 @@ public partial class FxRatesCardView : UserControl
         if (owner is null) return;
         await MochiDock.Controls.RefreshFeedback.RunAsync(RefreshButton, async () => await owner.RefreshAsync(true));
     }, "FxRatesCard");
+
+    // The button sets a target for the selected pair, or shows the one that is set (a click removes it).
+    void ShowAlert(bool editing = false, string? problem = null)
+    {
+        if (AlertButton is null) return;
+        var alert = ViewModel?.FxAlertFor(pair);
+        AlertEditor.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
+        SourceText.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
+        AlertPrompt.Text = $"Tell me when {pair} reaches";
+        AlertPrompt.Visibility = problem is null ? Visibility.Visible : Visibility.Collapsed;   // no room for both
+        AlertProblem.Text = problem ?? "";
+        AlertButton.Visibility = ViewModel is null ? Visibility.Collapsed : Visibility.Visible;
+        AlertButton.Content = editing ? "Cancel" : alert is null ? "Set alert" : $"{(alert.Above ? "Above" : "Below")} {FxAlerts.Plain(alert.Target)}  ✕";
+        AlertButton.ToolTip = editing ? null : alert is null
+            ? $"Get one notice when {pair} reaches a rate you choose. Rates are checked every 5 minutes while this card is open, else every 30."
+            : $"You get one notice when {pair} {(alert.Above ? "rises" : "falls")} to {FxAlerts.Plain(alert.Target)}. Click to remove it.";
+    }
+
+    bool EditingAlert => AlertEditor.Visibility == Visibility.Visible;
+
+    void Alert_Click(object sender, RoutedEventArgs e)
+    {
+        if (EditingAlert) { ShowAlert(); return; }
+        if (ViewModel?.FxAlertFor(pair) is not null) { ViewModel.RemoveFxAlert(pair); ShowAlert(); return; }
+        AlertBox.Clear();
+        ShowAlert(editing: true);
+        AlertBox.Focus();
+    }
+
+    void SetAlert_Click(object sender, RoutedEventArgs e) => SetAlert();
+
+    void AlertBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) { SetAlert(); e.Handled = true; }
+        else if (e.Key == System.Windows.Input.Key.Escape) { ShowAlert(); e.Handled = true; }
+    }
+
+    void SetAlert()
+    {
+        if (ViewModel?.SetFxAlert(pair, AlertBox.Text) is { } problem) ShowAlert(editing: true, problem);
+        else ShowAlert();
+    }
+
+    void AlertsChanged() { if (!EditingAlert) ShowAlert(); }
 
     void Chart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawChart(CurrentMarkets());
 

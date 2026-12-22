@@ -156,7 +156,7 @@ public class WeatherService
                 string resolvedName = !string.IsNullOrEmpty(geo.ShortName) ? geo.ShortName : city;
                 if (OpenMeteoForecastParser.Parse(weatherResponse, resolvedName, geo.Latitude, geo.Longitude) is { } parsed)
                 {
-                    parsed.AirQuality = await air;
+                    parsed.AirQualityRequest = air;   // the card does not wait for it
                     return parsed;
                 }
             }

@@ -54,7 +54,7 @@ public partial class ClipboardCardView : UserControl
         DetachHistory();
         if (source == null) return;
         _source = source;
-        _view = new ListCollectionView(source) { Filter = o => o is ClipboardHistoryItem item && ClipboardFilter.Matches(item.Text, item.IsPinned, SearchBox.Text, SelectedKind) };
+        _view = new ListCollectionView(source) { Filter = o => o is ClipboardHistoryItem item && ClipboardFilter.Matches(item.SearchText, item.IsPinned, SearchBox.Text, SelectedKind, item.IsImage) };
         // Pinning or unpinning while "Pinned" is selected adds or removes the row at once.
         _view.IsLiveFiltering = true;
         _view.LiveFilteringProperties.Add(nameof(ClipboardHistoryItem.IsPinned));
@@ -146,6 +146,39 @@ public partial class ClipboardCardView : UserControl
             }
         }
     }, "ClipboardCard");
+
+    private void ReadImageText_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
+    {
+        e.Handled = true;
+        if (sender is not FrameworkElement { DataContext: ClipboardHistoryItem { IsImage: true } item } || item.ReadLabel != ClipboardHistoryItem.CopyTextLabel || ViewModel is not { } vm) return;
+        item.ReadLabel = "Reading…";
+        try { item.ReadLabel = await vm.CopyTextFromImageAsync(item); }
+        catch (Exception ex) { MochiDock.Services.AppLog.Warn("ImageText", ex); item.ReadLabel = "Could not read the image"; }
+        await System.Threading.Tasks.Task.Delay(3000);
+        item.ReadLabel = ClipboardHistoryItem.CopyTextLabel;
+    }, "ClipboardCard");
+
+    private void SaveImage_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not FrameworkElement { DataContext: ClipboardHistoryItem { ImagePng: { } png } item }) return;
+        var vm = ViewModel;
+        if (vm != null) vm.IsDraggingInDock = true;   // keeps the dock open behind the dialog
+        try
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "PNG image (*.png)|*.png", FileName = $"Image {item.CopiedAt:yyyy-MM-dd HHmmss}.png" };
+            if (dialog.ShowDialog(Window.GetWindow(this)) == true) System.IO.File.WriteAllBytes(dialog.FileName, png);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { MochiDialog.Notify("Save image", ex.Message, Window.GetWindow(this)); }
+        finally
+        {
+            if (vm != null)
+            {
+                vm.IsDraggingInDock = false;
+                vm.IsAutoCollapseDeferred = !(Window.GetWindow(this)?.IsMouseOver ?? IsMouseOver);
+            }
+        }
+    }
 
     private void ToggleExpand_Click(object sender, RoutedEventArgs e)
     {

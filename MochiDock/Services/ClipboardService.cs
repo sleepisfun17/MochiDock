@@ -31,6 +31,8 @@ public class ClipboardService
     private IntPtr _hwnd = IntPtr.Zero;
     private HwndSource? _hwndSource;
     private string _lastCopiedText = "";
+    private string _lastImageKey = "";
+    private bool _keepImages;
     private bool _enabled;
     private bool _listening;
     private bool _persistPinned;
@@ -77,7 +79,7 @@ public class ClipboardService
         if (!enabled)
         {
             Interlocked.Increment(ref _clipboardUpdateSeq);
-            _lastCopiedText = "";
+            _lastCopiedText = _lastImageKey = "";
             _loadedPersistedPinned = false;
             ClearAllHistory();
         }
@@ -85,6 +87,17 @@ public class ClipboardService
         {
             RestorePersistedPinned();
         }
+    }
+
+    /// <summary>Whether copied images are listed too. Turning it off removes the ones that are listed.</summary>
+    public void SetKeepImages(bool keep)
+    {
+        if (_keepImages == keep) return;
+        _keepImages = keep;
+        if (keep) return;
+        _lastImageKey = "";
+        for (int i = History.Count - 1; i >= 0; i--)
+            if (History[i].IsImage) History.RemoveAt(i);
     }
 
     public void SetPersistPinned(bool persist)
@@ -200,6 +213,8 @@ public class ClipboardService
                 string? text = TryExtractText(data);
                 if (text != null)
                     TryAddCapturedText(text);
+                else if (_keepImages && ClipboardImages.Read(data) is { } raw && await Task.Run(() => ClipboardImages.ToItem(raw)) is { } image)
+                    AddCapturedImage(image);
                 return;
             }
             catch (COMException ex)
@@ -212,6 +227,35 @@ public class ClipboardService
                 AppLog.Warn("Clipboard", ex);
                 return;
             }
+        }
+    }
+
+    // On the UI thread: the capture started there and its awaits return to it.
+    internal void AddCapturedImage(ClipboardHistoryItem image)
+    {
+        if (!_enabled || !_keepImages) return;
+        var listed = History.FirstOrDefault(x => x.IsImage && x.ImageKey == image.ImageKey);
+        if (listed != null && (listed.IsPinned || image.ImageKey == _lastImageKey)) return;
+        _lastImageKey = image.ImageKey;
+        if (listed != null) History.Remove(listed);
+        InsertNew(image);
+        while (ClipboardPolicy.ImageToRemove(History.Select(x => (x.ImagePng?.Length ?? 0, x.IsPinned)).ToList()) is >= 0 and var oldest)
+            History.RemoveAt(oldest);
+    }
+
+    private void InsertNew(ClipboardHistoryItem item)
+    {
+        History.Insert(ClipboardPolicy.ComputeNewItemInsertIndex(History.Select(x => x.IsPinned).ToList()), item);
+        while (History.Count > ClipboardPolicy.MaxHistoryItems)
+        {
+            // Remove oldest unpinned
+            int removeIdx = -1;
+            for (int i = History.Count - 1; i >= 0; i--)
+            {
+                if (!History[i].IsPinned) { removeIdx = i; break; }
+            }
+            if (removeIdx != -1) History.RemoveAt(removeIdx);
+            else break;
         }
     }
 
@@ -235,19 +279,7 @@ public class ClipboardService
                 }
             }
 
-            int insertIndex = ClipboardPolicy.ComputeNewItemInsertIndex(History.Select(x => x.IsPinned).ToList());
-            History.Insert(insertIndex, new ClipboardHistoryItem { Text = text });
-            while (History.Count > ClipboardPolicy.MaxHistoryItems)
-            {
-                // Remove oldest unpinned
-                int removeIdx = -1;
-                for (int i = History.Count - 1; i >= 0; i--)
-                {
-                    if (!History[i].IsPinned) { removeIdx = i; break; }
-                }
-                if (removeIdx != -1) History.RemoveAt(removeIdx);
-                else break;
-            }
+            InsertNew(new ClipboardHistoryItem { Text = text });
         }
 
         var dispatcher = App.Current?.Dispatcher;
@@ -261,6 +293,12 @@ public class ClipboardService
     {
         try
         {
+            if (item.ImagePng is { } png)
+            {
+                _lastImageKey = item.ImageKey;
+                ClipboardImages.Copy(png);
+                return;
+            }
             _lastCopiedText = item.Text;
             System.Windows.Clipboard.SetText(item.Text);
         }
@@ -377,7 +415,7 @@ public class ClipboardService
     private void SavePinned()
     {
         List<PinnedClipboardEntry> Snapshot() => History
-            .Where(x => x.IsPinned)
+            .Where(x => x.IsPinned && !x.IsImage)   // images stay in memory
             .Select(x => new PinnedClipboardEntry(x.Id, x.Text, x.CopiedAt))
             .ToList();
 

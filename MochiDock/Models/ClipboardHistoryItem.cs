@@ -12,6 +12,34 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Text { get; set; } = "";
+
+    // An image instead of text (Text stays empty). The thumbnail is a frozen bitmap; this file is also built without WPF.
+    public byte[]? ImagePng { get; init; }
+    public string ImageKey { get; init; } = "";
+    public int ImageWidth { get; init; }
+    public int ImageHeight { get; init; }
+    public object? Thumbnail { get; init; }
+    public bool IsImage => ImagePng != null;
+
+    private string _readText = "";
+    /// <summary>The text found in the image, once it was asked for: the search box finds the image by it.</summary>
+    public string SearchText => IsImage ? PreviewText + " " + _readText : Text;
+    public void SetReadText(string text) => _readText = text;
+
+    public const string CopyTextLabel = "Copy text";
+    private string _readLabel = CopyTextLabel;
+    /// <summary>The label of the button that reads the text; it also says how that went.</summary>
+    public string ReadLabel
+    {
+        get => _readLabel;
+        set
+        {
+            if (_readLabel == value) return;
+            _readLabel = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReadLabel)));
+        }
+    }
+
     public DateTime CopiedAt { get; set; } = DateTime.Now;
     public bool IsPinned
     {
@@ -38,7 +66,7 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
 
     public bool CanExpand => Text.Length > 80 || Text.IndexOfAny(new[] { '\r', '\n' }) >= 0;
     public string ExpandToggleLabel => IsExpanded ? "Show less" : "Show more";
-    public string PreviewText => Text.Length > 80 ? Text.Substring(0, 80).Replace("\r", " ").Replace("\n", " ") + "..." : Text.Replace("\r", " ").Replace("\n", " ");
-    public string TooltipText => Text.Length > 600 ? Text.Substring(0, 600) + "…" : Text;
+    public string PreviewText => IsImage ? $"Image {ImageWidth} × {ImageHeight}" : Text.Length > 80 ? Text.Substring(0, 80).Replace("\r", " ").Replace("\n", " ") + "..." : Text.Replace("\r", " ").Replace("\n", " ");
+    public string TooltipText => IsImage ? "Copy this image" : Text.Length > 600 ? Text.Substring(0, 600) + "…" : Text;
     public string FormattedTime => CopiedAt.ToString("HH:mm");
 }

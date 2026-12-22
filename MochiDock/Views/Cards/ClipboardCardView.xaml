@@ -96,7 +96,15 @@
                                     </Border>
 
                                     <!-- Text Preview & Timestamp -->
-                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="CopyItem_Click">
+                                    <DockPanel Grid.Column="2" VerticalAlignment="Center" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="CopyItem_Click">
+                                    <Border DockPanel.Dock="Left" Width="76" Height="46" Margin="0,0,10,0" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1"
+                                            Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                                        <Border.ToolTip>
+                                            <Image Source="{Binding Thumbnail}" MaxWidth="480" MaxHeight="300" StretchDirection="DownOnly" />
+                                        </Border.ToolTip>
+                                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
                                         <TextBlock controls:Emoji.Text="{Binding PreviewText}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding TooltipText}"
                                                    Visibility="{Binding IsExpanded, Converter={StaticResource InverseBoolToVisibility}}" />
                                         <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,4,2"
@@ -126,8 +134,41 @@
                                                     </TextBlock.Style>
                                                 </TextBlock>
                                             </Button>
+                                            <Button Click="ReadImageText_Click" Margin="6,0,0,0" Padding="2,0" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
+                                                    FocusVisualStyle="{StaticResource IslandFocusVisual}" AutomationProperties.Name="Copy the text in this image" ToolTip="Reads the text in the image on this PC and copies it"
+                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                                                <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
+                                                <TextBlock Text="{Binding ReadLabel}" Foreground="{DynamicResource IslandAccentBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                                    <Setter Property="TextDecorations" Value="Underline" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button>
+                                            <Button Click="SaveImage_Click" Margin="6,0,0,0" Padding="2,0" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
+                                                    FocusVisualStyle="{StaticResource IslandFocusVisual}" AutomationProperties.Name="Save this image as a file" ToolTip="Save the image as a PNG file"
+                                                    Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                                                <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
+                                                <TextBlock Text="Save as…" Foreground="{DynamicResource IslandAccentBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                                    <Setter Property="TextDecorations" Value="Underline" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button>
                                         </StackPanel>
                                     </StackPanel>
+                                    </DockPanel>
 
                                     <!-- Pin Button -->
                                     <Button Grid.Column="3" Click="PinItem_Click" Margin="4,0">
@@ -180,7 +221,7 @@
                                     </Button>
 
                                     <!-- Copy button -->
-                                    <Button Grid.Column="4" Style="{StaticResource IslandPrimaryButtonStyle}" Content="Copy" Click="CopyItem_Click" Padding="8,3" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
+                                    <Button Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource IslandPrimaryButtonStyle}" Content="Copy" Click="CopyItem_Click" Padding="8,3" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                                 </Grid>
                             </Border>
                             <Border x:Name="TopDropIndicator" VerticalAlignment="Top" Height="2" CornerRadius="1" Background="{DynamicResource IslandAccentFillBrush}" IsHitTestVisible="False" Visibility="Collapsed" />

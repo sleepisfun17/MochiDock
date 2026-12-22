@@ -171,9 +171,17 @@
         </Border>
 
         <Grid Grid.Row="3" Margin="2,5,2,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <!-- A target for the selected pair; the editor takes the place of the source line -->
+            <StackPanel x:Name="AlertEditor" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                <TextBlock x:Name="AlertPrompt" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="AlertBox" Width="96" Margin="8,0,0,0" MaxLength="20" KeyDown="AlertBox_KeyDown" VerticalAlignment="Center" AutomationProperties.Name="Target rate"/>
+                <Button Style="{StaticResource IslandChipButtonStyle}" Content="Set" Click="SetAlert_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="AlertProblem" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandNegativeBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Button x:Name="AlertButton" Grid.Column="1" Style="{StaticResource IslandChipButtonStyle}" Content="Set alert" Click="Alert_Click" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
             <TextBlock x:Name="SourceText" Text="Automatic keyless rates · waiting for data" FontSize="{StaticResource IslandSmallFontSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <Button x:Name="RefreshButton" Grid.Column="1" Content="↻" Margin="8,0,0,0" Click="Refresh_Click" Style="{StaticResource IslandIconButton}" FontSize="{StaticResource IslandBodyFontSize}" ToolTip="Refresh rates (available once per minute)" AutomationProperties.Name="Refresh exchange rates"/>
+            <Button x:Name="RefreshButton" Grid.Column="2" Content="↻" Margin="8,0,0,0" Click="Refresh_Click" Style="{StaticResource IslandIconButton}" FontSize="{StaticResource IslandBodyFontSize}" ToolTip="Refresh rates (available once per minute)" AutomationProperties.Name="Refresh exchange rates"/>
         </Grid>
 </Grid>
 </UserControl>

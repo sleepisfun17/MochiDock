@@ -4,6 +4,18 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Images in the clipboard:** the Clipboard card can list copied pictures and screenshots, up to 10. Click one to copy it again, or save it as a file. Off by default (Settings > Tabs & Modules > **Keep copied images**), and images stay in memory only.
+- **Copy text from an image:** **Copy text** on a copied image reads its text on this PC with Windows' own text recognition, in the languages installed in Windows.
+- **Quick timers:** type "tea 4 min" or "laundry 1h 30m" in the Focus card, up to six at once and apart from the focus timer. A sound and a notice tell you when one ends.
+- **Exchange rate alerts:** **Set alert** in the FX rates card gives one notice when a pair reaches the rate you type.
+- **Low disk space:** a notice when a drive is almost full, at most once a day for each drive. Choose the limit or turn it off in Settings > Hardware & Power.
+
+### Fixed
+
+- The Weather card no longer waits for the air quality, which could hold it back for up to 10 seconds.
+
 ## [0.20.0]
 
 ### Added

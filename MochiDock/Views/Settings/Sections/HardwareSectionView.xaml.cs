@@ -14,6 +14,7 @@ public partial class HardwareSectionView : SettingsSectionBase
     public HardwareSectionView()
     {
         InitializeComponent();
+        foreach (int gb in LowDisk.LimitsGb) LowDiskCombo.Items.Add(new ComboBoxItem { Content = $"{gb} GB", Tag = gb });
         Loaded += (s, e) => FillComponentKinds();
     }
 
@@ -25,6 +26,7 @@ public partial class HardwareSectionView : SettingsSectionBase
             if (!CpuSlider.IsMouseCaptureWithin) CpuSlider.Value = vm.Settings.CpuAlertThreshold;
             if (!GpuSlider.IsMouseCaptureWithin) GpuSlider.Value = vm.Settings.GpuAlertThreshold;
             if (!HeatSlider.IsMouseCaptureWithin) HeatSlider.Value = Math.Clamp(vm.Settings.SustainedHeatThreshold, 60, 95);
+            LowDiskCombo.SelectedItem = LowDiskCombo.Items.OfType<ComboBoxItem>().First(i => (int)i.Tag == vm.LowDiskLimitGb);
             int minutes = vm.Settings.SustainedHeatMinutes;
             HeatMinutesCombo.SelectedItem = HeatMinutesCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == minutes.ToString(System.Globalization.CultureInfo.InvariantCulture))
                                             ?? HeatMinutesCombo.Items[1];
@@ -129,6 +131,11 @@ public partial class HardwareSectionView : SettingsSectionBase
         double heat = Math.Round(Math.Clamp(HeatSlider.Value, 60, 95));
         int minutes = int.TryParse((HeatMinutesCombo.SelectedItem as ComboBoxItem)?.Tag as string, out int m) ? m : 10;
         ViewModel?.UpdateSettings(x => { x.SustainedHeatThreshold = heat; x.SustainedHeatMinutes = minutes; });
+    }
+
+    private void LowDisk_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && !Loading && LowDiskCombo.SelectedItem is ComboBoxItem { Tag: int gb }) ViewModel?.SetLowDiskLimit(gb);
     }
 
     private void ClearHistory_Click(object sender, RoutedEventArgs e)

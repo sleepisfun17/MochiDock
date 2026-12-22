@@ -27,10 +27,10 @@ public class CapsuleNoticePolicyTests
     }
 
     [Fact]
-    public void OnlyDownloadAndFastingIgnoreTheHardwareMute()
+    public void OnlyDownloadFastingAndTimerIgnoreTheHardwareMute()
     {
         var kinds = Enum.GetValues<CapsuleNoticeKind>().Where(CapsuleNoticePolicy.IgnoresHardwareMute);
-        Assert.Equal([CapsuleNoticeKind.Download, CapsuleNoticeKind.Fasting], kinds);
+        Assert.Equal([CapsuleNoticeKind.Download, CapsuleNoticeKind.Fasting, CapsuleNoticeKind.Timer], kinds);
     }
 
     [Theory]
@@ -42,6 +42,9 @@ public class CapsuleNoticePolicyTests
     [InlineData(CapsuleNoticeKind.AiUsage, "Open AI Usage")]
     [InlineData(CapsuleNoticeKind.Weather, "Open Weather")]
     [InlineData(CapsuleNoticeKind.Agenda, "Open Today")]
+    [InlineData(CapsuleNoticeKind.Timer, "Open Focus")]
+    [InlineData(CapsuleNoticeKind.FxRate, "Open FX rates")]
+    [InlineData(CapsuleNoticeKind.LowDisk, "Open Drives")]
     [InlineData(CapsuleNoticeKind.Download, "Open Downloads")]
     [InlineData(CapsuleNoticeKind.Welcome, "Hover or click to explore MochiDock")]
     public void TheToolTipNamesWhereAClickGoes(CapsuleNoticeKind kind, string expected) =>

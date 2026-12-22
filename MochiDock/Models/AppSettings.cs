@@ -88,6 +88,10 @@ public class AppSettings
     /// <summary>Whether OLED care also covers the taskbar readout (only has an effect while <see cref="OledCareEnabled"/> is on). On by default.</summary>
     public bool OledCareTaskbar { get; set; } = true;
     public bool EnableHardwareAlerts { get; set; } = true;
+    public bool LowDiskNotice { get; set; } = true;
+    public int LowDiskLimitGb { get; set; } = MochiDock.Core.LowDisk.DefaultLimitGb;
+    /// <summary>The day each drive was last told to be almost full (yyyy-MM-dd).</summary>
+    public Dictionary<string, string> LowDiskToldOn { get; set; } = new();
     /// <summary>Poll GPU temperature, clock and power through LibreHardwareMonitorLib (AMD ADL / GPU driver APIs). Turn off if a display driver or another monitor (HWiNFO64, FanControl) conflicts; GPU load and VRAM still use Windows counters / NVML.</summary>
     public bool EnableGpuHardwareSensors { get; set; } = true;
     // Silent capsule notices when the charger is connected / removed and when the battery runs low (laptops only).
@@ -125,6 +129,8 @@ public class AppSettings
     public string FxHistorySpan { get; set; } = "7D"; // "7D", "1M", "1Y"
     /// <summary>The FX card's three "BASE/QUOTE" pairs. Read it through <c>FxPairPolicy.Normalize</c>; old files without the key get the defaults.</summary>
     public List<string> FxPairs { get; set; } = new(MochiDock.Core.FxPairPolicy.Defaults);
+    /// <summary>Rate targets that were not reached yet, at most one per pair.</summary>
+    public List<MochiDock.Core.FxAlert> FxAlerts { get; set; } = new();
 
     // Display Resolution & Gaming Click-Through
     /// <summary>Gaming resolution for the hotkey and tray, e.g. "1728x1080". Empty (new installs) = the display's own 16:10 suggestion, see GamingResolutionOptions.Resolve.</summary>
@@ -364,6 +370,8 @@ public class AppSettings
     public bool ShowFileShelfTab { get; set; } = false;
     public bool ShowClipboardTab { get; set; } = false;
     public bool PersistPinnedClipboard { get; set; } = false;
+    /// <summary>List copied images in the Clipboard card too (in memory only).</summary>
+    public bool KeepClipboardImages { get; set; }
 
     // Lyrics & Pronunciation
     public bool ShowLyricsPronunciation { get; set; } = true;
@@ -512,6 +520,8 @@ public class AppSettings
         HiddenAiProviders.RemoveAll(string.IsNullOrWhiteSpace);
 
         FxPairs = MochiDock.Core.FxPairPolicy.Normalize(FxPairs).ToList();
+        FxAlerts = MochiDock.Core.FxAlerts.Clean(FxAlerts, FxPairs);
+        LowDiskToldOn ??= new();
         BrightnessPresets = MochiDock.Core.BrightnessPresets.Normalize(BrightnessPresets);
 
         GameProfiles ??= new();

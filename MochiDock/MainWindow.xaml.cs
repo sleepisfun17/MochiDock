@@ -433,6 +433,7 @@ public partial class MainWindow : Window
         PositionWindow();
         UpdateCompactPillWidth();
         _viewModel.ClipboardServiceInstance.SetPersistPinned(_viewModel.PersistPinnedClipboard);
+        _viewModel.ClipboardServiceInstance.SetKeepImages(_viewModel.KeepClipboardImages);
         _viewModel.ClipboardServiceInstance.Initialize(this, _viewModel.ShowClipboardTab);
         ThemeService.ApplyTheme(this, _viewModel.CapsuleTheme);
         SyncDesktopCompanion();
@@ -725,7 +726,8 @@ public partial class MainWindow : Window
             }
         }
         else if (e.PropertyName == nameof(MainViewModel.ActiveCardType) || e.PropertyName == nameof(MainViewModel.IsFirstRunWelcomeVisible)
-                 || ((e.PropertyName == nameof(MainViewModel.IsMediaMixerOpen) || e.PropertyName == nameof(MainViewModel.MediaMixerSessionCount)) && _viewModel.ActiveCardType == IslandCardType.Media))
+                 || ((e.PropertyName == nameof(MainViewModel.IsMediaMixerOpen) || e.PropertyName == nameof(MainViewModel.MediaMixerSessionCount)) && _viewModel.ActiveCardType == IslandCardType.Media)
+                 || (e.PropertyName == nameof(MainViewModel.TimerCount) && _viewModel.ActiveCardType == IslandCardType.Pomodoro))
         {
             QueueHeaderSelectionReveal();
             if (_viewModel.IsExpanded || ExpandedBorder.Visibility == Visibility.Visible)

@@ -112,11 +112,15 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HideInFullscreen));
         OnPropertyChanged(nameof(ShowRiotLaunch));
         OnPropertyChanged(nameof(EnableHardwareAlerts));
+        OnPropertyChanged(nameof(LowDiskNotice));
+        FxAlertsChanged?.Invoke();
         OnPropertyChanged(nameof(EnableGpuHardwareSensors));
         _hardwareService.SetGpuSensorsEnabled(_settings.EnableGpuHardwareSensors);
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
         OnPropertyChanged(nameof(PersistPinnedClipboard));
+        OnPropertyChanged(nameof(KeepClipboardImages));
+        _clipboardService.SetKeepImages(_settings.KeepClipboardImages);
         OnPropertyChanged(nameof(DownloadDirectory));
         OnPropertyChanged(nameof(DownloadDirectoryDisplay));
         OnPropertyChanged(nameof(HasCustomDownloadDirectory));

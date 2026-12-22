@@ -6,7 +6,8 @@
              xmlns:controls="clr-namespace:MochiDock.Controls"
              mc:Ignorable="d"
              FontFamily="{DynamicResource IslandUiFont}">
-    <Grid VerticalAlignment="Center">
+    <StackPanel VerticalAlignment="Center">
+    <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -72,5 +73,44 @@
                 <Button Style="{StaticResource IslandChipButtonStyle}" Content="{Binding BreakPresetText, FallbackValue=5m Break}" Click="Break_Click" Foreground="{DynamicResource IslandGreenBrush}" Margin="8,0,0,0" />
             </StackPanel>
         </StackPanel>
-</Grid>
+    </Grid>
+
+    <!-- Quick timers, apart from the focus timer. Each three take a row: QuickTimers.CardHeight. -->
+    <DockPanel Margin="0,8,0,0">
+        <Button x:Name="StartTimerButton" DockPanel.Dock="Right" Style="{StaticResource IslandChipButtonStyle}" Content="Start timer" Click="StartTimer_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="TimerProblem" DockPanel.Dock="Right" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBox x:Name="TimerBox" KeyDown="TimerBox_KeyDown" TextChanged="TimerBox_TextChanged" VerticalAlignment="Center" MaxLength="80"
+                 controls:TextBoxHint.Text="Timer: tea 4 min" AutomationProperties.Name="New timer, such as tea 4 min"/>
+    </DockPanel>
+    <ItemsControl ItemsSource="{Binding TimerRows}" Focusable="False" Margin="0,0,-8,0">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Border Margin="0,8,8,0" Height="30" Padding="10,0,4,0" CornerRadius="8" BorderThickness="1" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}">
+                    <DockPanel LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IslandIconButton}" Width="22" Height="22" Padding="0" Click="RemoveTimer_Click" ToolTip="Remove this timer" AutomationProperties.Name="Remove this timer" VerticalAlignment="Center">
+                            <TextBlock Text="✕" FontSize="{StaticResource IslandSmallFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        </Button>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="6,0,4,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                    <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/>
+                                    <Setter Property="FontWeight" Value="{DynamicResource IslandPrimaryReadingWeight}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource IslandGreenBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    </StackPanel>
 </UserControl>

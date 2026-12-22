@@ -50,6 +50,9 @@
                 <s:SettingRow Label="Save pinned items across restarts" Description="Stores only pinned clipboard items encrypted on this PC (%LocalAppData%\MochiDock). Turning this off deletes the saved file.">
                     <CheckBox Style="{StaticResource ModernDarkCheckBox}" IsChecked="{Binding PersistPinnedClipboard, Mode=TwoWay}" AutomationProperties.Name="Save pinned items across restarts"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Keep copied images" Description="Also list copied pictures and screenshots, up to 10. They stay in memory and are gone when MochiDock closes, pinned ones too.">
+                    <CheckBox Style="{StaticResource ModernDarkCheckBox}" IsChecked="{Binding KeepClipboardImages, Mode=TwoWay}" AutomationProperties.Name="Keep copied images"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
     </StackPanel>

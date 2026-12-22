@@ -346,6 +346,8 @@ public partial class MainViewModel : INotifyPropertyChanged
                 CheckFastingReminder();   // once a minute
                 CheckImsakReminder();
                 RemoveOldFinishedTasks();
+                CheckFxAlerts();
+                CheckLowDisk();
                 OnPropertyChanged(nameof(CurrentTimeText));
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));
@@ -627,14 +629,14 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyConnectionMonitor();Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
-    public void ConfigureFx(FxRatesService service){Fx=service;OnPropertyChanged(nameof(Fx));}
+    public void ConfigureFx(FxRatesService service){Fx=service;service.Changed+=()=>App.BeginOnUI(CheckFxAlerts);OnPropertyChanged(nameof(Fx));}
     /// <summary>The FX card's three pairs as saved (always normalized).</summary>
     public string[] FxPairs=>MochiDock.Core.FxPairPolicy.Normalize(_settings.FxPairs);
     /// <summary>Saves the FX card's pairs (normalized to three valid, distinct ones), applies them to the FX service and notifies the settings pages. Call on the UI thread.</summary>
     public void SetFxPairs(IEnumerable<string>? pairs)
     {
         var normalized=MochiDock.Core.FxPairPolicy.Normalize(pairs);
-        UpdateSettings(s=>s.FxPairs=normalized.ToList());
+        UpdateSettings(s=>{s.FxPairs=normalized.ToList();s.FxAlerts=MochiDock.Core.FxAlerts.Clean(s.FxAlerts,normalized);});
         Fx?.SetPairs(normalized);
         OnPropertyChanged(nameof(FxPairs));
     }
@@ -917,6 +919,18 @@ public partial class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public bool KeepClipboardImages
+    {
+        get => _settings?.KeepClipboardImages ?? false;
+        set
+        {
+            if (_settings == null || _settings.KeepClipboardImages == value) return;
+            UpdateSettings(x => x.KeepClipboardImages = value, SettingsApply.None);
+            _clipboardService.SetKeepImages(value);
+            OnPropertyChanged();
+        }
+    }
+
     public bool AutoSettleNotifications
     {
         get => _settings?.AutoSettleNotifications ?? true;
@@ -1034,7 +1048,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     private readonly DispatcherTimer? _clockTimer;
-    public void StopPresentationTimers(){_clockTimer?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){_clockTimer?.Stop();_quickTimerTick?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}
@@ -1347,6 +1361,16 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     public void RecallClipboard(ClipboardHistoryItem item) => _clipboardService.CopyToClipboard(item);
+    /// <summary>Reads the text in a copied image and copies it (it then appears as an item of its own). Returns what to tell the user.</summary>
+    public async Task<string> CopyTextFromImageAsync(ClipboardHistoryItem item)
+    {
+        string? text = await Task.Run(() => ImageTextReader.ReadAsync(item.ImagePng!));
+        if (text == null) return "Add a language with text recognition in Windows Settings";
+        if (text.Length == 0) return "No text found";
+        item.SetReadText(text);
+        _clipboardService.CopyToClipboard(new ClipboardHistoryItem { Text = text });
+        return "Text copied";
+    }
     public void TogglePinClipboard(ClipboardHistoryItem item) => _clipboardService.TogglePin(item);
     public void MovePinnedClipboard(ClipboardHistoryItem source, ClipboardHistoryItem target, bool insertAfter) =>
         _clipboardService.MovePinnedByRelativeTarget(source, target, insertAfter);

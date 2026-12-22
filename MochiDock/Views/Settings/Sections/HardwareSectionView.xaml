@@ -14,6 +14,12 @@
                 <s:SettingRow Label="Charger and low-battery pop-ups" Description="Show a notice when the charger is plugged in or the battery is low.">
                     <CheckBox IsChecked="{Binding EnablePowerAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Low disk space" Description="Show a notice when a drive has less free space than this, at most once a day for each drive. On a small drive, a tenth of its size counts instead.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox IsChecked="{Binding LowDiskNotice, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center" AutomationProperties.Name="Low disk space"/>
+                        <ComboBox x:Name="LowDiskCombo" Style="{StaticResource ModernDarkComboBox}" Width="100" Margin="12,0,0,0" IsEnabled="{Binding LowDiskNotice}" SelectionChanged="LowDisk_Changed" AutomationProperties.Name="Free space limit"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow Label="CPU temperature" Description="Orange colors the gaming readout. Red colors it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">

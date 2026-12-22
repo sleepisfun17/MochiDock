@@ -46,9 +46,12 @@ public partial class MainViewModel
         NotifyHardwareNotice();
     }
 
-    private bool CanShowWeatherNotice() =>
+    private bool CanShowWeatherNotice() => CanShowCapsuleNotice() && ShouldShowNotification("Hardware");
+
+    /// <summary>The capsule is free for a notice: no game, lock screen, message or prayer notice has it.</summary>
+    private bool CanShowCapsuleNotice() =>
         !(_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
-          IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware"));
+          IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible);
 
     /// <summary>Called on the UI thread after each weather poll.</summary>
     private void CheckRainSoon(WeatherInfo? weather)
@@ -66,6 +69,13 @@ public partial class MainViewModel
         AppLog.Info("Weather", $"Rain soon notice: {rain.Text}.");
         ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
         NotifyHardwareNotice();
+    }
+
+    // The weather is already shown; the air quality joins it, and then both can be judged.
+    private async Task AddAirQualityAsync(WeatherInfo weather)
+    {
+        if (weather.AirQualityRequest is { } request) weather.AirQuality = await request;
+        if (ReferenceEquals(weather, _weatherInfo)) CheckAirAndUv(weather);
     }
 
     private int _weatherPollGeneration;
@@ -121,10 +131,12 @@ public partial class MainViewModel
                 IsWeatherLoading = false;
                 if (weather != null)
                 {
+                    if (weather.AirQualityRequest != null && string.Equals(_currentWeatherCity, city, StringComparison.OrdinalIgnoreCase))
+                        weather.AirQuality = _weatherInfo?.AirQuality;   // the last one stays until the new one arrives
                     WeatherInfo = weather;
                     _currentWeatherCity = city;
                     CheckRainSoon(weather);
-                    CheckAirAndUv(weather);
+                    UiAsync.Fire(() => AddAirQualityAsync(weather), "Weather");
                 }
                 OnPropertyChanged(nameof(WeatherDisplayText));
                 OnPropertyChanged(nameof(WeatherConditionText));

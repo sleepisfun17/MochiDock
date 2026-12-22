@@ -1,7 +1,7 @@
 namespace MochiDock.Core;
 
 /// <summary>Which clipboard history items the Clipboard card lists.</summary>
-public enum ClipboardFilterKind { All, Pinned, Links }
+public enum ClipboardFilterKind { All, Pinned, Links, Images }
 
 /// <summary>
 /// The Clipboard card's search box and kind filter. A search matches when every word of the query appears in the item,
@@ -10,13 +10,14 @@ public enum ClipboardFilterKind { All, Pinned, Links }
 public static class ClipboardFilter
 {
     public static readonly IReadOnlyList<(ClipboardFilterKind Kind, string Label)> Kinds =
-        [(ClipboardFilterKind.All, "All"), (ClipboardFilterKind.Pinned, "Pinned"), (ClipboardFilterKind.Links, "Links")];
+        [(ClipboardFilterKind.All, "All"), (ClipboardFilterKind.Pinned, "Pinned"), (ClipboardFilterKind.Links, "Links"), (ClipboardFilterKind.Images, "Images")];
 
-    public static bool Matches(string? text, bool isPinned, string? query, ClipboardFilterKind kind)
+    public static bool Matches(string? text, bool isPinned, string? query, ClipboardFilterKind kind, bool isImage = false)
     {
         text ??= "";
         if (kind == ClipboardFilterKind.Pinned && !isPinned) return false;
         if (kind == ClipboardFilterKind.Links && !IsLink(text)) return false;
+        if (kind == ClipboardFilterKind.Images && !isImage) return false;
         if (string.IsNullOrWhiteSpace(query)) return true;
         foreach (string word in query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             if (!text.Contains(word, StringComparison.OrdinalIgnoreCase)) return false;

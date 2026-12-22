@@ -137,6 +137,9 @@ public partial class MainViewModel
             case CapsuleNoticeKind.AiUsage: ShowAiUsage(false); break;
             case CapsuleNoticeKind.DeviceBattery: SelectSystemModule("Battery"); ShowHardware(false); break;
             case CapsuleNoticeKind.Network: SelectSystemModule("Network"); ShowHardware(false); break;
+            case CapsuleNoticeKind.Timer: ShowPomodoro(false); break;
+            case CapsuleNoticeKind.FxRate: OpenCard(IslandCardType.FxRates, false); break;
+            case CapsuleNoticeKind.LowDisk: SelectSystemModule("Drives"); ShowHardware(false); break;
             default: ShowHardware(false); break;   // hardware alerts and the PUBG result
         }
     }

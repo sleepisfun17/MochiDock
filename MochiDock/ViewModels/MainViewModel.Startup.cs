@@ -13,6 +13,7 @@ public partial class MainViewModel
     private void InitPomodoroAndPersistedState()
     {
         ApplyFocusLengths();
+        LoadTimers();
         _tasksService.TasksChanged += NotifyFocusTask;
 
         _pomodoroService.Tick += () =>

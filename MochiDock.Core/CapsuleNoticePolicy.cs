@@ -26,6 +26,12 @@ public enum CapsuleNoticeKind
     Fasting,
     /// <summary>The internet connection was lost, came back, or keeps timing out (the Network page).</summary>
     Network,
+    /// <summary>A quick timer of the Focus card ended.</summary>
+    Timer,
+    /// <summary>A currency pair reached the target set in the FX card.</summary>
+    FxRate,
+    /// <summary>A drive is almost full (the Drives page).</summary>
+    LowDisk,
 }
 
 /// <summary>The rules that depend only on the notice kind: when it needs hardware alerts on, the Hardware mute, and the tooltip.</summary>
@@ -41,8 +47,8 @@ public static class CapsuleNoticePolicy
     /// <summary>Kinds that show only while hardware alerts are on: the hardware family. The first-run welcome has no such switch.</summary>
     public static bool NeedsHardwareAlerts(CapsuleNoticeKind kind) => IsHardwareAlert(kind);
 
-    /// <summary>A download the user started, and the fasting reminder (which follows the Prayer mute), ignore the Hardware mute.</summary>
-    public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind is CapsuleNoticeKind.Download or CapsuleNoticeKind.Fasting;
+    /// <summary>A download or timer the user started, and the fasting reminder (which follows the Prayer mute), ignore the Hardware mute.</summary>
+    public static bool IgnoresHardwareMute(CapsuleNoticeKind kind) => kind is CapsuleNoticeKind.Download or CapsuleNoticeKind.Fasting or CapsuleNoticeKind.Timer;
 
     /// <summary>What a click does, as the notice's tooltip.</summary>
     public static string ToolTip(CapsuleNoticeKind kind, bool canInstallUpdate) => kind switch
@@ -57,6 +63,9 @@ public static class CapsuleNoticePolicy
         CapsuleNoticeKind.AiUsage => "Open AI Usage",
         CapsuleNoticeKind.DeviceBattery => "Open Battery",
         CapsuleNoticeKind.Network => "Open Network",
+        CapsuleNoticeKind.Timer => "Open Focus",
+        CapsuleNoticeKind.FxRate => "Open FX rates",
+        CapsuleNoticeKind.LowDisk => "Open Drives",
         _ => "Open Stats",
     };
 }
