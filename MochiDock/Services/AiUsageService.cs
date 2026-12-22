@@ -602,7 +602,7 @@ public class AiUsageService : IDisposable
         return profile is null ? null : StringAt(profile.RootElement, "oauthAccount", "organizationUuid");
     }
 
-    private static byte[]? DecompressZstd(byte[] data)
+    internal static byte[]? DecompressZstd(byte[] data)
     {
         try
         {
