@@ -78,6 +78,19 @@ public static class SettingsService
         var (imported, tasks) = MochiDock.Core.SettingsTransfer.Parse(File.ReadAllText(path));
         FlushAsync().GetAwaiter().GetResult();
         MochiDock.Core.SettingsTransfer.Merge(imported, ReadCurrentJson());
+        return new ImportedSettings(ReadChecked(imported), tasks);
+    }
+
+    /// <summary>Reads one of this PC's own copies of settings.json with every value it holds. Nothing is written.</summary>
+    public static AppSettings ReadCopy(string path)
+    {
+        var settings = ReadChecked(MochiDock.Core.SettingsTransfer.Parse(File.ReadAllText(path)).Settings);
+        FlushAsync().GetAwaiter().GetResult();
+        return settings;
+    }
+
+    private static AppSettings ReadChecked(JsonObject imported)
+    {
         var settings = imported.Deserialize<AppSettings>() ?? throw new JsonException("Settings must be an object.");
         if (!MochiDock.Core.SettingsValidation.IsValidPort(settings.GowaPort) || !MochiDock.Core.SettingsValidation.IsValidPort(settings.WebhookPort) ||
             !double.IsFinite(settings.TopMargin) || !double.IsFinite(settings.CapsuleScrollSpeed))
@@ -85,7 +98,7 @@ public static class SettingsService
         Prepare(settings, strict: true, HasGowaSession());
         // The webhook token is never exported; a PC without one gets a fresh token, as on a normal start.
         if (string.IsNullOrWhiteSpace(settings.RemoteWebhookToken)) settings.RemoteWebhookToken = GowaService.NewWebhookToken();
-        return new ImportedSettings(settings, tasks);
+        return settings;
     }
 
     /// <summary>

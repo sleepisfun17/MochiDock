@@ -66,6 +66,9 @@
                 <s:SettingRow Label="Pre-prayer reminder" Description="Show a notice shortly before each prayer.">
                     <CheckBox IsChecked="{Binding EnablePrayerPreNotification, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Prayer log" Description="Tick your five prayers in the Prayer tab, see the week, and keep count of missed ones to make up. Kept only on this PC.">
+                    <CheckBox IsChecked="{Binding EnablePrayerLog, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Prayer log"/>
+                </s:SettingRow>
                 <s:SettingRow Label="Fasting tracker" Description="Track Ramadan and qadha fasts in the Prayer tab and the Today calendar.">
                     <CheckBox IsChecked="{Binding EnableFastingTracker, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>

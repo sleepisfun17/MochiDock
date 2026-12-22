@@ -90,6 +90,16 @@ public class TasksService
         foreach (var task in merged) Tasks.Add(task);
         SaveTasks();
     }
+
+    /// <summary>Replaces the whole list, for restoring a backup. Call on the UI thread.</summary>
+    public void ReplaceTasks(IEnumerable<TodoTaskItem> tasks)
+    {
+        _removed = new();
+        Tasks.Clear();
+        foreach (var task in tasks) Tasks.Add(task);
+        SaveTasks();
+    }
+
     public TodoTaskItem AddTaskWithNaturalLanguage(string input, int? explicitDueMinutes = null, DateTime? selectedDate = null)
     {
         if (string.IsNullOrWhiteSpace(input)) return new TodoTaskItem();

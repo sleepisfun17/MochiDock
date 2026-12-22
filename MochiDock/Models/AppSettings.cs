@@ -371,6 +371,8 @@ public class AppSettings
 
     // Prayer Times
     public bool EnablePrayerTimes { get; set; } = false;
+    /// <summary>The optional log of the five daily prayers in the Prayer tab.</summary>
+    public bool EnablePrayerLog { get; set; } = false;
     /// <summary>The Ramadan and qadha fasting tracker in the Prayer tab and the Today calendar.</summary>
     public bool EnableFastingTracker { get; set; } = false;
     /// <summary>A capsule notice after Isha when the next day has a planned fast.</summary>

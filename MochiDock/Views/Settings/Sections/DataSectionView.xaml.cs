@@ -21,6 +21,46 @@ public partial class DataSectionView : SettingsSectionBase
         AutoUpdateCheck.IsChecked = ViewModel?.Settings.CheckForUpdates ?? true;
         DashboardPipeCheck.IsChecked = ViewModel?.Settings.EnableDashboardPipe ?? false;
         RefreshIssueCount();
+        RefreshBackups();
+    }
+
+    private void RefreshBackups()
+    {
+        string? chosen = (BackupCombo.SelectedItem as BackupCopy)?.Path;
+        var copies = BackupRestore.List(AppDataPaths.Roaming);
+        BackupCombo.ItemsSource = copies;
+        BackupCombo.SelectedItem = copies.FirstOrDefault(c => c.Path == chosen) ?? (copies.Count > 0 ? copies[0] : null);
+        RestoreBtn.IsEnabled = BackupCombo.IsEnabled = copies.Count > 0;
+    }
+
+    private async void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        RestoreRow.Validation = "";
+        RestoreRow.Note = "";
+        if (ViewModel is not { } vm || BackupCombo.SelectedItem is not BackupCopy copy) return;
+        if (!MochiDock.Views.MochiDialog.Confirm(new MochiDock.Views.DialogSpec($"Restore this copy?\n{copy.Name}",
+                copy.IsTasks ? "Your whole task list is replaced by the one in this copy." : "All settings go back to the ones in this copy.",
+                ConfirmText: "Restore", DefaultCancel: true), Window.GetWindow(this))) return;
+        RestoreBtn.IsEnabled = false;
+        try
+        {
+            if (copy.IsTasks)
+            {
+                int count = await vm.RestoreTasksAsync(copy);
+                RestoreRow.Note = count == 1 ? "1 task restored." : $"{count} tasks restored.";
+            }
+            else
+            {
+                await vm.ApplyImportedSettings(BackupRestore.RestoreSettings(copy));
+                RestoreRow.Note = "Settings restored.";
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Backup", ex);
+            RestoreRow.Validation = "Not restored: " + ex.Message;
+        }
+        RefreshBackups();
     }
 
     // DashboardBridge follows SettingsChanged, so the pipe opens or closes as soon as this is saved.

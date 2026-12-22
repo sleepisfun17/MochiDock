@@ -18,6 +18,7 @@ public class TaskDateInputTests
     [InlineData("Report on fri please", "Report please", "2026-12-25")]
     [InlineData("Gym Tuesday", "Gym", "2026-12-29")]                 // today is Tuesday
     [InlineData("Gym next Friday", "Gym", "2027-01-01")]
+    [InlineData("Dentist 28 Dec 10:00", "Dentist 10:00", "2026-12-28")]
     [InlineData("Gym next mon 7am", "Gym 7am", "2026-12-28")]
     [InlineData("Rapat Jumat depan", "Rapat", "2027-01-01")]
     [InlineData("Rapat hari jumat jam 9", "Rapat jam 9", "2026-12-25")]

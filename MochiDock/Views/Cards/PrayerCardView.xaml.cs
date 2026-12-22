@@ -61,8 +61,9 @@ public partial class PrayerCardView : UserControl
 
     private void ViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if(e.PropertyName == nameof(MainViewModel.CurrentPrayerSchedule)) { HookScheduleEvents(); RedrawArc(); }
-        // The sound can also be changed in Advanced Settings (Location & Prayer): keep the pill in step.
+        if(e.PropertyName == nameof(MainViewModel.CurrentPrayerSchedule)) { HookScheduleEvents(); RedrawArc(); if (LogPanel.Visibility == Visibility.Visible) Dispatcher.BeginInvoke(RefreshLog); }
+        if(e.PropertyName == nameof(MainViewModel.EnablePrayerLog)) Dispatcher.BeginInvoke(OnFastingChanged);
+        // The sound can also be changed in Advanced Settings (Weather & Prayer): keep the pill in step.
         if(e.PropertyName == nameof(MainViewModel.PrayerSoundMode)) Dispatcher.BeginInvoke(UpdateSoundButtonVisuals);
     }
     private PrayerSchedule? _subscribedSchedule;
@@ -105,6 +106,7 @@ public partial class PrayerCardView : UserControl
         {
             _redrawQueued = false;
             RedrawArc();
+            if (LogPanel.Visibility == Visibility.Visible) RefreshLog();   // the next prayer began: it can be ticked now
         });
     }
 
@@ -345,20 +347,21 @@ public partial class PrayerCardView : UserControl
         }
     }
 
-    private void ScheduleTab_Click(object sender, RoutedEventArgs e)
+    private void ShowTab(System.Windows.Controls.Button chosen)
     {
-        ScheduleTabBtn.Tag = "Selected";
-        FastingTabBtn.Tag = null;
-        SchedulePanel.Visibility = Visibility.Visible;
-        FastingPanel.Visibility = Visibility.Collapsed;
+        foreach (var (button, panel) in new (System.Windows.Controls.Button, FrameworkElement)[] { (ScheduleTabBtn, SchedulePanel), (FastingTabBtn, FastingPanel), (LogTabBtn, LogPanel) })
+        {
+            bool on = ReferenceEquals(button, chosen);
+            button.Tag = on ? "Selected" : null;
+            panel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
+
+    private void ScheduleTab_Click(object sender, RoutedEventArgs e) => ShowTab(ScheduleTabBtn);
 
     private void FastingTab_Click(object sender, RoutedEventArgs e)
     {
-        ScheduleTabBtn.Tag = null;
-        FastingTabBtn.Tag = "Selected";
-        SchedulePanel.Visibility = Visibility.Collapsed;
-        FastingPanel.Visibility = Visibility.Visible;
+        ShowTab(FastingTabBtn);
         RefreshFastingUi();
     }
 
@@ -510,8 +513,12 @@ public partial class PrayerCardView : UserControl
     private void OnFastingChanged()
     {
         _autoPlanFeedback = null;
-        bool enabled = ViewModel?.EnableFastingTracker == true;
-        FastingSwitch.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        bool enabled = ViewModel?.EnableFastingTracker == true, log = ViewModel?.EnablePrayerLog == true;
+        FastingSwitch.Visibility = enabled || log ? Visibility.Visible : Visibility.Collapsed;
+        FastingTabBtn.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        LogTabBtn.Visibility = log ? Visibility.Visible : Visibility.Collapsed;
+        if (!log && LogPanel.Visibility == Visibility.Visible) ScheduleTab_Click(this, new RoutedEventArgs());
+        if (LogPanel.Visibility == Visibility.Visible) RefreshLog();
         if (!enabled && FastingPanel.Visibility == Visibility.Visible) ScheduleTab_Click(this, new RoutedEventArgs());
         if (FastingPanel.Visibility == Visibility.Visible) RefreshFastingUi();
     }

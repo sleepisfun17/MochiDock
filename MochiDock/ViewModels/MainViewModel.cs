@@ -1295,6 +1295,14 @@ public partial class MainViewModel : INotifyPropertyChanged
         UpdateDayFace(force: true);
     }
 
+    public async Task<int> RestoreTasksAsync(BackupCopy copy)
+    {
+        int count = await BackupRestore.RestoreTasksAsync(copy, _tasksService);
+        UpdateOverdueMood();
+        UpdateDayFace(force: true);
+        return count;
+    }
+
     private DateTime _finishedTasksDay;
     // Once per start and day, so choosing a period in Settings removes nothing on the spot.
     private void RemoveOldFinishedTasks()

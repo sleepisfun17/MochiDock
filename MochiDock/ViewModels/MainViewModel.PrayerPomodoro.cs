@@ -13,6 +13,21 @@ public partial class MainViewModel
 
     public FastingService Fasting => _fastingService;
 
+    /// <summary>The optional prayer log; read from disk when it is first shown.</summary>
+    public PrayerLogService PrayerLog => _prayerLog ??= new PrayerLogService();
+    private PrayerLogService? _prayerLog;
+
+    public bool EnablePrayerLog
+    {
+        get => _settings?.EnablePrayerLog ?? false;
+        set
+        {
+            if (_settings == null || _settings.EnablePrayerLog == value) return;
+            UpdateSettings(x => x.EnablePrayerLog = value);
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Raised after the fasting log changed, so the Prayer card and the Today calendar redraw together.</summary>
     public event Action? FastingChanged;
 

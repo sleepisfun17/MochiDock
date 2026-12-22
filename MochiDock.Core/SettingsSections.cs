@@ -64,7 +64,7 @@ public static class SettingsSections
         new(OtherApps, "Discord & Other Apps", "Windows notification access, and which other apps go to the Apps card.", GroupMessaging,
             "discord other apps apps card windows notifications notification access permission denied allowed privacy all windows apps watch show notifications from line telegram slack teams recent add by name"),
         new(Location, "Weather & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
-            "location city weather check rain soon forecast prayer prayer times calculation method sound silent tone adzan adhan volume audio mp3 wav file pre-prayer reminder fasting tracker reminder imsak iftar suhoor sahur before quiet ramadan start qadha utang puasa taskbar next display current countdown remaining alternate elapsed highlight style pill pulse"),
+            "location city weather check rain soon forecast prayer prayer times calculation method sound silent tone adzan adhan volume audio mp3 wav file pre-prayer reminder log missed make up week fasting tracker reminder imsak iftar suhoor sahur before quiet ramadan start qadha utang puasa taskbar next display current countdown remaining alternate elapsed highlight style pill pulse"),
         new(Calendar, "Calendar", "Linked calendars, week start, second clock, holidays, tasks and reminders.", GroupDaily,
             "calendar second clock world time zone city countdown count down google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia primary country holidays joint leave cuti bersama update dates reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks remove finished done clear clean up birthday party hat mochi"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,
@@ -84,7 +84,7 @@ public static class SettingsSections
         new(Health, "Health", "Each integration's state with a fix button, and a diagnostics report to copy.", GroupSystem,
             "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working check again"),
         new(Data, "Updates & Data", "Updates, backup, reload, files and logs.", GroupSystem,
-            "updates update version release check automatically whats new download export import backup restore reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
+            "updates update version release check automatically whats new download export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
     /// <summary>Deep-link names other parts of the app may use, mapped to a section id.</summary>

@@ -49,6 +49,7 @@
             <StackPanel x:Name="FastingSwitch" Orientation="Horizontal" Visibility="Collapsed">
                 <Button x:Name="ScheduleTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Schedule" Tag="Selected" Click="ScheduleTab_Click" Margin="0,0,4,0"/>
                 <Button x:Name="FastingTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Fasting" Click="FastingTab_Click"/>
+                <Button x:Name="LogTabBtn" Style="{StaticResource PrayerSoundPillButton}" Content="Log" Click="LogTab_Click" Margin="4,0,0,0"/>
             </StackPanel>
             <controls:CardSettingsButton Section="location" Margin="6,0,0,0" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
         </StackPanel>
@@ -244,6 +245,22 @@
             </Grid>
         </StackPanel>
         </Grid>
+
+        <!-- PRAYER LOG: seven days by five prayers, filled in code -->
+        <StackPanel x:Name="LogPanel" Grid.Row="1" Visibility="Collapsed">
+            <Grid Margin="0,0,0,4">
+                <TextBlock x:Name="LogSummaryText" Style="{StaticResource CardBodyText}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="‹" Click="LogEarlier_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Width="24" Height="24" Padding="0" ToolTip="Earlier week" AutomationProperties.Name="Earlier week"/>
+                    <Button x:Name="LogLaterBtn" Content="›" Click="LogLater_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="Later week" AutomationProperties.Name="Later week"/>
+                </StackPanel>
+            </Grid>
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,5">
+                <Grid x:Name="LogGrid"/>
+            </Border>
+            <TextBlock x:Name="LogHintText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="2,5,0,0"/>
+            <WrapPanel x:Name="LogOwedPanel" Margin="0,4,0,0"/>
+        </StackPanel>
 
         <!-- FASTING TRACKER (Ramadan & Qadha) -->
         <Grid x:Name="FastingPanel" Grid.Row="1" Visibility="Collapsed">

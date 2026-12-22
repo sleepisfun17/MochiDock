@@ -84,6 +84,9 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowWeatherTab));
         OnPropertyChanged(nameof(ShowPomodoroTab));
         OnPropertyChanged(nameof(EnablePrayerTimes));
+        OnPropertyChanged(nameof(EnablePrayerLog));
+        OnPropertyChanged(nameof(EnableFastingTracker));
+        FastingChanged?.Invoke();
         OnPropertyChanged(nameof(ShowTodayTab));OnPropertyChanged(nameof(ShowFxRatesTab));
         OnPropertyChanged(nameof(ShowAiUsageTab));
         OnPropertyChanged(nameof(ShowScriptTab));

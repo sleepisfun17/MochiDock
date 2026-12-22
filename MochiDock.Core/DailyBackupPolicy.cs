@@ -15,7 +15,14 @@ public sealed class DailyBackupPolicy
     const string Suffix = ".json", DateFormat = "yyyyMMdd";
     string Prefix { get; }
 
-    DailyBackupPolicy(string name) => Prefix = name + ".backup-";
+    DailyBackupPolicy(string name)
+    {
+        Prefix = name + ".backup-";
+        BeforeRestoreName = name + ".before-restore" + Suffix;
+    }
+
+    /// <summary>The copy of the current file made just before another one is restored.</summary>
+    public string BeforeRestoreName { get; }
 
     public string SearchPattern => Prefix + "*" + Suffix;
 

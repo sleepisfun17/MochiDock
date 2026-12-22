@@ -39,6 +39,12 @@
                 <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. This PC keeps its own monitor, position, port and startup values; tasks are added or updated, and your other tasks stay.">
                     <Button Style="{StaticResource ActionButton}" Content="Import…" Click="Import_Click" Margin="0"/>
                 </s:SettingRow>
+                <s:SettingRow x:Name="RestoreRow" Label="Restore a daily copy" Description="MochiDock keeps the last three days of your settings and tasks. Restoring replaces what you have now; that is kept too, as &quot;before the last restore&quot;.">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox x:Name="BackupCombo" Style="{StaticResource ModernDarkComboBox}" Width="230" DisplayMemberPath="Name" AutomationProperties.Name="Daily copy"/>
+                        <Button x:Name="RestoreBtn" Style="{StaticResource ActionButton}" Content="Restore" Click="Restore_Click" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow x:Name="ReloadRow" Label="Reload settings" Description="Read settings.json from disk again, for example after editing it by hand.">
                     <Button Style="{StaticResource ActionButton}" Content="Reload" Click="Reload_Click" Margin="0"/>
                 </s:SettingRow>

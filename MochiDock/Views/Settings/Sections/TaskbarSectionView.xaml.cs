@@ -403,7 +403,7 @@ public partial class TaskbarSectionView : SettingsSectionBase
                 break;
             case TaskbarBlockKind.Prayer:
                 items.Children.Add(ItemCheck("Next prayer", vm.Taskbar, nameof(vm.Taskbar.ShowPrayer), "Show the next prayer on the taskbar", s.EnablePrayerTimes));
-                if (!s.EnablePrayerTimes) left.Children.Add(NoteText("Turn on prayer times in Location & Prayer first."));
+                if (!s.EnablePrayerTimes) left.Children.Add(NoteText("Turn on prayer times in Weather & Prayer first."));
                 break;
             case TaskbarBlockKind.Weather:
                 items.Children.Add(ItemCheck("Temperature", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
