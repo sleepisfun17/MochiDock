@@ -6,7 +6,7 @@ using System.Windows.Media.Imaging;
 
 namespace MochiDock.Helpers;
 
-/// <summary>Official 24×24 vector marks for each tracked AI provider with brand colors (credited in THIRD-PARTY-NOTICES.txt).</summary>
+/// <summary>24×24 vector marks for each tracked AI provider with brand colors, from Lobe Icons except Gemini (credited in THIRD-PARTY-NOTICES.txt).</summary>
 public static class AiProviderIcons
 {
     private static readonly ConcurrentDictionary<(string Id, int Size, uint Tint), BitmapSource?> BitmapCache = new();

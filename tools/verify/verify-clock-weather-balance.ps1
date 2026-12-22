@@ -35,7 +35,7 @@ foreach($theme in @('Dark','Matcha','KuroNight')){foreach($scale in @(1,1.5,2)){
   if(!$vm.IsWeatherInMainPill){throw 'Fixture is not in the weather capsule state'}
   $marquee=$grid.FindName('CapsuleMarquee');$mascot=$grid.FindName('PillMascotHost');$badge=$grid.FindName('PillWeatherBadge')
   $border=$surface.BorderThickness.Left+$surface.BorderThickness.Right
-  $layout=$arranger.GetMethod('Measure').Invoke($null,@($marquee,$reading,$mascot,$badge,$border,$alignment))
+  $layout=$arranger.GetMethod('Measure').Invoke($null,@($marquee,$reading,$mascot,$badge,$border,$alignment,$null))
   if($null -eq $layout){throw 'Arranger returned no layout'}
   $arranger.GetMethod('Apply').Invoke($null,@($layout,$grid.ColumnDefinitions[0],$grid.ColumnDefinitions[2],$mascot,$grid.FindName('PillRightAnchors'),$badge,$grid.FindName('PillTickerContent')))
   $width=$layout.PillWidth;$surface.Width=$width;$surface.Measure([Windows.Size]::new($width,36));$surface.Arrange([Windows.Rect]::new(0,0,$width,36));$surface.UpdateLayout()

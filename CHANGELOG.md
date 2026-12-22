@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.16.0]
+
 ### Added
 
 - **Holiday updates:** holiday dates are now checked online about once a week while a country's holidays are on, so corrections and new years arrive without a new version. Settings > Calendar shows the state and has an **Update now** button. A bad or missing download keeps the last good list.

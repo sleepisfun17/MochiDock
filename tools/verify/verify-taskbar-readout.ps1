@@ -334,17 +334,17 @@ Save-Png $rPrayerBoth $true (Join-Path $output 'readout-prayer-both-dark-100.png
 
 $prayerSoonSnap = New-Rec $snapType @{PrayerName='Asr';PrayerTime='15:20';PrayerRemaining=[Nullable[TimeSpan]][TimeSpan]::FromMinutes(8)}
 $prayerSoon = Build-Blocks $prayerSoonSnap (New-Rec $optType @{Prayer=$true;PrayerDisplay=([Enum]::Parse($prayerDisplayType,'Remaining'))})
-if(-not $prayerSoon[0].BottomWarn -or $prayerSoon[0].Bottom -ne 'in 8m'){throw '10-minute prayer warning state mismatch'}
+if(-not $prayerSoon[0].BottomWarn -or $prayerSoon[0].Bottom -ne '08:00'){throw '10-minute prayer warning state mismatch'}
 $rPrayerSoon = Invoke-Render $prayerSoon 96 $true 48 $false $stableStyle
 $null = Assert-LayoutValid $rPrayerSoon $prayerSoon 'prayer 10m warning remaining' 1 $false
 Save-Png $rPrayerSoon $true (Join-Path $output 'readout-prayer-soon-dark-100.png')
 
 $prayerTimeApproach = Build-Blocks $prayerSoonSnap (New-Rec $optType @{Prayer=$true;PrayerDisplay=([Enum]::Parse($prayerDisplayType,'Time'));PrayerWarnMinutes=10})
-if(-not $prayerTimeApproach[0].BottomWarn -or $prayerTimeApproach[0].Bottom -ne 'in 8m'){throw 'Time mode approaching override mismatch'}
+if(-not $prayerTimeApproach[0].BottomWarn -or $prayerTimeApproach[0].Bottom -ne '08:00'){throw 'Time mode approaching override mismatch'}
 
 $prayerCurrentSnap = New-Rec $snapType @{PrayerName='Maghrib';PrayerTime='16:48';PrayerRemaining=[Nullable[TimeSpan]][TimeSpan]::FromMinutes(136);CurrentPrayerName='Asr';CurrentPrayerTime='14:27';CurrentPrayerElapsed=[Nullable[TimeSpan]][TimeSpan]::FromMinutes(5)}
 $prayerCurrent = Build-Blocks $prayerCurrentSnap (New-Rec $optType @{Prayer=$true;PrayerDisplay=([Enum]::Parse($prayerDisplayType,'Time'));PrayerElapsedMinutes=15})
-if($prayerCurrent[0].Top -ne 'Asr' -or $prayerCurrent[0].Bottom -ne '+5m'){throw "Active prayer elapsed mismatch: $($prayerCurrent[0].Top) / $($prayerCurrent[0].Bottom)"}
+if($prayerCurrent[0].Top -ne 'Asr 14:27' -or $prayerCurrent[0].Bottom -ne '+5m'){throw "Active prayer elapsed mismatch: $($prayerCurrent[0].Top) / $($prayerCurrent[0].Bottom)"}
 $rPrayerCurrent = Invoke-Render $prayerCurrent 96 $true 48 $false $stableStyle
 $null = Assert-LayoutValid $rPrayerCurrent $prayerCurrent 'prayer active Asr +5m' 1 $false
 Save-Png $rPrayerCurrent $true (Join-Path $output 'readout-prayer-current-dark-100.png')
