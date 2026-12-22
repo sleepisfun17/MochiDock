@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.18.0]
+
 ### Added
 
 - **Undo for deleted tasks:** after deleting a task, a line with **Undo** stays in the Today card for 8 seconds. It brings back a whole repeating series too.
