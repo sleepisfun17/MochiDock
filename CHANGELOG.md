@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.19.0]
+
 ### Added
 
 - **Dates when typing a task:** "Dentist 28 Dec 10:00", "Call Ana tomorrow" or "Report next Friday" puts the task on that day, in English or Indonesian. A line under the box shows how it is read before you add it.
