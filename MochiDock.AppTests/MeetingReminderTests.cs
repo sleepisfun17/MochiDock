@@ -159,6 +159,7 @@ public sealed class MeetingReminderTests(WpfFixture wpf)
             AppResources.Load();
             SetField("_settings", new AppSettings { EnablePrayerTimes = false, EnableAgendaReminders = false, EnableDesktopCompanion = false, QuietHoursEnabled = false });
             SetField("_displayAwake", true);
+            SetField("_currentMedia", new MediaInfo());   // the short faces read it when their timers end, seconds after the test
             SetField("_notificationQueue", new List<IslandCardType>());
             SetField("_hardwareNoticeTimer", _noticeTimer);
             SetField("_acknowledgedReminders", Acknowledged);
