@@ -68,6 +68,12 @@ public static class ScheduleCardViews
             root.Children.Add(grid);
         }
 
+        if (card.Note.Length > 0)
+        {
+            root.Children.Add(Divider());
+            root.Children.Add(Text(card.Note, 11.5, "IslandInkBrush", "IslandBodyWeight", maxLines: 10));
+        }
+
         if (card.Hint.Length > 0)
         {
             root.Children.Add(Divider());

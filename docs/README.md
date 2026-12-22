@@ -106,7 +106,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Display resolution hotkey (default Ctrl+Alt+R) | Not runtime-verified | Conflicts with other programs are reported in Settings |
 | Window-size shortcuts (Ctrl+Alt+1-4, flip Ctrl+Alt+F) | Not runtime-verified | Core rules unit-tested; Settings rows not rendered by a harness |
 | Prayer (Aladhan, timeline, reminders, Tone/Silent) | Implemented | Audio and lock/resume checks are manual |
-| Weather | Implemented | Open-Meteo |
+| Weather | Implemented | Open-Meteo; the UV index and air quality fields were checked against the live API |
 | Automatic quiet and "while you were away" summary | Not runtime-verified | `AutoQuietPolicy` and the missed tally unit-tested; meeting, focus and full-screen holds and the summary card need a human check |
 | Meeting countdown in the capsule | Not runtime-verified | `MeetingCountdownPolicy` unit-tested. Clicking the countdown opens Today. |
 | Join from a meeting reminder | Not runtime-verified | Join resolves the displayed occurrence's current conferencing link and disappears if the link becomes unavailable. The reminder's text opens Today. |

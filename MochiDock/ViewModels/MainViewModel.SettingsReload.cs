@@ -83,6 +83,9 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowStatsTab));
         OnPropertyChanged(nameof(ShowWeatherTab));
         OnPropertyChanged(nameof(ShowPomodoroTab));
+        ApplyFocusLengths();
+        OnPropertyChanged(nameof(RainSoonNotice));
+        OnPropertyChanged(nameof(AirAndUvNotice));
         OnPropertyChanged(nameof(EnablePrayerTimes));
         OnPropertyChanged(nameof(EnablePrayerLog));
         OnPropertyChanged(nameof(EnableFastingTracker));

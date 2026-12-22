@@ -4,10 +4,10 @@ namespace MochiDock.Core;
 public sealed record ScheduleCardLine(string Label, string Value);
 
 /// <summary>Content of the hover card for one calendar event or task. <see cref="Status"/> is empty when there is nothing to say.</summary>
-public sealed record ScheduleCard(string Title, string Status, bool StatusIsAlert, IReadOnlyList<ScheduleCardLine> Lines, string Hint);
+public sealed record ScheduleCard(string Title, string Status, bool StatusIsAlert, IReadOnlyList<ScheduleCardLine> Lines, string Hint, string Note = "");
 
 /// <summary>A task as the schedule cards need it.</summary>
-public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "");
+public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "", string Note = "", int FocusMinutes = 0);
 
 /// <summary>One agenda line of the day card: "10:00", "All day" or "Task" and the title.</summary>
 public sealed record ScheduleDayItem(string Label, string Title, bool IsTask);
@@ -104,7 +104,9 @@ public static class ScheduleCards
         }
         if (task.Repeat.Length > 0) lines.Add(new("Repeats", char.ToUpperInvariant(task.Repeat[0]) + task.Repeat[1..]));
 
-        return new ScheduleCard(task.Title, status, alert, lines, hint);
+        if (task.FocusMinutes > 0) lines.Add(new("Focus time", Span(TimeSpan.FromMinutes(task.FocusMinutes))));
+
+        return new ScheduleCard(task.Title, status, alert, lines, hint, task.Note);
     }
 
     /// <summary>

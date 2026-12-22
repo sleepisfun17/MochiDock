@@ -23,19 +23,13 @@ public partial class PomodoroCardView : UserControl
         ViewModel?.ResetPomodoro();
     }
 
-    private void Preset25_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel?.StartPomodoro(25);
-    }
+    private void Focus_Click(object sender, RoutedEventArgs e) { if (ViewModel is { } vm) vm.StartPomodoro(vm.FocusMinutes); }
+    private void LongFocus_Click(object sender, RoutedEventArgs e) { if (ViewModel is { } vm) vm.StartPomodoro(vm.LongFocusMinutes); }
+    private void Break_Click(object sender, RoutedEventArgs e) { if (ViewModel is { } vm) vm.StartPomodoroBreak(vm.FocusBreakMinutes); }
 
-    private void Preset50_Click(object sender, RoutedEventArgs e)
+    private void TaskDone_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel?.StartPomodoro(50);
-    }
-
-    private void Preset5_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel?.StartPomodoroBreak(5);
+        if (ViewModel is { FocusTask: { } task } vm) vm.ToggleTask(task);
     }
 }
 

@@ -131,7 +131,7 @@ public class TasksService
     private void AddNextOccurrence(TodoTaskItem task)
     {
         if (task.Repeat?.Next(DateTime.Now) is not { } repeat) return;
-        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat };
+        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat, Note = task.Note };
         task.NextId = next.Id;
         Tasks.Insert(0, next);
     }
@@ -142,7 +142,7 @@ public class TasksService
         if (task.NextId is not { } id) return;
         task.NextId = null;
         var next = Tasks.FirstOrDefault(t => t.Id == id);
-        bool untouched = next is { IsCompleted: false, Repeat: { } repeat } && next.Title == task.Title
+        bool untouched = next is { IsCompleted: false, Repeat: { } repeat } && next.Title == task.Title && next.Note == task.Note
             && next.DueTime == repeat.Scheduled && next.AllDay == repeat.AllDay && repeat.Rule == task.Repeat?.Rule;
         if (untouched) Tasks.Remove(next!);
         else task.Repeat = null;
@@ -167,6 +167,23 @@ public class TasksService
     {
         if (task.Repeat?.ParsedRule() is not { } rule) return;
         task.Repeat = task.Repeat with { Rule = rule.EndingOn(until).ToString() };
+        SaveTasks();
+    }
+
+    /// <summary>Sets or clears a task's note; the next occurrence of a repeating task takes it over.</summary>
+    public void SetNote(TodoTaskItem task, string? note)
+    {
+        note = MochiDock.Core.TaskNote.Clean(note);
+        if (task.Note == note) return;
+        task.Note = note;
+        SaveTasks();
+    }
+
+    /// <summary>Adds time from the focus timer to a task.</summary>
+    public void AddFocusTime(TodoTaskItem task, int minutes)
+    {
+        if (minutes <= 0) return;
+        task.FocusMinutes += minutes;
         SaveTasks();
     }
 

@@ -26,6 +26,23 @@ public sealed class PomodoroClock
     public PomodoroPhase State => _state;
     public TimeSpan RemainingTime => RefreshRemaining();
     public TimeSpan TotalDuration => _totalDuration;
+    /// <summary>A focus session that is running or paused (not a break).</summary>
+    public bool IsWork => _state == PomodoroPhase.Working || (_state == PomodoroPhase.Paused && _previousRunningState == PomodoroPhase.Working);
+    /// <summary>How much of the current session has passed, without the pauses.</summary>
+    public TimeSpan Elapsed => IsActive ? _totalDuration - RefreshRemaining() : TimeSpan.Zero;
+
+    private int _defaultMinutes = FocusLengths.DefaultFocus;
+    /// <summary>The length the timer shows and starts with when nothing runs.</summary>
+    public int DefaultMinutes
+    {
+        get => _defaultMinutes;
+        set
+        {
+            _defaultMinutes = Math.Max(1, value);
+            if (_state == PomodoroPhase.Stopped) Reset();
+        }
+    }
+
     public bool IsActive => _state != PomodoroPhase.Stopped;
     public bool IsRunning => _state == PomodoroPhase.Working || _state == PomodoroPhase.Break;
 
@@ -79,8 +96,7 @@ public sealed class PomodoroClock
     {
         _endsAtUtc = null;
         _state = PomodoroPhase.Stopped;
-        _remainingTime = TimeSpan.FromMinutes(25);
-        _totalDuration = TimeSpan.FromMinutes(25);
+        _remainingTime = _totalDuration = TimeSpan.FromMinutes(_defaultMinutes);
     }
 
     /// <summary>Advances state against the current clock. Returns the completed phase when the deadline has elapsed, else null.</summary>

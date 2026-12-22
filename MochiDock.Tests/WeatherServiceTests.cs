@@ -22,7 +22,8 @@ public class WeatherServiceTests
           "current": {
             "temperature_2m": 18.5,
             "wind_speed_10m": 3.2,
-            "weather_code": 2
+            "weather_code": 2,
+            "uv_index": 5.6
           },
           "hourly": {
             "time": ["{{t1}}", "{{t2}}", "{{t3}}"],
@@ -40,7 +41,8 @@ public class WeatherServiceTests
             "temperature_2m_max": [21.0, null, 22.0],
             "temperature_2m_min": [12.0, 13.0, 14.0],
             "weather_code": [1, 3, null],
-            "precipitation_probability_max": [20, 50, null]
+            "precipitation_probability_max": [20, 50, null],
+            "uv_index_max": [7.4, null, null]
           }
         }
         """;
@@ -50,6 +52,9 @@ public class WeatherServiceTests
         Assert.NotNull(info);
         Assert.Equal(18.5f, info!.Temperature);
         Assert.Equal(3.2f, info.WindSpeed);
+        Assert.Equal((6, 7), (info.Uv, info.UvMaxToday));
+        Assert.Equal("UV 6 High", info.UvText);
+        Assert.Equal("", info.AirText);
 
         // Hourly entry 2 has null temperature_2m and is skipped; entry 3 has null weather_code/rain_prob and defaults safely.
         Assert.Equal(2, info.HourlyList.Count);

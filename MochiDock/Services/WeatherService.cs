@@ -150,11 +150,15 @@ public class WeatherService
                 string latStr = geo.Latitude.ToString("F4", CultureInfo.InvariantCulture);
                 string lonStr = geo.Longitude.ToString("F4", CultureInfo.InvariantCulture);
 
-                var weatherUrl = $"https://api.open-meteo.com/v1/forecast?latitude={latStr}&longitude={lonStr}&current=temperature_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&minutely_15=precipitation,weather_code&forecast_minutely_15=8&forecast_days=3&wind_speed_unit=ms&timezone=auto";
+                var weatherUrl = $"https://api.open-meteo.com/v1/forecast?latitude={latStr}&longitude={lonStr}&current=temperature_2m,wind_speed_10m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&minutely_15=precipitation,weather_code&forecast_minutely_15=8&forecast_days=3&wind_speed_unit=ms&timezone=auto";
+                var air = GetAirQualityAsync(latStr, lonStr, cancellationToken);   // at the same time as the forecast
                 var weatherResponse = await _httpClient.GetStringAsync(weatherUrl, cancellationToken);
                 string resolvedName = !string.IsNullOrEmpty(geo.ShortName) ? geo.ShortName : city;
                 if (OpenMeteoForecastParser.Parse(weatherResponse, resolvedName, geo.Latitude, geo.Longitude) is { } parsed)
+                {
+                    parsed.AirQuality = await air;
                     return parsed;
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
@@ -210,6 +214,18 @@ public class WeatherService
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Weather", logEx); }
 
         return null;
+    }
+
+    // A separate Open-Meteo service. The weather is still shown when it does not answer.
+    private async Task<int?> GetAirQualityAsync(string latitude, string longitude, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return MochiDock.Core.AirAndUv.ParseAqi(await _httpClient.GetStringAsync(
+                $"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={latitude}&longitude={longitude}&current=us_aqi&timezone=auto", cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return null; }
+        catch (Exception ex) { AppLog.Warn("AirQuality", ex); return null; }
     }
 
     private static (string Icon, string Kind) MapConditionToIconAndKind(string desc)

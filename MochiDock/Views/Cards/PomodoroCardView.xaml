@@ -40,12 +40,13 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Focus" Style="{StaticResource CardHeadingText}" />
+                    <TextBlock Text="{Binding FocusHeading, FallbackValue=Focus}" ToolTip="{Binding FocusTaskTitle}" Style="{StaticResource CardHeadingText}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding PomodoroModeLabel}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <!-- Quick Reset / Stop & Settings Buttons -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IslandSecondaryButtonStyle}" Click="TaskDone_Click" Content="✓ Task done" Visibility="{Binding HasFocusTask, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="8,0,6,0" ToolTip="Tick this task off" AutomationProperties.Name="Task done"/>
                     <controls:CardSettingsButton Section="notifications" Margin="0,0,4,0" ToolTip="Focus &amp; Auto-quiet settings" AutomationProperties.Name="Focus &amp; Auto-quiet settings"/>
                     <Button Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
                         <TextBlock Text="✕" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
@@ -63,14 +64,12 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 25m Focus Preset -->
-                <Button Style="{StaticResource IslandChipButtonStyle}" Content="25m Focus" Click="Preset25_Click"  Margin="8,0,0,0"/>
+                <!-- Focus, long focus and break; the lengths come from Settings -->
+                <Button Style="{StaticResource IslandChipButtonStyle}" Content="{Binding FocusPresetText, FallbackValue=25m Focus}" Click="Focus_Click"  Margin="8,0,0,0"/>
 
-                <!-- 50m Deep Work Preset -->
-                <Button Style="{StaticResource IslandChipButtonStyle}" Content="50m Focus" Click="Preset50_Click"  Margin="8,0,0,0"/>
+                <Button Style="{StaticResource IslandChipButtonStyle}" Content="{Binding LongFocusPresetText, FallbackValue=50m Focus}" Click="LongFocus_Click"  Margin="8,0,0,0"/>
 
-                <!-- 5m Break Preset -->
-                <Button Style="{StaticResource IslandChipButtonStyle}" Content="5m Break" Click="Preset5_Click" Foreground="{DynamicResource IslandGreenBrush}" Margin="8,0,0,0" />
+                <Button Style="{StaticResource IslandChipButtonStyle}" Content="{Binding BreakPresetText, FallbackValue=5m Break}" Click="Break_Click" Foreground="{DynamicResource IslandGreenBrush}" Margin="8,0,0,0" />
             </StackPanel>
         </StackPanel>
 </Grid>

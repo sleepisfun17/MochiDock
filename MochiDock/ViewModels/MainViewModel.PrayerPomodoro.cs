@@ -286,7 +286,7 @@ public partial class MainViewModel
         ? $"{_pomodoroService.FormattedTime} · {(_pomodoroService.State == PomodoroState.Break ? "Break" : (_pomodoroService.State == PomodoroState.Paused ? "Paused" : "Focus"))}"
         : "";
 
-    public string PomodoroTimeDisplay => _pomodoroService?.FormattedTime ?? "25:00";
+    public string PomodoroTimeDisplay => _pomodoroService?.FormattedTime ?? MochiDock.Core.FocusLengths.Clock(TimeSpan.FromMinutes(FocusMinutes));
     public double PomodoroProgress
     {
         get => _pomodoroService?.ProgressPercentage ?? 0;
@@ -304,7 +304,9 @@ public partial class MainViewModel
         PomodoroState.Working => "Stay focused! You got this.",
         PomodoroState.Break => "Take a deep breath and stretch.",
         PomodoroState.Paused => "Timer paused.",
-        _ => "25m Focus / 5m Break"
+        _ => FocusTask is { } task
+            ? (task.FocusMinutes > 0 ? $"{MochiDock.Core.ScheduleCards.Span(TimeSpan.FromMinutes(task.FocusMinutes))} on this task so far" : "Ready to start")
+            : $"{FocusMinutes}m Focus / {FocusBreakMinutes}m Break"
     };
     public string PomodoroPlayPauseIcon => (_pomodoroService?.IsRunning ?? false) ? "⏸" : "▶";
     public string PomodoroPlayPauseLabel => (_pomodoroService?.IsRunning ?? false) ? "Pause" : "Start";
@@ -602,7 +604,21 @@ public partial class MainViewModel
         (_pomodoroService.State, _pomodoroService.RemainingTime, _pomodoroService.TotalDuration);
 
     public void TogglePomodoro() => _pomodoroService.TogglePlayPause();
-    public void ResetPomodoro() => _pomodoroService.Reset();
-    public void StartPomodoro(int minutes) => _pomodoroService.StartWork(minutes);
-    public void StartPomodoroBreak(int minutes) => _pomodoroService.StartBreak(minutes);
+    /// <summary>Ends the session and lets go of its task; the time so far still counts for it.</summary>
+    public void ResetPomodoro()
+    {
+        CreditFocusTask();
+        _focusTaskId = null;
+        _pomodoroService.Reset();
+    }
+    public void StartPomodoro(int minutes)
+    {
+        CreditFocusTask();
+        _pomodoroService.StartWork(minutes);
+    }
+    public void StartPomodoroBreak(int minutes)
+    {
+        CreditFocusTask();
+        _pomodoroService.StartBreak(minutes);
+    }
 }

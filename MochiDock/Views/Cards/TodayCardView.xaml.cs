@@ -28,7 +28,7 @@ public sealed class AgendaRow
     public DateTime? FastDate { get; init; }
     /// <summary>The day this row is listed under.</summary>
     public DateTime Day { get; set; }
-    /// <summary>In the next 7 days: the day's name above its first row.</summary>
+    /// <summary>In the next 7 days and in search results: the day's name above its first row.</summary>
     public string? DayHeader { get; set; }
     public Visibility DayHeaderVisibility => DayHeader == null ? Visibility.Collapsed : Visibility.Visible;
     public bool FastDone { get; init; }
@@ -41,6 +41,10 @@ public sealed class AgendaRow
     public Visibility TimeVisibility => TimeText is "" or "—" ? Visibility.Collapsed : Visibility.Visible;
     public TextDecorationCollection? TitleDecorations => IsDone ? TextDecorations.Strikethrough : null;
     public string? JoinUrl { get; init; }
+    /// <summary>The first web link in the task's note.</summary>
+    public string? LinkUrl => Task != null && TaskNote.Links(Task.Note) is [var first, ..] ? first : null;
+    public Visibility LinkVisibility => LinkUrl == null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility NoteVisibility => Task?.Note == null ? Visibility.Collapsed : Visibility.Visible;
     public System.Windows.Media.Brush RowBackground { get; init; } = System.Windows.Media.Brushes.Transparent;
     public System.Windows.Media.Brush TitleBrush { get; init; } = System.Windows.Media.Brushes.Gray;
     public System.Windows.Media.Brush DetailBrush { get; init; } = System.Windows.Media.Brushes.Gray;
@@ -122,6 +126,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         foreach (var t in _subscriptions) t.PropertyChanged -= TaskChanged;
         _subscriptions.Clear();
         CancelEdit(rerender: false);
+        CloseNote(save: true);   // the dock closed: what was typed is not lost
+        CloseSearch(rerender: false);
         HideUndo();
         _owner = null;
     }
@@ -195,6 +201,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void Week_Click(object s, RoutedEventArgs e)
     {
+        CloseSearch(rerender: false);
         _week = !_week;
         _month = DateTime.Today;
         _selected = DateTime.Today;   // where a new task without a day goes
@@ -203,6 +210,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void JumpToToday(object s, RoutedEventArgs e)
     {
+        CloseSearch(rerender: false);
         _week = false;
         _month = DateTime.Today;
         _selected = DateTime.Today;
@@ -234,6 +242,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         Dispatcher.BeginInvoke(() =>
         {
             if (!IsVisible) return;
+            CloseNote(save: true);   // it covers the task box
             TaskInputBox.Focus();
             System.Windows.Input.Keyboard.Focus(TaskInputBox);
             TaskInputBox.SelectAll();
@@ -283,18 +292,34 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void AgendaRow_LeftClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        if (_search && sender is FrameworkElement { DataContext: AgendaRow found } foundRow)
+        {
+            if (!ClickedButton(e.OriginalSource, foundRow)) { GoToDay(found.Day); e.Handled = true; }
+            return;
+        }
         if (e.ClickCount != 2 || sender is not FrameworkElement { DataContext: AgendaRow { Task: { } task } } row) return;
-        for (DependencyObject? cur = e.OriginalSource as DependencyObject; cur != null && !ReferenceEquals(cur, row); cur = VisualTreeHelper.GetParent(cur))
-            if (cur is System.Windows.Controls.Primitives.ButtonBase) return;
+        if (ClickedButton(e.OriginalSource, row)) return;
         BeginEditTask(task);
         e.Handled = true;
+    }
+
+    private static bool ClickedButton(object source, DependencyObject row)
+    {
+        for (DependencyObject? cur = source as DependencyObject; cur != null && !ReferenceEquals(cur, row); cur = VisualTreeHelper.GetParent(cur))
+            if (cur is System.Windows.Controls.Primitives.ButtonBase) return true;
+        return false;
     }
 
     private void AgendaRow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key is not (Key.Enter or Key.Space)) return;
         if (e.OriginalSource is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.CheckBox) return;
-        if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } })
+        if (_search && sender is FrameworkElement { DataContext: AgendaRow found })
+        {
+            GoToDay(found.Day);
+            e.Handled = true;
+        }
+        else if (sender is FrameworkElement { DataContext: AgendaRow { Task: { } task } })
         {
             BeginEditTask(task);
             e.Handled = true;
@@ -303,6 +328,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void BeginEditTask(Models.TodoTaskItem task)
     {
+        CloseNote(save: true);
+        if (_search)
+        {
+            CloseSearch(rerender: false);
+            _selected = task.DueTime?.Date ?? DateTime.Today;
+            _month = _selected;
+        }
         _editingTask = task;
         if (_week) _selected = task.DueTime is { } due && due.Date > DateTime.Today ? due.Date : DateTime.Today;
         HideUndo();
@@ -320,6 +352,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         if (_owner == null) return;
         if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
+        if (ReferenceEquals(task, _noteTask)) CloseNote(save: true);   // Undo brings the task back with it
         _owner.DeleteTask(task);
         ShowUndo($"Deleted \u201C{task.Title}\u201D");
     }
@@ -397,6 +430,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         if (_editingTask != null && (_owner == null || !_owner.Tasks.Contains(_editingTask)))
             CancelEdit(rerender: false);
+        if (_noteTask != null && _owner?.Tasks.Contains(_noteTask) != true) CloseNote(save: false);
         UpdateEditBanner();
         UpdateTaskPreview();
         UpdateSecondClock();
@@ -426,6 +460,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         SelectedLabel.Text = _week ? "Next 7 days" : MochiDock.Core.DateDisplay.Full(_selected);
         WeekIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, _week ? "IslandAccentBrush" : "IslandMutedInkBrush");
         System.Windows.Automation.AutomationProperties.SetHelpText(WeekButton, _week ? "On" : "Off");
+
+        SelectedLabel.Visibility = _search ? Visibility.Collapsed : Visibility.Visible;
+        SearchBox.Visibility = _search ? Visibility.Visible : Visibility.Collapsed;
+        HolidayBanner.Visibility = _search ? Visibility.Hidden : Visibility.Visible;   // about the selected day, not the results
+        SearchIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, _search ? "IslandAccentBrush" : "IslandMutedInkBrush");
 
         // Fixed-Height Holiday Status
         var selectedHolidays = HolidayEngine.OrderByPrimary(
@@ -678,6 +717,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             var capturedDay = day;
             btn.Click += (_, _) =>
             {
+                CloseSearch(rerender: false);
                 _week = false;
                 _selected = capturedDay;
                 Render();
@@ -685,6 +725,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             btn.MouseRightButtonUp += (sender, args) =>
             {
                 if (_owner is not { EnableFastingTracker: true }) return;
+                CloseSearch(rerender: false);
                 _week = false;
                 _selected = capturedDay;
                 var owner = _owner;
@@ -716,7 +757,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         var rules = _owner?.GetCalendarActivityRules();
 
         var timed = new List<(DateTime Sort, int Group, AgendaRow Row)>();
-        foreach (var e in events)
+        foreach (var e in events) timed.Add((e.AllDay ? e.Start.Date : e.Start, e.AllDay ? 0 : 1, EventRow(e)));
+
+        AgendaRow EventRow(AgendaEvent e)
         {
             bool isFocus = focus != null && ReferenceEquals(focus.Event, e);
             string detail = CalendarFeedPolicy.FormatDetail(e.CalendarName, showCalendarLabels, isFocus ? focus!.Text : null, e.Place);
@@ -727,7 +770,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 hint = $"Mascot badge: {ActivityLabel(activity)} · Right-click to change";
             }
             var tip = ScheduleCardViews.Build(ScheduleCards.ForEvent(e, DateTime.Now, showCalendarLabels, hint));
-            var row = new AgendaRow
+            return new AgendaRow
             {
                 TimeText = AgendaLogic.TimeText(e),
                 Title = e.Title,
@@ -740,7 +783,6 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 DetailBrush = isFocus ? Brush("IslandAccentBrush") : Brush("IslandMutedInkBrush"),
                 TitleWeight = isFocus ? (FontWeight)FindResource("IslandHeadingWeight") : (FontWeight)FindResource("IslandSmallLabelWeight")
             };
-            timed.Add((e.AllDay ? e.Start.Date : e.Start, e.AllDay ? 0 : 1, row));
         }
         foreach (var t in _owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>())
         {
@@ -758,9 +800,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 TimeText = timeText,
                 Title = t.Title,
                 Detail = (string.IsNullOrEmpty(countdown) ? (floatingOverdue ? "Task · overdue" : "Task") : "Task · " + countdown)
-                    + (t.RepeatText.Length > 0 ? " · " + t.RepeatText : ""),
+                    + (t.RepeatText.Length > 0 ? " · " + t.RepeatText : "")
+                    + (t.FocusMinutes > 0 ? $" · {ScheduleCards.Span(TimeSpan.FromMinutes(t.FocusMinutes))} focus" : ""),
                 RowToolTip = ScheduleCardViews.Build(ScheduleCards.ForTask(
-                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, t.RepeatText), DateTime.Now,
+                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, t.RepeatText, t.Note ?? "", t.FocusMinutes), DateTime.Now,
                     "Double-click to edit · Right-click or ⋯ for actions")),
                 Task = t,
                 RowBackground = ReferenceEquals(t, _editingTask) ? Brush("IslandChipActiveBrush") : System.Windows.Media.Brushes.Transparent,
@@ -812,8 +855,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void RenderAgenda(IReadOnlyList<AgendaEvent> allEvents)
     {
-        var rows = _week ? WeekRows(allEvents) : RowsFor(_selected, allEvents);
-        AgendaEmptyText.Text = _week ? "Nothing in the next 7 days" : "Nothing scheduled";
+        var rows = _search ? SearchRows(allEvents) : _week ? WeekRows(allEvents) : RowsFor(_selected, allEvents);
+        AgendaEmptyText.Text = _search ? (string.IsNullOrWhiteSpace(SearchBox.Text) ? "Type a word from a task, its note or an event" : "Nothing found")
+            : _week ? "Nothing in the next 7 days" : "Nothing scheduled";
         TaskList.ItemsSource = rows;
         AgendaEmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1007,6 +1051,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         var editItem = new MenuItem { Header = "Edit task", Style = itemStyle };
         editItem.Click += (_, _) => BeginEditTask(task);
         menu.Items.Add(editItem);
+        AddNoteItems(menu.Items, itemStyle, task);
+        if (!task.IsCompleted && _owner != null)
+        {
+            var focusItem = new MenuItem { Header = $"Focus on this ({_owner.FocusMinutes} min)", Style = itemStyle };
+            focusItem.Click += (_, _) => _owner?.FocusOnTask(task);
+            menu.Items.Add(focusItem);
+        }
 
         if (!task.IsCompleted)
         {

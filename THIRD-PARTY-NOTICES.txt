@@ -329,7 +329,8 @@ HyperFrames promo tooling (separate from the app)
 Online data sources (no code included)
 
 - Weather and the weather used for prayer times: Open-Meteo
-  (https://open-meteo.com), data under CC BY 4.0.
+  (https://open-meteo.com), data under CC BY 4.0. Its air quality data comes
+  from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Place search: OpenStreetMap Nominatim. Data (c) OpenStreetMap contributors,
   ODbL 1.0 (https://www.openstreetmap.org/copyright).
 - Exchange rates: ExchangeRate-API (https://www.exchangerate-api.com),

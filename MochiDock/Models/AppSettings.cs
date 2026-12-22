@@ -271,6 +271,12 @@ public class AppSettings
     public string QuietHoursStart { get; set; } = "22:00";
     public string QuietHoursEnd { get; set; } = "07:00";
     public long SnoozeUntilTicks { get; set; }
+    /// <summary>The focus timer's lengths in minutes (<see cref="MochiDock.Core.FocusLengths"/>).</summary>
+    public int FocusMinutes { get; set; } = MochiDock.Core.FocusLengths.DefaultFocus;
+    public int LongFocusMinutes { get; set; } = MochiDock.Core.FocusLengths.DefaultLongFocus;
+    public int FocusBreakMinutes { get; set; } = MochiDock.Core.FocusLengths.DefaultBreak;
+    /// <summary>Start the break by itself when a focus session ends.</summary>
+    public bool AutoStartFocusBreak { get; set; }
     /// <summary>Automatic quiet: hold notifications while a calendar event classified as a meeting is in progress.</summary>
     public bool AutoQuietDuringMeetings { get; set; }
     /// <summary>Automatic quiet: hold notifications during a Pomodoro work session (not during breaks or while paused).</summary>
@@ -339,6 +345,8 @@ public class AppSettings
     public bool ShowWeatherInCapsule { get; set; } = true;
     /// <summary>A short capsule notice when rain, snow or a thunderstorm is expected within the hour.</summary>
     public bool RainSoonNotice { get; set; } = true;
+    /// <summary>A capsule notice when the UV index or the air quality index is high.</summary>
+    public bool AirAndUvNotice { get; set; }
     /// <summary>Warn in the capsule when the internet connection is lost, comes back or keeps timing out. The ping hosts do the probing, only while this is on.</summary>
     public bool NetworkStatusAlerts { get; set; } = true;
     /// <summary>Resting capsule with weather: "EqualEdges" (clock exactly centred, Mochi and the weather at the edges) or "EvenSpacing" (the same space before, between and after the three items). "EqualGaps" from an earlier build reads as EvenSpacing.</summary>

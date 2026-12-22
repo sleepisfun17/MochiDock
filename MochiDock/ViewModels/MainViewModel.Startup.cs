@@ -12,6 +12,9 @@ public partial class MainViewModel
 {
     private void InitPomodoroAndPersistedState()
     {
+        ApplyFocusLengths();
+        _tasksService.TasksChanged += NotifyFocusTask;
+
         _pomodoroService.Tick += () =>
         {
             App.BeginOnUI(() =>
@@ -30,7 +33,7 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(PomodoroTimeDisplay));
                 OnPropertyChanged(nameof(PomodoroProgress));
                 OnPropertyChanged(nameof(PomodoroStateText));
-                OnPropertyChanged(nameof(PomodoroModeLabel));
+                NotifyFocusTask();
                 OnPropertyChanged(nameof(PomodoroPlayPauseIcon));
                 OnPropertyChanged(nameof(PomodoroPlayPauseLabel));
                 OnPropertyChanged(nameof(IsPomodoroInMainPill));
@@ -42,9 +45,10 @@ public partial class MainViewModel
 
         _pomodoroService.Completed += (finishedState) =>
         {
+            var length = _pomodoroService.TotalDuration;   // read now: the break below replaces it
             App.BeginOnUI(() =>
             {
-                if (finishedState == PomodoroState.Working) RecordFocusFinished(_pomodoroService.TotalDuration);
+                if (finishedState == PomodoroState.Working) FinishFocus(length);
                 SoundService.PlayNotificationSound();
                 MascotMood = MascotMood.Happy;
                 ShowMoment(MascotMood.Cheering, TimeSpan.FromSeconds(5));

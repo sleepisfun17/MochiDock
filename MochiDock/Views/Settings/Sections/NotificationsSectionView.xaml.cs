@@ -45,6 +45,10 @@ public partial class NotificationsSectionView : SettingsSectionBase
             QuietHoursCheck.IsChecked = settings.QuietHoursEnabled;
             SetText(QuietStartBox, settings.QuietHoursStart ?? "");
             SetText(QuietEndBox, settings.QuietHoursEnd ?? "");
+            SetText(FocusLengthBox, vm.FocusMinutes.ToString(CultureInfo.InvariantCulture));
+            SetText(LongFocusBox, vm.LongFocusMinutes.ToString(CultureInfo.InvariantCulture));
+            SetText(BreakLengthBox, vm.FocusBreakMinutes.ToString(CultureInfo.InvariantCulture));
+            AutoBreakCheck.IsChecked = settings.AutoStartFocusBreak;
             MinimalNoticeCheck.IsChecked = !settings.AutoExpandNotificationsOnArrival;
             AutoQuietMeetingsCheck.IsChecked = settings.AutoQuietDuringMeetings;
             AutoQuietFocusCheck.IsChecked = settings.AutoQuietDuringFocus;
@@ -67,8 +71,10 @@ public partial class NotificationsSectionView : SettingsSectionBase
         bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true;
         bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
         bool quietFullScreen = AutoQuietFullScreenCheck.IsChecked == true, quietSummary = QuietSummaryCheck.IsChecked == true;
+        bool autoBreak = AutoBreakCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
         {
+            x.AutoStartFocusBreak = autoBreak;
             x.MuteEmail = muteEmail;
             x.MuteDiscord = muteDiscord;
             x.MuteApps = muteApps;
@@ -136,6 +142,31 @@ public partial class NotificationsSectionView : SettingsSectionBase
         value = MochiDock.Core.TimeInput.Format(time);
         box.Text = value;
         return "";
+    }
+
+    private void Focus_LostFocus(object sender, RoutedEventArgs e) => CommitFocusLengths();
+
+    private void Focus_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        CommitFocusLengths();
+        e.Handled = true;
+    }
+
+    // As with the quiet hours: an invalid length keeps its last good value and does not block the others.
+    private void CommitFocusLengths()
+    {
+        if (!IsLoaded || Loading || ViewModel is not { } vm) return;
+        int Read(TextBox box, SettingRow row, int max, int lastGood)
+        {
+            int? minutes = FocusLengths.Parse(box.Text, max);
+            row.Validation = minutes == null ? $"Use whole minutes from 1 to {max}. Keeping {lastGood}." : "";
+            if (minutes is { } good) box.Text = good.ToString(CultureInfo.InvariantCulture);
+            return minutes ?? lastGood;
+        }
+        vm.SetFocusLengths(Read(FocusLengthBox, FocusLengthRow, FocusLengths.MaxFocus, vm.FocusMinutes),
+            Read(LongFocusBox, LongFocusRow, FocusLengths.MaxFocus, vm.LongFocusMinutes),
+            Read(BreakLengthBox, BreakLengthRow, FocusLengths.MaxBreak, vm.FocusBreakMinutes));
     }
 
     private void Snooze1_Click(object sender, RoutedEventArgs e) => Snooze(TimeSpan.FromHours(1));

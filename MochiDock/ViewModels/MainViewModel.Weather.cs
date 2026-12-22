@@ -24,6 +24,32 @@ public partial class MainViewModel
         }
     }
 
+    private readonly AirAndUvNotice _airAndUv = new();
+
+    public bool AirAndUvNotice
+    {
+        get => _settings?.AirAndUvNotice ?? false;
+        set
+        {
+            if (_settings == null || _settings.AirAndUvNotice == value) return;
+            UpdateSettings(s => s.AirAndUvNotice = value, SettingsApply.None);
+            OnPropertyChanged();
+        }
+    }
+
+    // After the rain check, which goes first: a warning that finds the capsule taken waits for the next refresh.
+    private void CheckAirAndUv(WeatherInfo weather)
+    {
+        if (!AirAndUvNotice || IsHardwareNoticeVisible || !CanShowWeatherNotice()) return;
+        if (_airAndUv.Evaluate(DateTime.Today, weather.Uv, weather.AirQuality) is not { } text) return;
+        ShowCapsuleNotice(CapsuleNoticeKind.Weather, text);
+        NotifyHardwareNotice();
+    }
+
+    private bool CanShowWeatherNotice() =>
+        !(_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
+          IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware"));
+
     /// <summary>Called on the UI thread after each weather poll.</summary>
     private void CheckRainSoon(WeatherInfo? weather)
     {
@@ -36,8 +62,7 @@ public partial class MainViewModel
 
         var notice = _rainSoon.Evaluate(now, slots);   // always evaluated, so the policy tracks dry and wet spells even while muted
         if (notice is not { } rain || !RainSoonNotice) return;
-        if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
-            IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
+        if (!CanShowWeatherNotice()) return;
         AppLog.Info("Weather", $"Rain soon notice: {rain.Text}.");
         ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
         NotifyHardwareNotice();
@@ -99,6 +124,7 @@ public partial class MainViewModel
                     WeatherInfo = weather;
                     _currentWeatherCity = city;
                     CheckRainSoon(weather);
+                    CheckAirAndUv(weather);
                 }
                 OnPropertyChanged(nameof(WeatherDisplayText));
                 OnPropertyChanged(nameof(WeatherConditionText));

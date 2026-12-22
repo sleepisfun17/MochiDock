@@ -1247,6 +1247,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         UpdateDayFace(force: true);
     }
     public void SetTaskRepeatEnd(TodoTaskItem task, DateTime? until) => _tasksService.SetRepeatEnd(task, until);
+    public void SetTaskNote(TodoTaskItem task, string? note) => _tasksService.SetNote(task, note);
     public void SkipTaskOccurrence(TodoTaskItem task)
     {
         _tasksService.SkipOccurrence(task);
@@ -1256,6 +1257,11 @@ public partial class MainViewModel : INotifyPropertyChanged
     public void ToggleTask(TodoTaskItem task)
     {
         var completedAt = task.CompletedAt;
+        if (!task.IsCompleted && task.Id == _focusTaskId)
+        {
+            CreditFocusTask();
+            _focusTaskId = null;   // a running timer goes on without a task
+        }
         _tasksService.ToggleTaskCompleted(task);
         RecordTaskToggled(task.IsCompleted, completedAt);
         UpdateOverdueMood();

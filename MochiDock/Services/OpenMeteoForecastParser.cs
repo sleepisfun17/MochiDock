@@ -39,6 +39,11 @@ public static class OpenMeteoForecastParser
             Latitude = latitude,
             Longitude = longitude
         };
+        if (TryGetNumber(current, "uv_index", out double uv)) weatherInfo.Uv = MochiDock.Core.AirAndUv.RoundUv(uv);
+        if (root.TryGetProperty("daily", out var days) && days.ValueKind == JsonValueKind.Object &&
+            days.TryGetProperty("uv_index_max", out var uvMax) && uvMax.ValueKind == JsonValueKind.Array &&
+            uvMax.GetArrayLength() > 0 && uvMax[0].ValueKind == JsonValueKind.Number)
+            weatherInfo.UvMaxToday = MochiDock.Core.AirAndUv.RoundUv(uvMax[0].GetDouble());
 
         // Parse Hourly (Next 12 hours), skipping slots with null/missing values instead of failing the forecast.
         if (root.TryGetProperty("hourly", out var hourly) && hourly.ValueKind == JsonValueKind.Object &&

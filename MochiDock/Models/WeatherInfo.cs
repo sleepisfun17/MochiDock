@@ -38,6 +38,16 @@ public class WeatherInfo
     public double Latitude { get; set; }
     public double Longitude { get; set; }
 
+    /// <summary>The UV index now and today's highest, and the US air quality index; null when the provider gave none.</summary>
+    public int? Uv { get; set; }
+    public int? UvMaxToday { get; set; }
+    public int? AirQuality { get; set; }
+    public string UvText => Uv is { } uv ? $"UV {uv} {MochiDock.Core.AirAndUv.UvName(uv)}" : "";
+    public string UvToolTip => UvMaxToday is { } max ? $"UV index now. Highest today: {max} ({MochiDock.Core.AirAndUv.UvName(max)})" : "UV index now";
+    public bool IsUvHigh => Uv >= MochiDock.Core.AirAndUv.HighUv;
+    public string AirText => AirQuality is { } aqi ? $"Air {aqi} {MochiDock.Core.AirAndUv.AqiName(aqi)}" : "";
+    public bool IsAirPoor => AirQuality >= MochiDock.Core.AirAndUv.HighAqi;
+
     public string DisplayText => $"{Temperature:0}°C · {WindSpeed:0.0} m/s";
 
     public ObservableCollection<HourlyForecast> HourlyList { get; set; } = new();

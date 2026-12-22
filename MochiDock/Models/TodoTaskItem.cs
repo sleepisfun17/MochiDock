@@ -14,6 +14,8 @@ public class TodoTaskItem : INotifyPropertyChanged
     private DateTime _createdAt = DateTime.Now;
     private DateTime? _completedAt;
     private MochiDock.Core.TaskRepeat? _repeat;
+    private string? _note;
+    private int _focusMinutes;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -103,6 +105,22 @@ public class TodoTaskItem : INotifyPropertyChanged
     {
         get => _repeat;
         set { if (_repeat != value) { _repeat = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>Free text under the task (an address, a link, a short list), or null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Note
+    {
+        get => _note;
+        set { if (_note != value) { _note = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>Minutes spent on the task with the focus timer ("Focus on this").</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int FocusMinutes
+    {
+        get => _focusMinutes;
+        set { if (_focusMinutes != value) { _focusMinutes = value; OnPropertyChanged(); } }
     }
 
     /// <summary>On a ticked-off occurrence: the task that was created for the next one.</summary>

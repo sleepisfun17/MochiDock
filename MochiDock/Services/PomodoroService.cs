@@ -26,7 +26,22 @@ public class PomodoroService
     public bool IsActive => _clock.IsActive;
     public bool IsRunning => _clock.IsRunning;
 
-    public string FormattedTime => $"{RemainingTime:mm\\:ss}";
+    public bool IsWork => _clock.IsWork;
+    public TimeSpan Elapsed => _clock.Elapsed;
+
+    /// <summary>The length the timer shows and starts with when nothing runs.</summary>
+    public int DefaultMinutes
+    {
+        get => _clock.DefaultMinutes;
+        set
+        {
+            if (_clock.DefaultMinutes == value) return;
+            _clock.DefaultMinutes = value;
+            StateChanged?.Invoke();
+        }
+    }
+
+    public string FormattedTime => MochiDock.Core.FocusLengths.Clock(RemainingTime);
     public double ProgressPercentage => TotalDuration.TotalSeconds > 0
         ? Math.Clamp((1.0 - (RemainingTime.TotalSeconds / TotalDuration.TotalSeconds)) * 100.0, 0, 100)
         : 0;
@@ -77,7 +92,7 @@ public class PomodoroService
     {
         if (IsRunning) Pause();
         else if (State == PomodoroState.Paused) Resume();
-        else StartWork(25);
+        else StartWork(DefaultMinutes);
     }
 
     public void Reset()

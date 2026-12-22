@@ -90,6 +90,53 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void SearchFindsTasksAndNotesOnAnyDay() => wpf.Run(() =>
+    {
+        var (view, service) = Show(DateTime.Today);
+        service.AddTaskWithNaturalLanguage("Dentist in 20 days");
+        service.AddTaskWithNaturalLanguage("Buy paint");
+        service.SetNote(service.Tasks[0], "for the dentist's café, see https://example.com/colors_2 and www.example.org");
+        service.Tasks.Add(new TodoTaskItem { Title = "Old dentist visit", DueTime = DateTime.Today.AddDays(-40), AllDay = true, IsCompleted = true });
+        Call(view, "Search_Click", view, new RoutedEventArgs());
+        var box = (TextBox)view.FindName("SearchBox");
+        Assert.Empty(Rows(view));
+        box.Text = "DENTIST";
+        Assert.Equal("Buy paint,Dentist,Old dentist visit", string.Join(",", Rows(view).Select(r => r.Title)));
+        Assert.StartsWith("EARLIER", Rows(view)[2].DayHeader);
+        Assert.Equal("https://example.com/colors_2", Rows(view)[0].LinkUrl);
+        Capture(view, "search");
+        box.Text = "cafe dentist";
+        Assert.Equal("Buy paint", Assert.Single(Rows(view)).Title);
+        box.Text = "old";
+        Call(view, "GoToDay", Rows(view)[0].Day);
+        Assert.Equal("Old dentist visit", Assert.Single(Rows(view)).Title);
+        Assert.Equal(Visibility.Collapsed, box.Visibility);
+    });
+
+    [Fact]
+    public void ANoteIsSavedAndGoesToTheNextOccurrence() => wpf.Run(() =>
+    {
+        var (view, service) = Show(DateTime.Today, ("Gym", "daily"));
+        var task = service.Tasks[0];
+        Call(view, "OpenNote", task);
+        ((TextBox)view.FindName("NoteBox")).Text = "  Locker 12\nBring shoes ";
+        Capture(view, "note");
+        Call(view, "CloseNote", true);
+        Assert.Equal("Locker 12\nBring shoes", task.Note);
+        Assert.Equal(Visibility.Visible, Rows(view)[0].NoteVisibility);
+        service.ToggleTaskCompleted(task);
+        Assert.Equal(task.Note, service.Tasks[0].Note);
+        service.ToggleTaskCompleted(task);
+        Assert.Same(task, Assert.Single(service.Tasks));
+        Call(view, "OpenNote", task);
+        ((TextBox)view.FindName("NoteBox")).Text = "gone";
+        Call(view, "CloseNote", false);
+        Assert.Equal("Locker 12\nBring shoes", task.Note);
+        service.SetNote(task, " ");
+        Assert.Null(task.Note);
+    });
+
+    [Fact]
     public void TheEndOfASeriesCanBeSet() => wpf.Run(() =>
     {
         var (_, service) = Show(DateTime.Today, ("Water", "daily/2"));

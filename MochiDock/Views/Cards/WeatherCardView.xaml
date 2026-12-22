@@ -56,8 +56,40 @@
                 <!-- Temperature & Wind Speed -->
                 <TextBlock Text="{Binding WeatherDisplayText, FallbackValue='Loading Weather...'}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandReadoutFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,0,2" />
 
-                <!-- Condition Description -->
-                <TextBlock Text="{Binding WeatherConditionText, FallbackValue='Checking forecast...'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                <!-- Condition, UV index and air quality -->
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding WeatherConditionText, FallbackValue='Checking forecast...'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <TextBlock Text="{Binding WeatherInfo.UvText}" ToolTip="{Binding WeatherInfo.UvToolTip}" Margin="12,0,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WeatherInfo.IsUvHigh}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource IslandWarningBrush}"/>
+                                    </DataTrigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding WeatherInfo.AirText}" ToolTip="US air quality index: 0 to 50 is good, above 100 is unhealthy for sensitive people" Margin="12,0,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WeatherInfo.IsAirPoor}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource IslandWarningBrush}"/>
+                                    </DataTrigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </StackPanel>
 
             <!-- Right Side: Refresh Button -->
