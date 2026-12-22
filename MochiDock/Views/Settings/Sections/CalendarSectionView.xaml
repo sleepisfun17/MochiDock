@@ -37,6 +37,9 @@
                 <s:SettingRow Label="Week starts on Monday" Description="Otherwise weeks start on Sunday.">
                     <CheckBox IsChecked="{Binding WeekStartsOnMonday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Second clock" Description="Show the time in another city in the Today card.">
+                    <ComboBox x:Name="SecondClockCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="SecondClock_SelectionChanged" AutomationProperties.Name="Second clock city"/>
+                </s:SettingRow>
                 <s:SettingRow Label="Japan holidays" Description="Mark Japanese public holidays in the calendar.">
                     <CheckBox x:Name="JapanHolidaysCheck" IsChecked="{Binding ShowJapanHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" Checked="HolidayToggle_Changed" Unchecked="HolidayToggle_Changed"/>
                 </s:SettingRow>

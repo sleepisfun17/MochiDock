@@ -185,9 +185,17 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     {
         if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.CountJointLeaveAsDayOff) or nameof(MainViewModel.HolidayListDate) or nameof(MainViewModel.WeekStartsOnMonday))
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
+        else if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.SecondClockCity))
+            UpdateSecondClock();
         else if (e.PropertyName == nameof(MainViewModel.IsTaskInputFocusRequested))
             FocusTaskInputIfRequested();
     }
+
+    private void UpdateSecondClock() => SecondClockText.Text = SecondClock.Text(_owner?.SecondClockCity, DateTimeOffset.Now);
+
+    // The calendar status shares the row and gives way to the clock.
+    private void SecondClock_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        CalendarStatusText.Margin = new Thickness(2, 0, e.NewSize.Width > 0 ? e.NewSize.Width + 12 : 2, 6);
 
     // The quick-add task hotkey asks for the task box. Focus it once the card is laid out (Input priority runs after the
     // window's activation), and clear the request so a later visit to Today does not grab focus again.
@@ -357,6 +365,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         if (_editingTask != null && (_owner == null || !_owner.Tasks.Contains(_editingTask)))
             CancelEdit(rerender: false);
         UpdateEditBanner();
+        UpdateSecondClock();
         if (_owner != null)
         {
             var current = _owner.Tasks.Cast<INotifyPropertyChanged>().ToHashSet();

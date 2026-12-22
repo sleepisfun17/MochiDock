@@ -26,6 +26,7 @@ public partial class CalendarSectionView : SettingsSectionBase
     {
         InitializeComponent();
         PopulateColorCombo(ColorCombo);
+        SecondClockCombo.ItemsSource = SecondClock.Cities.Prepend("Off").ToList();
         Unloaded += (s, e) => Detach();
     }
 
@@ -59,6 +60,8 @@ public partial class CalendarSectionView : SettingsSectionBase
         {
             LoadReminders(ViewModel.Settings);
             LoadPrimaryHoliday(ViewModel.Settings);
+            string city = SecondClock.Normalize(ViewModel.Settings.SecondClockCity);
+            SecondClockCombo.SelectedItem = city.Length == 0 ? "Off" : city;
             FinishedTasksCombo.SelectedIndex = Math.Max(0, FinishedTasks.DayChoices.ToList().IndexOf(ViewModel.Settings.RemoveFinishedTasksAfterDays));
         }
     }
@@ -124,6 +127,12 @@ public partial class CalendarSectionView : SettingsSectionBase
         OverdueCheck.IsEnabled = settings.EnableAgendaReminders;
         foreach (ComboBoxItem item in HiddenFallbackCombo.Items)
             if ((item.Tag as string) == ReminderFallbackPolicy.NormalizeMode(settings.HiddenReminderFallback)) { HiddenFallbackCombo.SelectedItem = item; break; }
+    }
+
+    private void SecondClock_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null || SecondClockCombo.SelectedItem is not string city) return;
+        ViewModel.SecondClockCity = SecondClock.Normalize(city);
     }
 
     // The combo lists FinishedTasks.DayChoices in the same order.

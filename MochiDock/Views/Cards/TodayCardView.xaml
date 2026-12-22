@@ -174,7 +174,8 @@
                 </Border>
 
                 <!-- Row 3: Calendar feed status (click opens Settings when not connected) -->
-                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" Margin="2,0,2,6"
+                <TextBlock Grid.Row="3" x:Name="SecondClockText" HorizontalAlignment="Right" Margin="0,0,2,6" Style="{StaticResource CardCaptionText}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" SizeChanged="SecondClock_SizeChanged"/>
+                <TextBlock Grid.Row="3" x:Name="CalendarStatusText" Text="" HorizontalAlignment="Left" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" Margin="2,0,2,6"
                            Cursor="Hand" Focusable="True" KeyboardNavigation.IsTabStop="True"
                            MouseLeftButtonUp="CalendarStatus_Click" KeyDown="CalendarStatus_KeyDown">
                     <TextBlock.Style>

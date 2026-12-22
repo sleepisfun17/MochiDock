@@ -575,6 +575,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             RefreshCountdowns();
         }
     }
+    public string SecondClockCity { get => _settings.SecondClockCity; set { if (_settings.SecondClockCity == value) return; UpdateSettings(x => x.SecondClockCity = value); OnPropertyChanged(); } }
     public bool CountJointLeaveAsDayOff { get => _settings.CountJointLeaveAsDayOff; set { if (_settings.CountJointLeaveAsDayOff == value) return; UpdateSettings(x => x.CountJointLeaveAsDayOff = value); OnPropertyChanged(); RefreshCountdowns(); } }
 
     /// <summary>Keeps the holiday dates current; null in tests that do not need it.</summary>
