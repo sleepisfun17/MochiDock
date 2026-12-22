@@ -10,6 +10,18 @@ public sealed class SecondLaunchSignalTests
     public void WithoutARunningCopyNothingIsSent() => Assert.False(SecondLaunchSignal.TrySend(_name));
 
     [Fact]
+    public void AClosedCopyIsNeverSignaled()
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            var running = new SecondLaunchSignal(_name);
+            running.Listen(() => { });
+            running.Dispose();
+            Assert.False(SecondLaunchSignal.TrySend(_name));
+        }
+    }
+
+    [Fact]
     public void EverySecondStartReachesTheRunningCopy()
     {
         using var opened = new SemaphoreSlim(0);

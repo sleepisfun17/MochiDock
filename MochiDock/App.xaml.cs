@@ -235,6 +235,10 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // First: from here on a second start must not be told that this copy will open its dock.
+        try { _secondLaunch?.Dispose(); }
+        catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
+        _secondLaunch = null;
         try { (_mainWindow?.DataContext as MochiDock.ViewModels.MainViewModel)?.Updates.Stop(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("App", ex); }
         try { _settingsWindows?.CloseForExit(); }
@@ -259,7 +263,6 @@ public partial class App : System.Windows.Application
 
         try
         {
-            _secondLaunch?.Dispose();
             _exitSignalWait?.Unregister(null);
             _exitSignal?.Dispose();
             _singleInstanceMutex?.ReleaseMutex();
