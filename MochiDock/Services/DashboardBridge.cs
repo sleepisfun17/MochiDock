@@ -186,7 +186,7 @@ public sealed class DashboardBridge : IDisposable
             ? Math.Max(0, MochiDock.Core.PrayerCountdownState.Minutes(nextAt, ps.NowUtc))
             : null;
         var prayer = new DashboardPrayer(
-            NextName: ps?.NextPrayer?.Name ?? "",
+            NextName: _viewModel.NextPrayerLabel,
             NextTime: ps?.NextPrayer?.FormattedTime ?? "",
             MinutesLeft: minsLeft,
             City: _viewModel.WeatherCityDisplay);

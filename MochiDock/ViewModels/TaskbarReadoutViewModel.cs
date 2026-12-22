@@ -21,6 +21,8 @@ public interface ITaskbarReadoutHost : INotifyPropertyChanged
     event Action<SettingsApply>? SettingsChanged;
 
     PrayerSchedule? CurrentPrayerSchedule { get; }
+    /// <summary>The next prayer's name, "Iftar" for Maghrib on a fasted Ramadan day.</summary>
+    string NextPrayerLabel { get; }
     WeatherInfo? WeatherInfo { get; }
     HardwareStats HardwareStats { get; }
     bool IsWorkstationLocked { get; }
@@ -780,7 +782,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         GpuPercent = _sample.GpuPercent, GpuTempC = _sample.GpuTempC,
         RamPercent = _sample.RamPercent, DiskPercent = _sample.DiskPercent,
         NetDownBytesPerSecond = _sample.NetDownBytesPerSecond, NetUpBytesPerSecond = _sample.NetUpBytesPerSecond,
-        PrayerName = _host.CurrentPrayerSchedule?.NextPrayer?.Name ?? "",
+        PrayerName = _host.NextPrayerLabel,
         PrayerTime = _host.CurrentPrayerSchedule?.NextPrayer?.FormattedTime ?? "",
         PrayerRemaining = _host.CurrentPrayerSchedule?.NextPrayerInstant is { } nextAt ? nextAt - DateTimeOffset.UtcNow : null,
         CurrentPrayerName = _host.CurrentPrayerSchedule?.CurrentPrayer?.Name ?? "",
@@ -933,7 +935,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                 if (ps.NextPrayer is { } next)
                 {
                     string daySuffix = string.IsNullOrEmpty(ps.NextPrayerDayText) ? "" : $" {ps.NextPrayerDayText}";
-                    rows.Add(new TaskbarHoverRow($"{next.Name} ({next.FormattedTime}{daySuffix})", ps.CountdownFullText, TaskbarHoverRowKind.KeyValue, Highlight: true));
+                    rows.Add(new TaskbarHoverRow($"{_host.NextPrayerLabel} ({next.FormattedTime}{daySuffix})", ps.CountdownFullText, TaskbarHoverRowKind.KeyValue, Highlight: true));
                 }
 
                 if (ps.HasPeriodBanner)

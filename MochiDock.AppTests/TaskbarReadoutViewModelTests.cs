@@ -38,7 +38,8 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
         public void RaiseWeatherChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(WeatherInfo)));
         public void RaiseDeviceEvents() { DeviceBatteriesChanged?.Invoke(); DeviceBatterySettingsChanged?.Invoke(); }
 
-        public PrayerSchedule? CurrentPrayerSchedule => null;
+        public PrayerSchedule? CurrentPrayerSchedule { get; set; }
+        public string NextPrayerLabel { get; set; } = "";
         public WeatherInfo? WeatherInfo => Weather;
         public HardwareStats HardwareStats { get; } = new();
         public bool IsWorkstationLocked => Locked;
@@ -156,6 +157,23 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
 
         host.RaiseDeviceEvents();   // nothing new to draw: no second change
         Assert.Equal(1, blocksChanged);
+    });
+
+    [Fact]
+    public void ThePrayerBlockUsesTheHostsNameForTheNextPrayer() => wpf.Run(() =>
+    {
+        var schedule = new PrayerSchedule { TimeZoneId = "UTC", Date = DateTime.UtcNow.Date };
+        schedule.Maghrib.Time = new TimeSpan(23, 59, 59);
+        schedule.Isha.Time = new TimeSpan(23, 59, 59);
+        schedule.UpdateCountdown();
+        var host = new FakeHost { CurrentPrayerSchedule = schedule, NextPrayerLabel = "Iftar" };
+        host.Settings.EnablePrayerTimes = true;
+        host.Settings.TaskbarShowPrayer = true;
+        var vm = new TaskbarReadoutViewModel(host);
+        vm.Start();
+
+        Assert.StartsWith("Next prayer: Iftar", Assert.Single(vm.Blocks, b => b.Kind == TaskbarBlockKind.Prayer).Tooltip);
+        vm.Stop();
     });
 
     [Fact]

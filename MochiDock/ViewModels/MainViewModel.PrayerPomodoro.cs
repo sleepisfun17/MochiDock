@@ -207,6 +207,18 @@ public partial class MainViewModel
     /// <summary>"Iftar in 2h 14m · 17:32" at the top of the Prayer card on Ramadan days while the fasting tracker is on; otherwise empty.</summary>
     public string RamadanText => Ramadan is { } next ? next.Line(TimeZoneInfo.FindSystemTimeZoneById(_currentPrayerSchedule!.TimeZoneId)) : "";
 
+    /// <summary>The next prayer's name, or "Iftar" while a fasted Ramadan day waits for its Maghrib. Empty without prayer times.</summary>
+    public string NextPrayerLabel =>
+        _currentPrayerSchedule is { NextPrayer: { } next } schedule
+            ? Ramadan is { Kind: MochiDock.Core.RamadanMoment.Iftar } iftar && iftar.At == schedule.NextPrayerInstant ? iftar.Name : next.Name
+            : "";
+
+    // The last half hour before iftar or imsak borrows the weather's place beside the clock. Only when the badge would really show:
+    // with the Pomodoro timer or a notice in the capsule the weather stays.
+    private bool IsRamadanBadgeDue =>
+        (_settings?.ShowPrayerInCapsule ?? true) && Ramadan?.Badge != null && _currentPrayerSchedule?.NextPrayer != null &&
+        !IsPomodoroInMainPill && !IsStatsShownInCapsule && !IsHardwareNoticeVisible;
+
     private DateTimeOffset? _lastImsakReminder;
 
     // Called once a minute. Chosen by the user for the time before dawn, so quiet hours do not hold it; a snooze does.
@@ -368,7 +380,7 @@ public partial class MainViewModel
 
     private readonly MochiDock.Core.PrayerCountdownState _prayerCountdown = new();
     public bool IsPrayerReminderVisible => _settings.EnablePrayerTimes && _settings.EnablePrayerPreNotification && _settings.ShowPrayerInCapsule && !_isWorkstationLocked && !IsNotificationInMainPill && ShouldShowNotification("Prayer") && CurrentPrayerSchedule?.NextPrayerInstant is { } at && _prayerCountdown.Evaluate($"{CurrentPrayerSchedule.Latitude}|{CurrentPrayerSchedule.Longitude}|{CurrentPrayerSchedule.NextPrayer?.Name}|{at:O}", at, CurrentPrayerSchedule.NowUtc);
-    public string PrayerReminderText => CurrentPrayerSchedule?.NextPrayerInstant is { } at ? $"{(Ramadan is { Kind: MochiDock.Core.RamadanMoment.Iftar } iftar && iftar.At == at ? iftar.Name : CurrentPrayerSchedule.NextPrayer?.Name)} {MochiDock.Core.PrayerCountdownState.Minutes(at, CurrentPrayerSchedule.NowUtc)} min" : "";
+    public string PrayerReminderText => CurrentPrayerSchedule?.NextPrayerInstant is { } at ? $"{NextPrayerLabel} {MochiDock.Core.PrayerCountdownState.Minutes(at, CurrentPrayerSchedule.NowUtc)} min" : "";
     public void AcknowledgePrayerCountdown() { _prayerCountdown.Acknowledge(); NotifyPrayerPresentation(); }
 
     private DateTimeOffset _prayerArrivalUntil;
@@ -447,8 +459,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(RamadanText));
     }
     /// <summary>
-    /// The next prayer is shown as a badge beside the resting clock (crescent, "Fajr 4h 12m") when weather is not in the capsule. The
-    /// clock always stays: the badge takes the weather's place, never the time's. Anything that takes the capsule (media,
+    /// The next prayer is shown as a badge beside the resting clock (crescent, "Fajr 4h 12m") when weather is not in the capsule, and in
+    /// the last half hour before iftar or imsak also in place of the weather. The clock always stays: the badge takes the weather's place, never the time's. Anything that takes the capsule (media,
     /// notifications, the Pomodoro timer, a meeting, the prayer reminder or arrival, a hardware notice, pinned stats) hides it.
     /// </summary>
     public bool IsPrayerBesideClock =>
