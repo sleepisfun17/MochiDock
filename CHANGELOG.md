@@ -4,7 +4,24 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
-## [0.22.0]
+## [0.23.0] - 2026-12-22
+
+### Added
+
+- **What's New page:** Settings > **What's New** lists the changes of every version, newest first, with your installed version open and a search box. It works without internet. **What's new** in Updates & Data, and **Release notes** and **Full notes** in the dock, open it.
+
+### Changed
+
+- **Update pop-up:** it lists every change with a short description, also those of versions you skipped, and grows to fit them. It scrolls only when it reaches the height of the screen.
+- The "Updated to" banner says how many more changes there are.
+- **Settings search:** it also finds a page by related words, such as "ocr" or "qadha". A page found that way is listed after the matching settings.
+- Opening a Settings page from the dock or the tray scrolls the sidebar to that page.
+
+### Fixed
+
+- The buttons of the "Updated to" banner looked like plain text in the Matcha theme.
+
+## [0.22.0] - 2026-12-22
 
 ### Added
 
@@ -23,7 +40,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - The clock in the capsule was cut off when neither the weather nor the next prayer was shown beside it.
 
-## [0.21.0]
+## [0.21.0] - 2026-12-22
 
 ### Added
 
@@ -37,7 +54,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - The Weather card no longer waits for the air quality, which could hold it back for up to 10 seconds.
 
-## [0.20.0]
+## [0.20.0] - 2026-12-22
 
 ### Added
 
@@ -51,7 +68,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - A finished task without a date, or one finished late, now stays crossed out in the list on the day you finished it. Before, it vanished from Today and could not be unticked.
 
-## [0.19.0]
+## [0.19.0] - 2026-12-22
 
 ### Added
 
@@ -65,7 +82,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - Reloading or importing settings now also updates the Prayer card's fasting switch.
 
-## [0.18.0]
+## [0.18.0] - 2026-12-22
 
 ### Added
 
@@ -80,7 +97,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - With weather in the capsule, the Ramadan countdown now takes the weather's place beside the clock for the last 30 minutes before iftar and imsak, then the weather returns.
 - On a fasted Ramadan day the taskbar and the local dashboard pipe call the next prayer Iftar instead of Maghrib.
 
-## [0.17.0]
+## [0.17.0] - 2026-12-22
 
 ### Added
 
@@ -96,7 +113,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - Turning notification access off in Windows no longer clears the Discord messages shown in the dock as if they had been read.
 
-## [0.16.0]
+## [0.16.0] - 2026-12-22
 
 ### Added
 
@@ -114,7 +131,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - Updated MailKit to 5.2.0, which includes security fixes for reading email, and ZstdSharp to 0.9.1.
 
-## [0.15.6]
+## [0.15.6] - 2026-12-22
 
 ### Fixed
 
@@ -128,13 +145,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Weather:** the location is looked up once per run instead of at every refresh.
 - **Logs and Health:** routine activity is no longer counted as an issue, PCs without a built-in display no longer log a brightness warning each time, and email subjects, senders and reminder titles are no longer written to the log.
 
-## [0.15.5]
+## [0.15.5] - 2026-12-22
 
 ### Fixed
 
 - **Mailspring:** the newest email already seen is now tracked per account, so mail from an account that syncs late is no longer skipped because another account has something newer.
 
-## [0.15.4]
+## [0.15.4] - 2026-12-22
 
 ### Fixed
 
@@ -142,7 +159,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **AI agent status:** every recently active session is followed, not only the newest one per tool, so two busy sessions no longer raise false "finished" notices. Antigravity conversations have their own identity and are no longer named "logs". A watched folder that is deleted and recreated is picked up again without a restart.
 - **AI token totals:** session logs over 4 MB are no longer skipped, which undercounted long sessions. Each log is now read only from where the last read ended, and yesterday's tokens no longer stay under "today" when a log has not changed.
 
-## [0.15.3]
+## [0.15.3] - 2026-12-22
 
 ### Fixed
 
@@ -151,7 +168,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
   - **AI agent activity:** replaced 2-second recursive directory walks with `FileSystemWatcher` tracking, added a `(LastWriteTimeUtc, Length)` transcript tail cache, added file length to Cursor/Codex DB signatures, and added an overlap guard plus restart re-seed in `AiAgentActivityService`.
   - **AI usage scans:** stopped Claude Desktop cache scanning once entries fall outside the 30-minute freshness cutoff, limited Codex local token scans to the last 8 date folders, and skipped non-transcript Antigravity subdirectories (`browser_recordings`, `scratch`, `code_tracker`, `implicit`).
 
-## [0.15.2]
+## [0.15.2] - 2026-12-21
 
 ### Added
 
@@ -163,7 +180,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Compact Today rows:** the three always-visible task buttons are one `⋯` button (Edit, Snooze, Mark done, Delete; the same menu as right-click) that is faint until the row is hovered, and a task without a time no longer reserves the empty time column.
 - The AI provider logos are now covered by the trademark notice in `THIRD-PARTY-NOTICES.txt`, and the release workflow comment no longer says it creates a draft.
 
-## [0.15.1]
+## [0.15.1] - 2026-12-21
 
 ### Added
 
@@ -176,7 +193,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Taskbar AI status dot:** smaller `•` dot rendered in green (working) or amber (waiting for input).
 - **Today card readability:** wrapped task/event titles onto 2 lines and wrapped the time column onto two compact stacked lines so titles and details have more room.
 
-## [0.15.0]
+## [0.15.0] - 2026-12-21
 
 ### Added
 
@@ -187,7 +204,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Live AI agent activity:** zero-setup, read-only, mtime-gated watcher across Cursor, Codex, Claude Code, and Antigravity (IDE, `agy` CLI, and T3 Code) with `● Working` / `● Waiting for input` badges on the AI usage card, a right-side status dot in the collapsed capsule, and capsule finish/waiting notices.
 - **Taskbar AI usage block:** optional `AI usage` block in **Settings → Taskbar** (linked from **Settings → AI Usage → Show on taskbar**) showing remaining `%` for the top two providers with a live `●` working/waiting indicator and click-to-open **AI usage**.
 
-## [0.14.0]
+## [0.14.0] - 2026-12-20
 
 ### Added
 
@@ -197,14 +214,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Taskbar readout redraw:** switching the prayer alert style or the pulse state now redraws the readout immediately instead of waiting for the text to change.
 
-## [0.13.2]
+## [0.13.2] - 2026-12-20
 
 ### Added
 
 - **Primary holiday country:** when both Japan and Indonesia holidays are enabled in **Settings → Calendar → Display**, choose a primary country (`Both (treat equally)`, `Japan (local days off)`, or `Indonesia (local days off)`). Primary holidays stay bold red and count for fasting/Qadha day-off logic; secondary reference holidays keep their normal weekday color with a muted amber dot.
 - **Privacy Screen PIN prompt OLED protection:** the PIN unlock overlay now shifts position on open (and every 45 seconds while active) using the same drift bounds as the screensaver, and automatically clears and hides after 15 seconds of inactivity in both normal and pure-black modes.
 
-## [0.13.1]
+## [0.13.1] - 2026-12-20
 
 ### Added
 
@@ -221,19 +238,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - Fixed the Prayer card gear button being hidden when the Fasting Tracker is off.
 - Fixed Quick Settings **Alerts → Notify**, **Mute**, and **Look → Theme** rows transiently wrapping onto an extra line while the dock opens.
 
-## [0.13.0]
+## [0.13.0] - 2026-12-19
 
 ### Added
 
 - The AI usage card estimates how much of the weekly limit one full 5-hour window costs (for example `5h ≈ 9% of weekly · 3.1 full windows left`) for Claude Code, Codex and Antigravity. It is measured from how your own 5-hour and weekly bars move together, using readings kept in `ai-limit-history.json` for 30 days, and appears once there is enough movement.
 
-## [0.12.1]
+## [0.12.1] - 2026-12-19
 
 ### Fixed
 
 - The Claude Code `Tokens today` and `Tokens (7d)` lines counted each assistant message several times, because Claude Code repeats a message's full usage on every content-block line of its log. Each message is now counted once per log file.
 
-## [0.12.0]
+## [0.12.0] - 2026-12-19
 
 ### Added
 
@@ -245,7 +262,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - AI usage no longer shows `Error 429` when a provider rate-limits usage reads (seen with Claude Code). The card keeps the last good bars marked `Rate-limited, as of HH:mm`, backs off for 2 to 15 minutes (honoring `Retry-After`), falls back to the Claude app's usage history when there is no earlier reading, and spaces manual Claude refreshes 60 seconds apart.
 
-## [0.11.0]
+## [0.11.0] - 2026-12-18
 
 ### Added
 
@@ -261,7 +278,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - Increased the Clipboard card height from 250 to 360 DIPs so more items fit without clipping.
 - UI consistency cleanup: named display `FontSize` tokens in `TypographyResources.xaml` and shared combo-box helpers in `TaskbarSectionView`.
 
-## [0.10.0]
+## [0.10.0] - 2026-12-18
 
 ### Fixed
 
@@ -287,7 +304,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - Quick settings on a PC with one display: the display button sat above its **Display** label; the "Only one display connected" note is now beside the button.
 
 
-## [0.9.0]
+## [0.9.0] - 2026-12-17
 
 ### Added
 
@@ -307,13 +324,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - The **Pin dock open** checkbox in quick settings. The pin button in the dock header and the tray item do the same.
 
-## [0.8.1]
+## [0.8.1] - 2026-12-16
 
 ### Fixed
 
 - FX rate values on the FX rates tiles were drawn at 12 pt instead of 17 pt since the rolling-number change; they are back to their original size.
 
-## [0.8.0]
+## [0.8.0] - 2026-12-15
 
 ### Added
 
@@ -332,7 +349,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - Security and P/Invoke hardening across `UpdateInstaller`, `DeElevatedProcessLauncher`, `ShellLaunchPolicy`, `OutlookHelperHost`, and `MailCredentialStore`.
 - UI motion regressions in `TaskbarHoverCardWindow`, `CardSelectionMotion`, `RefreshFeedback`, `StaggerMotion`, and `ListReflow`.
 
-## [0.7.3-beta]
+## [0.7.3-beta] - 2026-12-15
 
 ### Changed
 
@@ -343,7 +360,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - A failing selection animation on the Email, Discord, WhatsApp or Apps cards no longer closes MochiDock; it is logged instead.
 
-## [0.7.2-beta]
+## [0.7.2-beta] - 2026-12-15
 
 ### Added
 
@@ -355,13 +372,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Dock closing while a pop-up is open**: moving the mouse to a confirmation or message from the dock no longer closes the dock, and those pop-ups now appear just under it.
 - **Stats pages no longer cut off at the bottom**: removed the extra minimum height on Network's "Last minute" box and compacted Games' "In front" telemetry into a 2×3 grid so recent sessions fit without hidden scrolling.
 
-## [0.7.1-beta]
+## [0.7.1-beta] - 2026-12-14
 
 ### Changed
 
 - **Pop-ups in MochiDock's own style**: the update prompt, confirmations and error messages follow your theme and show your mascot, instead of the plain Windows box. The update prompt lists what's new, with **Update now** and **Not now**. The "already running" and startup-error messages are unchanged.
 
-## [0.7.0-beta]
+## [0.7.0-beta] - 2026-12-14
 
 ### Added
 
@@ -390,26 +407,26 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Drop-downs and tooltips too big at a larger Interface size**: at 125% they showed at about 156% because the zoom was applied twice, and drop-down lists came out wider than their box. They now match the rest of the dock and the Settings window.
 - **Outlook helper failing over and over (portable and source builds)**: these copies held an incomplete `MochiDock.OutlookHelper.exe` beside the app, which MochiDock started instead of the complete one in `OutlookHelper\`. It failed about every 80 seconds, filling the Windows Application log, and no Outlook mail arrived. Only a complete helper is started now. If it keeps failing, MochiDock tries five times with growing pauses, then stops and says so in **Settings → Health**. The installed version was not affected by the incomplete copy.
 
-## [0.6.9-beta]
+## [0.6.9-beta] - 2026-12-12
 
 ### Fixed
 
 - **YouTube thumbnails cut off**: the Media card showed only the left side of a YouTube thumbnail. The art is now centered in a tile whose width follows its shape: wider for videos (with only a little trimmed from each side, so the audio output name still fits), narrower for Shorts, square for album covers. The audio output button's tooltip shows the full device name.
 
-## [0.6.8-beta]
+## [0.6.8-beta] - 2026-12-12
 
 ### Added
 
 - **More for dashboards on the local dashboard pipe**: besides media, system and the capsule text, dashboards now also get the weather, your FX pairs with their 24-hour change, the next prayer, today's remaining events, AI usage and the Pomodoro timer. They can start, pause and reset the Pomodoro, and ask for one FX pair's 7-day, 1-month or 1-year chart. The pipe is still off by default (**Settings → Updates & Data → Local dashboard pipe**) and only your own Windows account can connect; with it on, today's event titles are part of what it shares.
 
-## [0.6.7-beta]
+## [0.6.7-beta] - 2026-12-12
 
 ### Fixed
 
 - **AI usage rows in one order**: every card in the AI usage tab now lists its limits shortest first (5 hours, then 7 days, then month). Antigravity used to show 7 days before 5 hours while Claude Code showed the reverse.
 - **Antigravity keeps its last reading when closed**: MochiDock saves each live Antigravity reading, and while the IDE is closed the card shows it as "Last seen HH:mm" in a grey chip, after a MochiDock restart too, with the renewal countdowns still running. Before, it fell back to figures without the 7-day and 5-hour limits and could still be marked "Live". A saved reading never triggers low-usage alerts.
 
-## [0.6.6-beta]
+## [0.6.6-beta] - 2026-12-12
 
 ### Added
 
@@ -419,7 +436,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Long romanized lyric lines scroll**: the romanized reading under a lyric line in the capsule now scrolls with the line's timing instead of being cut off with "…".
 
-## [0.6.5-beta]
+## [0.6.5-beta] - 2026-12-10
 
 ### Fixed
 
@@ -429,19 +446,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Network usage totals**: the Stats Network page shows what you downloaded and uploaded today, this month, this year and in total (with the date it started), kept as one small row per day. Traffic while MochiDock is not running is not counted. **Settings → Updates & Data → Reset usage totals** starts them over.
 
-## [0.6.4-beta]
+## [0.6.4-beta] - 2026-12-09
 
 ### Changed
 
 - **Network speed unit in the Stats card**: the Stats card's network speeds, peaks and chart scale now follow **Settings → Taskbar → Network speed unit**, so choosing Bits shows Mb/s (as internet speeds are quoted) on both the taskbar and the Stats card. Disk speeds and data totals stay in bytes.
 
-## [0.6.3-beta]
+## [0.6.3-beta] - 2026-12-09
 
 ### Fixed
 
 - **Settings reset after a Windows shutdown**: if Windows ended MochiDock while it was saving, `settings.json` could be left missing and MochiDock started with default settings. Saves now swap the file in one step, settings are saved as soon as Windows announces shutdown, and a missing or damaged file is restored from the newest good copy.
 
-## [0.6.2-beta]
+## [0.6.2-beta] - 2026-12-08
 
 ### Added
 
@@ -459,7 +476,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **An older daily rate replacing a newer one**: the daily backup rates now fill in only pairs that Yahoo Finance could not fetch, and never replace a newer rate. Failed FX checks are written to the log.
 - **Tab names sitting above their descriptions** in Settings → Tabs & Modules.
 
-## [0.6.1-beta]
+## [0.6.1-beta] - 2026-12-07
 
 ### Added
 
@@ -469,7 +486,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Header "⋯" menu staying visible after disabling tabs**: the overflow cutoff no longer charges the extra active "⋯" pill width when all enabled tabs fit without a More button, and wide strip labels no longer inflate the reserve for shorter overflow tabs.
 
-## [0.6.0-beta]
+## [0.6.0-beta] - 2026-12-07
 
 ### Added
 
@@ -524,7 +541,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Week in review notice shown twice**: changing when the week starts mid-week no longer shows that week's review notice a second time.
 - **UI/UX consistency, accessibility and mixed-DPI polish**: unified primary/secondary button and Room accessory chip sizing, Matcha contrast and live theme redraws, PerMonitorV2 mixed-DPI window scaling, keyboard focus and activation across cards and controls, declarative Media per-app volume mixer, Weather loading/unavailable states and `Change city` alignment, WhatsApp send safety, and Downloads error and cancel feedback.
 
-## [0.5.19-beta]
+## [0.5.19-beta] - 2026-12-04
 
 ### Added
 
@@ -564,7 +581,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Code analysis**: package versions live in one `Directory.Packages.props`, the recommended .NET analyzers run on every build, and CI fails on any new analyzer warning (`.editorconfig` lists the rules whose existing hits are still to be fixed).
 - **Reproducible builds**: `global.json` pins the .NET SDK, NuGet versions are locked in `packages.lock.json` (CI and release restore with `--locked-mode`), GitHub Actions are pinned to commit SHAs, Dependabot proposes weekly updates, CI reports code coverage and fails below 85 % for `MochiDock.Core`, and a `MochiDock.sln` builds and tests everything from the root.
 
-## [0.5.18-beta]
+## [0.5.18-beta] - 2026-12-04
 
 ### Added
 
@@ -581,7 +598,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Dynamic Banner Window Height**: `MainWindow` now dynamically expands for visible top banners (`FirstRunWelcomeBanner`, `UpdateBanner`, `WhatsNewBanner`) so tall cards like **FX Rates** and **File Shelf** are never clipped at the bottom.
 - **WhatsApp Send Button & Smooth Beak Tracking**: matched the WhatsApp **Send** button height (`30` DIPs) to the reply box, and disabled layout rounding on `FaceExtras` and `PenguinBeak` for smooth sub-pixel gaze tracking.
 
-## [0.5.17-beta]
+## [0.5.17-beta] - 2026-12-03
 
 ### Added
 
@@ -597,7 +614,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Downloads "Show file" Selection**: fixed **Show file** to highlight the downloaded file directly in File Explorer instead of opening the Documents folder on paths with spaces.
 
-## [0.5.16-beta]
+## [0.5.16-beta] - 2026-12-03
 
 ### Added
 
@@ -618,13 +635,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **WhatsApp Draft & Target Routing**: drafts are now isolated per `(DeviceId, ChatJid)` and quick replies/reactions stay anchored to the active chat even when other conversations receive updates.
 - **Core Reliability & Timing**: fixed `yt-dlp` output verification in `DownloadsCardView`, serialized game-capture transitions and exit flush, fixed stale weather/prayer state on city changes, moved Mailspring polling off the UI thread with composite `(date, id)` pagination, fixed calendar ETag date rollover, added Phone Drop idle batch expiry and download chunk timeouts, and tightened Pomodoro/Script Reader/FX 24h delta accuracy.
 
-## [0.5.15-beta]
+## [0.5.15-beta] - 2026-12-02
 
 ### Changed
 
 - **Unified Audio Output Switch Notice**: changing the default playback device from anywhere (Windows taskbar, plugging in headphones/Bluetooth, Media card, or `Ctrl+Alt+A`) now shows a speaker icon and `Audio · <Device Name> (<vol>%)` (or `(Muted)`) in the capsule without being overwritten by the volume bar, refreshes the Media card output label automatically, and peeks cleanly in Auto-hide modes.
 
-## [0.5.14-beta]
+## [0.5.14-beta] - 2026-12-01
 
 ### Added
 
@@ -640,7 +657,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Per-App Volume Mixer session detection**: fixed Core Audio COM interop (`IAudioSessionEnumerator` IID typo, flat vtable layout with `[ComImport]`, shared `MMDeviceEnumeratorComObject` RCW) and added `eCommunications` endpoint lookup so active apps and System Sounds appear reliably (including over RDP).
 
-## [0.5.13-beta]
+## [0.5.13-beta] - 2026-12-01
 
 ### Added
 
@@ -653,7 +670,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Smooth auto-hide & peek animations**: slides up/fades out when auto-hiding and slides down/fades in when peeking (Privacy Screen and fullscreen games remain instant).
 - **Dev publish script (`scripts/publish.ps1`)**: skips creating a Desktop shortcut by default so the installed release `MochiDock.lnk` is never overwritten; passing `-CreateShortcut` creates `MochiDock (Dev).lnk`.
 
-## [0.5.12-beta]
+## [0.5.12-beta] - 2026-12-01
 
 ### Added
 
@@ -665,7 +682,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Unfilled `0%` wireless battery guard**: treats sudden `0%` readings from waking or newly-seen non-charging wireless devices as unknown (`—`) unless the device was previously observed below `10%`.
 
-## [0.5.11-beta]
+## [0.5.11-beta] - 2026-12-01
 
 ### Added
 
@@ -680,14 +697,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Task editing & active dock protection**: keeps the dock open while editing a task in **Today** or typing in an active dock input, and stops incoming WhatsApp, Email, Discord, and App notifications from switching tabs while the dock is already expanded.
 
-## [0.5.10-beta]
+## [0.5.10-beta] - 2026-11-29
 
 ### Fixed
 
 - **Unified Kuro & Shiro head + ears outline**: replaced the separate squircle border, ear strokes, and ear-base cover-up patches with one continuous closed vector contour (`CatOutline`) so the head and ears share a seamless outline at every scale.
 - **Desktop Companion clipping & click-through margin**: removed the 1%-alpha hit-test background around the companion so empty space passes clicks through to underlying windows, and scaled the transparent overflow margin with companion size (`Small` / `Medium` / `Large`) so cat ears, tail, glow, squish, and bounce are never cropped during animations.
 
-## [0.5.9-beta]
+## [0.5.9-beta] - 2026-11-29
 
 ### Added
 
@@ -699,7 +716,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **24-hour Weather hourly forecast**: formatted hourly forecast labels as `HH:mm` (`19:00`, `09:00`) in both the **Weather** card and the **Taskbar Weather** hover card to match MochiDock's 24-hour clock.
 - **Compact CPU name in Stats → CPU**: shortened the CPU brand string under **DETAILS** (e.g., `Intel Core i9-13900KF`) with 2-line wrapping so it doesn't clip, while keeping the full raw string in tooltips and the Taskbar hover card.
 
-## [0.5.8-beta]
+## [0.5.8-beta] - 2026-11-29
 
 ### Added
 
@@ -711,7 +728,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Gaming FPS capsule weather**: kept weather visible in the gaming FPS capsule while Spotify, YouTube, or browser media is playing (`IsWeatherInGamingReadout`).
 
-## [0.5.7-beta]
+## [0.5.7-beta] - 2026-11-28
 
 ### Added
 
@@ -729,7 +746,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Selected-date task registration**: adding a task while viewing another calendar date now attaches clock times to that selected date and creates date-only all-day tasks (`TodoTaskItem.AllDay`) instead of defaulting to today.
 - **CheckBox, RadioButton, and Prayer arc concentric dot centering**: fixed `ModernDarkCheckBox` and `ModernDarkRadioButton` (`8 × 8` inner dot on pixel-snapped `16 × 16` container) and disabled layout rounding on `PrayerCardView.ArcCanvas` so concentric dots stay centered across DPIs, and tied the ongoing Fard ring strictly to the active Fard period.
 
-## [0.5.6-beta]
+## [0.5.6-beta] - 2026-11-27
 
 ### Fixed
 
@@ -740,7 +757,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Refreshed documentation & visual assets**: regenerated all four 38-mood mascot sheets, refreshed the live Visual Tour card screenshots, and updated `README.md` and `tools/verify/verify-mascot.ps1`.
 
-## [0.5.5-beta]
+## [0.5.5-beta] - 2026-11-26
 
 ### Added
 
@@ -754,7 +771,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Calendar Meeting mood accuracy**: non-meeting timed events (such as errands or appointments) no longer trigger the Meeting headset/mic face unless they have a conferencing link, meeting keyword, or explicit user tag.
 - **Prayer countdown sync (taskbar vs. compact dock)**: aligned taskbar `FormatPrayerRemaining` and `PrayerSchedule.CountdownText` to round whole minutes up like the compact dock reminder (`PrayerCountdownState.Minutes`), eliminating the 1-minute difference and refreshing immediately across the `<1m` boundary.
 
-## [0.5.4-beta]
+## [0.5.4-beta] - 2026-11-26
 
 ### Added
 
@@ -773,13 +790,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Notification mute suppression**: muted, snoozed, and quiet-hours notifications no longer re-enter the capsule/takeover queue after WhatsApp read receipts or message switches, and toggling mute immediately clears already-queued items while still keeping incoming messages stored in their tabs.
 - **Stats > Games playtime clipping**: made the left column scrollable and moved **PLAYTIME** above **FPS** so Today, This week, and per-game playtime rows are not cropped.
 
-## [0.5.3-beta]
+## [0.5.3-beta] - 2026-11-26
 
 ### Changed
 
 - **Shiro & Kuro cat silhouette**: raised and sharpened the cat ears, seamlessly blended the ear bases into the head, added a subtle cat nose, `:3` mouth, and cheek whiskers (following gaze and spin) for Shiro and Kuro, enriched Shiro's inner-ear pink, and added a soft cool-white ear/tail halo for Shiro on dark themes.
 
-## [0.5.2-beta]
+## [0.5.2-beta] - 2026-11-25
 
 ### Fixed
 
@@ -787,7 +804,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Resting `↑` update dot & expanded `UpdateBanner` layout**: measured the persistent `↑` update indicator alongside the weather badge so it no longer crowds the clock, and reserved height for `UpdateBanner` so short expanded cards are not clipped.
 - **Update confirmation prompt**: owned the confirmation dialog to `MainWindow` and paused auto-collapse while it is open so it never hides behind the topmost dock; shortened periodic background update checks from 12 hours to 4 hours.
 
-## [0.5.1-beta]
+## [0.5.1-beta] - 2026-11-25
 
 ### Added
 
@@ -803,7 +820,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - Fixed taskbar hover cards spilling onto a stacked bottom second monitor or adjacent display by clamping placement strictly above a bottom taskbar (or below a top taskbar) inside that taskbar's own monitor bounds.
 
-## [0.5.0-beta]
+## [0.5.0-beta] - 2026-11-25
 
 ### Added
 
@@ -821,13 +838,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - The README no longer pins an old version in its beta note and reflects verified hardware testing across laptop NVIDIA GPU, desktop AMD GPU, and Intel iGPU configurations.
 - Fixed a crash when opening the Taskbar settings page caused by a missing `DynamicResource IslandFocusVisual` reference inside `SettingsExpander`.
 
-## [0.4.1-beta]
+## [0.4.1-beta] - 2026-11-25
 
 ### Fixed
 
 - **Taskbar weather icon day/night matching**: daytime Clear Sky now uses the cloud-sun icon (`⛅`) to match the Weather tab, and nighttime Clear Sky switches to a crescent moon (`🌙`) using Open-Meteo's `is_day` indicator.
 
-## [0.4.0-beta]
+## [0.4.0-beta] - 2026-11-24
 
 ### Added
 
@@ -844,7 +861,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Live memory readout**: memory usage now reads live from Windows instead of the last garbage collection.
 - **Taskbar prayer countdown stability**: stopped the taskbar prayer block from flashing or flipping between `Fajr xx:xx` and `in xxh xxm` on 1-second ticks after Isha.
 
-## [0.3.1-beta]
+## [0.3.1-beta] - 2026-11-24
 
 ### Changed
 
@@ -854,7 +871,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **The open dock no longer closes right after dismissing a notification**: when a dismissed notification (or Clear all) made the dock shorter, the still cursor ended up outside it and the dock closed at once. It now stays open until you move the mouse away, or for a few seconds.
 
-## [0.3.0-beta]
+## [0.3.0-beta] - 2026-11-23
 
 ### Added
 
@@ -870,7 +887,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Volume after changing the audio output**: scrolling on the capsule or the volume bar sometimes stopped working right after switching the output (speakers, a Bluetooth headset). The audio endpoint is now rebuilt off Windows' notification thread without holding a lock during the audio calls, a dead endpoint is rebuilt and the call retried once, and a failed read no longer shows an invented 50.
 
-## [0.2.2-beta]
+## [0.2.2-beta] - 2026-11-23
 
 ### Fixed
 
@@ -878,13 +895,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Outlook helper on PCs without Outlook**: when classic Outlook is not installed, MochiDock no longer starts the helper at all; it looks again every 10 minutes.
 - **Welcome banner**: **Got it** always hides the banner, also after settings were imported while it was showing.
 
-## [0.2.1-beta]
+## [0.2.1-beta] - 2026-11-23
 
 ### Fixed
 
 - **Welcome banner**: the first-run welcome banner no longer cuts off the bottom of the open card. After importing or reloading settings the banner could stay on screen while the dock sized itself as if it were gone; the dock now leaves room for the banner that is actually shown and re-sizes when it appears, disappears or rewraps.
 
-## [0.2.0-beta]
+## [0.2.0-beta] - 2026-11-23
 
 ### Added
 
@@ -916,7 +933,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Upgrades**: the installer stops OutlookHelper and the WhatsApp engine before replacing files.
 - **Stability**: fixes across the audio device reader, media sessions, the update download, lyrics fetching, FPS capture, the hardware sensors, WhatsApp message handling, Phone Drop, global hotkeys, wireless battery reads and weather parsing.
 
-## [0.1.5-beta]
+## [0.1.5-beta] - 2026-11-22
 
 ### Added
 
@@ -927,7 +944,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Wireless batteries**: Arbiter Studio Akitsu mice (Akitsu, Akitsu 3950, Akitsu Medium) are now named as such instead of "LAMZU wireless mouse", and the cable and receiver show as one device.
 - **Email**: **Open Mail** on the game-session and welcome-back summary opens the newest mail where it came from (Mailspring, the account's web inbox or Outlook), like the Email card's Open. It used to start a `mailto:` link, which made Mailspring and other mail apps open an empty new message.
 
-## [0.1.4-beta]
+## [0.1.4-beta] - 2026-11-21
 
 ### Added
 
@@ -937,7 +954,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Settings window**: each section keeps its own scroll position when you switch between sections.
 
-## [0.1.3-beta]
+## [0.1.3-beta] - 2026-11-21
 
 ### Added
 
@@ -949,7 +966,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - **Gmail link**: opening a Gmail notice in the browser no longer ends on Gmail's "Temporary Error (404)" page; the account is now passed in a form Gmail reads.
 - **Email settings**: a connected mail account now lines up with the rows below it (the address no longer floats in the middle of the row).
 
-## [0.1.2-beta]
+## [0.1.2-beta] - 2026-11-21
 
 ### Added
 
@@ -973,7 +990,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 - The Weather card's hourly forecast was labelled in GMT (Open-Meteo's default) instead of your local time; the three-day forecast now follows the city's own days.
 - Locking the PC did not reset the missed Discord count, so an old count could reappear in the next summary.
 
-## [0.1.1-beta]
+## [0.1.1-beta] - 2026-11-20
 
 ### Added
 
@@ -991,7 +1008,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - The mood sheets in the README are labelled grids of every face, the same on both themes, and the user guide explains what makes each one appear.
 
-## [0.1.0-beta]
+## [0.1.0-beta] - 2026-11-20
 
 First public release.
 

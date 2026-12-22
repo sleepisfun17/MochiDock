@@ -18,8 +18,14 @@ internal static class CardPicture
         frame.Arrange(new Rect(0, 0, 620, height));
         card.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
         frame.UpdateLayout();
+        Save(frame, 620, height, name);
+    }
+
+    /// <summary>Saves a picture of an element that is already laid out, when MOCHIDOCK_CAPTURE names a folder.</summary>
+    public static void Save(FrameworkElement frame, double width, double height, string name)
+    {
         if (Environment.GetEnvironmentVariable("MOCHIDOCK_CAPTURE") is not { Length: > 0 } folder) return;
-        var bitmap = new RenderTargetBitmap(930, (int)(height * 1.5), 144, 144, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap((int)(width * 1.5), (int)(height * 1.5), 144, 144, PixelFormats.Pbgra32);
         bitmap.Render(frame);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));

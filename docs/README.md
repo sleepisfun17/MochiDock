@@ -15,7 +15,7 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `GOWA/` | `readme.md` only; the pinned WhatsApp engine is downloaded on demand to `%LocalAppData%\MochiDock\GOWA\bin\` (never package session storage) |
 | `installer/` | Inno Setup script (`MochiDock.iss`) and notes |
 | `scripts/` | Portable publish and installer build scripts (`build_and_publish.bat`, `build_installer.bat`, `publish.ps1`) and `release-notes.ps1`; run from anywhere |
-| `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request), `docs.yml` (link and whitespace check for documentation) and `release.yml` (installer and draft release on a `v*` tag) |
+| `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request), `docs.yml` (link and whitespace check for documentation) and `release.yml` (installer and release on a `v*` tag) |
 | `tools/` | Render harnesses (`verify/verify-*.ps1`), icon/capture scripts, GOWA server and relay helpers |
 | `docs/` | This file, [`ROADMAP.md`](ROADMAP.md) (open work, pending runtime checks, known limits), [`USER_GUIDE.md`](USER_GUIDE.md), README images (`images/`) and GIFs (`media/`) |
 | `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
@@ -134,10 +134,10 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 ## Releasing a version
 
-1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md`.
+1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
 3. Commit, tag `v<version>` (for example `v0.2.0-beta`) and push `main` and the tag.
-4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and creates a **draft** release (a normal release, not a pre-release, also for a `-beta` version, so it becomes the Latest release when published) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). Review and publish the draft by hand. To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
+4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist
 

@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Version, [string]$Setup)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $lines = Get-Content (Join-Path $repo 'CHANGELOG.md')
-$start = [Array]::FindIndex($lines, [Predicate[string]]{ param($l) $l -eq "## [$Version]" })
+$start = [Array]::FindIndex($lines, [Predicate[string]]{ param($l) $l -match "^## \[$([regex]::Escape($Version))\]( - \d{4}-\d{2}-\d{2})?\s*$" })
 if ($start -lt 0) { throw "CHANGELOG.md has no '## [$Version]' section." }
 $end = [Array]::FindIndex($lines, $start + 1, [Predicate[string]]{ param($l) $l -like '## *' })
 if ($end -lt 0) { $end = $lines.Count }

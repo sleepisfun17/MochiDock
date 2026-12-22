@@ -32,8 +32,8 @@ public partial class MainViewModel : IUpdatesHost
     bool IUpdatesHost.ConfirmUpdate(UpdatePrompt prompt) => MochiDock.Views.MochiDialog.Confirm(
         new MochiDock.Views.DialogSpec($"Update to MochiDock {prompt.Version}?",
             "MochiDock closes for about 20 seconds while the update installs, then starts again.",
-            ConfirmText: "Update now", CancelText: "Not now", ListTitle: "What's new", List: prompt.Highlights,
-            Note: "Your settings are kept."),
+            ConfirmText: "Update now", CancelText: "Not now", ListTitle: "What's new",
+            Note: "Your settings are kept.", Releases: prompt.Releases),
         System.Windows.Application.Current?.MainWindow);
 
     void IUpdatesHost.ShutdownForUpdate() => System.Windows.Application.Current?.Shutdown();

@@ -6,6 +6,7 @@ namespace MochiDock.Views;
 
 /// <summary>What a themed dialog shows. An empty <paramref name="CancelText"/> makes it a notice with one button.</summary>
 /// <param name="DefaultCancel">Enter means Cancel: for actions that cannot be undone.</param>
+/// <param name="Releases">Release notes to list instead of <paramref name="List"/>. The window then grows with them, up to the screen's height.</param>
 public sealed record DialogSpec(
     string Title,
     string Message,
@@ -14,11 +15,20 @@ public sealed record DialogSpec(
     bool DefaultCancel = false,
     string ListTitle = "",
     IReadOnlyList<string>? List = null,
-    string Note = "");
+    string Note = "",
+    IReadOnlyList<MochiDock.Core.ReleaseNotes>? Releases = null)
+{
+    /// <summary>The list as plain lines, for copying and for the Windows message box.</summary>
+    public IEnumerable<string> PlainLines => (List ?? Array.Empty<string>()).Concat(
+        (Releases ?? Array.Empty<MochiDock.Core.ReleaseNotes>()).SelectMany(r => r.Changes.Select(c => "• " + c.Lead + c.Text).Prepend(r.Version)));
+}
 
 /// <summary>MochiDock's own message and confirmation window, in the current theme. Open it through <see cref="MochiDialog"/>.</summary>
 public partial class MochiDialogWindow : Window
 {
+    // Release notes with more changes than this get the wider window.
+    private const int WideAboveChanges = 4;
+    private const double WideWidth = 580;
     private readonly DialogSpec _spec;
 
     public MochiDialogWindow(DialogSpec spec)
@@ -34,6 +44,16 @@ public partial class MochiDialogWindow : Window
             ListTitle.Text = spec.ListTitle;
             ListItems.ItemsSource = spec.List;
             ListPanel.Visibility = Visibility.Visible;
+        }
+        if (spec.Releases is { Count: > 0 } releases)
+        {
+            ListTitle.Text = spec.ListTitle;
+            ReleaseList.ItemsSource = releases.Select(r => new ReleaseEntry(r, ShowVersion: releases.Count > 1)).ToList();
+            ListPanel.Visibility = Visibility.Visible;
+            // No fixed height: the list takes what the text needs, and scrolls only when the window reaches MaxHeight.
+            ListScroller.MaxHeight = double.PositiveInfinity;
+            MaxHeight = SystemParameters.WorkArea.Height;
+            if (releases.Sum(r => r.Changes.Count) > WideAboveChanges) Width = WideWidth;
         }
         if (spec.Note.Length > 0) { NoteText.Text = spec.Note; NoteText.Visibility = Visibility.Visible; }
 
@@ -52,10 +72,17 @@ public partial class MochiDialogWindow : Window
         ThemeService.ApplyToElement((FrameworkElement)Content);
     }
 
+    /// <summary>One release in the list. The version is only written out when the update brings more than one.</summary>
+    private sealed record ReleaseEntry(MochiDock.Core.ReleaseNotes Release, bool ShowVersion)
+    {
+        public string Version => Release.Version;
+        public IReadOnlyList<MochiDock.Core.ReleaseChangeGroup> Groups { get; } = Release.Brief().Groups;
+    }
+
     private void CopyText()
     {
         string text = string.Join(Environment.NewLine, new[] { _spec.Title, _spec.Message }
-            .Concat(_spec.List ?? Array.Empty<string>()).Append(_spec.Note).Where(s => s.Length > 0));
+            .Concat(_spec.PlainLines).Append(_spec.Note).Where(s => s.Length > 0));
         try { System.Windows.Clipboard.SetText(text); }
         catch (Exception ex) { AppLog.Warn("Window", ex); }
     }

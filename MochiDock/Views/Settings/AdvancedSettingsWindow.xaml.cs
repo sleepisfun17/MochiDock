@@ -69,6 +69,7 @@ public partial class AdvancedSettingsWindow : Window
             e.Handled = true;
             return;
         }
+        if (SectionHost.Content is WhatsNewSectionView whatsNew && whatsNew.ClearSearch()) { e.Handled = true; return; }
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox { IsReadOnly: true }) return;
         if (Keyboard.FocusedElement is System.Windows.Controls.ComboBox { IsDropDownOpen: true }) return;
         Close();
@@ -120,6 +121,9 @@ public partial class AdvancedSettingsWindow : Window
                 item.Description.Contains(t, StringComparison.OrdinalIgnoreCase) ||
                 item.SectionTitle.Contains(t, StringComparison.OrdinalIgnoreCase)))
             .ToList();
+        // Pages that fit by their extra search words come after the rows; choosing one opens the page.
+        matches.AddRange(SettingsSections.PagesFor(query, matches.Select(m => m.SectionId))
+            .Select(s => new SettingSearchItem(s.Id, s.Title, s.Title, "Whole page")).ToList());
 
         SidebarList.Visibility = Visibility.Collapsed;
         SearchResultsList.ItemsSource = matches;
@@ -237,6 +241,8 @@ public partial class AdvancedSettingsWindow : Window
         if (!SettingsSections.Matches(section, SidebarSearchBox.Text)) SidebarSearchBox.Text = "";
         if (!ReferenceEquals(SidebarList.SelectedItem, section)) SidebarList.SelectedItem = section;
         else ShowSection(section);
+        // A link from the dock can open a section far down the sidebar: show where it is, once the list is laid out.
+        Dispatcher.BeginInvoke(() => SidebarList.ScrollIntoView(section), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e) => GoBack();
@@ -349,6 +355,7 @@ public partial class AdvancedSettingsWindow : Window
         SettingsSections.Shortcuts => new ShortcutsSectionView { DataContext = _viewModel },
         SettingsSections.Capsule => new CapsuleSectionView { DataContext = _viewModel },
         SettingsSections.OtherApps => new OtherAppsSectionView { DataContext = _viewModel },
+        SettingsSections.WhatsNew => new WhatsNewSectionView { DataContext = _viewModel },
         SettingsSections.Data => new DataSectionView { DataContext = _viewModel },
         SettingsSections.Health => new HealthSectionView { DataContext = _viewModel },
         SettingsSections.WhatsApp => new WhatsAppSectionView { DataContext = _viewModel },

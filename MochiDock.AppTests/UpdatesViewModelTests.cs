@@ -35,7 +35,8 @@ public sealed class UpdatesViewModelTests(WpfFixture wpf)
     private static UpdateOffer Offer(bool withInstaller = true) => new(
         Newer,
         UpdateFeed.ReleasePrefix + "releases/tag/v" + Newer,
-        withInstaller ? new UpdateInstallerAsset("MochiDock-Setup.exe", UpdateFeed.ReleasePrefix + "releases/download/x/setup.exe", new string('a', 64), 1024) : null);
+        withInstaller ? new UpdateInstallerAsset("MochiDock-Setup.exe", UpdateFeed.ReleasePrefix + "releases/download/x/setup.exe", new string('a', 64), 1024) : null,
+        Releases: [new ReleaseNotes(Newer, null, [new ReleaseChange("Added", "One", "first")]), new ReleaseNotes("98.0.0", null, [new ReleaseChange("Fixed", "", "Second.")])]);
 
     private static Func<string, CancellationToken, Task<UpdateCheckResult>> Returns(UpdateCheckResult result, Action? onCall = null) =>
         (_, _) => { onCall?.Invoke(); return Task.FromResult(result); };
@@ -170,6 +171,7 @@ public sealed class UpdatesViewModelTests(WpfFixture wpf)
 
         Assert.Single(host.Prompts);
         Assert.Equal(Newer, host.Prompts[0].Version);
+        Assert.Equal([Newer, "98.0.0"], host.Prompts[0].Releases.Select(r => r.Version));   // the skipped version is included
         Assert.False(vm.IsConfirming);
         Assert.False(vm.IsDownloading);
         Assert.False(host.ShutDown);
@@ -194,8 +196,9 @@ public sealed class UpdatesViewModelTests(WpfFixture wpf)
     {
         var host = new FakeHost { IsFirstRunWelcomeVisible = true };
         var vm = new UpdatesViewModel(host, Returns(new UpdateCheckResult(UpdateCheckState.UpToDate, null, "")), () => true);
-        vm.ShowWhatsNew();
-        if (!vm.HasCurrentReleaseHighlights) return;   // a build without notes for its version shows no banner at all
+        host.Settings.OnboardingDismissed = true;
+        vm.InitializeWhatsNew();
+        if (vm.WhatsNewHighlights.Count == 0) return;   // a build without notes for its version shows no banner at all
 
         Assert.False(vm.IsWhatsNewBannerVisible);
         var changed = new List<string?>();

@@ -60,7 +60,9 @@ public sealed record ReleaseVersion(int Major, int Minor, int Patch, string Pre)
 }
 
 /// <summary>A newer release, the page to download it from, optional setup asset, and parsed highlights from its notes.</summary>
-public sealed record UpdateOffer(string Version, string Url, UpdateInstallerAsset? Installer = null, IReadOnlyList<ReleaseHighlight>? Highlights = null);
+/// <param name="Releases">The full notes of every release newer than this build, newest first, so skipped versions are included.</param>
+public sealed record UpdateOffer(string Version, string Url, UpdateInstallerAsset? Installer = null, IReadOnlyList<ReleaseHighlight>? Highlights = null,
+    IReadOnlyList<ReleaseNotes>? Releases = null);
 
 /// <summary>The release's setup file: where to download it, its SHA-256 (GitHub's asset digest) and its size in bytes.</summary>
 public sealed record UpdateInstallerAsset(string Name, string DownloadUrl, string Sha256, long Size);
@@ -95,6 +97,7 @@ public static class UpdateFeed
         string bestUrl = "";
         string bestBody = "";
         UpdateInstallerAsset? bestInstaller = null;
+        var newer = new List<(ReleaseVersion Version, ReleaseNotes Notes)>();
         foreach (var item in doc.RootElement.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object) continue;
@@ -103,10 +106,12 @@ public static class UpdateFeed
             if ((Flag(item, "prerelease") || v.IsPrerelease) && !current.IsPrerelease) continue;
             string url = item.TryGetProperty("html_url", out var u) ? u.GetString() ?? "" : "";
             if (!IsTrustedReleaseUrl(url)) continue;
+            if (v > current) newer.Add((v, ReleaseHistory.ParseReleaseBody(v.ToString(), PublishedOn(item), Text(item, "body"))));
             if (best is null || v > best) { best = v; bestUrl = url; bestBody = Text(item, "body"); bestInstaller = Installer(item, v.ToString()); }
         }
         return best is not null && best > current
-            ? new UpdateOffer(best.ToString(), bestUrl, bestInstaller, ReleaseHighlights.ParseFromReleaseBody(bestBody, maxItems: 3))
+            ? new UpdateOffer(best.ToString(), bestUrl, bestInstaller, ReleaseHighlights.ParseFromReleaseBody(bestBody, maxItems: 3),
+                newer.Where(n => n.Notes.Changes.Count > 0).OrderByDescending(n => n.Version).Select(n => n.Notes).ToList())
             : null;
     }
 
@@ -148,6 +153,10 @@ public static class UpdateFeed
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
         uri.AbsolutePath.StartsWith("/sleepisfun17/MochiDock/releases/download/", StringComparison.Ordinal) &&
         uri.AbsolutePath.EndsWith("/" + expectedFileName, StringComparison.Ordinal);
+
+    private static DateOnly? PublishedOn(JsonElement release) =>
+        DateTimeOffset.TryParse(Text(release, "published_at"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var at)
+            ? DateOnly.FromDateTime(at.LocalDateTime) : null;
 
     private static string Text(JsonElement item, string name) =>
         item.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() ?? "" : "";

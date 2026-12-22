@@ -1837,7 +1837,7 @@ public partial class MainWindow : Window
 
     private void UpdateBannerNotes_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.Updates.OpenReleasePage();
+        App.OpenSettings(MochiDock.Core.SettingsSections.WhatsNew);
         e.Handled = true;
     }
 
@@ -1855,7 +1855,7 @@ public partial class MainWindow : Window
 
     private void WhatsNewNotes_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.Updates.OpenCurrentReleasePage();
+        App.OpenSettings(MochiDock.Core.SettingsSections.WhatsNew);
         e.Handled = true;
     }
 

@@ -88,10 +88,7 @@ public partial class DataSectionView : SettingsSectionBase
 
     private void WhatsNew_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel is not { } vm) return;
-        vm.Updates.ShowWhatsNew();
-        vm.PrepareHoverExpand();
-        vm.IsExpanded = true;
+        if (Window.GetWindow(this) is AdvancedSettingsWindow window) window.NavigateTo(MochiDock.Core.SettingsSections.WhatsNew);
     }
 
     private void InstallUpdate_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>

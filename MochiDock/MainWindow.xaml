@@ -1708,7 +1708,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Button Content="{Binding Updates.BannerActionText}" Click="UpdateBannerAction_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="0,0,4,0" ToolTip="Install the update, or open the release page" />
-                                <Button Content="Release notes" Click="UpdateBannerNotes_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="0,0,4,0" ToolTip="Open the release page" />
+                                <Button Content="Release notes" Click="UpdateBannerNotes_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="0,0,4,0" ToolTip="Show what this update changes" />
                                 <Button Content="Dismiss" Click="UpdateBannerDismiss_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" ToolTip="Hide this reminder for this version" />
                             </StackPanel>
                             <Button Grid.Column="1" Content="Cancel" Click="UpdateBannerCancel_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" VerticalAlignment="Center"
@@ -1719,7 +1719,7 @@
                     <!-- Post-update What's New banner: shows 3-4 highlights from the embedded changelog after upgrading -->
                     <Border x:Name="WhatsNewBanner"
                             Visibility="{Binding Updates.IsWhatsNewBannerVisible, Converter={StaticResource BoolToVisibility}}"
-                            Background="{DynamicResource IslandSubCardBackgroundBrush}"
+                            Background="{DynamicResource IslandAccentSubtleBrush}"
                             BorderBrush="{DynamicResource IslandSelectionBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="12"
@@ -1736,7 +1736,7 @@
                                            FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallStrongWeight}"
                                            VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Full notes" Click="WhatsNewNotes_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="0,0,4,0" ToolTip="Open the release notes on GitHub" />
+                                    <Button Content="Full notes" Click="WhatsNewNotes_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="0,0,4,0" ToolTip="Show every change, also of older versions" />
                                     <Button Content="Got it" Click="WhatsNewDismiss_Click" Style="{StaticResource ActionButton}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" ToolTip="Dismiss What's New" />
                                 </StackPanel>
                             </Grid>
@@ -1752,6 +1752,9 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <TextBlock Text="{Binding Updates.WhatsNewMoreText}" FontSize="{StaticResource IslandCaptionFontSize}" Margin="10,2,0,0"
+                                       Foreground="{DynamicResource IslandMutedInkBrush}"
+                                       Visibility="{Binding Updates.HasMoreWhatsNew, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

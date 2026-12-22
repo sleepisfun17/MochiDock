@@ -31,12 +31,11 @@ public static partial class ReleaseHighlights
         if (target.StartsWith('v') || target.StartsWith('V')) target = target[1..];
         if (target.Length == 0) return Array.Empty<ReleaseHighlight>();
 
-        string expectedHeader = $"## [{target}]";
         var lines = markdown.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
         int start = -1;
         for (int i = 0; i < lines.Length; i++)
         {
-            if (string.Equals(lines[i].Trim(), expectedHeader, StringComparison.OrdinalIgnoreCase))
+            if (ReleaseHistory.TryParseHeading(lines[i], out string found, out _) && found.Equals(target, StringComparison.OrdinalIgnoreCase))
             {
                 start = i + 1;
                 break;
@@ -72,11 +71,7 @@ public static partial class ReleaseHighlights
         {
             string trimmed = lines[i].Trim();
             if (trimmed.StartsWith("## ", StringComparison.Ordinal)) break;
-            if (stopAtReleaseFooter && (
-                trimmed.StartsWith("**Updating:", StringComparison.OrdinalIgnoreCase) ||
-                trimmed.StartsWith("**Unsigned beta", StringComparison.OrdinalIgnoreCase) ||
-                trimmed.StartsWith("See the [changelog]", StringComparison.OrdinalIgnoreCase)))
-                break;
+            if (stopAtReleaseFooter && IsReleaseFooter(trimmed)) break;
 
             if (trimmed.StartsWith("### ", StringComparison.Ordinal))
             {
@@ -106,13 +101,19 @@ public static partial class ReleaseHighlights
         if (colon > 0 && colon < 72)
         {
             string title = cleaned[..colon].Trim();
-            string summary = TruncateSummary(cleaned[(colon + 1)..].Trim());
+            string summary = Truncate(cleaned[(colon + 1)..].Trim());
             return (title, summary);
         }
-        return (TruncateSummary(cleaned), "");
+        return (Truncate(cleaned), "");
     }
 
-    private static string CleanMarkdown(string text)
+    /// <summary>The update and install text scripts/release-notes.ps1 puts below a release's changes.</summary>
+    internal static bool IsReleaseFooter(string line) =>
+        line.StartsWith("**Updating:", StringComparison.OrdinalIgnoreCase) ||
+        line.StartsWith("**Unsigned beta", StringComparison.OrdinalIgnoreCase) ||
+        line.StartsWith("See the [changelog]", StringComparison.OrdinalIgnoreCase);
+
+    internal static string CleanMarkdown(string text)
     {
         string s = MarkdownLinkRegex().Replace(text, "$1");
         s = s.Replace("**", "", StringComparison.Ordinal)
@@ -120,7 +121,7 @@ public static partial class ReleaseHighlights
         return WhitespaceRegex().Replace(s, " ").Trim();
     }
 
-    private static string TruncateSummary(string text)
+    internal static string Truncate(string text)
     {
         if (text.Length <= MaxSummaryLength) return text;
         int cut = text.LastIndexOf(' ', MaxSummaryLength - 1);

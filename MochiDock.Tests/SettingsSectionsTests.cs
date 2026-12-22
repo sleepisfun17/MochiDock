@@ -24,6 +24,8 @@ public class SettingsSectionsTests
     [InlineData("prayer-place", "location")]
     [InlineData("calendar-connect", "calendar")]
     [InlineData("logs", "data")]
+    [InlineData("changelog", "whats-new")]
+    [InlineData("release-notes", "whats-new")]
     [InlineData("hotkeys", "shortcuts")]
     [InlineData("discord", "apps")]
     [InlineData("reminders", "calendar")]
@@ -79,6 +81,25 @@ public class SettingsSectionsTests
     {
         var matches = SettingsSections.All.Where(s => SettingsSections.Matches(s, query)).Select(s => s.Id).ToList();
         Assert.Contains(expectedId, matches);
+    }
+
+    [Theory]
+    [InlineData("ocr", SettingsSections.Shortcuts)]
+    [InlineData("qadha", SettingsSections.Location)]
+    [InlineData("changelog", SettingsSections.WhatsNew)]
+    public void ExtraSearchWordsFindThePage(string query, string expectedId)
+    {
+        Assert.Contains(expectedId, SettingsSections.PagesFor(query, []).Select(s => s.Id));
+        // A page that already has a matching row is not listed twice.
+        Assert.DoesNotContain(expectedId, SettingsSections.PagesFor(query, [expectedId]).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void ExtraSearchWordsNeedTwoLettersAndNeverListHome()
+    {
+        Assert.Empty(SettingsSections.PagesFor("o", []));
+        Assert.Empty(SettingsSections.PagesFor(" ", []));
+        Assert.DoesNotContain(SettingsSections.PagesFor("theme", []), s => s.Id == SettingsSections.Home);
     }
 
     [Fact]

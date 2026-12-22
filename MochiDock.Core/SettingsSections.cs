@@ -30,6 +30,7 @@ public static class SettingsSections
     public const string Hardware = "hardware";
     public const string AiUsage = "ai";
     public const string Health = "health";
+    public const string WhatsNew = "whats-new";
     public const string Data = "data";
 
     /// <summary>Sidebar group headings, in order. Sections of one group are listed together in <see cref="All"/>.</summary>
@@ -83,8 +84,10 @@ public static class SettingsSections
             "shortcut shortcuts hotkey hotkeys keys keyboard global press record reset privacy screen quick add task todo copy text from the screen ocr recognize read image drag box mic microphone mute muted unmute icon audio output cycle speakers headset resolution toggle native gaming window size sizes resize centre center flip portrait landscape autohotkey ctrl alt win"),
         new(Health, "Health", "Each integration's state with a fix button, and a diagnostics report to copy.", GroupSystem,
             "health status integrations diagnostics diagnostic report copy whatsapp gowa email mail outlook notification access discord calendar weather cpu temperature pawnio automatic quiet troubleshoot problem broken not working check again"),
+        new(WhatsNew, "What's New", "What changed in this version and every version before it.", GroupSystem,
+            "whats new release notes changelog change log changes changed history versions version added fixed previous older"),
         new(Data, "Updates & Data", "Updates, backup, reload, files and logs.", GroupSystem,
-            "updates update version release check automatically whats new download export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
+            "updates update version release check automatically download export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
     /// <summary>Deep-link names other parts of the app may use, mapped to a section id.</summary>
@@ -105,6 +108,8 @@ public static class SettingsSections
         ["mochi"] = Mascot,
         ["companion"] = Mascot,
         ["fx"] = Tabs,
+        ["changelog"] = WhatsNew,
+        ["release-notes"] = WhatsNew,
         ["quick"] = Home,
         ["start"] = Home,
         ["display"] = Display,
@@ -139,6 +144,17 @@ public static class SettingsSections
         if (direct != null) return direct.Id;
         if (!string.IsNullOrWhiteSpace(target) && Aliases.TryGetValue(target.Trim(), out var id)) return id;
         return All[0].Id;
+    }
+
+    /// <summary>
+    /// The pages that fit <paramref name="query"/> only by their extra search words ("ocr", "qadha"): pages with a matching row
+    /// (<paramref name="found"/>) are left out, and so is Home, whose settings all live on another page.
+    /// </summary>
+    public static IReadOnlyList<SettingsSection> PagesFor(string? query, IEnumerable<string> found)
+    {
+        if (query is null || query.Trim().Length < 2) return Array.Empty<SettingsSection>();
+        var listed = found.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return All.Where(s => s.Id != Home && !listed.Contains(s.Id) && Matches(s, query)).ToList();
     }
 
     /// <summary>Returns true when every whitespace-separated token in <paramref name="query"/> appears in the section's text or keywords.</summary>

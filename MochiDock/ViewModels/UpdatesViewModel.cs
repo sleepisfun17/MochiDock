@@ -33,8 +33,8 @@ public interface IUpdatesHost
     void ShutdownForUpdate();
 }
 
-/// <summary>The install the user is asked to confirm: the new version and the titles of its release notes.</summary>
-public sealed record UpdatePrompt(string Version, IReadOnlyList<string> Highlights);
+/// <summary>The install the user is asked to confirm: the new version, and the notes of every release it brings (newest first).</summary>
+public sealed record UpdatePrompt(string Version, IReadOnlyList<ReleaseNotes> Releases);
 
 /// <summary>
 /// Update check against GitHub Releases, the What's New banner, and the one-click update: only when the user asks (and confirms)
@@ -90,7 +90,10 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
     private int? _downloadPercent;
     private bool _confirmingUpdate;
     private bool _whatsNewOpen;
+    private const int MaxWhatsNewHighlights = 4;
     private IReadOnlyList<ReleaseHighlight> _whatsNewHighlights = Array.Empty<ReleaseHighlight>();
+    private int _whatsNewMore;
+    private IReadOnlyList<ReleaseNotes>? _history;
 
     /// <summary>True while the update confirmation prompt is open so auto-collapse pauses.</summary>
     public bool IsConfirming => _confirmingUpdate;
@@ -146,10 +149,17 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
     public bool HasBannerSummary => BannerSummary.Length > 0;
     public string BannerActionText => CanInstall ? "Update" : "Download";
 
-    public bool HasCurrentReleaseHighlights => _whatsNewHighlights.Count > 0;
     public bool IsWhatsNewBannerVisible => _whatsNewOpen && _whatsNewHighlights.Count > 0 && !_host.IsFirstRunWelcomeVisible && !IsBannerShown;
     public string WhatsNewTitle => $"Updated to v{CurrentVersionText}";
     public IReadOnlyList<ReleaseHighlight> WhatsNewHighlights => _whatsNewHighlights;
+    /// <summary>The changes the banner has no room for: "and 4 more".</summary>
+    public string WhatsNewMoreText => $"and {_whatsNewMore} more";
+    public bool HasMoreWhatsNew => _whatsNewMore > 0;
+
+    /// <summary>The notes of every release up to this build, newest first, from the changelog built into the app. Read once, on first use.</summary>
+    public IReadOnlyList<ReleaseNotes> ReleaseHistory => _history ??= MochiDock.Core.ReleaseHistory.ParseChangelog(ReadEmbeddedChangelog());
+    /// <summary>The notes of the releases newer than this build, newest first; empty when it is current.</summary>
+    public IReadOnlyList<ReleaseNotes> AvailableReleases => _availableUpdate?.Releases ?? Array.Empty<ReleaseNotes>();
 
     private void NotifyChip()
     {
@@ -211,9 +221,12 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
     {
         if (_whatsNewHighlights.Count == 0)
         {
-            _whatsNewHighlights = LoadEmbeddedChangelogHighlights(CurrentVersionText);
-            OnPropertyChanged(nameof(HasCurrentReleaseHighlights));
+            var all = ReleaseHighlights.ParseFromChangelog(ReadEmbeddedChangelog(), CurrentVersionText, maxItems: int.MaxValue);
+            _whatsNewHighlights = all.Take(MaxWhatsNewHighlights).ToList();
+            _whatsNewMore = all.Count - _whatsNewHighlights.Count;
             OnPropertyChanged(nameof(WhatsNewHighlights));
+            OnPropertyChanged(nameof(WhatsNewMoreText));
+            OnPropertyChanged(nameof(HasMoreWhatsNew));
         }
 
         if (!S.OnboardingDismissed)
@@ -239,38 +252,22 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
     }
 
-    public void ShowWhatsNew()
-    {
-        if (_whatsNewHighlights.Count == 0)
-        {
-            _whatsNewHighlights = LoadEmbeddedChangelogHighlights(CurrentVersionText);
-            OnPropertyChanged(nameof(HasCurrentReleaseHighlights));
-            OnPropertyChanged(nameof(WhatsNewHighlights));
-        }
-        if (_whatsNewHighlights.Count == 0) return;
-        _whatsNewOpen = true;
-        OnPropertyChanged(nameof(WhatsNewTitle));
-        OnPropertyChanged(nameof(IsWhatsNewBannerVisible));
-    }
+    /// <summary>Opens the project's list of releases in the browser.</summary>
+    public static void OpenAllReleasesPage() => ShellLauncher.OpenUri(UpdateFeed.ReleasePrefix + "releases");
 
-    public void OpenCurrentReleasePage()
-    {
-        ShellLauncher.OpenUri($"{UpdateFeed.ReleasePrefix}releases/tag/v{CurrentVersionText}");
-    }
-
-    private static IReadOnlyList<ReleaseHighlight> LoadEmbeddedChangelogHighlights(string version)
+    private static string ReadEmbeddedChangelog()
     {
         try
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("MochiDock.CHANGELOG.md");
-            if (stream == null) return Array.Empty<ReleaseHighlight>();
+            if (stream == null) return "";
             using var reader = new StreamReader(stream);
-            return ReleaseHighlights.ParseFromChangelog(reader.ReadToEnd(), version, maxItems: 4);
+            return reader.ReadToEnd();
         }
         catch (Exception ex)
         {
             AppLog.Warn("Update", ex);
-            return Array.Empty<ReleaseHighlight>();
+            return "";
         }
     }
 
@@ -402,8 +399,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
         _confirmingUpdate = true;
         try
         {
-            var highlights = offer.Highlights is { Count: > 0 } items ? items.Select(h => h.Title).ToList() : new List<string>();
-            confirmed = _host.ConfirmUpdate(new UpdatePrompt(offer.Version.ToString(), highlights));
+            confirmed = _host.ConfirmUpdate(new UpdatePrompt(offer.Version, AvailableReleases));
         }
         finally
         {
