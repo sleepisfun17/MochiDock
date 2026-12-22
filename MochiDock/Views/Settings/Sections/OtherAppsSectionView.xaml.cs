@@ -56,7 +56,7 @@ public partial class OtherAppsSectionView : SettingsSectionBase
         bool? allowed = ViewModel?.NotificationAccessAllowed;
         AccessText.Text = allowed switch { true => "Allowed", false => "Denied", _ => "Waiting for Windows" };
         AccessRow.Validation = allowed == false
-            ? "Windows denies access, so Discord and other apps stay silent. Turn it on in Windows Settings > Privacy & security > Notifications, then restart MochiDock."
+            ? "Windows denies access, so Discord and other apps stay silent. Turn it on in Windows Settings > Privacy & security > Notifications. MochiDock connects by itself within a few seconds. Restart it if it does not."
             : "";
     }
 

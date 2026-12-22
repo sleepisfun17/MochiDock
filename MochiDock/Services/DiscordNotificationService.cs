@@ -39,8 +39,10 @@ public class DiscordNotificationService
     /// <summary>Raised when <see cref="AccessAllowed"/> is determined or changes.</summary>
     public event Action? AccessChanged;
 
-    /// <summary>Null until the listener starts; false when Windows denied notification access.</summary>
-    public bool? AccessAllowed { get; private set; }
+    private readonly NotificationAccessWatch _access = new();
+
+    /// <summary>Null until the listener starts; false while Windows denies notification access. Followed while running.</summary>
+    public bool? AccessAllowed => _access.Allowed;
 
     /// <summary>Apps whose notifications were seen since MochiDock started, newest first (Discord excluded).</summary>
     public IReadOnlyList<WatchedApp> RecentApps { get { lock (_gate) return _recentApps.ToList(); } }
@@ -54,52 +56,68 @@ public class DiscordNotificationService
         }
     }
 
+    /// <summary>Asks for access (on the UI thread, as Windows requires) and starts reading. While it is denied, it waits for the user to allow it.</summary>
     public async Task StartAsync()
     {
+        bool allowed = false;
         try
         {
             _listener = UserNotificationListener.Current;
             if (_listener == null) return;
+            allowed = await _listener.RequestAccessAsync() == UserNotificationListenerAccessStatus.Allowed;
+        }
+        catch (Exception ex) { AppLog.Warn("Notifications", ex); }
+        FollowAccess(allowed);
+        if (_listener == null) return;
 
-            var status = await _listener.RequestAccessAsync();
-            AccessAllowed = status == UserNotificationListenerAccessStatus.Allowed;
-            AccessChanged?.Invoke();
-            if (AccessAllowed != true)
-            {
-                AppLog.Warn("Notifications", $"Windows notification access was not allowed ({status}); Discord and other apps cannot be shown.");
-                return;
-            }
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _ = Task.Run(() => PollLoopAsync(token));
+    }
 
-            // Seed existing notifications so we don't alert on past toasts, while remembering non-Discord apps for the picker.
-            var existing = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
-            bool seededRecent = false;
-            foreach (var n in existing)
+    private void FollowAccess(bool allowed)
+    {
+        switch (_access.Update(allowed, DateTimeOffset.UtcNow))
+        {
+            case NotificationAccessWatch.Step.Connect:
+                AppLog.Info("Notifications", "Windows allows notification access.");
+                _seeded = false;
+                AccessChanged?.Invoke();
+                break;
+            case NotificationAccessWatch.Step.Lost:
+                AppLog.Warn("Notifications", "Windows does not allow notification access; Discord and other apps cannot be shown until it does.");
+                AccessChanged?.Invoke();
+                break;
+        }
+    }
+
+    // Set once the notifications already there were read; until that works nothing is announced, or old ones would look new.
+    private bool _seeded;
+
+    // Remembers the notifications already there, so past ones are not announced, and their apps for the settings picker.
+    private async Task SeedAsync()
+    {
+        if (_listener == null) return;
+        var existing = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
+        bool seededRecent = false;
+        foreach (var n in existing)
+        {
+            _seenIds.Add(n.Id);
+            string appName = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
+            string aumid = n.AppInfo?.AppUserModelId ?? "";
+            if ((appName.Length > 0 || aumid.Length > 0) &&
+                !AppNotificationFilter.IsDiscord(appName, aumid) &&
+                !AppNotificationFilter.IsSelf(appName, aumid))
             {
-                _seenIds.Add(n.Id);
-                string appName = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
-                string aumid = n.AppInfo?.AppUserModelId ?? "";
-                if ((appName.Length > 0 || aumid.Length > 0) &&
-                    !AppNotificationFilter.IsDiscord(appName, aumid) &&
-                    !AppNotificationFilter.IsSelf(appName, aumid))
+                lock (_gate)
                 {
-                    lock (_gate)
-                    {
-                        _recentApps = AppNotificationFilter.Remember(_recentApps, new WatchedApp(appName, aumid));
-                        seededRecent = true;
-                    }
+                    _recentApps = AppNotificationFilter.Remember(_recentApps, new WatchedApp(appName, aumid));
+                    seededRecent = true;
                 }
             }
-            if (seededRecent) RecentAppsChanged?.Invoke();
-
-            _cts = new CancellationTokenSource();
-            _ = Task.Run(() => PollLoopAsync(_cts.Token));
         }
-        catch (Exception ex)
-        {
-            AccessAllowed = false;
-            AccessChanged?.Invoke();
-            AppLog.Warn("Notifications", ex);
-        }
+        _seeded = true;
+        if (seededRecent) RecentAppsChanged?.Invoke();
     }
 
     public void Stop()
@@ -115,7 +133,10 @@ public class DiscordNotificationService
         {
             try
             {
-                if (_listener != null)
+                if (_listener != null && _access.IsCheckDue(DateTimeOffset.UtcNow))
+                    FollowAccess(_listener.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed);
+                if (_listener != null && AccessAllowed == true && !_seeded) await SeedAsync();
+                if (_listener != null && AccessAllowed == true)
                 {
                     var notifs = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
                     // Forget ids no longer in the action centre, so the set does not grow for the whole session.

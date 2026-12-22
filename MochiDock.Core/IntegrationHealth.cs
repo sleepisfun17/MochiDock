@@ -45,7 +45,7 @@ public static class IntegrationHealth
     {
         true => new("Notification access", HealthState.Ok, "Discord and other apps can be read.", SettingsSections.OtherApps),
         false => new("Notification access", HealthState.Attention,
-            "Windows denies access, so Discord and other apps stay silent. Allow it in Windows Settings > Privacy & security > Notifications, then restart MochiDock.", SettingsSections.OtherApps),
+            "Windows denies access, so Discord and other apps stay silent. Allow it in Windows Settings > Privacy & security > Notifications. MochiDock connects by itself within a few seconds. Restart it if it does not.", SettingsSections.OtherApps),
         _ => new("Notification access", HealthState.Unknown, "Waiting for Windows to answer.", SettingsSections.OtherApps),
     };
 

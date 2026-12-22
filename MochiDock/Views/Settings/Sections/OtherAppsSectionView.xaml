@@ -10,7 +10,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Windows access" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow x:Name="AccessRow" Label="Notification access" Description="MochiDock reads notifications only with Windows' permission, one switch for every app. Allow it in Windows Settings &gt; Privacy &amp; security &gt; Notifications, then restart MochiDock.">
+                <s:SettingRow x:Name="AccessRow" Label="Notification access" Description="MochiDock reads notifications only with Windows' permission, one switch for every app. Allow it in Windows Settings &gt; Privacy &amp; security &gt; Notifications.">
                     <TextBlock x:Name="AccessText" Style="{StaticResource SettingsRowLabel}" VerticalAlignment="Center" TextAlignment="Right"/>
                 </s:SettingRow>
             </s:SettingsGroup>
