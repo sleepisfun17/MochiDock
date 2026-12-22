@@ -22,8 +22,9 @@ public class MailspringMailService : IMailService
     private readonly object _lifecycleGate = new();
     private CancellationTokenSource? _cts;
     private Task? _pollTask;
-    private long _lastMaxDate;
-    private string _lastMaxId = "";
+    // Newest mail already seen, per account: an account that syncs late is not measured against another's newer mail.
+    private readonly Dictionary<string, (long Date, string Id)> _lastSeen = new(StringComparer.Ordinal);
+    private long _baselineDate; // for an account with no mail at startup, or added later
     private bool _initialized;
     private (DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) _lastDbSig;
     private (DateTime WriteUtc, long Length) _configSig;
@@ -150,6 +151,8 @@ public class MailspringMailService : IMailService
 
     private void InitLastMaxDate()
     {
+        _lastSeen.Clear();
+        _baselineDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
         try
         {
             var sig = GetDbSignature(_dbPath);
@@ -157,46 +160,27 @@ public class MailspringMailService : IMailService
             con.Open();
             EnsureAccountIds(con);
 
-            long maxDate = -1;
-            string maxId = "";
             foreach (var acc in _accountIds)
             {
                 using var cmd = con.CreateCommand();
-                cmd.CommandText = "SELECT date, id FROM Message WHERE accountId = @acc AND unread = 1 AND draft = 0 ORDER BY date DESC, id DESC LIMIT 1;";
+                // Read mail counts too: it shows how far this account had synced.
+                cmd.CommandText = "SELECT date, id FROM Message WHERE accountId = @acc AND draft = 0 ORDER BY date DESC, id DESC LIMIT 1;";
                 cmd.Parameters.AddWithValue("@acc", acc);
                 using var reader = cmd.ExecuteReader();
-                if (reader.Read())
-                {
-                    long d = reader.GetInt64(0);
-                    string id = reader.IsDBNull(1) ? "" : reader.GetString(1);
-                    if (d > maxDate || (d == maxDate && string.CompareOrdinal(id, maxId) > 0))
-                    {
-                        maxDate = d;
-                        maxId = id;
-                    }
-                }
+                if (!reader.Read()) continue;
+                string id = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                _lastSeen[acc] = (reader.GetInt64(0), id);
+                RememberSeenId(id);
             }
 
-            if (maxDate >= 0)
-            {
-                _lastMaxDate = maxDate;
-                _lastMaxId = maxId;
-                RememberSeenId(_lastMaxId);
-            }
-            else
-            {
-                _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
-                _lastMaxId = "";
-            }
             _lastDbSig = sig;
             _initialized = true;
         }
-        catch
-        {
-            _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
-            _lastMaxId = "";
-        }
+        catch { } // Left uninitialized, so the next poll tries again.
     }
+
+    private (long Date, string Id) LastSeen(string accountId) =>
+        _lastSeen.TryGetValue(accountId, out var seen) ? seen : (_baselineDate, "");
 
     private void EnsureAccountIds(SqliteConnection con)
     {
@@ -242,6 +226,7 @@ public class MailspringMailService : IMailService
 
             foreach (var acc in _accountIds)
             {
+                var last = LastSeen(acc);
                 using var cmd = con.CreateCommand();
                 // Uses Mailspring's MessageListDateIndex (accountId, date DESC) instead of a full table scan.
                 cmd.CommandText = @"
@@ -251,7 +236,7 @@ public class MailspringMailService : IMailService
                       AND unread = 1 AND draft = 0
                     ORDER BY date DESC;";
                 cmd.Parameters.AddWithValue("@acc", acc);
-                cmd.Parameters.AddWithValue("@lastDate", _lastMaxDate);
+                cmd.Parameters.AddWithValue("@lastDate", last.Date);
 
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
@@ -262,7 +247,7 @@ public class MailspringMailService : IMailService
                     long dateUnix = reader.GetInt64(3);
                     string dataJson = reader.IsDBNull(4) ? "{}" : reader.GetString(4);
 
-                    if (dateUnix < _lastMaxDate || (dateUnix == _lastMaxDate && string.CompareOrdinal(id, _lastMaxId) <= 0))
+                    if (dateUnix < last.Date || (dateUnix == last.Date && string.CompareOrdinal(id, last.Id) <= 0))
                         continue;
 
                     batch.Add((id, accountId, subject, dateUnix, dataJson));
@@ -271,11 +256,9 @@ public class MailspringMailService : IMailService
 
             foreach (var item in batch.OrderBy(x => x.DateUnix).ThenBy(x => x.Id, StringComparer.Ordinal))
             {
-                if (item.DateUnix > _lastMaxDate || (item.DateUnix == _lastMaxDate && string.CompareOrdinal(item.Id, _lastMaxId) > 0))
-                {
-                    _lastMaxDate = item.DateUnix;
-                    _lastMaxId = item.Id;
-                }
+                var last = LastSeen(item.AccountId);
+                if (item.DateUnix > last.Date || (item.DateUnix == last.Date && string.CompareOrdinal(item.Id, last.Id) > 0))
+                    _lastSeen[item.AccountId] = (item.DateUnix, item.Id);
 
                 if (!RememberSeenId(item.Id)) continue;
 

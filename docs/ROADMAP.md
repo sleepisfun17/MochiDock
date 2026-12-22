@@ -4,7 +4,7 @@ Status as of 2026-12-22. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.15.4` (0.15.x added AI usage accuracy, live agent status, the taskbar AI block and Today hover cards; 0.15.3 cut idle disk I/O; 0.15.4 fixes the Mailspring, agent status and token total regressions found by auditing it). See [CHANGELOG.md](../CHANGELOG.md).
+- **Latest tag:** `v0.15.5` (0.15.x added AI usage accuracy, live agent status, the taskbar AI block and Today hover cards; 0.15.3 cut idle disk I/O; 0.15.4 and 0.15.5 fix the Mailspring, agent status and token total problems found by auditing it). See [CHANGELOG.md](../CHANGELOG.md).
 - **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
 - **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-14; `verify-games-readout` was repaired to read the Games page from `Hardware/GamesModuleView.xaml`, where it has lived since 0.6.0), `git diff --check` and `scripts/check-docs.ps1`.
 

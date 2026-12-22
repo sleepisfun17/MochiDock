@@ -59,10 +59,27 @@ public sealed class MailspringPollingTests : IDisposable
         var (service, received) = Start();
 
         if (hasConfig) Accounts("a1", "b2");
-        Mail("n1", "b2", 1002);
+        Mail("old", "b2", 900);   // history imported by the new account's first sync
+        Mail("n1", "b2", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         service.PollOnce();
 
         Assert.Equal(new[] { "n1" }, received);
+    }
+
+    [Fact]
+    public void AccountThatSyncsLate_IsNotMeasuredAgainstAnotherAccountsNewerMail()
+    {
+        Accounts("a1", "b2");
+        Mail("a0", "a1", 1000);
+        Mail("b0", "b2", 1000);
+        var (service, received) = Start();
+
+        Mail("a-new", "a1", 5000);
+        service.PollOnce();
+        Mail("b-late", "b2", 3000);
+        service.PollOnce();
+
+        Assert.Equal(new[] { "a-new", "b-late" }, received);
     }
 
     [Fact]

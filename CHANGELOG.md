@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.5]
+
+### Fixed
+
+- **Mailspring:** the newest email already seen is now tracked per account, so mail from an account that syncs late is no longer skipped because another account has something newer.
+
 ## [0.15.4]
 
 ### Fixed
