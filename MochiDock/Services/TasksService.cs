@@ -152,6 +152,14 @@ public class TasksService
         SaveTasks();
     }
 
+    /// <summary>Sets the last day of a repeating task, or null for no end. Its schedule stays.</summary>
+    public void SetRepeatEnd(TodoTaskItem task, DateTime? until)
+    {
+        if (task.Repeat?.ParsedRule() is not { } rule) return;
+        task.Repeat = task.Repeat with { Rule = rule.EndingOn(until).ToString() };
+        SaveTasks();
+    }
+
     /// <summary>Moves an open repeating task on to its next occurrence without marking it done.</summary>
     public void SkipOccurrence(TodoTaskItem task)
     {
@@ -173,7 +181,8 @@ public class TasksService
             (selectedDate ?? DateTime.Today).Date,
             task.DueTime,
             task.AllDay,
-            task.IsCompleted ? null : task.Repeat);
+            task.IsCompleted ? null : task.Repeat,
+            task.Title);
         if (string.IsNullOrWhiteSpace(parsed.Title)) return false;
 
         task.Title = parsed.Title;

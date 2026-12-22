@@ -26,6 +26,11 @@ public sealed class AgendaRow
     public Models.TodoTaskItem? Task { get; init; }
     /// <summary>The planned or done fast behind this row.</summary>
     public DateTime? FastDate { get; init; }
+    /// <summary>The day this row is listed under.</summary>
+    public DateTime Day { get; set; }
+    /// <summary>In the next 7 days: the day's name above its first row.</summary>
+    public string? DayHeader { get; set; }
+    public Visibility DayHeaderVisibility => DayHeader == null ? Visibility.Collapsed : Visibility.Visible;
     public bool FastDone { get; init; }
     public bool IsDone => Task?.IsCompleted == true || FastDone;
     public Visibility TaskVisibility => Task == null ? Visibility.Collapsed : Visibility.Visible;
@@ -57,6 +62,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
     private readonly DispatcherTimer _undoTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private bool _bulkChange;
+    private bool _week;   // the list shows the next 7 days instead of the selected one
 
     public TodayCardView()
     {
@@ -152,7 +158,20 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             App.OpenSettings(MochiDock.Core.SettingsSections.Calendar);
     }
 
-    private void TaskInputBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => UpdateTaskSubmitState();
+    private void TaskInputBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        UpdateTaskSubmitState();
+        UpdateTaskPreview();
+        UpdateEditBanner();
+    }
+
+    // The edit line already names the target day, so the preview is for new tasks.
+    private void UpdateTaskPreview()
+    {
+        string text = _editingTask == null ? TaskRepeatInput.Preview(TaskInputBox.Text, DateTime.Now, _selected) : "";
+        TaskPreviewText.Text = text;
+        TaskPreviewText.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void UpdateTaskSubmitState()
     {
@@ -174,8 +193,17 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         Render();
     }
 
+    private void Week_Click(object s, RoutedEventArgs e)
+    {
+        _week = !_week;
+        _month = DateTime.Today;
+        _selected = DateTime.Today;   // where a new task without a day goes
+        Render();
+    }
+
     private void JumpToToday(object s, RoutedEventArgs e)
     {
+        _week = false;
         _month = DateTime.Today;
         _selected = DateTime.Today;
         Render();
@@ -276,6 +304,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void BeginEditTask(Models.TodoTaskItem task)
     {
         _editingTask = task;
+        if (_week) _selected = task.DueTime is { } due && due.Date > DateTime.Today ? due.Date : DateTime.Today;
         HideUndo();
         if (_owner != null) _owner.IsEditingInDock = true;
         TaskInputBox.Text = TaskRepeatInput.FormatForEdit(task.Title, task.DueTime, task.AllDay, task.IsCompleted ? null : task.Repeat);
@@ -343,8 +372,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void UpdateEditBanner()
     {
         if (_editingTask == null) return;
-        string target = MochiDock.Core.DateDisplay.Short(_selected);
-        EditBannerText.Text = _editingTask.DueTime is { } due && due.Date != _selected.Date
+        // A day typed into the text wins over the selected one, unless the title already had it.
+        var named = TaskDateInput.Extract(_editingTask.Title, DateTime.Today).Day is null ? TaskDateInput.Extract(TaskRepeatInput.Extract(TaskInputBox.Text, _selected).Text, DateTime.Today).Day : null;
+        var day = named ?? _selected.Date;
+        string target = MochiDock.Core.DateDisplay.Short(day);
+        EditBannerText.Text = _editingTask.DueTime is { } due && due.Date != day
             ? $"Editing · moving to {target}"
             : $"Editing · {target} (click a day to move)";
     }
@@ -357,6 +389,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         TaskSubmitButton.Content = "+ Add";
         EditBanner.Visibility = Visibility.Collapsed;
         TaskInputBox.Text = "";
+        if (_week) _selected = DateTime.Today;
         if (rerender) Render();
     }
 
@@ -365,6 +398,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         if (_editingTask != null && (_owner == null || !_owner.Tasks.Contains(_editingTask)))
             CancelEdit(rerender: false);
         UpdateEditBanner();
+        UpdateTaskPreview();
         UpdateSecondClock();
         if (_owner != null)
         {
@@ -389,7 +423,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         MonthLabel.Text = MochiDock.Core.DateDisplay.Month(_month);
 
         // Selected Date Header: yyyy/MM/dd ddd (e.g. 2026/11/05 木)
-        SelectedLabel.Text = MochiDock.Core.DateDisplay.Full(_selected);
+        SelectedLabel.Text = _week ? "Next 7 days" : MochiDock.Core.DateDisplay.Full(_selected);
+        WeekIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, _week ? "IslandAccentBrush" : "IslandMutedInkBrush");
+        System.Windows.Automation.AutomationProperties.SetHelpText(WeekButton, _week ? "On" : "Off");
 
         // Fixed-Height Holiday Status
         var selectedHolidays = HolidayEngine.OrderByPrimary(
@@ -642,12 +678,14 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             var capturedDay = day;
             btn.Click += (_, _) =>
             {
+                _week = false;
                 _selected = capturedDay;
                 Render();
             };
             btn.MouseRightButtonUp += (sender, args) =>
             {
                 if (_owner is not { EnableFastingTracker: true }) return;
+                _week = false;
                 _selected = capturedDay;
                 var owner = _owner;
                 Render();
@@ -668,11 +706,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         (_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>()).Where(t => !t.IsCompleted && t.Repeat != null)
             .SelectMany(t => t.Repeat!.Upcoming(from, to, DateTime.Today).Select(at => (t, at)));
 
-    // The selected day's agenda: calendar events (all-day first) merged with tasks due that day, ordered by time.
-    private void RenderAgenda(IReadOnlyList<AgendaEvent> allEvents)
+    // One day's agenda: calendar events (all-day first) merged with tasks due that day, ordered by time.
+    private List<AgendaRow> RowsFor(DateTime shown, IReadOnlyList<AgendaEvent> allEvents)
     {
-        var events = AgendaLogic.ForDay(allEvents, _selected);
-        var focus = _selected.Date == DateTime.Today ? AgendaLogic.Focus(events, DateTime.Now) : null;
+        var events = AgendaLogic.ForDay(allEvents, shown);
+        var focus = shown.Date == DateTime.Today ? AgendaLogic.Focus(events, DateTime.Now) : null;
         System.Windows.Media.Brush Brush(string key) => (System.Windows.Media.Brush)FindResource(key);
         bool showCalendarLabels = (_feed?.Feeds.Count ?? 0) > 1;
         var rules = _owner?.GetCalendarActivityRules();
@@ -706,7 +744,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
         foreach (var t in _owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>())
         {
-            var group = AgendaLogic.TaskGroup(t.DueTime, t.IsCompleted, _selected, DateTime.Today);
+            var group = AgendaLogic.TaskGroup(t.DueTime, t.IsCompleted, shown, DateTime.Today);
             if (group == AgendaTaskGroup.None) continue;
             string countdown = t.CountdownText;
             string timeText = t.DueTime is { } due
@@ -736,7 +774,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         }
 
         // What a faint dot stands for. No checkbox or menu: it becomes a task when the one before it is done or skipped.
-        foreach (var (task, at) in UpcomingTasks(_selected.Date, _selected.Date.AddDays(1)))
+        foreach (var (task, at) in UpcomingTasks(shown.Date, shown.Date.AddDays(1)))
             timed.Add((at, task.Repeat!.AllDay ? 0 : 1, new AgendaRow
             {
                 TimeText = task.Repeat.AllDay ? "All day" : at.ToString("HH:mm"),
@@ -748,10 +786,34 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
             }));
 
-        if (_owner != null && QadhaRow(_owner) is { } qadha)
-            timed.Add((_selected.Date, 0, qadha));
+        if (_owner != null && QadhaRow(_owner, shown) is { } qadha)
+            timed.Add((shown.Date, 0, qadha));
 
         var rows = timed.OrderBy(x => x.Group).ThenBy(x => x.Sort).Select(x => x.Row).ToList();
+        foreach (var row in rows) row.Day = shown.Date;
+        return rows;
+    }
+
+    // Days without anything are left out.
+    private List<AgendaRow> WeekRows(IReadOnlyList<AgendaEvent> allEvents)
+    {
+        var rows = new List<AgendaRow>();
+        for (int i = 0; i < 7; i++)
+        {
+            var day = DateTime.Today.AddDays(i);
+            var dayRows = RowsFor(day, allEvents);
+            if (dayRows.Count == 0) continue;
+            string name = i == 0 ? "TODAY" : i == 1 ? "TOMORROW" : day.ToString("dddd", CultureInfo.InvariantCulture).ToUpperInvariant();
+            dayRows[0].DayHeader = $"{name} · {MochiDock.Core.DateDisplay.Short(day)}";
+            rows.AddRange(dayRows);
+        }
+        return rows;
+    }
+
+    private void RenderAgenda(IReadOnlyList<AgendaEvent> allEvents)
+    {
+        var rows = _week ? WeekRows(allEvents) : RowsFor(_selected, allEvents);
+        AgendaEmptyText.Text = _week ? "Nothing in the next 7 days" : "Nothing scheduled";
         TaskList.ItemsSource = rows;
         AgendaEmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -816,27 +878,27 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             ? $" · {(int)length.TotalHours}h {length.Minutes:00}m" : "";
 
     // The agenda's fasting line: only for a planned or done day, or one of the suggested good days.
-    private AgendaRow? QadhaRow(MainViewModel owner)
+    private AgendaRow? QadhaRow(MainViewModel owner, DateTime shown)
     {
         if (!owner.EnableFastingTracker) return null;
-        var status = owner.GetQadhaStatus(_selected);
-        var suggestion = status == null && owner.GetQadhaSummary().Remaining > 0
-            ? owner.GetFastingSuggestions().FirstOrDefault(s => s.Date == _selected.Date) : null;
+        var status = owner.GetQadhaStatus(shown);
+        var suggestion = status == null && !_week && owner.GetQadhaSummary().Remaining > 0
+            ? owner.GetFastingSuggestions().FirstOrDefault(s => s.Date == shown.Date) : null;
         if (status == null && suggestion == null) return null;
 
         System.Windows.Media.Brush Brush(string key) => (System.Windows.Media.Brush)FindResource(key);
         bool done = status == MochiDock.Core.FastingPolicy.StatusDone;
-        string detail = suggestion != null ? suggestion.Tags + FastLengthSuffix(_selected)
-            : (done ? "Done" : "Planned") + FastLengthSuffix(_selected);
+        string detail = suggestion != null ? suggestion.Tags + FastLengthSuffix(shown)
+            : (done ? "Done" : "Planned") + FastLengthSuffix(shown);
         return new AgendaRow
         {
             TimeText = "Fasting",
-            FastDate = suggestion == null ? _selected.Date : null,
+            FastDate = suggestion == null ? shown.Date : null,
             FastDone = done,
             Title = suggestion != null ? "Good day for qadha" : "Qadha fast",
             Detail = detail,
             RowToolTip = suggestion != null ? "Right-click to plan"
-                : (owner.IsFastPlannedByHand(_selected) ? "Planned by you · " : "") + "Tick when you have fasted · Right-click for options",
+                : (owner.IsFastPlannedByHand(shown) ? "Planned by you · " : "") + "Tick when you have fasted · Right-click for options",
             TitleBrush = Brush(suggestion != null || done ? "IslandMutedInkBrush" : "IslandInkBrush"),
             DetailBrush = Brush("IslandMutedInkBrush"),
             TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
@@ -858,7 +920,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
         if (element.DataContext is AgendaRow { TimeText: "Fasting" })
         {
-            e.Handled = FastingMenu.Open(element, _owner, _selected);
+            e.Handled = FastingMenu.Open(element, _owner, ((AgendaRow)element.DataContext).Day);
             return;
         }
 
@@ -955,6 +1017,13 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             var repeatSub = new MenuItem { Header = "Repeat", Style = itemStyle };
             PopulateRepeatMenu(repeatSub.Items, itemStyle, task);
             menu.Items.Add(repeatSub);
+
+            if (task.Repeat?.ParsedRule() is { } rule)
+            {
+                var endSub = new MenuItem { Header = "Repeat ends", Style = itemStyle };
+                PopulateRepeatEndMenu(endSub.Items, itemStyle, task, rule);
+                menu.Items.Add(endSub);
+            }
         }
 
         var toggleItem = new MenuItem { Header = task.IsCompleted ? "Mark undone" : "Mark done", Style = itemStyle };
@@ -1012,6 +1081,29 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         Add("Does not repeat", null);
         foreach (var rule in TaskRepeatInput.Choices(task.Repeat?.Scheduled ?? task.DueTime ?? _selected, current))
             Add(char.ToUpperInvariant(rule.Text[0]) + rule.Text[1..], rule);
+    }
+
+    // "Never", some periods, the day selected in the calendar when it lies ahead, and the current end.
+    private void PopulateRepeatEndMenu(ItemCollection items, Style itemStyle, Models.TodoTaskItem task, TaskRepeatRule rule)
+    {
+        void Add(string label, DateTime? until)
+        {
+            var item = new MenuItem { Header = label, IsChecked = rule.Until == until, Style = itemStyle };
+            item.Click += (_, _) =>
+            {
+                if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
+                _owner?.SetTaskRepeatEnd(task, until);
+            };
+            items.Add(item);
+        }
+
+        var from = task.Repeat!.Scheduled.Date;
+        string Name(DateTime day) => MochiDock.Core.DateDisplay.Full(day);
+        var choices = TaskRepeatInput.EndChoices(from);
+        Add("Never", null);
+        if (_selected.Date > from) Add($"On the selected day ({Name(_selected)})", _selected.Date);
+        foreach (var (label, until) in choices.Where(c => c.Until != _selected.Date)) Add($"{label} ({Name(until)})", until);
+        if (rule.Until is { } current && current != _selected.Date && choices.All(c => c.Until != current)) Add(Name(current), current);
     }
 
     private void PopulateSnoozeMenu(ItemCollection items, Style itemStyle, Style sepStyle, Models.TodoTaskItem task)

@@ -47,7 +47,7 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
     }
 
     private static void Call(TodayCardView view, string method, params object[] args) =>
-        typeof(TodayCardView).GetMethod(method, Private, args.Select(a => a.GetType()).ToArray())!.Invoke(view, args);
+        typeof(TodayCardView).GetMethod(method, Private, args.Length == 2 ? [typeof(object), typeof(RoutedEventArgs)] : args.Select(a => a.GetType()).ToArray())!.Invoke(view, args);
 
     private static AgendaRow[] Rows(TodayCardView view) => ((ItemsControl)view.FindName("TaskList")).ItemsSource.Cast<AgendaRow>().ToArray();
 
@@ -64,6 +64,42 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
         Assert.Contains("Has repeating task", DayName(view, later));
         Assert.DoesNotContain("task", DayName(view, later.AddDays(1)));
         Capture(view, "later");
+    });
+
+    [Fact]
+    public void TheNextSevenDaysAreGroupedByDay() => wpf.Run(() =>
+    {
+        var (view, service) = Show(DateTime.Today);
+        service.AddTaskWithNaturalLanguage("Dentist tomorrow 10:00");
+        service.AddTaskWithNaturalLanguage("Water every 2 days from today");
+        service.AddTaskWithNaturalLanguage("Trip in 7 days");
+        Call(view, "Week_Click", view, new RoutedEventArgs());
+
+        var rows = Rows(view);
+        Assert.Equal("Water,Dentist,Water,Water,Water", string.Join(",", rows.Select(r => r.Title)));
+        Assert.StartsWith("TODAY", rows[0].DayHeader);
+        Assert.StartsWith("TOMORROW", rows[1].DayHeader);
+        Assert.Equal(DateTime.Today.AddDays(6), rows[4].Day);
+        ((TextBox)view.FindName("TaskInputBox")).Text = "Call Budi Friday 9:00";
+        Assert.StartsWith("Call Budi · ", ((TextBlock)view.FindName("TaskPreviewText")).Text);
+        Capture(view, "week");
+
+        Call(view, "Week_Click", view, new RoutedEventArgs());
+        Assert.Equal("Water", Assert.Single(Rows(view)).Title);
+        Assert.Null(Rows(view)[0].DayHeader);
+    });
+
+    [Fact]
+    public void TheEndOfASeriesCanBeSet() => wpf.Run(() =>
+    {
+        var (_, service) = Show(DateTime.Today, ("Water", "daily/2"));
+        var task = service.Tasks[0];
+        var before = task.Repeat!;
+        service.SetRepeatEnd(task, DateTime.Today.AddDays(1));
+        Assert.Equal(before.Scheduled, task.Repeat!.Scheduled);
+        Assert.Null(task.Repeat.Next(DateTime.Now));
+        service.SetRepeatEnd(task, null);
+        Assert.Equal(before, task.Repeat);
     });
 
     [Fact]

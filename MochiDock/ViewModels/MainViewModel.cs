@@ -1246,6 +1246,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         UpdateOverdueMood();
         UpdateDayFace(force: true);
     }
+    public void SetTaskRepeatEnd(TodoTaskItem task, DateTime? until) => _tasksService.SetRepeatEnd(task, until);
     public void SkipTaskOccurrence(TodoTaskItem task)
     {
         _tasksService.SkipOccurrence(task);

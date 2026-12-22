@@ -197,11 +197,11 @@ public readonly record struct ParsedRepeatingTask(string Title, DateTime? DueTim
 /// <summary>Reads "every Monday" and the like (English and Indonesian) out of quick-add text.</summary>
 public static class TaskRepeatInput
 {
-    const string DayWord = @"(?:mon(?:days?)?|tue(?:s(?:days?)?)?|wed(?:nesdays?)?|thu(?:rs?(?:days?)?)?|fri(?:days?)?|sat(?:urdays?)?|sun(?:days?)?|senin|selasa|rabu|kamis|jum'?at|sabtu|minggu)";
+    internal const string DayWord = @"(?:mon(?:days?)?|tue(?:s(?:days?)?)?|wed(?:nesdays?)?|thu(?:rs?(?:days?)?)?|fri(?:days?)?|sat(?:urdays?)?|sun(?:days?)?|senin|selasa|rabu|kamis|jum'?at|sabtu|minggu)";
     const string DayList = @"(?:hari\s+)?(?<day>" + DayWord + @")\b(?:\s*(?:,|&|\band\b|\bdan\b)\s*(?:(?:and|dan)\s+)?(?<day>" + DayWord + @")\b)*";
     const string MonthWord = @"(?<mon>jan(?:uary|uari)?|feb(?:ruary|ruari)?|mar(?:ch|et)?|apr(?:il)?|may|mei|june?|juni|july?|juli|aug(?:ust)?|agu(?:stus)?|ags|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cs](?:ember)?)\b";
     // "12 March", "12th of March", "March 12", "tanggal 12 maret"; not the 12 of "March 12:00".
-    const string DayMonth = @"(?:(?:the|tanggal|tgl)\s+)?(?:(?<date>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MonthWord +
+    internal const string DayMonth = @"(?:(?:the|tanggal|tgl)\s+)?(?:(?<date>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MonthWord +
         "|" + MonthWord + @"\s+(?:the\s+)?(?<date>\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?!\s*(?:am|pm)\b))";
     static readonly Regex Phrase = new(
         @"\b(?:every|setiap|tiap)\s+(?:" +
@@ -257,7 +257,7 @@ public static class TaskRepeatInput
         else rule = TaskRepeatRule.Daily;
 
         string rest = Without(text, m);
-        if (rule is not null && UntilPhrase.Match(rest) is { Success: true } end && ToUntil(end, baseDate) is { } until)
+        if (rule is not null && UntilPhrase.Match(rest) is { Success: true } end && ToDate(end, baseDate) is { } until)
         {
             rule = rule.EndingOn(until);
             rest = Without(rest, end);
@@ -266,10 +266,10 @@ public static class TaskRepeatInput
         return rule is null || rest.Length == 0 ? (text, null) : (rest, rule);
     }
 
-    static string Without(string text, Match m) => Regex.Replace(text.Remove(m.Index, m.Length), @"\s{2,}", " ").Trim();
+    internal static string Without(string text, Match m) => Regex.Replace(text.Remove(m.Index, m.Length), @"\s{2,}", " ").Trim();
 
     // Without a year: the first such day from the base date on.
-    static DateTime? ToUntil(Match m, DateTime baseDate)
+    internal static DateTime? ToDate(Match m, DateTime baseDate)
     {
         if (m.Groups["iso"].Success)
             return DateTime.TryParseExact(m.Groups["iso"].Value.Replace('/', '-'), "yyyy-M-d", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso) ? iso : null;
@@ -291,7 +291,7 @@ public static class TaskRepeatInput
         "aug" or "agu" or "ags" => 8, "sep" => 9, "oct" or "okt" => 10, "nov" => 11, _ => 12
     };
 
-    static DayOfWeek ToDay(string word) => word.ToLowerInvariant() switch
+    internal static DayOfWeek ToDay(string word) => word.ToLowerInvariant() switch
     {
         "senin" => DayOfWeek.Monday,
         "selasa" => DayOfWeek.Tuesday,
@@ -312,12 +312,35 @@ public static class TaskRepeatInput
         }
     };
 
-    /// <summary>A new task. A repeating one starts on its first matching day from the selected date, all day when no time is given.</summary>
-    public static ParsedRepeatingTask ParseNew(string input, DateTime now, int? explicitDueMinutes = null, DateTime? selectedDate = null)
+    // The repeat and the day named in the text. "Every 2 weeks from Friday" repeats on Fridays, so the rule is read again from that day.
+    static (string Text, TaskRepeatRule? Rule, DateTime? Day) Read(string input, DateTime baseDate, DateTime today, bool readDay)
+    {
+        var (rest, rule) = Extract(input, baseDate);
+        if (!readDay || TaskDateInput.Extract(rest, today) is not { Day: { } day } dated) return (rest, rule, null);
+        if (rule is null) return (dated.Text, null, day);
+        (rest, rule) = Extract(input, day);
+        return (TaskDateInput.Extract(rest, today).Text, rule, day);
+    }
+
+    // A named day is meant as such: 9:00 "today" does not move to tomorrow once it has passed.
+    static ParsedTaskInput On(DateTime? day, ParsedTaskInput parsed) =>
+        day is not { } at ? parsed
+        : parsed.DueTime is { } due && !parsed.AllDay ? parsed with { DueTime = at + due.TimeOfDay }
+        : parsed with { DueTime = at, AllDay = true };
+
+    /// <summary>
+    /// A new task on the day its text names, or else on the selected date. A repeating one starts on its first matching day from
+    /// there, all day when no time is given.
+    /// </summary>
+    public static ParsedRepeatingTask ParseNew(string input, DateTime now, int? explicitDueMinutes = null, DateTime? selectedDate = null) =>
+        ParseNew(input, now, explicitDueMinutes, selectedDate, readDay: true);
+
+    static ParsedRepeatingTask ParseNew(string input, DateTime now, int? explicitDueMinutes, DateTime? selectedDate, bool readDay)
     {
         var baseDate = (selectedDate ?? now).Date;
-        var (rest, rule) = Extract(input, baseDate);
-        var parsed = AgendaLogic.ParseTaskInput(rest, now, explicitDueMinutes, selectedDate);
+        var (rest, rule, day) = Read(input, baseDate, now, readDay);
+        if (day is { } named) selectedDate = baseDate = named;
+        var parsed = On(day, AgendaLogic.ParseTaskInput(rest, now, explicitDueMinutes, selectedDate));
         if (rule is null) return new(parsed.Title, parsed.DueTime, parsed.AllDay, null);
         var (due, allDay) = Start(rule, parsed.DueTime, parsed.AllDay, baseDate);
         return new(parsed.Title, due, allDay, new TaskRepeat(rule.ToString(), due, allDay));
@@ -325,21 +348,24 @@ public static class TaskRepeatInput
 
     /// <summary>
     /// An edited task. With the same repeat words only this occurrence moves to the selected day; a changed time also applies to the
-    /// later ones. New repeat words start the schedule again, and removed words make it a one-off task.
+    /// later ones. New repeat words start the schedule again, and removed words make it a one-off task. A day added to the text wins
+    /// over the selected one; a title that already had such words keeps them.
     /// </summary>
     public static ParsedRepeatingTask ParseEdit(string input, DateTime now, int? explicitDueMinutes, DateTime selectedDate,
-        DateTime? originalDue, bool originalAllDay, TaskRepeat? original)
+        DateTime? originalDue, bool originalAllDay, TaskRepeat? original, string? originalTitle = null)
     {
-        var (rest, rule) = Extract(input, selectedDate.Date);
+        bool readDay = TaskDateInput.Extract(originalTitle ?? "", now).Day is null;
+        var (rest, rule, day) = Read(input, selectedDate.Date, now, readDay);
         if (rule is null || original?.ParsedRule() is not { } oldRule || !rule.EndingOn(null).Equals(oldRule.EndingOn(null)))
         {
-            if (rule is not null) return ParseNew(input, now, explicitDueMinutes, selectedDate);
-            var once = AgendaLogic.ParseTaskEdit(rest, now, explicitDueMinutes, selectedDate, originalDue, originalAllDay);
+            if (rule is not null) return ParseNew(input, now, explicitDueMinutes, selectedDate, readDay);
+            var once = On(day, AgendaLogic.ParseTaskEdit(rest, now, explicitDueMinutes, day ?? selectedDate, originalDue, originalAllDay));
             return new(once.Title, once.DueTime, once.AllDay, null);
         }
 
         original = original with { Rule = rule.ToString() };   // only its end date can differ
-        var parsed = AgendaLogic.ParseTaskEdit(rest, now, explicitDueMinutes, selectedDate, originalDue, originalAllDay);
+        selectedDate = day ?? selectedDate;
+        var parsed = On(day, AgendaLogic.ParseTaskEdit(rest, now, explicitDueMinutes, selectedDate, originalDue, originalAllDay));
         var due = parsed.DueTime ?? selectedDate.Date;
         bool allDay = parsed.AllDay || parsed.DueTime is null;
         bool sameTime = allDay == originalAllDay && (allDay || Minute(due) == Minute(originalDue ?? due));
@@ -364,6 +390,24 @@ public static class TaskRepeatInput
         string text = AgendaLogic.FormatTaskForEdit(title, due, allDay);
         return repeat?.ParsedRule() is { } rule ? $"{text} {rule.Text}" : text;
     }
+
+    /// <summary>What quick add understood, "Dentist · Wed 23 Dec 10:00 · every week", or empty while the text names no day, time or repeat.</summary>
+    public static string Preview(string input, DateTime now, DateTime selectedDate)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return "";
+        var task = ParseNew(input, now, null, selectedDate);
+        if (task.DueTime is not { } due) return "";
+        string day = due.Date == now.Date ? "Today" : due.Date == now.Date.AddDays(1) ? "Tomorrow"
+            : due.ToString("ddd ", CultureInfo.InvariantCulture) + DateDisplay.Short(due) + (due.Year == now.Year ? "" : due.ToString(" yyyy", CultureInfo.InvariantCulture));
+        return $"{task.Title} · {day}{(task.AllDay ? "" : $" {due:HH:mm}")}" + (task.Repeat?.ParsedRule() is { } rule ? " · " + rule.Text : "");
+    }
+
+    /// <summary>End dates offered in the menu for a series on <paramref name="day"/>.</summary>
+    public static IReadOnlyList<(string Label, DateTime Until)> EndChoices(DateTime day) => new[]
+    {
+        ("After a month", day.Date.AddMonths(1)), ("After 3 months", day.Date.AddMonths(3)),
+        ("After 6 months", day.Date.AddMonths(6)), ("After a year", day.Date.AddYears(1))
+    };
 
     /// <summary>The menu's choices for a task on <paramref name="day"/>, plus its current rule when that is another one.</summary>
     public static IReadOnlyList<TaskRepeatRule> Choices(DateTime day, TaskRepeatRule? current)

@@ -84,10 +84,18 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="SelectedLabel" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <Button Grid.Column="1" Content="Today" Click="JumpToToday" Style="{StaticResource IslandSecondaryButtonStyle}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Jump back to current date"/>
-                    <controls:CardSettingsButton Grid.Column="2" Section="calendar" Margin="6,0,0,0" ToolTip="Calendar &amp; Today settings" AutomationProperties.Name="Calendar &amp; Today settings"/>
+                    <Button x:Name="WeekButton" Grid.Column="2" Click="Week_Click" Style="{StaticResource IslandIconButton}" Width="24" Height="24" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Next 7 days" AutomationProperties.Name="Next 7 days">
+                        <Viewbox Width="14" Height="14">
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="WeekIcon" Data="M4 6h.01 M9 6h11 M4 12h.01 M9 12h11 M4 18h.01 M9 18h11" Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <controls:CardSettingsButton Grid.Column="3" Section="calendar" Margin="6,0,0,0" ToolTip="Calendar &amp; Today settings" AutomationProperties.Name="Calendar &amp; Today settings"/>
                 </Grid>
 
                 <!-- Row 1: Fixed-height holiday banner (never shifts list layout) -->
@@ -102,6 +110,9 @@
                             <ItemsControl x:Name="TaskList" FontFamily="{DynamicResource IslandUiFont}" FontSize="{StaticResource IslandBodyFontSize}" Focusable="False" Grid.IsSharedSizeScope="True">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
+                                        <StackPanel>
+                                        <!-- Next 7 days: the name of the day above its rows -->
+                                        <TextBlock Text="{Binding DayHeader}" Visibility="{Binding DayHeaderVisibility}" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandSecondaryInkBrush}" Margin="4,5,0,2"/>
                                         <Border CornerRadius="5" Padding="3,2" Margin="0,1,0,1" BorderThickness="1" ToolTip="{Binding RowToolTip}" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="30000"
                                                 Focusable="True" KeyboardNavigation.IsTabStop="True"
                                                 MouseLeftButtonDown="AgendaRow_LeftClick" MouseRightButtonUp="AgendaRow_RightClick" KeyDown="AgendaRow_KeyDown"
@@ -165,6 +176,7 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -224,6 +236,8 @@
                         </Grid>
                         <Button x:Name="TaskSubmitButton" Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+ Add" IsEnabled="False" Click="AddTask_Click" Margin="8,0,0,0"/>
                     </Grid>
+                    <!-- What the text means once it names a day, a time or a repeat -->
+                    <TextBlock x:Name="TaskPreviewText" Visibility="Collapsed" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandAccentBrush}" TextTrimming="CharacterEllipsis" Margin="2,4,2,0" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
             </Grid>
         </Border>
