@@ -4,6 +4,15 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.3]
+
+### Fixed
+
+- **Dramatically reduced idle disk I/O (~36 MB/s → ~10 KB/s):**
+  - **Mailspring:** gated polling on `(LastWriteTimeUtc, Length)` for `edgehill.db` and `edgehill.db-wal` so unchanged polls skip opening SQLite, and switched queries to use `MessageListDateIndex (accountId, date DESC)` instead of a full `SCAN Message` + temp B-tree sort.
+  - **AI agent activity:** replaced 2-second recursive directory walks with `FileSystemWatcher` tracking, added a `(LastWriteTimeUtc, Length)` transcript tail cache, added file length to Cursor/Codex DB signatures, and added an overlap guard plus restart re-seed in `AiAgentActivityService`.
+  - **AI usage scans:** stopped Claude Desktop cache scanning once entries fall outside the 30-minute freshness cutoff, limited Codex local token scans to the last 8 date folders, and skipped non-transcript Antigravity subdirectories (`browser_recordings`, `scratch`, `code_tracker`, `implicit`).
+
 ## [0.15.2]
 
 ### Added

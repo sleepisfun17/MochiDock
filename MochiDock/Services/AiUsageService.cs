@@ -651,12 +651,14 @@ public class AiUsageService : IDisposable
             }
 
             if (candidates.Count == 0) return null;
+            var freshCutoffUtc = DateTime.UtcNow - TimeSpan.FromMinutes(30);
             var recent = candidates.OrderByDescending(f => f.LastWriteTimeUtc).Take(4000).ToList();
             byte[] headerBuf = new byte[ChromiumSimpleCache.HeaderBytes];
 
             foreach (var file in recent)
             {
                 if (token.IsCancellationRequested) return null;
+                if (file.LastWriteTimeUtc < freshCutoffUtc) break;
                 try
                 {
                     using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -1316,15 +1318,22 @@ public class AiUsageService : IDisposable
             if (!Directory.Exists(root)) continue;
             try
             {
-                foreach (var path in Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories))
+                IEnumerable<string> scanRoots = providerId == CodexId
+                    ? RecentCodexSessionDirs(root, nowUtc, 8)
+                    : new[] { root };
+                foreach (var scanRoot in scanRoots)
                 {
-                    try
+                    foreach (var path in EnumerateJsonlFiles(scanRoot, providerId == AntigravityId))
                     {
-                        var info = new FileInfo(path);
-                        if (info.LastWriteTimeUtc >= weekCutoffUtc && info.Length is > 0 and <= 4 * 1024 * 1024)
-                            files.Add(info);
+                        try
+                        {
+                            var info = new FileInfo(path);
+                            if (info.LastWriteTimeUtc >= weekCutoffUtc && info.Length is > 0 and <= 4 * 1024 * 1024)
+                                files.Add(info);
+                        }
+                        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                        if (files.Count >= 120) break;
                     }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                     if (files.Count >= 120) break;
                 }
             }
@@ -1368,6 +1377,46 @@ public class AiUsageService : IDisposable
         }
 
         return (AiTokenUsage.FormatSummary(today, week), AiProjectAttribution.Rollup(byProject));
+    }
+
+    private static readonly HashSet<string> SkippedAntigravityDirs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "browser_recordings", "scratch", "code_tracker", "implicit"
+    };
+
+    private static IEnumerable<string> RecentCodexSessionDirs(string sessionsRoot, DateTime nowUtc, int days)
+    {
+        var dirs = new List<string>();
+        var today = nowUtc.ToLocalTime().Date;
+        for (int i = 0; i < days; i++)
+        {
+            var d = today.AddDays(-i);
+            string p = Path.Combine(sessionsRoot, d.ToString("yyyy", CultureInfo.InvariantCulture), d.ToString("MM", CultureInfo.InvariantCulture), d.ToString("dd", CultureInfo.InvariantCulture));
+            if (Directory.Exists(p)) dirs.Add(p);
+        }
+        return dirs.Count > 0 ? dirs : new[] { sessionsRoot };
+    }
+
+    private static IEnumerable<string> EnumerateJsonlFiles(string root, bool skipAntigravityNoise)
+    {
+        var stack = new Stack<string>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            string current = stack.Pop();
+            IEnumerable<string> subdirs;
+            IEnumerable<string> files;
+            try { subdirs = Directory.EnumerateDirectories(current); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+            foreach (var sub in subdirs)
+            {
+                if (skipAntigravityNoise && SkippedAntigravityDirs.Contains(Path.GetFileName(sub))) continue;
+                stack.Push(sub);
+            }
+            try { files = Directory.EnumerateFiles(current, "*.jsonl"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+            foreach (var f in files) yield return f;
+        }
     }
 
     private static string ProjectFolderForLog(string providerId, FileInfo file, IReadOnlyList<string> roots)

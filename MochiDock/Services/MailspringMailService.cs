@@ -25,6 +25,8 @@ public class MailspringMailService : IMailService
     private long _lastMaxDate;
     private string _lastMaxId = "";
     private bool _initialized;
+    private (DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) _lastDbSig;
+    private List<string> _accountIds = new();
 
     public MailspringMailService()
         : this(
@@ -90,7 +92,17 @@ public class MailspringMailService : IMailService
             InitLastMaxDate();
             return;
         }
-        CheckNewEmails();
+        var sig = GetDbSignature(_dbPath);
+        if (sig.DbTime == DateTime.MinValue || sig == _lastDbSig) return;
+        CheckNewEmails(sig);
+    }
+
+    private static (DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) GetDbSignature(string path)
+    {
+        var db = new FileInfo(path);
+        if (!db.Exists) return (DateTime.MinValue, 0, DateTime.MinValue, 0);
+        var wal = new FileInfo(path + "-wal");
+        return (db.LastWriteTimeUtc, db.Length, wal.Exists ? wal.LastWriteTimeUtc : DateTime.MinValue, wal.Exists ? wal.Length : 0);
     }
 
     private void LoadAccountsFromConfig()
@@ -124,15 +136,35 @@ public class MailspringMailService : IMailService
     {
         try
         {
+            var sig = GetDbSignature(_dbPath);
             using var con = new SqliteConnection($"Data Source={_dbPath};Mode=ReadOnly;Pooling=False;");
             con.Open();
-            using var cmd = con.CreateCommand();
-            cmd.CommandText = "SELECT date, id FROM Message WHERE unread = 1 AND draft = 0 ORDER BY date DESC, id DESC LIMIT 1;";
-            using var reader = cmd.ExecuteReader();
-            if (reader.Read())
+            EnsureAccountIds(con);
+
+            long maxDate = -1;
+            string maxId = "";
+            foreach (var acc in _accountIds)
             {
-                _lastMaxDate = reader.GetInt64(0);
-                _lastMaxId = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                using var cmd = con.CreateCommand();
+                cmd.CommandText = "SELECT date, id FROM Message WHERE accountId = @acc AND unread = 1 AND draft = 0 ORDER BY date DESC, id DESC LIMIT 1;";
+                cmd.Parameters.AddWithValue("@acc", acc);
+                using var reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    long d = reader.GetInt64(0);
+                    string id = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                    if (d > maxDate || (d == maxDate && string.CompareOrdinal(id, maxId) > 0))
+                    {
+                        maxDate = d;
+                        maxId = id;
+                    }
+                }
+            }
+
+            if (maxDate >= 0)
+            {
+                _lastMaxDate = maxDate;
+                _lastMaxId = maxId;
                 RememberSeenId(_lastMaxId);
             }
             else
@@ -140,6 +172,7 @@ public class MailspringMailService : IMailService
                 _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
                 _lastMaxId = "";
             }
+            _lastDbSig = sig;
             _initialized = true;
         }
         catch
@@ -147,6 +180,26 @@ public class MailspringMailService : IMailService
             _lastMaxDate = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
             _lastMaxId = "";
         }
+    }
+
+    private void EnsureAccountIds(SqliteConnection con)
+    {
+        if (_accountMap.Count > 0)
+        {
+            _accountIds = _accountMap.Keys.ToList();
+            return;
+        }
+        if (_accountIds.Count > 0) return;
+
+        var found = new List<string>();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT DISTINCT accountId FROM Message WHERE accountId IS NOT NULL;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (!reader.IsDBNull(0)) found.Add(reader.GetString(0));
+        }
+        _accountIds = found;
     }
 
     private bool RememberSeenId(string id)
@@ -159,68 +212,78 @@ public class MailspringMailService : IMailService
         return true;
     }
 
-    private void CheckNewEmails()
+    private void CheckNewEmails((DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) sig)
     {
         try
         {
             using var con = new SqliteConnection($"Data Source={_dbPath};Mode=ReadOnly;Pooling=False;");
             con.Open();
+            EnsureAccountIds(con);
 
             const int pageSize = 25;
-            while (true)
+            var batch = new List<(string Id, string AccountId, string Subject, long DateUnix, string DataJson)>();
+
+            foreach (var acc in _accountIds)
             {
-                int rows = 0;
                 using var cmd = con.CreateCommand();
+                // Uses Mailspring's MessageListDateIndex (accountId, date DESC) instead of a full table scan.
                 cmd.CommandText = @"
                     SELECT id, accountId, subject, date, data
                     FROM Message
-                    WHERE unread = 1 AND draft = 0
-                      AND (date > @lastDate OR (date = @lastDate AND id > @lastId))
-                    ORDER BY date ASC, id ASC
+                    WHERE accountId = @acc AND date >= @lastDate
+                      AND unread = 1 AND draft = 0
+                    ORDER BY date DESC
                     LIMIT @limit;";
+                cmd.Parameters.AddWithValue("@acc", acc);
                 cmd.Parameters.AddWithValue("@lastDate", _lastMaxDate);
-                cmd.Parameters.AddWithValue("@lastId", _lastMaxId);
                 cmd.Parameters.AddWithValue("@limit", pageSize);
 
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    rows++;
                     string id = reader.GetString(0);
                     string accountId = reader.IsDBNull(1) ? "" : reader.GetString(1);
                     string subject = reader.IsDBNull(2) ? "(No Subject)" : reader.GetString(2);
                     long dateUnix = reader.GetInt64(3);
                     string dataJson = reader.IsDBNull(4) ? "{}" : reader.GetString(4);
 
-                    if (dateUnix > _lastMaxDate || (dateUnix == _lastMaxDate && string.CompareOrdinal(id, _lastMaxId) > 0))
-                    {
-                        _lastMaxDate = dateUnix;
-                        _lastMaxId = id;
-                    }
+                    if (dateUnix < _lastMaxDate || (dateUnix == _lastMaxDate && string.CompareOrdinal(id, _lastMaxId) <= 0))
+                        continue;
 
-                    if (!RememberSeenId(id)) continue;
+                    batch.Add((id, accountId, subject, dateUnix, dataJson));
+                }
+            }
 
-                    var (senderDisplay, snippet) = ParseMessageData(dataJson);
-                    string accountEmail = _accountMap.TryGetValue(accountId, out var mappedEmail) ? mappedEmail : "Gmail";
-
-                    var notif = new EmailNotification
-                    {
-                        MessageId = id,
-                        Sender = senderDisplay,
-                        Subject = string.IsNullOrWhiteSpace(subject) ? "(No Subject)" : subject,
-                        BodyPreview = snippet,
-                        AccountEmail = accountEmail,
-                        FolderName = accountEmail,
-                        ClientSource = "Mailspring",
-                        ReceivedTime = DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime,
-                        ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(subject, snippet, DateTimeOffset.FromUnixTimeSeconds(dateUnix).LocalDateTime)
-                    };
-
-                    EmailReceived?.Invoke(notif);
+            foreach (var item in batch.OrderBy(x => x.DateUnix).ThenBy(x => x.Id, StringComparer.Ordinal))
+            {
+                if (item.DateUnix > _lastMaxDate || (item.DateUnix == _lastMaxDate && string.CompareOrdinal(item.Id, _lastMaxId) > 0))
+                {
+                    _lastMaxDate = item.DateUnix;
+                    _lastMaxId = item.Id;
                 }
 
-                if (rows < pageSize) break;
+                if (!RememberSeenId(item.Id)) continue;
+
+                var (senderDisplay, snippet) = ParseMessageData(item.DataJson);
+                string accountEmail = _accountMap.TryGetValue(item.AccountId, out var mappedEmail) ? mappedEmail : "Gmail";
+
+                var notif = new EmailNotification
+                {
+                    MessageId = item.Id,
+                    Sender = senderDisplay,
+                    Subject = string.IsNullOrWhiteSpace(item.Subject) ? "(No Subject)" : item.Subject,
+                    BodyPreview = snippet,
+                    AccountEmail = accountEmail,
+                    FolderName = accountEmail,
+                    ClientSource = "Mailspring",
+                    ReceivedTime = DateTimeOffset.FromUnixTimeSeconds(item.DateUnix).LocalDateTime,
+                    ExtractedVerificationCode = Helpers.CodeDetectionHelper.ExtractVerificationCode(item.Subject, snippet, DateTimeOffset.FromUnixTimeSeconds(item.DateUnix).LocalDateTime)
+                };
+
+                EmailReceived?.Invoke(notif);
             }
+
+            _lastDbSig = sig;
         }
         catch (Exception logEx) { AppLog.Warn("Mailspring", logEx); }
     }
