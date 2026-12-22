@@ -131,6 +131,9 @@ public class AiUsageService : IDisposable
     public List<AiProviderSnapshot> Snapshots { get; private set; } = new();
     public bool IsRefreshing { get; private set; }
     public bool HasRefreshed { get; private set; }
+
+    /// <summary>The saved 5-hour and weekly readings of one tool by group (30 days), for the history chart.</summary>
+    public IReadOnlyList<(string Key, IReadOnlyList<LimitSample> Samples)> LimitHistory(string providerId) => _limitHistory.Read(providerId);
     public string LastUpdatedText { get; private set; } = "";
 
     /// <summary>Providers the user hid; they are not read at all.</summary>

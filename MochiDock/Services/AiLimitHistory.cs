@@ -61,6 +61,17 @@ internal sealed class AiLimitHistory
         return string.Join("\n", lines);
     }
 
+    /// <summary>One tool's saved readings by group ("" when it has only one), for the history chart.</summary>
+    public IReadOnlyList<(string Key, IReadOnlyList<LimitSample> Samples)> Read(string providerId)
+    {
+        lock (_gate)
+            return Load().Where(i => i.Provider == providerId)
+                .GroupBy(i => i.Key, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (g.Key, (IReadOnlyList<LimitSample>)g.Select(i => new LimitSample(i.At, i.Key, i.Short, i.Long)).ToList()))
+                .ToList();
+    }
+
     private List<Stored> Load()
     {
         if (_items is not null) return _items;

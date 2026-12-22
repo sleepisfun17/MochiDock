@@ -12,6 +12,8 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
     private AiUsageService? _usageService;
     private bool _isScanning;
     private readonly HashSet<string> _expandedProjects = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _expandedHistory = new(StringComparer.OrdinalIgnoreCase);
+    private int _historyDays = AiLimitChart.DefaultSpan;
 
     public AiUsageCardView()
     {
@@ -413,6 +415,8 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                 });
             }
 
+            if (_usageService?.LimitHistory(p.ProviderId) is { Count: > 0 } history) AddHistory(stack, p.ProviderId, history);
+
             if (DataContext is MainViewModel vmCard && vmCard.AiAgentActivityService.ActiveSessions is { Count: > 0 } liveSessions)
             {
                 var matching = liveSessions.Where(s => string.Equals(s.ProviderId, p.ProviderId, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -441,5 +445,52 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
             if (leftHeight <= rightHeight) { ProvidersLeft.Children.Add(cardBorder); leftHeight += cardHeight; }
             else { ProvidersRight.Children.Add(cardBorder); rightHeight += cardHeight; }
         }
+    }
+
+    // "▸ Usage history": opens the chart of the saved readings under the tool's bars.
+    private void AddHistory(StackPanel stack, string providerId, IReadOnlyList<(string Key, IReadOnlyList<LimitSample> Samples)> history)
+    {
+        bool open = _expandedHistory.Contains(providerId);
+        var header = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        if (open)
+        {
+            var spans = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            DockPanel.SetDock(spans, Dock.Right);
+            foreach (int days in AiLimitChart.Spans)
+            {
+                var span = TextButton(AiLimitChart.SpanLabel(days), $"Show the last {AiLimitChart.SpanLabel(days)}", () => _historyDays = days);
+                span.Padding = new Thickness(6, 0, 0, 0);
+                if (days == _historyDays) span.Tag = "Selected";
+                spans.Children.Add(span);
+            }
+            header.Children.Add(spans);
+        }
+        var toggle = TextButton((open ? "▾ " : "▸ ") + "Usage history", "Show or hide how the 5-hour and weekly limits were used", () =>
+        {
+            if (!_expandedHistory.Add(providerId)) _expandedHistory.Remove(providerId);
+        });
+        toggle.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        System.Windows.Automation.AutomationProperties.SetName(toggle, open ? "Hide usage history" : "Show usage history");
+        header.Children.Add(toggle);
+        stack.Children.Add(header);
+        if (!open) return;
+        foreach (var (key, samples) in history)
+            stack.Children.Add(new AiLimitChartView(key, samples, _historyDays, DateTimeOffset.UtcNow));
+    }
+
+    private System.Windows.Controls.Button TextButton(string text, string tip, Action click)
+    {
+        // The app's TextBlock style sets its own color and size, so the label follows the button by binding.
+        var label = new TextBlock { Text = text };
+        var button = new System.Windows.Controls.Button { Content = label, ToolTip = tip, Style = (Style)FindResource("AiTextButton") };
+        System.Windows.Automation.AutomationProperties.SetName(button, tip);
+        foreach (var (from, to) in new[] { (ForegroundProperty, TextBlock.ForegroundProperty), (FontSizeProperty, TextBlock.FontSizeProperty), (FontWeightProperty, TextBlock.FontWeightProperty) })
+            label.SetBinding(to, new System.Windows.Data.Binding(from.Name) { Source = button });
+        button.Click += (_, _) =>
+        {
+            click();
+            if (_usageService != null) RenderSnapshots(_usageService.Snapshots);
+        };
+        return button;
     }
 }

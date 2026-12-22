@@ -3,6 +3,34 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:MochiDock.Controls"
     FontFamily="{DynamicResource IslandUiFont}">
+    <UserControl.Resources>
+        <!-- A line of text that acts as a button ("▸ Usage history", "7d"). -->
+        <Style x:Key="AiTextButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}"/>
+            <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
+            <Setter Property="FontSize" Value="{StaticResource IslandCaptionFontSize}"/>
+            <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Selected">
+                    <Setter Property="Foreground" Value="{DynamicResource IslandAccentBrush}"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
