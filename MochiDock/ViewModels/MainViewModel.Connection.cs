@@ -54,7 +54,7 @@ public partial class MainViewModel
 
         if (_wasGaming)
         {
-            AppLog.Warn("Connection", $"Shown in the gaming capsule: \"{text}\".");
+            AppLog.Info("Connection", $"Shown in the gaming capsule: \"{text}\".");
             if (change.Kind == ConnectionChangeKind.Lost) _connectionLostAnnounced = true;
             else if (change.Kind == ConnectionChangeKind.Restored) _connectionLostAnnounced = false;
             ShowGamingPassThrough(text);
@@ -63,12 +63,12 @@ public partial class MainViewModel
         if (_hardwarePresentationSuppressed || _isWorkstationLocked || !_displayAwake || IsNotificationInMainPill || IsPrayerArrivalVisible ||
             IsPrayerReminderVisible || !ShouldShowNotification("Hardware"))
         {
-            AppLog.Warn("Connection", $"Not shown (another notice, snooze or quiet hours): \"{text}\".");
+            AppLog.Info("Connection", $"Not shown (another notice, snooze or quiet hours): \"{text}\".");
             if (change.Kind == ConnectionChangeKind.Restored) _connectionLostAnnounced = false;
             return;
         }
 
-        AppLog.Warn("Connection", $"Shown: \"{text}\".");
+        AppLog.Info("Connection", $"Shown: \"{text}\".");
         if (change.Kind == ConnectionChangeKind.Lost) _connectionLostAnnounced = true;
         else if (change.Kind == ConnectionChangeKind.Restored) _connectionLostAnnounced = false;
         ShowCapsuleNotice(CapsuleNoticeKind.Network, text, change.Kind == ConnectionChangeKind.Lost ? 10 : 8);

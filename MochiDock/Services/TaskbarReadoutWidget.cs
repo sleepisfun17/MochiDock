@@ -161,7 +161,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             if (disposed) return;
-            AppLog.Warn("Taskbar", $"Rebuilding taskbar readouts ({reason}).");
+            AppLog.Info("Taskbar", $"Rebuilding taskbar readouts ({reason}).");
             _uiaGeneration++;
             uiaCache.Clear();
             _fitHistory.Clear();
@@ -420,7 +420,7 @@ public sealed class TaskbarReadoutWidget : IDisposable
             if (!string.Equals(logSummary, _lastLogSummary, StringComparison.Ordinal))
             {
                 _lastLogSummary = logSummary;
-                AppLog.Warn("Taskbar", $"Taskbar readouts: {logSummary}");
+                AppLog.Info("Taskbar", $"Taskbar readouts: {logSummary}");
             }
 
             if (hoverCard is { IsVisible: true } && hoveredStrip is { } hs)

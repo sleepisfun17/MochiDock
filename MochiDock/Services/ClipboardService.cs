@@ -217,7 +217,7 @@ public class ClipboardService
 
     private void TryAddCapturedText(string text)
     {
-        if (!ClipboardPolicy.ShouldCapture(_enabled, text) || text.Equals(_lastCopiedText, StringComparison.Ordinal))
+        if (!ClipboardPolicy.ShouldCapture(_enabled, text) || ClipboardPolicy.IsListedRepeat(text, _lastCopiedText, History.Select(x => x.Text)))
             return;
 
         _lastCopiedText = text;
@@ -264,7 +264,7 @@ public class ClipboardService
             _lastCopiedText = item.Text;
             System.Windows.Clipboard.SetText(item.Text);
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("Clipboard", ex); }
     }
 
     public void TogglePin(ClipboardHistoryItem item)

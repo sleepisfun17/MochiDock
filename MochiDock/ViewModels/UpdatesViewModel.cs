@@ -372,7 +372,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
         _updateNoticeRetry?.Stop();
         _pendingUpdateNotice = null;
         _host.UpdateSettings(x => x.LastAnnouncedUpdate = version, SettingsApply.None);
-        AppLog.Warn("Update", $"Update notice: {version}.");
+        AppLog.Info("Update", $"Update notice: {version}.");
         _host.ShowUpdateNotice(CanInstall ? $"Update {version} available · Tap to update" : $"Update {version} available · Tap for details");
     }
 

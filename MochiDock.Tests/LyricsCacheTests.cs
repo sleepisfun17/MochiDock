@@ -24,6 +24,26 @@ public class LyricsCacheTests {
  }
  [Fact] public async Task CancellationPropagates() { using var c=new CancellationTokenSource(); c.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>new LrclibService(new HttpClient(new Handler()),Path.GetTempPath()).FetchLyricsAsync("Song","Artist",cancellationToken:c.Token)); }
 
+ // Like LRCLIB: /api/get refuses an empty artist and a duration over an hour; the search finds the song.
+ sealed class StrictHandler(bool refuseEveryGet) : HttpMessageHandler {
+  public readonly List<string> Paths = new();
+  protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken t) {
+   Paths.Add(r.RequestUri!.AbsolutePath);
+   bool get = r.RequestUri.AbsolutePath.EndsWith("/get");
+   return Task.FromResult(new HttpResponseMessage(get ? (refuseEveryGet ? HttpStatusCode.BadRequest : HttpStatusCode.NotFound) : HttpStatusCode.OK) { Content = new StringContent("""[{"trackName":"Song","artistName":"Artist","plainLyrics":"Words"}]""") });
+  }
+ }
+ [Theory] [InlineData("", 200.0, false)] [InlineData("Artist", 4000.0, false)] [InlineData("Artist", 200.0, true)]
+ public async Task ARefusedExactLookupStillSearches(string artist, double duration, bool getIsSent) {
+  var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")); var h = new StrictHandler(true);
+  try {
+   var service = new LrclibService(new HttpClient(h), dir);
+   Assert.NotNull(await service.FetchLyricsAsync("Song", artist, durationSeconds: duration));
+   Assert.False(service.LastLookupFailed);
+   Assert.Equal(getIsSent, h.Paths.Any(p => p.EndsWith("/get")));
+  } finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+ }
+
  sealed class DelayedHandler : HttpMessageHandler {
   public TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public string Body = """[{"trackName":"Song","artistName":"Artist","plainLyrics":"Shared"}]""";

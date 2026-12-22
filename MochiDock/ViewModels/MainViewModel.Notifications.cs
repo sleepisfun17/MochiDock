@@ -172,13 +172,13 @@ public partial class MainViewModel
             RecordMessage(MochiDock.Core.ActivitySource.Email);
             bool emailShown = ShouldShowNotification("Email");
             Email.Receive(notif, emailShown);
-            if (!emailShown) { MochiDock.Services.AppLog.Warn("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); NoteQuietMiss("Email", $"✉️ {notif.Sender}: {notif.Subject}"); return; }
+            if (!emailShown) { MochiDock.Services.AppLog.Info("Email", "Not shown: email notifications are muted, snoozed or in quiet hours."); NoteQuietMiss("Email", $"✉️ {notif.Sender}: {notif.Subject}"); return; }
             bool isGaming = _hardwareService.IsGameRunning();
 
             if (_isWorkstationLocked && _settings.EnableOvernightGreeting)
             {
                 // Locked screen: queue silently
-                MochiDock.Services.AppLog.Warn("Email", "Queued: the workstation is locked.");
+                MochiDock.Services.AppLog.Info("Email", "Queued: the workstation is locked.");
                 _lockedEmailCount++;
                 _lockedPreviews.Add($"✉️ {notif.Sender}: {notif.Subject}");
                 return;
@@ -187,7 +187,7 @@ public partial class MainViewModel
             if (isGaming && GamingDndActive)
             {
                 // Gaming DND: queue silently without audio or expansion
-                MochiDock.Services.AppLog.Warn("Email", "Queued: a game is running (gaming do-not-disturb).");
+                MochiDock.Services.AppLog.Info("Email", "Queued: a game is running (gaming do-not-disturb).");
                 _queuedGamingEmailCount++;
                 _queuedGamingPreviews.Add($"✉️ {notif.Sender}: {notif.Subject}");
                 return;

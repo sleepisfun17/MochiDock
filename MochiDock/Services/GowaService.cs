@@ -42,6 +42,11 @@ public class GowaService : IWhatsAppClient
     private readonly Dictionary<string, DateTime> _lastSyncByDevice = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _seededDevices = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _pollStartedUtc = DateTime.UtcNow;
+    // Chats whose messages could not be read, by account and chat: read again from the same point at every poll until it works.
+    private sealed record FailedChatFetch(string Device, string ChatJid, string ChatName, DateTime SinceUtc, DateTime FirstFailedUtc);
+    private readonly Dictionary<string, FailedChatFetch> _failedChatFetches = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly TimeSpan FailedChatRetryFor = TimeSpan.FromMinutes(10);
+    private const int ChatPage = 12, MaxChatPage = 100, MessagePage = 5, MaxMessagePage = 100;
 
     /// <summary>Every WhatsApp account (GOWA device) the server reports; kept while the server is briefly unreachable.</summary>
     public IReadOnlyList<MochiDock.Core.GowaAccount> Accounts => _accounts;
@@ -324,7 +329,9 @@ public class GowaService : IWhatsAppClient
         return req;
     }
 
-    private static void Log(string msg) => AppLog.Warn("Gowa", msg);
+    // Routine activity goes to the log as information; only real problems count as issues.
+    private static void Log(string msg) => AppLog.Info("Gowa", msg);
+    private static void LogProblem(string msg) => AppLog.Warn("Gowa", msg);
 
     public bool IsChatMuted(string chatJid, bool isGroup, string? deviceId = null)
     {
@@ -472,7 +479,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error fetching recent history for {chatJid}: {ex.Message}");
+            LogProblem($"Error fetching recent history for {chatJid}: {ex.Message}");
         }
 
         return list;
@@ -604,7 +611,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error refreshing group metadata: {ex.Message}");
+            LogProblem($"Error refreshing group metadata: {ex.Message}");
         }
 
         try
@@ -640,7 +647,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error refreshing archived chats list: {ex.Message}");
+            LogProblem($"Error refreshing archived chats list: {ex.Message}");
         }
     }
 
@@ -788,7 +795,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error stopping HttpListener: {ex.Message}");
+            LogProblem($"Error stopping HttpListener: {ex.Message}");
         }
 
         try
@@ -812,7 +819,7 @@ public class GowaService : IWhatsAppClient
         if (exePath == null || !File.Exists(exePath))
         {
             ConnectionProblem = "Local WhatsApp engine not downloaded yet.";
-            Log("GOWA binary not found locally; enable Local WhatsApp in Settings to download it.");
+            LogProblem("GOWA binary not found locally; enable Local WhatsApp in Settings to download it.");
             return;
         }
 
@@ -884,14 +891,14 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Failed to start GOWA process: {ex.Message}");
+            LogProblem($"Failed to start GOWA process: {ex.Message}");
         }
     }
 
     private async Task RemoteOrFallbackPollLoopAsync(CancellationToken token)
     {
         _pollStartedUtc = DateTime.UtcNow.AddSeconds(-5);
-        lock (_lastSyncByDevice) { _lastSyncByDevice.Clear(); _seededDevices.Clear(); }
+        lock (_lastSyncByDevice) { _lastSyncByDevice.Clear(); _seededDevices.Clear(); _failedChatFetches.Clear(); }
 
         // Initial wait for local process or network
         await Task.Delay(2500, token).ConfigureAwait(false);
@@ -925,7 +932,7 @@ public class GowaService : IWhatsAppClient
         }
     }
 
-    private async Task PollAccountAsync(string deviceId, CancellationToken token)
+    internal async Task PollAccountAsync(string deviceId, CancellationToken token)
     {
         string device = ResolveDevice(deviceId);
         DateTime lastSync;
@@ -936,29 +943,24 @@ public class GowaService : IWhatsAppClient
             seeded = _seededDevices.Contains(device);
         }
 
-        using var req = DeviceRequest(HttpMethod.Get, "/chats?limit=12", device);
-        using var res = await _httpClient.SendAsync(req, token).ConfigureAwait(false);
-        if (!res.IsSuccessStatusCode)
-        {
-            Log($"[Poll] /chats answered HTTP {(int)res.StatusCode}");
-            return;
-        }
+        var chats = await ReadChatPageAsync(device, ChatPage, token).ConfigureAwait(false);
+        if (chats == null) return;
+        // Every chat on the page is new (for example after sleep): there may be more behind it.
+        if (seeded && chats.Count >= ChatPage && chats.All(c => ReadUtc(c, "last_message_time") > lastSync))
+            chats = await ReadChatPageAsync(device, MaxChatPage, token).ConfigureAwait(false);
+        if (chats == null) return;
 
-        var json = await res.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-        using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("results", out var results) ||
-            !results.TryGetProperty("data", out var dataArr) ||
-            dataArr.ValueKind != JsonValueKind.Array)
-        {
-            return;
-        }
+        List<FailedChatFetch> retries;
+        lock (_lastSyncByDevice)
+            retries = _failedChatFetches.Values.Where(f => string.Equals(f.Device, device, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var retry in retries)
+            await FetchChatOrRememberAsync(retry.ChatJid, retry.ChatName, retry.SinceUtc, device, token).ConfigureAwait(false);
 
         DateTime maxSeenTime = lastSync;
-        foreach (var chat in dataArr.EnumerateArray())
+        foreach (var chat in chats)
         {
             string chatJid = chat.TryGetProperty("jid", out var jProp) ? jProp.GetString() ?? "" : "";
             string chatName = chat.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? "" : "";
-            string lastTimeStr = chat.TryGetProperty("last_message_time", out var tProp) ? tProp.GetString() ?? "" : "";
             bool isArchived = chat.TryGetProperty("archived", out var aProp) && aProp.GetBoolean();
             LogChatFieldsOnce(chat, device);
 
@@ -974,7 +976,7 @@ public class GowaService : IWhatsAppClient
             if (IgnoreArchivedChats && isArchived)
                 continue;
 
-            if (DateTime.TryParse(lastTimeStr, null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var lastMsgUtc))
+            if (ReadUtc(chat, "last_message_time") is { } lastMsgUtc)
             {
                 if (!seeded)
                 {
@@ -985,7 +987,8 @@ public class GowaService : IWhatsAppClient
                 if (lastMsgUtc > lastSync)
                 {
                     if (lastMsgUtc > maxSeenTime) maxSeenTime = lastMsgUtc;
-                    await FetchAndProcessRecentChatMessagesAsync(chatJid, chatName, lastSync, device, token).ConfigureAwait(false);
+                    if (retries.Any(f => string.Equals(f.ChatJid, chatJid, StringComparison.OrdinalIgnoreCase))) continue;   // read above, from its older point
+                    await FetchChatOrRememberAsync(chatJid, chatName, lastSync, device, token).ConfigureAwait(false);
                 }
             }
         }
@@ -994,6 +997,53 @@ public class GowaService : IWhatsAppClient
         {
             _lastSyncByDevice[device] = maxSeenTime;
             _seededDevices.Add(device);
+        }
+    }
+
+    private static DateTime? ReadUtc(JsonElement item, string property) =>
+        item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String &&
+        DateTime.TryParse(value.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var utc) ? utc : null;
+
+    /// <summary>The newest chats of an account, or null when the server did not answer with a list.</summary>
+    private async Task<List<JsonElement>?> ReadChatPageAsync(string device, int limit, CancellationToken token)
+    {
+        using var req = DeviceRequest(HttpMethod.Get, $"/chats?limit={limit}", device);
+        using var res = await _httpClient.SendAsync(req, token).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+        {
+            LogProblem($"[Poll] /chats answered HTTP {(int)res.StatusCode}");
+            return null;
+        }
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        return ReadDataArray(doc.RootElement);
+    }
+
+    private static List<JsonElement>? ReadDataArray(JsonElement root) =>
+        root.TryGetProperty("results", out var results) && results.ValueKind == JsonValueKind.Object &&
+        results.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
+            ? data.EnumerateArray().Select(e => e.Clone()).ToList()
+            : null;
+
+    /// <summary>
+    /// Reads a chat's new messages. The account's "last seen" time moves on for all chats together, so a chat that could not be read
+    /// is remembered with its own starting point and tried again at the next polls, for up to <see cref="FailedChatRetryFor"/>.
+    /// </summary>
+    private async Task FetchChatOrRememberAsync(string chatJid, string chatName, DateTime sinceUtc, string device, CancellationToken token)
+    {
+        bool read = await FetchAndProcessRecentChatMessagesAsync(chatJid, chatName, sinceUtc, device, token).ConfigureAwait(false);
+        string key = device + "|" + chatJid;
+        lock (_lastSyncByDevice)
+        {
+            if (token.IsCancellationRequested) return;
+            if (read) { _failedChatFetches.Remove(key); return; }
+            var now = DateTime.UtcNow;
+            if (!_failedChatFetches.TryGetValue(key, out var known))
+                _failedChatFetches[key] = new FailedChatFetch(device, chatJid, chatName, sinceUtc, now);
+            else if (now - known.FirstFailedUtc > FailedChatRetryFor)
+            {
+                _failedChatFetches.Remove(key);
+                LogProblem("[Poll] Gave up reading a chat's new messages after repeated failures.");
+            }
         }
     }
 
@@ -1011,42 +1061,41 @@ public class GowaService : IWhatsAppClient
         Log($"[Chats] fields for account '{device}': {string.Join(", ", names)}; mute-related: {(muteFields.Any() ? string.Join(", ", muteFields) : "none")}");
     }
 
-    private async Task FetchAndProcessRecentChatMessagesAsync(string chatJid, string chatName, DateTime sinceUtc, string device, CancellationToken token)
+    /// <summary>Announces a chat's messages after <paramref name="sinceUtc"/>. False when the server did not give them (all) and they should be read again.</summary>
+    private async Task<bool> FetchAndProcessRecentChatMessagesAsync(string chatJid, string chatName, DateTime sinceUtc, string device, CancellationToken token)
     {
         try
         {
             if (IgnoreArchivedChats && IsChatArchived(chatJid, device))
             {
-                return;
+                return true;
             }
 
             bool isGroup = chatJid.EndsWith("@g.us", StringComparison.OrdinalIgnoreCase);
             if (IsChatMuted(chatJid, isGroup, device))
             {
-                return;
+                return true;
             }
 
-            using var req = DeviceRequest(HttpMethod.Get, $"/chat/{Uri.EscapeDataString(chatJid)}/messages?limit=5", device);
-
-            using var res = await _httpClient.SendAsync(req, token).ConfigureAwait(false);
-            if (!res.IsSuccessStatusCode) return;
-
-            var json = await res.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("results", out var results) ||
-                !results.TryGetProperty("data", out var dataArr) ||
-                dataArr.ValueKind != JsonValueKind.Array)
+            async Task<List<JsonElement>?> ReadPageAsync(int limit)
             {
-                return;
+                using var req = DeviceRequest(HttpMethod.Get, $"/chat/{Uri.EscapeDataString(chatJid)}/messages?limit={limit}", device);
+                using var res = await _httpClient.SendAsync(req, token).ConfigureAwait(false);
+                if (!res.IsSuccessStatusCode)
+                {
+                    LogProblem($"[Poll] Chat messages answered HTTP {(int)res.StatusCode}");
+                    return null;
+                }
+                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                return ReadDataArray(doc.RootElement);
             }
 
-            // Collect messages in chronological order (API returns newest first)
-            var items = new List<JsonElement>();
-            foreach (var item in dataArr.EnumerateArray())
-            {
-                items.Add(item.Clone());
-            }
-            items.Reverse();
+            var items = await ReadPageAsync(MessagePage).ConfigureAwait(false);
+            // Every message on the page is new: there may be more behind it.
+            if (items != null && items.Count >= MessagePage && items.All(m => ReadUtc(m, "timestamp") > sinceUtc))
+                items = await ReadPageAsync(MaxMessagePage).ConfigureAwait(false);
+            if (items == null) return false;
+            items.Reverse(); // Chronological order (the API returns newest first)
 
             string groupName = "";
             if (isGroup)
@@ -1111,10 +1160,12 @@ public class GowaService : IWhatsAppClient
                         logPrefix: "[Poll] ").ConfigureAwait(false);
                 }
             }
+            return true;
         }
         catch (Exception ex)
         {
-            Log($"Error fetching messages for {chatJid}: {ex.Message}");
+            if (!token.IsCancellationRequested) LogProblem($"Error fetching a chat's messages: {ex.GetType().Name}");
+            return false;
         }
     }
 
@@ -1184,14 +1235,14 @@ public class GowaService : IWhatsAppClient
                     catch (Exception ex)
                     {
                         if (token.IsCancellationRequested || !listener.IsListening) break;
-                        Log($"Webhook listener error: {ex.Message}");
+                        LogProblem($"Webhook listener error: {ex.Message}");
                     }
                 }
             }, token);
         }
         catch (Exception ex)
         {
-            Log($"Failed to start webhook server: {ex.Message}");
+            LogProblem($"Failed to start webhook server: {ex.Message}");
         }
     }
 
@@ -1241,7 +1292,7 @@ public class GowaService : IWhatsAppClient
             if (UseRemoteServer && !TokenMatches(context.Request.QueryString["token"]))
             {
                 Interlocked.Increment(ref _rejectedWebhookCount);
-                Log("[Webhook] Rejected a request without the correct token.");
+                LogProblem("[Webhook] Rejected a request without the correct token.");
                 context.Response.StatusCode = 401;
                 context.Response.Close();
                 return;
@@ -1419,7 +1470,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error processing webhook: {ex.Message}");
+            LogProblem($"Error processing webhook: {ex.Message}");
             try
             {
                 context.Response.StatusCode = 500;
@@ -1462,7 +1513,7 @@ public class GowaService : IWhatsAppClient
         }
         catch (Exception ex)
         {
-            Log($"Error sending WhatsApp reply: {ex.Message}");
+            LogProblem($"Error sending WhatsApp reply: {ex.Message}");
             return false;
         }
     }
@@ -1491,7 +1542,7 @@ public class GowaService : IWhatsAppClient
             }
             catch (Exception ex)
             {
-                Log($"Error marking a WhatsApp message read: {ex.Message}");
+                LogProblem($"Error marking a WhatsApp message read: {ex.Message}");
                 break;
             }
         }

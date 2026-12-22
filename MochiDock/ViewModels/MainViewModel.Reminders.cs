@@ -157,7 +157,7 @@ public partial class MainViewModel
         if (blocked != null)
         {
             string logKey = due[0].Key + "|" + blocked;
-            if (_loggedReminderBlocks.Add(logKey)) AppLog.Warn("Reminder", $"Waiting to show \"{due[0].Text}\": {blocked}.");
+            if (_loggedReminderBlocks.Add(logKey)) AppLog.Info("Reminder", $"Waiting to show {due.Count} reminder(s): {blocked}.");
             if (_loggedReminderBlocks.Count > 200) _loggedReminderBlocks.Clear();
 
             // The dock is hidden by a fullscreen app: nothing on screen can show the reminder, so give a sound and/or a Windows
@@ -168,7 +168,7 @@ public partial class MainViewModel
                 string text = AgendaReminderText(due);
                 _fallbackFired.Add(due[0].Key);
                 if (_fallbackFired.Count > 500) _fallbackFired.Clear();
-                AppLog.Warn("Reminder", $"Dock hidden, fallback for \"{text}\": sound={fallback.Sound}, notification={fallback.Notification}.");
+                AppLog.Info("Reminder", $"Dock hidden, fallback for {due.Count} reminder(s): sound={fallback.Sound}, notification={fallback.Notification}.");
                 if (fallback.Sound) SoundService.PlayNotificationSound();   // does nothing while notification sounds are off
                 if (fallback.Notification) ReminderFallbackRequested?.Invoke("MochiDock", text);
             }
@@ -181,13 +181,13 @@ public partial class MainViewModel
         {
             // During a game the capsule shows the readout, so the reminder is a short line there (no dock takeover).
             string text = AgendaReminderText(due);
-            AppLog.Warn("Reminder", $"Shown in the gaming capsule: \"{text}\".");
+            AppLog.Info("Reminder", $"Shown in the gaming capsule: {due.Count} reminder(s).");
             ShowGamingPassThrough(text);
             return;
         }
 
         ShowAgendaReminder(due);
-        AppLog.Warn("Reminder", $"Shown: \"{HardwareNoticeText}\".");
+        AppLog.Info("Reminder", $"Shown: {due.Count} reminder(s).");
         if (!_fallbackFired.Contains(due[0].Key)) SoundService.PlayNotificationSound();   // the fallback already made a sound; does nothing while sounds are off
     }
 

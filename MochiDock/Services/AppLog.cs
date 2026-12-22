@@ -84,6 +84,9 @@ public static class AppLog
 
     public static void Warn(string area, string message) => Write("WARN", area, message, null);
 
+    /// <summary>Records routine activity in the log file only: it is not a problem, so it is not counted as an issue or shown in diagnostics.</summary>
+    public static void Info(string area, string message) => Write("INFO", area, message, null);
+
     public static void Error(string area, Exception exception, [CallerMemberName] string? member = null) =>
         Write("ERROR", area, Describe(exception, member), exception);
 
@@ -114,10 +117,12 @@ public static class AppLog
                 if (LastSeen.Count > 500) LastSeen.Clear();
                 LastSeen[key] = now;
 
-                _warningCount++;
-                var entry = new LogEntry(now, level, area, message);
-                RecentEntries.AddLast(entry);
-                while (RecentEntries.Count > RecentCapacity) RecentEntries.RemoveFirst();
+                if (level != "INFO")
+                {
+                    _warningCount++;
+                    RecentEntries.AddLast(new LogEntry(now, level, area, message));
+                    while (RecentEntries.Count > RecentCapacity) RecentEntries.RemoveFirst();
+                }
 
                 System.IO.Directory.CreateDirectory(_directory);
                 var path = Path.Combine(_directory, "mochidock.log");

@@ -215,7 +215,7 @@ public sealed class FxRatesService : IDisposable
             var chartDue = !cache.Markets.TryGetValue(chartKey, out var chart) || now - chart.FetchedAt >= ttl;
             bool latestDue = manual || now >= cache.NextCheck;
             if (!latestDue && !chartDue) return;
-            bool failed = false;
+            bool failed = false, chartFetched = false;
             if (latestDue)
             {
                 cache.NextCheck = now + (visible ? TimeSpan.FromMinutes(5) : TimeSpan.FromMinutes(30));
@@ -233,6 +233,7 @@ public sealed class FxRatesService : IDisposable
                         cache.Markets[pair] = !cache.Markets.TryGetValue(pair, out var prior) || quote.SourceAt >= prior.SourceAt
                             ? quote : prior with { FetchedAt = quote.FetchedAt };
                         cache.Markets[pair + ":" + span] = quote;
+                        if (pair + ":" + span == chartKey) chartFetched = true;
                         if (span is "7D" or "1M") cache.Markets[pair + ":1h"] = quote;   // both are hourly: the 24-hour change reads this
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -259,7 +260,7 @@ public sealed class FxRatesService : IDisposable
                 }
                 cache.LastChecked = now;
             }
-            if (chartDue || manual)
+            if ((chartDue || manual) && !chartFetched)   // the latest-rate pass above already fetched the selected chart
             {
                 var pair = SelectedPair;
                 try

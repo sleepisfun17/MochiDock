@@ -21,6 +21,13 @@ public static class ClipboardPolicy
         return text.Length <= MaxTextLength;
     }
 
+    /// <summary>
+    /// True when a copy repeats the last one and is still listed, so there is nothing to add. After its entry was deleted or cleared,
+    /// copying the same text again adds it again.
+    /// </summary>
+    public static bool IsListedRepeat(string text, string lastCopied, IEnumerable<string> history) =>
+        text.Equals(lastCopied, StringComparison.Ordinal) && history.Contains(text, StringComparer.Ordinal);
+
     /// <summary>Parses a 4-byte little-endian DWORD from <c>CanIncludeInClipboardHistory</c>; 0 means disallowed.</summary>
     public static bool IsDisallowedInHistoryFlag(ReadOnlySpan<byte> data) =>
         data.Length >= 4 && BitConverter.ToInt32(data[..4]) == 0;

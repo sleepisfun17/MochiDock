@@ -38,7 +38,7 @@ public partial class MainViewModel
         if (notice is not { } rain || !RainSoonNotice) return;
         if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
             IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-        AppLog.Warn("Weather", $"Rain soon notice: {rain.Text}.");
+        AppLog.Info("Weather", $"Rain soon notice: {rain.Text}.");
         ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
         NotifyHardwareNotice();
     }

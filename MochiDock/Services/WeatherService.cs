@@ -18,10 +18,13 @@ public class LocationGeocodeResult
 public class WeatherService
 {
     private readonly HttpClient _httpClient;
+    // A city does not move: its place is looked up once per run, not at every 20-minute weather refresh. Only the main
+    // provider's answers are kept, so a fallback result is replaced as soon as that provider is reachable again.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, LocationGeocodeResult> _places = new(StringComparer.OrdinalIgnoreCase);
 
-    public WeatherService()
+    public WeatherService(HttpClient? httpClient = null)
     {
-        _httpClient = new HttpClient
+        _httpClient = httpClient ?? new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(10)
         };
@@ -36,6 +39,7 @@ public class WeatherService
         }
 
         string trimmed = query.Trim();
+        if (_places.TryGetValue(trimmed, out var known)) return known;
 
         // 1. Try OpenStreetMap Nominatim API (Best for sub-cities, wards, districts like "Shibuya, Tokyo" or "Serpong, Tangerang Selatan")
         try
@@ -74,7 +78,7 @@ public class WeatherService
                                 shortName = $"{city}, {country}";
                         }
 
-                        return new LocationGeocodeResult
+                        return _places[trimmed] = new LocationGeocodeResult
                         {
                             Success = true,
                             Latitude = lat,

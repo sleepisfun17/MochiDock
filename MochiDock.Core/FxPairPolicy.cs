@@ -73,6 +73,10 @@ public static class FxPairPolicy
     public static string YahooSymbol(string pair) =>
         TryParse(pair, out var b, out var q) ? b + q + "=X" : throw new ArgumentException("Unknown pair");
 
+    /// <summary>True when Yahoo answered for this pair: it names a USD pair either way, "USDJPY=X" or "JPY=X", for the same request.</summary>
+    public static bool IsYahooSymbolFor(string pair, string? symbol) =>
+        symbol == YahooSymbol(pair) || TryParse(pair, out var b, out var q) && b == "USD" && symbol == q + "=X";
+
     /// <summary>A rate with the quote currency's symbol: N2 (N0 for zero-decimal currencies at 1,000 or more), N4 when the value is below 1.</summary>
     public static string Format(decimal value, string pair)
     {

@@ -324,7 +324,8 @@ public class LrclibService
     {
         var steps = new List<(string Path, bool IsSearch)>();
         string t = Uri.EscapeDataString(lookup.Title), a = Uri.EscapeDataString(lookup.Artist);
-        if (lookup.Duration > 0)
+        // /api/get needs an artist and a duration of 1 to 3600 s and answers 400 otherwise; the searches below take anything.
+        if (lookup.Artist.Length > 0 && Math.Round(lookup.Duration) is >= 1 and <= 3600)
         {
             string d = Math.Round(lookup.Duration).ToString(CultureInfo.InvariantCulture);
             if (!string.IsNullOrWhiteSpace(album))
@@ -345,6 +346,7 @@ public class LrclibService
                 if (!response.IsSuccessStatusCode)
                 {
                     AppLog.Warn("Lyrics", $"LRCLIB answered {(int)response.StatusCode} for {(isSearch ? "search" : "get")}");
+                    if (response.StatusCode == HttpStatusCode.BadRequest) continue;   // only this query was refused; the server is fine
                     return true;
                 }
                 body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);

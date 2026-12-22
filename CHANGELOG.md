@@ -4,6 +4,20 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.15.6]
+
+### Fixed
+
+- **WhatsApp:** a message is no longer lost when reading its chat fails; the chat is read again at every check for up to 10 minutes. A burst of more than 5 messages in one chat, or of more than 12 chats, is now delivered in full (up to 100 of each).
+- **Calendar:** repeating events such as "last weekday of the month" or "every weekday" now show on the right days only, daily events that started years ago no longer disappear, and one event with impossible dates no longer hides the others.
+- **Lyrics:** songs without an artist name or longer than an hour are now searched for instead of failing at the first lookup.
+- **Exchange rates:** USD pairs no longer fail when Yahoo answers with its short symbol name, and a refresh asks for the selected chart once instead of twice.
+- **Email (IMAP):** when a server refuses a login that worked earlier in the session, MochiDock tries again after 5, 20 and 60 minutes instead of stopping until a restart. A wrong password on the first login still stops at once.
+- **Clipboard:** copying the same text again after deleting it from the history adds it back.
+- **Media:** Zen and other Firefox-based browsers show their name instead of a code.
+- **Weather:** the location is looked up once per run instead of at every refresh.
+- **Logs and Health:** routine activity is no longer counted as an issue, PCs without a built-in display no longer log a brightness warning each time, and email subjects, senders and reminder titles are no longer written to the log.
+
 ## [0.15.5]
 
 ### Fixed

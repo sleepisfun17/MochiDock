@@ -33,6 +33,38 @@ public class KeylessFxTests
         Assert.Equal(decimal.Parse(previousText),quote.PreviousClose);
         Assert.Equal(decimal.Parse(expectedText),quote.ChangePercent);
     }
+    // Yahoo answers a USDJPY=X request with either symbol, seemingly at random.
+    [Theory]
+    [InlineData("USD/JPY", "USDJPY=X", true)] [InlineData("USD/JPY", "JPY=X", true)]
+    [InlineData("USD/JPY", "IDR=X", false)] [InlineData("JPY/IDR", "IDR=X", false)] [InlineData("USD/JPY", null, false)]
+    public void AcceptsYahoosShortUsdSymbol(string pair, string? symbol, bool ok) => Assert.Equal(ok, FxPairPolicy.IsYahooSymbolFor(pair, symbol));
+
+    sealed class CountingYahoo(DateTimeOffset now) : HttpMessageHandler
+    {
+        public readonly List<string> Symbols = new();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var symbol = Uri.UnescapeDataString(request.RequestUri!.Segments[^1]);
+            lock (Symbols) Symbols.Add(symbol);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(
+                $$$"""{"chart":{"result":[{"meta":{"symbol":"{{{symbol}}}","regularMarketPrice":150,"regularMarketTime":{{{now.ToUnixTimeSeconds()}}}}}]}}""") });
+        }
+    }
+
+    [Fact] public async Task ARefreshAsksForEachPairOnce()
+    {
+        var now = DateTimeOffset.Parse("2026-11-06T12:00:00Z");
+        var handler = new CountingYahoo(now); using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var service = new FxRatesService(new KeylessFxProvider(http, () => now), directory, () => now);
+        try
+        {
+            await service.StartAsync(true, false); await service.RefreshAsync();
+            Assert.Equal(new[] { "JPYIDR=X", "USDIDR=X", "USDJPY=X" }, handler.Symbols.Order());
+        }
+        finally { await service.StopAsync(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
     [Theory] [InlineData("0")] [InlineData("-1")]
     public void InvalidPreviousCloseLeavesComparisonUnavailable(string previousText)
     {

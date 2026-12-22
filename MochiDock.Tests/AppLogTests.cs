@@ -8,6 +8,14 @@ public sealed class AppLogTests : IDisposable
     public AppLogTests() => AppLog.Configure(dir, () => now);
     public void Dispose() { AppLog.Configure(Path.Combine(Path.GetTempPath(), "AppLogTests-unused")); try { Directory.Delete(dir, true); } catch { } }
     // Other tests exercise services that log too, so assertions look only at this test's own area.
+    [Fact]
+    public void RoutineActivityIsWrittenButIsNotAnIssue()
+    {
+        AppLog.Info("T-Info", "Service started");
+        Assert.Empty(Mine("T-Info"));
+        Assert.Contains("INFO [T-Info] Service started", Text());
+    }
+
     private static List<AppLog.LogEntry> Mine(string area) => AppLog.Recent().Where(e => e.Area == area).ToList();
     // Tests in other collections run in parallel and may be appending to this file through AppLog at the same moment, so read it
     // without blocking a writer (File.ReadAllText refuses to share with one and failed now and then with "being used by another process").

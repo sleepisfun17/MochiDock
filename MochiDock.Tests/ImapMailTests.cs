@@ -255,6 +255,45 @@ public class ImapMailServiceTests : IDisposable
         Assert.Equal(1, factory.Attempts);
     }
 
+    sealed class DroppedSession : IImapSession
+    {
+        public Task<uint> GetLatestUidAsync(CancellationToken ct) => Task.FromResult(5u);
+        public Task<IReadOnlyList<ImapMessage>> FetchAfterAsync(uint baseline, CancellationToken ct) => throw new IOException("dropped");
+        public Task WaitForChangeAsync(TimeSpan max, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkSeenAsync(uint uid, CancellationToken ct) => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public async Task ALoginThatWorkedBeforeIsTriedAgainAfterARefusal()
+    {
+        var (service, factory) = Build();
+        var session = new FakeSession { Latest = 5 };
+        session.Batches.Enqueue(new[] { Msg(6, "After refusal") });
+        factory.Connections.Enqueue(() => new DroppedSession());
+        factory.Connections.Enqueue(() => throw new ImapAuthException("busy"));
+        factory.Connections.Enqueue(() => session);
+        var received = new TaskCompletionSource<EmailNotification>();
+        service.EmailReceived += n => received.TrySetResult(n);
+
+        service.Start();
+        var mail = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        service.Stop();
+        Assert.Equal("After refusal", mail.Subject);
+    }
+
+    [Fact]
+    public async Task RepeatedRefusalsStopAfterAFewTries()
+    {
+        var (service, factory) = Build();
+        factory.Connections.Enqueue(() => new DroppedSession());
+        for (int i = 0; i < 10; i++) factory.Connections.Enqueue(() => throw new ImapAuthException("no"));
+        service.Start();
+        await service.WhenLoopsEnded().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Login rejected.", service.StatusOf("me@gmail.com"));
+        Assert.Equal(1 + 1 + ImapMailService.RefusalRetryDelays.Length, factory.Attempts);
+    }
+
     [Fact]
     public async Task ANetworkFailureReconnectsAndKeepsWorking()
     {

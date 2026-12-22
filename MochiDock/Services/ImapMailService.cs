@@ -8,7 +8,10 @@ namespace MochiDock.Services;
 /// <summary>One new message as read from the server: envelope and a short preview only.</summary>
 public sealed record ImapMessage(uint Uid, string From, string Subject, DateTime Received, string Preview);
 
-/// <summary>The server refused the user name or password. Not retried: retrying could lock the account.</summary>
+/// <summary>
+/// The server refused the user name or password. Not retried, because retrying could lock the account, unless the same password
+/// already worked in this session: servers also refuse logins for a while when they are busy.
+/// </summary>
 public sealed class ImapAuthException : Exception
 {
     public ImapAuthException(string message, Exception? inner = null) : base(message, inner) { }
@@ -53,6 +56,7 @@ public sealed class ImapMailService : IMailService
     public string ServiceName => "Webmail";
     public bool IsAvailable { get { lock (_gate) return _accounts.Count > 0; } }
     public bool FilterAds { get; set; }
+    internal static readonly TimeSpan[] RefusalRetryDelays = [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(60)];
     public TimeSpan WaitInterval { get; set; } = TimeSpan.FromMinutes(5);
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = (t, ct) => Task.Delay(t, ct);
 
@@ -141,7 +145,7 @@ public sealed class ImapMailService : IMailService
 
     private async Task RunAsync(ImapAccount account, CancellationToken ct)
     {
-        int failures = 0;
+        int failures = 0, refusals = 0;
         uint? last = null;
         uint uidValidity = 0;
         while (!ct.IsCancellationRequested)
@@ -168,7 +172,7 @@ public sealed class ImapMailService : IMailService
                 }
                 uidValidity = currentValidity;
                 SetStatus(account.Address, "Connected", ct);
-                failures = 0;
+                failures = refusals = 0;
 
                 bool checkImmediately = !resetBaseline;
                 while (!ct.IsCancellationRequested)
@@ -189,8 +193,17 @@ public sealed class ImapMailService : IMailService
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (ImapAuthException)
             {
-                SetStatus(account.Address, "Login rejected.", ct);
-                return;
+                // "last" is set once a connection worked. A few widely spaced tries, then give up like a wrong password.
+                if (last is null || refusals >= RefusalRetryDelays.Length)
+                {
+                    SetStatus(account.Address, "Login rejected.", ct);
+                    return;
+                }
+                AppLog.Warn("Mail", "A login that worked before was refused; trying again later.");
+                SetStatus(account.Address, "Login refused. Trying again later.", ct);
+                try { await Delay(RefusalRetryDelays[refusals++], ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                continue;
             }
             catch (Exception ex)
             {
@@ -208,7 +221,7 @@ public sealed class ImapMailService : IMailService
     {
         if (FilterAds && MailAdFilter.IsAdvertisement(message.From, message.Subject, message.Preview))
         {
-            AppLog.Warn("Mail", "Skipped as advertisement.");
+            AppLog.Info("Mail", "Skipped as advertisement.");
             return;
         }
         string subject = string.IsNullOrWhiteSpace(message.Subject) ? "(No Subject)" : message.Subject;

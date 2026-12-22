@@ -101,7 +101,7 @@ public sealed class OutlookHelperHost : IDisposable
             {
                 if (!outlookMissingLogged)
                 {
-                    AppLog.Warn("Outlook", "Classic Outlook is not installed, so the Outlook helper is not started (checked again every 10 minutes).");
+                    AppLog.Info("Outlook", "Classic Outlook is not installed, so the Outlook helper is not started (checked again every 10 minutes).");
                     outlookMissingLogged = true;
                 }
                 try { await Task.Delay(OutlookMissingRecheck, token); }
@@ -110,7 +110,7 @@ public sealed class OutlookHelperHost : IDisposable
             }
             if (outlookMissingLogged)
             {
-                AppLog.Warn("Outlook", "Classic Outlook found; starting the Outlook helper.");
+                AppLog.Info("Outlook", "Classic Outlook found; starting the Outlook helper.");
                 outlookMissingLogged = false;
                 restarts.Reset();
             }
@@ -129,7 +129,7 @@ public sealed class OutlookHelperHost : IDisposable
                 helperProcess = DeElevatedProcessLauncher.LaunchDeElevated(helperPath, $"{pipeName} {secret}");
                 helperPid = helperProcess.ProcessId;
                 Volatile.Write(ref _activeHelperPid, helperPid);
-                AppLog.Warn("Outlook", "Started the non-elevated Outlook helper.");
+                AppLog.Info("Outlook", "Started the non-elevated Outlook helper.");
 
                 using (var connectCts = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
@@ -163,7 +163,7 @@ public sealed class OutlookHelperHost : IDisposable
                     var message = OutlookPipeMessage.TryDecode(line);
                     if (message is null) continue;
                     if (message.T == "mail" && message.Mail is { } mail) MailArrived?.Invoke(mail);
-                    else if (message.T == "log" && !string.IsNullOrEmpty(message.Msg)) AppLog.Warn("Outlook", message.Msg);
+                    else if (message.T == "log" && !string.IsNullOrEmpty(message.Msg)) OutlookMailService.LogReaderMessage(message.Msg);
                 }
                 AppLog.Warn("Outlook", "The Outlook helper disconnected.");
             }

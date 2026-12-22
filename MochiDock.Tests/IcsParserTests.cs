@@ -29,6 +29,40 @@ public class IcsParserTests
         Assert.Equal(new DateTime(2026, 11, 11, 11, 0, 0), events.Single(e => e.Uid == "a").End);
     }
 
+    // The days (in December 2026) on which a rule that started at "start" shows an event.
+    static int[] December(string start, string rule) =>
+        Read(Feed(Event($"UID:r\nSUMMARY:R\nDTSTART:{start}\nRRULE:{rule}")), new DateTime(2026, 12, 1), new DateTime(2027, 1, 1)).Select(e => e.Start.Day).ToArray();
+
+    [Theory]
+    [InlineData("20260130T090000", "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", new[] { 31 })]            // last weekday
+    [InlineData("20260101T090000", "FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2", new[] { 8 })]                          // second Tuesday
+    [InlineData("20261207T090000", "FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=6", new[] { 7, 8, 9, 10, 11, 14 })] // no weekend, and COUNT skips it
+    [InlineData("20260105T090000", "FREQ=WEEKLY;BYDAY=MO;BYMONTH=1", new int[0])]
+    [InlineData("20260105T090000", "FREQ=MONTHLY;BYMONTHDAY=5;BYMONTH=1,12", new[] { 5 })]
+    [InlineData("20260213T090000", "FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13", new int[0])]                        // 13 December 2026 is a Sunday
+    [InlineData("20200102T090000", "FREQ=WEEKLY;INTERVAL=2;BYDAY=TH", new[] { 10, 24 })]                       // 10 December 2026 is 362 weeks after 2 January 2020
+    [InlineData("20251231T090000", "FREQ=MONTHLY;INTERVAL=3", new[] { 31 })]
+    [InlineData("19901225T090000", "FREQ=YEARLY;INTERVAL=4", new[] { 25 })]
+    [InlineData("20261230T090000", "FREQ=DAILY;BYHOUR=9;BYMINUTE=0", new[] { 30, 31 })]
+    [InlineData("20261230T090000", "FREQ=YEARLY;BYWEEKNO=53", new[] { 30 })]                                  // unsupported: the first one only
+    public void RecurrenceRulesPickTheRightDays(string start, string rule, int[] expected) => Assert.Equal(expected, December(start, rule));
+
+    [Fact]
+    public void AnOldDailySeriesIsStillShown() => Assert.Equal(31, December("19950101T090000", "FREQ=DAILY").Length);
+
+    [Theory]
+    [InlineData("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30")]
+    [InlineData("FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=31")]
+    [InlineData("FREQ=DAILY;INTERVAL=2147483647;BYMONTH=2")]
+    public void ARuleThatNeverMatchesEndsAndKeepsOtherEvents(string rule)
+    {
+        var events = Read(Feed(
+            Event($"UID:bad\nSUMMARY:Never\nDTSTART:20260101T090000\nRRULE:{rule}"),
+            Event("UID:huge\nSUMMARY:Huge\nDTSTART:99991231T090000\nDURATION:P9999999W"),
+            Event("UID:ok\nSUMMARY:Lunch\nDTSTART:20261111T120000")));
+        Assert.Equal("ok", Assert.Single(events).Uid);
+    }
+
     [Fact]
     public void TzidInAnotherZoneIsConvertedToTheDisplayZone()
     {

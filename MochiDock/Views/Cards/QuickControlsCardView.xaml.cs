@@ -501,12 +501,13 @@ public partial class QuickControlsCardView : UserControl
         if (monitors == null || cts == null || _displayOrder.Count == 0) return;
         if (_pending.Count > 0 || _writing || _writeTimer.IsEnabled || _sliders.Values.Any(s => s.IsMouseCaptureWithin)) return;
         int version = _displayVersion;
+        bool hasBuiltIn = _displayOrder.Contains(DisplayControlInfo.BuiltInId);
         try
         {
             var read = await Task.Run(() =>
             {
                 var levels = new Dictionary<string, (int? Brightness, int? Contrast)>(monitors.ReadLevels());
-                if (QuickControlsService.ReadBrightness() is { } builtIn) levels[DisplayControlInfo.BuiltInId] = (builtIn, null);
+                if (hasBuiltIn && QuickControlsService.ReadBrightness() is { } builtIn) levels[DisplayControlInfo.BuiltInId] = (builtIn, null);
                 return levels;
             }, cts.Token);
             if (version != _displayVersion || _monitors != monitors || _pending.Count > 0 || _writing || _writeTimer.IsEnabled) return;

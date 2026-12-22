@@ -51,7 +51,7 @@ public class OutlookMailService : IMailService
             return;
         }
 
-        _reader = new OutlookComReader(message => AppLog.Warn("Outlook", message));
+        _reader = new OutlookComReader(LogReaderMessage);
         _reader.MailArrived += OnMail;
         _reader.SetTrackedFolders(TrackedFolders, OnlyListedFolders);
         _reader.Start();
@@ -93,17 +93,24 @@ public class OutlookMailService : IMailService
 
     public bool CanMarkAsRead(EmailNotification email) => true;
 
+    /// <summary>The Outlook reader reports routine steps and failures as plain text; only the failures are problems.</summary>
+    internal static void LogReaderMessage(string message)
+    {
+        if (message.Contains("failed", StringComparison.OrdinalIgnoreCase) || message.Contains("could not", StringComparison.OrdinalIgnoreCase)) AppLog.Warn("Outlook", message);
+        else AppLog.Info("Outlook", message);
+    }
+
     void OnMail(OutlookMailDto mail)
     {
         try
         {
             if (FilterAds && MailAdFilter.IsAdvertisement(mail.Sender, mail.Subject, mail.Body))
             {
-                AppLog.Warn("Outlook", $"Skipped as advertisement: \"{mail.Subject}\" from {mail.Sender}");
+                AppLog.Info("Outlook", "Skipped as advertisement.");
                 return;
             }
 
-            AppLog.Warn("Outlook", $"Mail reached the dock: \"{mail.Subject}\" from {mail.Sender}");
+            AppLog.Info("Outlook", "Mail reached the dock.");
             EmailReceived?.Invoke(new EmailNotification
             {
                 EntryId = mail.EntryId,

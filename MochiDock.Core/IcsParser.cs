@@ -46,12 +46,13 @@ public sealed class IcsCalendar
 
 /// <summary>
 /// Reads the iCalendar feed Google publishes as a "secret address" (and similar feeds): VEVENTs with all-day dates, TZID/UTC times,
-/// RRULE recurrence (DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH), EXDATE, RECURRENCE-ID overrides and cancellations.
-/// Anything it cannot expand (RDATE, BYSETPOS, sub-daily frequencies, ...) degrades to the single first occurrence and is reported in Warnings; it never throws on bad input.
+/// RRULE recurrence (DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS), EXDATE, RECURRENCE-ID overrides and cancellations.
+/// Anything it cannot expand (RDATE, BYWEEKNO, BYYEARDAY, sub-daily frequencies, ...) degrades to the single first occurrence and is reported in Warnings; it never throws on bad input.
 /// </summary>
 public static class IcsParser
 {
-    const int MaxIterations = 4000;
+    // Only a COUNT series is walked from its first day; every other series starts near the requested window.
+    const int MaxIterations = 20000;
 
     public static bool LooksLikeCalendar(string? text) => text is not null && text.TrimStart('﻿', ' ', '\r', '\n').StartsWith("BEGIN:VCALENDAR", StringComparison.OrdinalIgnoreCase);
 
@@ -193,7 +194,7 @@ public static class IcsParser
             number.Clear();
             total += c switch { 'W' => n * 7 * 86400, 'D' => n * 86400, 'H' => n * 3600, 'M' => inTime ? n * 60 : double.NaN, 'S' => n, _ => double.NaN };
         }
-        return double.IsNaN(total) ? null : TimeSpan.FromSeconds(negative ? -total : total);
+        return double.IsNaN(total) || total > TimeSpan.FromDays(36600).TotalSeconds ? null : TimeSpan.FromSeconds(negative ? -total : total);
     }
 
     internal static TimeZoneInfo? ResolveZone(string tzid)
@@ -215,8 +216,16 @@ public static class IcsParser
 
         foreach (var ev in calendar.Events)
         {
-            if (ev.Start is not { } start) continue;
-            if (ev.RecurrenceId is not null) { AddIfOverlapping(result, ev, start.ToDisplay(display), display, from, to, ev.Cancelled); continue; }
+            // One event with dates outside the calendar's range must not hide all the others.
+            try { ExpandEvent(ev); }
+            catch (ArgumentOutOfRangeException) { calendar.Warnings.Add($"Dates out of range for '{ev.Summary}'"); }
+        }
+        return result.OrderBy(e => e.Start).ThenBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        void ExpandEvent(IcsRawEvent ev)
+        {
+            if (ev.Start is not { } start) return;
+            if (ev.RecurrenceId is not null) { AddIfOverlapping(result, ev, start.ToDisplay(display), display, from, to, ev.Cancelled); return; }
 
             var duration = Duration(ev, start, display);
             var excluded = new HashSet<DateTime>(ev.ExDates.Select(x => x.ToDisplay(display)));
@@ -227,13 +236,12 @@ public static class IcsParser
             {
                 var s = start.ToDisplay(display);
                 if (!excluded.Contains(s)) AddIfOverlapping(result, ev, s, display, from, to, ev.Cancelled, duration);
-                continue;
+                return;
             }
 
             foreach (var occurrence in Occurrences(ev.RRule!, start, display, from, to, duration, calendar.Warnings, ev.Summary))
                 if (!excluded.Contains(occurrence)) AddIfOverlapping(result, ev, occurrence, display, from, to, ev.Cancelled, duration);
         }
-        return result.OrderBy(e => e.Start).ThenBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     static TimeSpan Duration(IcsRawEvent ev, IcsTime start, TimeZoneInfo display)
@@ -265,8 +273,11 @@ public static class IcsParser
         public IcsTime? Until;
         public DayOfWeek WeekStart = DayOfWeek.Monday;
         public List<(int? Ordinal, DayOfWeek Day)> ByDay = new();
-        public List<int> ByMonthDay = new(), ByMonth = new();
+        public List<int> ByMonthDay = new(), ByMonth = new(), BySetPos = new();
+        /// <summary>The rule cannot be expanded: only the first occurrence is shown.</summary>
         public bool Unsupported;
+        /// <summary>The days are right, but a listed time of day (BYHOUR and similar) is replaced by the start time.</summary>
+        public bool TimesIgnored;
     }
 
     static Rule? ParseRule(string text)
@@ -294,7 +305,9 @@ public static class IcsParser
                         rule.ByDay.Add((ordinal, day));
                     }
                     break;
-                case "BYSETPOS": case "BYWEEKNO": case "BYYEARDAY": case "BYHOUR": case "BYMINUTE": case "BYSECOND": rule.Unsupported = true; break;
+                case "BYSETPOS": rule.BySetPos = value.Split(',').Select(x => int.TryParse(x, out var n) ? n : 0).Where(n => n != 0).ToList(); break;
+                case "BYWEEKNO": case "BYYEARDAY": rule.Unsupported = true; break;
+                case "BYHOUR": case "BYMINUTE": case "BYSECOND": rule.TimesIgnored = true; break;
             }
         }
         return rule.Freq is "DAILY" or "WEEKLY" or "MONTHLY" or "YEARLY" ? rule : null;
@@ -306,11 +319,9 @@ public static class IcsParser
     {
         var rule = ParseRule(ruleText);
         var first = start.ToDisplay(display);
-        if (rule is null || rule.Unsupported)
-        {
+        if (rule is null || rule.Unsupported || rule.TimesIgnored)
             warnings.Add($"Recurrence '{ruleText}' not fully supported for '{title}'");
-            if (rule is null) { yield return first; yield break; }
-        }
+        if (rule is null || rule.Unsupported) { yield return first; yield break; }
 
         // Occurrence dates are generated on the series' own wall clock (so a TZID series keeps its wall time across DST), then converted to the display zone.
         DateTime seriesStartDate = start.Wall.Date;
@@ -329,10 +340,14 @@ public static class IcsParser
             return TimeZoneInfo.ConvertTime(DateTime.SpecifyKind(wall, DateTimeKind.Unspecified), sourceZone, display);
         }
 
-        DateTime windowEnd = to + duration + TimeSpan.FromDays(2);
+        DateTime windowEnd = to + TimeSpan.FromDays(2);
         int emitted = 0, iterations = 0;
 
-        foreach (var date in CandidateDates(rule, seriesStartDate))
+        // Two days of slack cover any difference between the series' zone and the display zone.
+        TimeSpan lookBack = duration + TimeSpan.FromDays(2);
+        DateTime searchFrom = rule.Count > 0 || from - DateTime.MinValue <= lookBack ? seriesStartDate : from - lookBack;
+
+        foreach (var date in CandidateDates(rule, seriesStartDate, searchFrom, windowEnd + TimeSpan.FromDays(2)))
         {
             if (++iterations > MaxIterations) yield break;
             var local = Resolve(date);
@@ -344,41 +359,75 @@ public static class IcsParser
         }
     }
 
-    static IEnumerable<DateTime> CandidateDates(Rule rule, DateTime startDate)
+    /// <summary>
+    /// The rule's dates in order, from the series start. Periods that end before <paramref name="searchFrom"/> may be skipped (so an
+    /// old series costs nothing) and none after <paramref name="searchTo"/> is looked at (so a rule that never matches ends).
+    /// </summary>
+    static IEnumerable<DateTime> CandidateDates(Rule rule, DateTime startDate, DateTime searchFrom, DateTime searchTo)
     {
         startDate = startDate.Date;
+        long step = rule.Interval;
+        // The first period worth looking at, as a multiple of the interval; one spare period is kept.
+        static long FirstIndex(long distance, long length) => Math.Max(0, distance / length - 1);
+
         switch (rule.Freq)
         {
             case "DAILY":
-                for (int k = 0; ; k++) yield return startDate.AddDays((double)k * rule.Interval);
+                for (long k = FirstIndex((searchFrom - startDate).Days, step); k * step <= (searchTo - startDate).Days; k++)
+                {
+                    var date = startDate.AddDays(k * step);
+                    if (InMonths(rule, date) && OnMonthDays(rule, date) && (rule.ByDay.Count == 0 || rule.ByDay.Any(d => d.Day == date.DayOfWeek))) yield return date;
+                }
+                break;
             case "WEEKLY":
             {
                 var days = rule.ByDay.Count > 0 ? rule.ByDay.Select(d => d.Day).Distinct().ToList() : new List<DayOfWeek> { startDate.DayOfWeek };
                 var offsets = days.Select(d => ((int)d - (int)rule.WeekStart + 7) % 7).OrderBy(o => o).ToList();
                 var weekStart = startDate.AddDays(-(((int)startDate.DayOfWeek - (int)rule.WeekStart + 7) % 7));
-                for (int w = 0; ; w++)
-                    foreach (var o in offsets)
-                    {
-                        var date = weekStart.AddDays(w * 7.0 * rule.Interval + o);
+                for (long w = FirstIndex((searchFrom - weekStart).Days, step * 7); w * step * 7 <= (searchTo - weekStart).Days; w++)
+                {
+                    var week = weekStart.AddDays(w * step * 7);
+                    foreach (var date in AtPositions(rule, offsets.Select(o => week.AddDays(o)).Where(d => InMonths(rule, d)).ToList()))
                         if (date >= startDate) yield return date;
-                    }
+                }
+                break;
             }
             case "MONTHLY":
-                for (int m = 0; ; m++)
+            {
+                long first = MonthNumber(startDate), last = MonthNumber(searchTo);
+                for (long m = FirstIndex(MonthNumber(searchFrom) - first, step); first + m * step <= last; m++)
                 {
-                    var month = new DateTime(startDate.Year, startDate.Month, 1).AddMonths(m * rule.Interval);
-                    foreach (var date in DatesInMonth(rule, month, startDate)) if (date >= startDate) yield return date;
+                    var month = MonthStart(first + m * step);
+                    if (!InMonths(rule, month)) continue;
+                    foreach (var date in AtPositions(rule, DatesInMonth(rule, month, startDate).ToList())) if (date >= startDate) yield return date;
                 }
+                break;
+            }
             case "YEARLY":
-                for (int y = 0; ; y++)
+            {
+                var months = rule.ByMonth.Count > 0 ? rule.ByMonth.Distinct().OrderBy(x => x).ToList() : new List<int> { startDate.Month };
+                for (long y = FirstIndex(searchFrom.Year - startDate.Year, step); startDate.Year + y * step <= searchTo.Year; y++)
                 {
-                    int year = startDate.Year + y * rule.Interval;
-                    var months = rule.ByMonth.Count > 0 ? rule.ByMonth.OrderBy(x => x).ToList() : new List<int> { startDate.Month };
-                    foreach (var mo in months)
-                        foreach (var date in DatesInMonth(rule, new DateTime(year, mo, 1), startDate)) if (date >= startDate) yield return date;
+                    int year = (int)(startDate.Year + y * step);
+                    foreach (var date in AtPositions(rule, months.SelectMany(mo => DatesInMonth(rule, new DateTime(year, mo, 1), startDate)).ToList()))
+                        if (date >= startDate) yield return date;
                 }
+                break;
+            }
         }
     }
+
+    static long MonthNumber(DateTime date) => date.Year * 12L + date.Month - 1;
+    static DateTime MonthStart(long number) => new((int)(number / 12), (int)(number % 12) + 1, 1);
+
+    static bool InMonths(Rule rule, DateTime date) => rule.ByMonth.Count == 0 || rule.ByMonth.Contains(date.Month);
+
+    static bool OnMonthDays(Rule rule, DateTime date) =>
+        rule.ByMonthDay.Count == 0 || rule.ByMonthDay.Any(d => d > 0 ? d == date.Day : DateTime.DaysInMonth(date.Year, date.Month) + d + 1 == date.Day);
+
+    /// <summary>BYSETPOS: keeps only the listed positions of one period's dates (1 is the first, -1 the last).</summary>
+    static IEnumerable<DateTime> AtPositions(Rule rule, List<DateTime> dates) =>
+        rule.BySetPos.Count == 0 ? dates : dates.Where((_, i) => rule.BySetPos.Contains(i + 1) || rule.BySetPos.Contains(i - dates.Count));
 
     static IEnumerable<DateTime> DatesInMonth(Rule rule, DateTime month, DateTime startDate)
     {
@@ -386,7 +435,8 @@ public static class IcsParser
         var set = new SortedSet<DateTime>();
         if (rule.ByMonthDay.Count > 0)
         {
-            foreach (var d in rule.ByMonthDay) { int day = d > 0 ? d : days + d + 1; if (day >= 1 && day <= days) set.Add(new DateTime(month.Year, month.Month, day)); }
+            // With BYDAY as well, both must match: "Friday the 13th".
+            foreach (var d in rule.ByMonthDay) { int day = d > 0 ? d : days + d + 1; if (day < 1 || day > days) continue; var date = new DateTime(month.Year, month.Month, day); if (rule.ByDay.Count == 0 || rule.ByDay.Any(x => x.Day == date.DayOfWeek)) set.Add(date); }
         }
         else if (rule.ByDay.Count > 0)
         {

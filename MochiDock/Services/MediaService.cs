@@ -422,8 +422,34 @@ public sealed class MediaService : IDisposable
         if (lower.Contains("chrome")) return "YouTube (Chrome)";
         if (lower.Contains("edge")) return "YouTube (Edge)";
         if (lower.Contains("firefox")) return "YouTube (Firefox)";
-        return Path.GetFileNameWithoutExtension(appId);
+        return MozillaBrowserName(appId) ?? Path.GetFileNameWithoutExtension(appId);
     }
+
+    /// <summary>
+    /// Firefox-based browsers (Firefox, Zen, ...) report a hash of their install folder as the app id. Their installers register
+    /// which folder each hash stands for, so the browser can be named.
+    /// </summary>
+    private static string? MozillaBrowserName(string appId)
+    {
+        if (!MediaAppName.IsMozillaHash(appId)) return null;
+        if (BrowserNames.TryGetValue(appId, out var known)) return known;
+        string name = "Browser";
+        try
+        {
+            foreach (var root in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            {
+                using var ids = root.OpenSubKey(@"Software\Mozilla\Firefox\TaskBarIDs");
+                var folder = ids?.GetValueNames().FirstOrDefault(v => string.Equals(ids.GetValue(v) as string, appId, StringComparison.OrdinalIgnoreCase));
+                if (folder == null) continue;
+                name = MediaAppName.FromInstallFolder(folder);
+                break;
+            }
+        }
+        catch (Exception ex) { AppLog.Warn("Media", ex); }
+        return BrowserNames[appId] = name;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> BrowserNames = new(StringComparer.OrdinalIgnoreCase);
 
     private static async Task<BitmapSource?> LoadThumbnailAsync(IRandomAccessStreamReference thumbRef)
     {

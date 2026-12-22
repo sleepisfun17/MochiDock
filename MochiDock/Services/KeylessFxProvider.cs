@@ -118,7 +118,7 @@ public sealed class KeylessFxProvider(HttpClient http, Func<DateTimeOffset>? clo
     {
         var result = root.GetProperty("chart").GetProperty("result")[0];
         var meta = result.GetProperty("meta");
-        if (meta.GetProperty("symbol").GetString() != Symbol(pair)) throw new InvalidDataException("Unexpected FX symbol.");
+        if (!FxPairPolicy.IsYahooSymbolFor(pair, meta.GetProperty("symbol").GetString())) throw new InvalidDataException("Unexpected FX symbol.");
         var value = meta.GetProperty("regularMarketPrice").GetDecimal();
         var source = DateTimeOffset.FromUnixTimeSeconds(meta.GetProperty("regularMarketTime").GetInt64());
         if (value <= 0 || source <= DateTimeOffset.UnixEpoch || source > now.AddMinutes(5)) throw new InvalidDataException("Invalid FX quote.");

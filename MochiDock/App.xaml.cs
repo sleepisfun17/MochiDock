@@ -124,7 +124,9 @@ public partial class App : System.Windows.Application
 
         if (!createdNew)
         {
-            // Another instance is already running! Exit immediately.
+            // Another instance is already running! Exit immediately. Its mutex is not ours to release in OnExit.
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
             System.Windows.MessageBox.Show(
                 "MochiDock is already running in the background.\nPlease check your System Tray (taskbar overflow chevron ^) to access it.",
                 "MochiDock",

@@ -82,6 +82,7 @@ public sealed class QuickControlsService : IDisposable
                 using (mo) return QuickControlsPolicy.ClampBrightness(Convert.ToDouble(mo["CurrentBrightness"]));
             }
         }
+        catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.NotSupported) { }   // a PC without a built-in display
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
         return null;
     }

@@ -211,12 +211,12 @@ public sealed class SensorService : IDisposable
             bool enableCpu = pawnIoInstalled;
 
             if (!pawnIoInstalled)
-                AppLog.Warn("Sensors", "PawnIO driver is not installed, so CPU temperature stays estimated. GPU sensors do not need it.");
+                AppLog.Info("Sensors", "PawnIO driver is not installed, so CPU temperature stays estimated. GPU sensors do not need it.");
 
             if (!enableCpu && !enableGpu)
             {
                 Interlocked.Exchange(ref _nextOpenAttemptUtcTicks, (DateTimeOffset.UtcNow + OpenRetryDelay).UtcTicks);
-                AppLog.Warn("Sensors", "Hardware sensor polling is idle (PawnIO not installed and GPU hardware sensors disabled).");
+                AppLog.Info("Sensors", "Hardware sensor polling is idle (PawnIO not installed and GPU hardware sensors disabled).");
                 return true;
             }
 
@@ -225,7 +225,7 @@ public sealed class SensorService : IDisposable
             var computer = new Computer { IsCpuEnabled = enableCpu, IsGpuEnabled = enableGpu };
             computer.Open();
             _computer = computer;
-            AppLog.Warn("Sensors", $"Sensor reader started (CPU={enableCpu}, GPU={enableGpu}): " + string.Join(", ", computer.Hardware.Select(h => h.HardwareType + ":" + h.Name)));
+            AppLog.Info("Sensors", $"Sensor reader started (CPU={enableCpu}, GPU={enableGpu}): " + string.Join(", ", computer.Hardware.Select(h => h.HardwareType + ":" + h.Name)));
             return true;
         }
         catch (Exception ex)

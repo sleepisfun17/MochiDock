@@ -91,7 +91,7 @@ public partial class MainViewModel
         SetSustainedHot(_sustainedHeat.IsSustained("GPU", hold, now) || _sustainedHeat.IsSustained("CPU", hold, now));
         if (fired == null) return;
 
-        AppLog.Warn("Hardware", $"Sustained heat: {fired} at {threshold:0} °C or more for {hold.TotalMinutes:0} min.");
+        AppLog.Info("Hardware", $"Sustained heat: {fired} at {threshold:0} °C or more for {hold.TotalMinutes:0} min.");
         if (_hardwarePresentationSuppressed || _wasGaming || IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
         // Tapping it opens that Stats page in the 24 h view.
         ShowCapsuleNotice(CapsuleNoticeKind.SustainedHeat, $"{fired} at {threshold:0} °C+ for {hold.TotalMinutes:0} min", module: fired);
