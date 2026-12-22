@@ -22,7 +22,7 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | Email | New-mail notifications with sender, subject and a short preview; verification codes can be copied. **Mark Read** appears for Outlook mail and for accounts with "Mark as read on the server"; Mailspring mail and read-only accounts are only dismissed. | A Gmail, Yahoo, iCloud or other IMAP account (app password), or Outlook Classic or Mailspring installed. |
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
 | Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Discord & Other Apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
-| Today | Month calendar, the day's agenda and your tasks with reminders. Add a repeating task by typing it ("Gym every Monday 19:00", "Pay rent every month on the 25th") or with Repeat in its ⋯ menu; ticking it off adds the next one. An optional quick-add shortcut (Settings > Shortcuts, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
+| Today | Month calendar, the day's agenda and your tasks with reminders. Add a repeating task by typing it ("Gym every Monday 19:00", "Pay rent every month on the 25th") or with Repeat in its ⋯ menu; ticking it off adds the next one. "Every 2 weeks", "every other Friday", "every 12 March" and an end such as "until 30 June" work too, and later ones show as faint dots. The ⋯ menu can also clear finished tasks, and a deleted task can be brought back with Undo for a few seconds. Settings > Calendar has a second clock and an automatic cleanup of finished tasks. An optional quick-add shortcut (Settings > Shortcuts, default Ctrl+Alt+T) opens Today with the task box ready to type. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
 | Focus | A focus timer (Pomodoro style: work, then a short break). | Nothing. |
 | File shelf | A temporary shelf for files, and phone drop over your Wi-Fi. | Phone and PC on the same network. |
 | Clipboard | Clipboard history. Type in the search box to find items (every word must match, in any order; Esc clears it) and pick All, Pinned or Links to narrow the list. | Nothing. |
@@ -156,7 +156,7 @@ When his face changes, Mochi spins round three times in about 0.6 seconds inside
 ## Troubleshooting
 
 - **Windows SmartScreen warns on first run:** the beta is not code-signed yet.
-- **Settings were lost or overwritten:** MochiDock keeps a daily copy of the last three days in `%AppData%\MochiDock` (`settings.backup-yyyyMMdd.json`). Quit MochiDock from the tray, copy the backup over `settings.json`, then start it again.
+- **Settings were lost or overwritten:** MochiDock keeps a daily copy of the last three days in `%AppData%\MochiDock` (`settings.backup-yyyyMMdd.json`). Quit MochiDock from the tray, copy the backup over `settings.json`, then start it again. Tasks have the same daily copies: `tasks.backup-yyyyMMdd.json` goes over `tasks.json`.
 - **Downloads says "ffmpeg required":** install ffmpeg into one of the folders above, or put it on PATH.
 - **WhatsApp stays "Not linked yet":** open the QR dashboard again and rescan; use **Reconnect**.
 - **Discord shows nothing:** the toast listener is unproven for unpackaged installs.

@@ -66,11 +66,12 @@ public sealed class TaskRemovalTests(WpfFixture wpf)
     [Fact]
     public void LoadingKeepsADatedCopyButNotOfAnEmptyList() => wpf.Run(() =>
     {
-        string copy = Path.Combine(AppDataPaths.Roaming, MochiDock.Core.DailyBackupPolicy.Tasks.FileName(DateTime.Now));
-        var service = Service();
+        // A folder of its own: saves still queued by other tests go to the shared scratch file.
+        string folder = Directory.CreateDirectory(Path.Combine(TestDataIsolation.Root, Guid.NewGuid().ToString("N"))).FullName;
+        string copy = Path.Combine(folder, MochiDock.Core.DailyBackupPolicy.Tasks.FileName(DateTime.Now));
+        var service = new TasksService(Path.Combine(folder, "tasks.json"));
         service.SaveTasks();
         service.FlushAsync().GetAwaiter().GetResult();
-        File.Delete(copy);
         service.LoadTasks();
         Assert.False(File.Exists(copy));
 

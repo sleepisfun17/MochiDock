@@ -4,6 +4,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Undo for deleted tasks:** after deleting a task, a line with **Undo** stays in the Today card for 8 seconds. It brings back a whole repeating series too.
+- **More ways to repeat a task:** every few days or weeks ("Water every 2 days", "Trash every other Friday"), yearly ("Birthday Ana every 12 March") and with an end ("Gym every Monday until 30 June"). Later occurrences show as faint dots in the month calendar and as gray lines on their day; tasks that repeat every day or weekday are left out.
+- **Finished tasks:** **Clear finished tasks** in a task's menu removes them all, with Undo. Settings > Calendar > **Remove finished tasks** does it after a week, 30 or 90 days (off by default).
+- **Task backups:** the task list is copied once a day and the newest three copies are kept, as for the settings.
+- **Second clock:** Settings > Calendar > **Second clock** shows the time in another city in the Today card (off by default).
+
+### Changed
+
+- With weather in the capsule, the Ramadan countdown now takes the weather's place beside the clock for the last 30 minutes before iftar and imsak, then the weather returns.
+- On a fasted Ramadan day the taskbar and the local dashboard pipe call the next prayer Iftar instead of Maghrib.
+
 ## [0.17.0]
 
 ### Added

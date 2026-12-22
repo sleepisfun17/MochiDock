@@ -10,8 +10,7 @@ namespace MochiDock.Services;
 
 public class TasksService
 {
-    private static readonly string AppDataDir = AppDataPaths.Roaming;
-    private static readonly string TasksPath = Path.Combine(AppDataDir, "tasks.json");
+    private readonly string _path;
 
     private readonly DispatcherTimer _countdownTimer;
 
@@ -19,8 +18,11 @@ public class TasksService
 
     public event Action? TasksChanged;
 
-    public TasksService()
+    public TasksService() : this(Path.Combine(AppDataPaths.Roaming, "tasks.json")) { }
+
+    public TasksService(string path)
     {
+        _path = path;
         LoadTasks();
         Current = this;
 
@@ -44,15 +46,15 @@ public class TasksService
     public event Action<string>? PersistenceError;
     public void LoadTasks()
     {
-        var result = AtomicJsonStore.Load(TasksPath, () => new List<TodoTaskItem>());
+        var result = AtomicJsonStore.Load(_path, () => new List<TodoTaskItem>());
         Tasks.Clear();
         foreach (var item in result.Value) Tasks.Add(item);
         // An empty list is not worth a copy, and would push out the ones that still hold tasks.
-        if (result.Status == JsonLoadStatus.Loaded && Tasks.Count > 0) DailyBackup.Run(TasksPath, MochiDock.Core.DailyBackupPolicy.Tasks);
+        if (result.Status == JsonLoadStatus.Loaded && Tasks.Count > 0) DailyBackup.Run(_path, MochiDock.Core.DailyBackupPolicy.Tasks);
     }
     public void SaveTasks()
     {
-        _writer.Enqueue(TasksPath, Tasks, msg => PersistenceError?.Invoke(msg));
+        _writer.Enqueue(_path, Tasks, msg => PersistenceError?.Invoke(msg));
         TasksChanged?.Invoke();
     }
     public Task FlushAsync() => _writer.FlushAsync();
