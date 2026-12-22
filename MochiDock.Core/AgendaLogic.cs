@@ -471,7 +471,7 @@ public static class AgendaLogic
         return uri;
     }
 
-    public static string FormatDayAutomationName(DateTime day, bool isToday, bool isSelected, int holidayCount, int eventCount, bool hasTask, bool isJointLeave = false)
+    public static string FormatDayAutomationName(DateTime day, bool isToday, bool isSelected, int holidayCount, int eventCount, bool hasTask, bool isJointLeave = false, bool hasUpcoming = false)
     {
         var parts = new List<string> { day.ToString("D", System.Globalization.CultureInfo.CurrentCulture) };
         if (isToday) parts.Add("Today");
@@ -480,6 +480,7 @@ public static class AgendaLogic
         if (isJointLeave) parts.Add("Joint leave");
         if (eventCount > 0) parts.Add(eventCount == 1 ? "1 event" : $"{eventCount} events");
         if (hasTask) parts.Add("Has due task");
+        else if (hasUpcoming) parts.Add("Has repeating task");
         return string.Join(", ", parts);
     }
 }

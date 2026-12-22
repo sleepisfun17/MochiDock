@@ -416,6 +416,14 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         var taskDays = monthDays.Count > 0 && _owner != null
             ? AgendaLogic.DaysWithTasks(_owner.Tasks.Select(t => (t.DueTime, t.IsCompleted)), monthDays[0], monthDays[^1].AddDays(1), DateTime.Today)
             : new HashSet<DateTime>();
+        // Later occurrences of repeating tasks: not tasks yet, so a fainter dot, and listed in the day's hover card.
+        var upcomingDays = new HashSet<DateTime>();
+        if (monthDays.Count > 0)
+            foreach (var (task, at) in UpcomingTasks(monthDays[0], monthDays[^1].AddDays(1)).ToList())
+            {
+                upcomingDays.Add(at.Date);
+                cardTasks.Add(new ScheduleCardTask(task.Title, at, task.Repeat!.AllDay, false));
+            }
 
         // 1. Weekday Headers, starting on the configured first day
         var weekdayLabels = new[] { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" }; // indexed by DayOfWeek
@@ -453,6 +461,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             dayColors.TryGetValue(day.Date, out var eventDotColors);
             bool hasEvent = eventDotColors is { Count: > 0 };
             bool hasTask = taskDays.Contains(day.Date);
+            bool hasUpcoming = !hasTask && upcomingDays.Contains(day.Date);
             var holidays = HolidayEngine.OrderByPrimary(
                 HolidayEngine.GetHolidays(day, enableJp, enableId),
                 enableJp, enableId, primaryCountry);
@@ -535,7 +544,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             dayGrid.Children.Add(dayText);
 
             var qadhaStatus = _owner?.GetQadhaStatus(day);
-            if ((isHoliday && isCurrentMonth) || hasEvent || hasTask)
+            if ((isHoliday && isCurrentMonth) || hasEvent || hasTask || hasUpcoming)
             {
                 var dotsPanel = new StackPanel
                 {
@@ -572,6 +581,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
                 if (hasTask)
                     AddDot("IslandAccentBrush", isCurrentMonth ? 1.0 : 0.5);
+                else if (hasUpcoming)
+                    AddDot("IslandAccentBrush", isCurrentMonth ? 0.45 : 0.25);
 
                 dayGrid.Children.Add(dotsPanel);
             }
@@ -598,7 +609,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 }
             }
             System.Windows.Automation.AutomationProperties.SetName(btn,
-                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave)));
+                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave), hasUpcoming));
             if (isSelected) selectedBtn = btn;
 
             // Holiday tooltip
@@ -643,6 +654,10 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
         RenderAgenda(allEvents);
     }
+
+    private IEnumerable<(Models.TodoTaskItem Task, DateTime At)> UpcomingTasks(DateTime from, DateTime to) =>
+        (_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>()).Where(t => !t.IsCompleted && t.Repeat != null)
+            .SelectMany(t => t.Repeat!.Upcoming(from, to, DateTime.Today).Select(at => (t, at)));
 
     // The selected day's agenda: calendar events (all-day first) merged with tasks due that day, ordered by time.
     private void RenderAgenda(IReadOnlyList<AgendaEvent> allEvents)
@@ -710,6 +725,19 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             int rowGroup = group == AgendaTaskGroup.Floating ? 2 : (t.AllDay ? 0 : 1);
             timed.Add((t.DueTime ?? DateTime.MaxValue, rowGroup, row));
         }
+
+        // What a faint dot stands for. No checkbox or menu: it becomes a task when the one before it is done or skipped.
+        foreach (var (task, at) in UpcomingTasks(_selected.Date, _selected.Date.AddDays(1)))
+            timed.Add((at, task.Repeat!.AllDay ? 0 : 1, new AgendaRow
+            {
+                TimeText = task.Repeat.AllDay ? "All day" : at.ToString("HH:mm"),
+                Title = task.Title,
+                Detail = "Later · " + task.RepeatText,
+                RowToolTip = "Comes up after the one before it is done or skipped",
+                TitleBrush = Brush("IslandMutedInkBrush"),
+                DetailBrush = Brush("IslandMutedInkBrush"),
+                TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")
+            }));
 
         if (_owner != null && QadhaRow(_owner) is { } qadha)
             timed.Add((_selected.Date, 0, qadha));
