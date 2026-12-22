@@ -41,6 +41,7 @@
             <TextBlock Text="Recent Copied Items" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button x:Name="ScreenTextButton" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Text from screen" Click="ScreenText_Click" Margin="0,0,8,0" ToolTip="Drag a box over anything on the screen to copy its text"/>
+                <Button x:Name="ScreenColorButton" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Pick color" Click="ScreenColor_Click" Margin="0,0,8,0" ToolTip="Click anywhere on the screen to copy that color, such as #FFD43B"/>
                 <Button x:Name="ClearUnpinnedButton" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Clear Unpinned" Click="ClearUnpinned_Click" />
                 <controls:CardSettingsButton Section="tabs" Margin="6,0,0,0" ToolTip="Clipboard &amp; tab settings" AutomationProperties.Name="Clipboard settings"/>
             </StackPanel>

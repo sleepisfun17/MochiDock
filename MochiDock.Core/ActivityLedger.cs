@@ -129,13 +129,13 @@ public sealed class ActivityLedger
         minutes[key] = minutes.GetValueOrDefault(key) + 1;
     }
 
-    /// <summary>Ticks a habit off for the day (or unticks it). Ticking makes the day a care day; unticking never takes that back.</summary>
-    public void SetHabitDone(DateTime when, string habitId, bool done)
+    /// <summary>Ticks a habit off for the day (or unticks it). Ticking makes the day a care day, unless it is added later; unticking never takes that back.</summary>
+    public void SetHabitDone(DateTime when, string habitId, bool done, bool cares = true)
     {
         if (string.IsNullOrWhiteSpace(habitId)) return;
         var day = Day(when);
         bool has = day.HabitsDone.Contains(habitId, StringComparer.Ordinal);
-        if (done && !has) { day.HabitsDone.Add(habitId); day.Cared = true; }
+        if (done && !has) { day.HabitsDone.Add(habitId); day.Cared |= cares; }
         else if (!done && has) day.HabitsDone.RemoveAll(h => string.Equals(h, habitId, StringComparison.Ordinal));
     }
 

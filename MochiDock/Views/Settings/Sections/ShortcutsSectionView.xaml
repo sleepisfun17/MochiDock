@@ -9,7 +9,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Command box" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow x:Name="QuickAddRow" Label="Command box shortcut" Description="Opens a small box over any app. Type a timer (tea 4 min), a task (Dentist tomorrow 10:00), an amount (5000 yen), a calculation (125000 * 11%) or the name of a setting, and press Enter. Does nothing while a game runs. Default Ctrl+Alt+T.">
+                <s:SettingRow x:Name="QuickAddRow" Label="Command box shortcut" Description="Opens a small box over any app. Type a timer (tea 4 min), a task (Dentist tomorrow 10:00), an amount (5000 yen), a calculation (125000 * 11%), a unit (5 miles in km), a question (days until 8 Feb, time in Tokyo), an action (mute mic, snooze 1 hour) or the name of a tab, game or setting, and press Enter. Does nothing while a game runs. Default Ctrl+Alt+T.">
                     <StackPanel Orientation="Horizontal">
                         <CheckBox x:Name="QuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Command box shortcut on"/>
                         <TextBox x:Name="QuickAddBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="QuickAddBox_PreviewKeyDown" AutomationProperties.Name="Command box shortcut keys"/>
@@ -32,7 +32,7 @@
             </s:SettingsGroup>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Text from the screen" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Text and colors from the screen" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
                 <s:SettingRow x:Name="ScreenTextRow" Label="Copy text from the screen shortcut" Description="Drag a box over anything on the screen, such as an image, a video or an error message, and its text goes to the clipboard. Read on this PC, in the languages Windows has installed; the picture is not kept. Default Ctrl+Alt+C.">
@@ -40,6 +40,13 @@
                         <CheckBox x:Name="ScreenTextCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Copy text from the screen shortcut on"/>
                         <TextBox x:Name="ScreenTextBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="ScreenTextBox_PreviewKeyDown" AutomationProperties.Name="Copy text from the screen shortcut keys"/>
                         <Button Style="{StaticResource ActionButton}" Content="Reset" Click="ScreenTextReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the copy text from the screen shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow x:Name="ColorRow" Label="Pick a color shortcut" Description="Click anywhere on the screen and that color goes to the clipboard, such as #FFD43B. A magnifier shows the pixels under the pointer. Default Ctrl+Alt+P.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="ColorCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Pick a color shortcut on"/>
+                        <TextBox x:Name="ColorBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="ColorBox_PreviewKeyDown" AutomationProperties.Name="Pick a color shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="ColorReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the pick a color shortcut"/>
                     </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>

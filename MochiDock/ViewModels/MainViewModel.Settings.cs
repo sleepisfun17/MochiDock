@@ -102,6 +102,14 @@ public partial class MainViewModel
         set { if (_screenTextHotkeyProblem == value) return; _screenTextHotkeyProblem = value; OnPropertyChanged(); }
     }
 
+    private string _colorPickerHotkeyProblem = "";
+    /// <summary>Why the color picker's shortcut is not active; empty when fine or off.</summary>
+    public string ColorPickerHotkeyProblem
+    {
+        get => _colorPickerHotkeyProblem;
+        set { if (_colorPickerHotkeyProblem == value) return; _colorPickerHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
     private string _quickAddTaskHotkeyProblem = "";
     /// <summary>Why the command box shortcut is not active (invalid text or taken by another application); empty when fine or off.</summary>
     public string QuickAddTaskHotkeyProblem

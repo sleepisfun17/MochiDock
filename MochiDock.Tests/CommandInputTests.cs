@@ -124,7 +124,7 @@ public class CommandInputTests
     public void DefaultHotkeyParsesAndDiffersFromTheOtherDefaults()
     {
         // The fixed Script hotkey (Alt+Shift+S) uses other modifiers, so it cannot collide.
-        string[] all = [CommandInput.DefaultHotkey, ClipboardPolicy.DefaultPickerHotkey, HotkeyParser.Default, MicMute.DefaultHotkey, ScreenSelection.DefaultHotkey, PrivacyScreenPolicy.DefaultHotkey,
+        string[] all = [CommandInput.DefaultHotkey, ClipboardPolicy.DefaultPickerHotkey, HotkeyParser.Default, MicMute.DefaultHotkey, ScreenSelection.DefaultHotkey, ScreenColor.DefaultHotkey, PrivacyScreenPolicy.DefaultHotkey,
             AudioMixer.DefaultSwitchHotkey, WindowSizing.DefaultFlipHotkey, .. WindowSizing.Defaults().Select(p => p.Hotkey)];
         var keys = all.Select(text =>
         {

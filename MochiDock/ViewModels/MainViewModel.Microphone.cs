@@ -47,6 +47,14 @@ public partial class MainViewModel
     public event Action? ScreenTextRequested;
     public void RequestScreenText() => ScreenTextRequested?.Invoke();
 
+    /// <summary>The Clipboard card's other button, for a color.</summary>
+    public event Action? ScreenColorRequested;
+    public void RequestScreenColor() => ScreenColorRequested?.Invoke();
+
+    /// <summary>Copies a picked color, which also puts it in the history. Returns what to tell the user.</summary>
+    public string CopyColor(string color) =>
+        _clipboardService.CopyToClipboard(new ClipboardHistoryItem { Text = color }) ? "Copied " + color : "The clipboard is busy. Try again";
+
     /// <summary>Reads the text in a copied image and copies it (it then appears as an item of its own). Returns what to tell the user.</summary>
     public async Task<string> CopyTextFromImageAsync(ClipboardHistoryItem item)
     {

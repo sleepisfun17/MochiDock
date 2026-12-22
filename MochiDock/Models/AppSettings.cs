@@ -222,6 +222,9 @@ public class AppSettings
     public bool ShowMicMutedIcon { get; set; } = true;
     public bool EnableScreenTextHotkey { get; set; }
     public string ScreenTextHotkey { get; set; } = MochiDock.Core.ScreenSelection.DefaultHotkey;
+    /// <summary>Copy a color from the screen.</summary>
+    public bool EnableColorPickerHotkey { get; set; }
+    public string ColorPickerHotkey { get; set; } = MochiDock.Core.ScreenColor.DefaultHotkey;
     public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.CommandInput.DefaultHotkey;
     public bool EnableClipboardPickerHotkey { get; set; }
     public string ClipboardPickerHotkey { get; set; } = MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey;
@@ -626,6 +629,7 @@ public class AppSettings
         ClipboardPickerHotkey = string.IsNullOrWhiteSpace(ClipboardPickerHotkey) ? MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey : ClipboardPickerHotkey;
         MicMuteHotkey = string.IsNullOrWhiteSpace(MicMuteHotkey) ? MochiDock.Core.MicMute.DefaultHotkey : MicMuteHotkey;
         ScreenTextHotkey = string.IsNullOrWhiteSpace(ScreenTextHotkey) ? MochiDock.Core.ScreenSelection.DefaultHotkey : ScreenTextHotkey;
+        ColorPickerHotkey = string.IsNullOrWhiteSpace(ColorPickerHotkey) ? MochiDock.Core.ScreenColor.DefaultHotkey : ColorPickerHotkey;
         LastAnnouncedUpdate ??= "";
         DismissedUpdateVersion ??= "";
         LastSeenVersion ??= "";

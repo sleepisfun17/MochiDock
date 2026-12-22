@@ -64,6 +64,51 @@ public sealed class ScreenTextTests(WpfFixture wpf)
         if (text != null) Assert.Contains("80070057", text);
     }
 
+    [Theory]
+    [InlineData(ThemePolicy.Default)]
+    [InlineData(ThemePolicy.Matcha)]
+    public void AClickTakesTheColorUnderThePointer(string theme) => wpf.Run(() =>
+    {
+        AppResources.Load();
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawImage(Display(), new Rect(0, 0, 1200, 700));
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xFF, 0xD4, 0x3B)), null, new Rect(600, 300, 10, 10));
+        }
+        var picture = new RenderTargetBitmap(1200, 700, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(visual);
+        picture.Freeze();
+        var window = new ScreenAreaWindow(new MonitorRect(0, 0, 1200, 700), picture, theme, color: true);
+        var root = (Grid)window.Content;
+        void Lay() { root.Measure(new Size(800, 700.0 * 800 / 1200)); root.Arrange(new Rect(0, 0, 800, 700.0 * 800 / 1200)); root.UpdateLayout(); }
+        Lay();
+        Int32Rect? chosen = null;
+        window.Chosen += part => chosen = part;
+        var loupe = (FrameworkElement)window.FindName("Loupe");
+        var text = (TextBlock)window.FindName("ColorText");
+
+        // The view is two thirds of the picture: pixel 600 is at 400.
+        window.ShowColor(new Point(400.1, 200.1));
+        Lay();
+        Assert.Equal((Visibility.Visible, "#FFD43B"), (loupe.Visibility, text.Text));
+        Save(root, "screen-color-" + theme);
+        window.ShowColor(new Point(399.9, 200.1));
+        Assert.Equal("#FFFFFF", text.Text);
+
+        // In the last corner the magnifier stands on the other side of the pointer, however it stood before.
+        window.ShowColor(new Point(799, 466));
+        Lay();
+        var corner = loupe.TranslatePoint(new Point(loupe.ActualWidth, loupe.ActualHeight), root);
+        Assert.InRange(corner.X, 700, 799);
+        Assert.InRange(corner.Y, 380, 466);
+
+        window.PickColor(new Point(400.1, 200.1));
+        Assert.Equal(new Int32Rect(600, 300, 1, 1), chosen);
+        Assert.Equal(Color.FromRgb(0xFF, 0xD4, 0x3B), ScreenPicture.ColorAt(picture, 600, 300));
+        window.Close();
+    });
+
     private static void Save(FrameworkElement view, string name)
     {
         if (Environment.GetEnvironmentVariable("MOCHIDOCK_CAPTURE") is not { Length: > 0 } folder) return;

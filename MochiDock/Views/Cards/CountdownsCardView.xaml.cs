@@ -52,7 +52,7 @@ public partial class CountdownsCardView : UserControl
     {
         if (_vm != null) { _vm.PropertyChanged -= OnVmChanged; _vm.ActivityChanged -= Rebuild; }
         _vm = vm;
-        if (_vm == null) return;
+        if (_vm == null) { _historyHabit = null; return; }   // opens on the countdowns next time
         _vm.PropertyChanged += OnVmChanged;
         _vm.ActivityChanged += Rebuild;
         Rebuild();
@@ -71,6 +71,7 @@ public partial class CountdownsCardView : UserControl
         {
             var habits = vm.Habits.Select(h => new HabitRow(h.Id, h.Name, vm.IsHabitDoneToday(h.Id), vm.HabitCurrentStreak(h.Id), vm.HabitBestStreak(h.Id))).ToList();
             Render(new CountdownsModel(vm.UpcomingCountdowns, habits, vm.HasCalendar));
+            RenderHistory(vm);
         }
         catch (Exception ex)
         {
@@ -95,6 +96,7 @@ public partial class CountdownsCardView : UserControl
 
         int done = model.Habits.Count(h => h.DoneToday);
         HabitsLabel.Text = model.Habits.Count > 0 ? $"Habits · {done} of {model.Habits.Count} today" : "Habits · add a daily habit";
+        HistoryButton.Visibility = model.Habits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         // The open "New habit" box is left in place (removing it would take the keyboard focus away); everything else is redrawn.
         for (int i = HabitChips.Children.Count - 1; i >= 0; i--)
             if (!ReferenceEquals(HabitChips.Children[i], _newHabitBox)) HabitChips.Children.RemoveAt(i);
@@ -255,20 +257,23 @@ public partial class CountdownsCardView : UserControl
         bool done = habit.DoneToday;
         button.Click += (_, _) => { _vm?.SetHabitDone(id, !done); Rebuild(); };
 
-        button.ContextMenu = Menu("Delete habit", () => { _vm?.DeleteHabit(id); Rebuild(); });
+        button.ContextMenu = Menu(("Show history", () => OpenHistory(id)), ("Delete habit", () => { _vm?.DeleteHabit(id); Rebuild(); }));
         return button;
     }
 
-    /// <summary>A one-item right-click menu in the dock's menu style.</summary>
-    private ContextMenu Menu(string header, Action action)
+    /// <summary>A right-click menu in the dock's menu style.</summary>
+    private ContextMenu Menu(params (string Header, Action Action)[] items)
     {
-        var item = new MenuItem { Header = header };
-        if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
-        item.Click += (_, _) => action();
         var menu = new ContextMenu();
         // The menu styles live in the dock window, which the card-design harness does not have.
         if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
-        menu.Items.Add(item);
+        foreach (var (header, action) in items)
+        {
+            var item = new MenuItem { Header = header };
+            if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
         return menu;
     }
 
@@ -333,6 +338,7 @@ public partial class CountdownsCardView : UserControl
 
     private void CloseNewHabitBox()
     {
+        if (_newHabitBox == null) return;
         bool hadFocus = _newHabitBox?.IsKeyboardFocused ?? false;
         _newHabitBox = null;
         Rebuild();

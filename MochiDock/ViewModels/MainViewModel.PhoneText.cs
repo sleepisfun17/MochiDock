@@ -40,8 +40,8 @@ public partial class MainViewModel
 
     /// <summary>The line under the Phone Drop buttons; it names offered text, which is not in the list of files below it.</summary>
     public string PhoneDropHelp => _fileShelfService.SharedTexts is { Count: > 0 } texts
-        ? $"On the phone page: {(texts.Count == 1 ? $"“{Shorten(texts[0].PreviewText, 60)}”" : $"{texts.Count} copied texts")}. {(IsPhoneDropRunning ? "Copy the link to your phone to get it." : "Start Phone Drop, then copy the link to your phone.")}"
-        : "Same Wi-Fi only. Copy the session link to your phone; approve each file here. Text goes to the clipboard. Only what is marked Send to phone can be opened there.";
+        ? $"On the phone page: {(texts.Count == 1 ? $"“{Shorten(texts[0].PreviewText, 60)}”" : $"{texts.Count} copied texts")}. {(IsPhoneDropRunning ? "Scan the code with your phone to get it." : "Start Phone Drop, then scan the code with your phone.")}"
+        : "Same Wi-Fi only. " + (IsPhoneDropRunning ? "Scan the code with your phone's camera, or copy the link to it;" : "Start it, then scan the code with your phone's camera;") + " approve each file here. Text goes to the clipboard. Only what is marked Send to phone can be opened there.";
 
     private static string Shorten(string text, int length) => text.Length <= length ? text : text[..(length - 1)].TrimEnd() + "…";
 }

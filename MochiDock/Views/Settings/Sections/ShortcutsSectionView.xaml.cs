@@ -7,7 +7,7 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
-/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): command box, clipboard picker, text from the screen, microphone mute, cycle audio
+/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): command box, clipboard picker, text and colors from the screen, microphone mute, cycle audio
 /// output, toggle resolution and the window sizes. Each is a tick to turn it on and a box that records the keys pressed (<see cref="HotkeyCapture"/>). The dock
 /// window registers them on <see cref="SettingsApply.Hotkey"/> and reports a key it could not get in the matching *Problem.
 /// </summary>
@@ -34,6 +34,11 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         ScreenTextBox.Text = HotkeyCapture.Display(s.ScreenTextHotkey);
         ScreenTextBox.IsEnabled = s.EnableScreenTextHotkey;
         ScreenTextRow.Validation = vm.ScreenTextHotkeyProblem;
+
+        ColorCheck.IsChecked = s.EnableColorPickerHotkey;
+        ColorBox.Text = HotkeyCapture.Display(s.ColorPickerHotkey);
+        ColorBox.IsEnabled = s.EnableColorPickerHotkey;
+        ColorRow.Validation = vm.ColorPickerHotkeyProblem;
 
         MicCheck.IsChecked = s.EnableMicMuteHotkey;
         MicBox.Text = HotkeyCapture.Display(s.MicMuteHotkey);
@@ -65,13 +70,14 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     private void Toggle_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
-        bool quickAdd = QuickAddCheck.IsChecked == true, picker = PickerCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
+        bool quickAdd = QuickAddCheck.IsChecked == true, picker = PickerCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, color = ColorCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
              audio = AudioCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
         ViewModel.UpdateSettings(x =>
         {
             x.EnableQuickAddTaskHotkey = quickAdd;
             x.EnableClipboardPickerHotkey = picker;
             x.EnableScreenTextHotkey = screenText;
+            x.EnableColorPickerHotkey = color;
             x.EnableMicMuteHotkey = mic;
             x.EnableAudioSwitchHotkey = audio;
             x.EnableResolutionHotkey = resolution;
@@ -98,6 +104,10 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     private void ScreenTextBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.ScreenTextHotkey = text, SettingsApply.Hotkey),
             ViewModel?.Settings.ScreenTextHotkey, problem => ScreenTextRow.Validation = problem);
+
+    private void ColorBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        Record(e, text => ViewModel!.UpdateSettings(x => x.ColorPickerHotkey = text, SettingsApply.Hotkey),
+            ViewModel?.Settings.ColorPickerHotkey, problem => ColorRow.Validation = problem);
 
     private void MicBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.MicMuteHotkey = text, SettingsApply.Hotkey),
@@ -129,6 +139,9 @@ public partial class ShortcutsSectionView : SettingsSectionBase
 
     private void ScreenTextReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.ScreenTextHotkey = ScreenSelection.DefaultHotkey, SettingsApply.Hotkey);
+
+    private void ColorReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.ColorPickerHotkey = ScreenColor.DefaultHotkey, SettingsApply.Hotkey);
 
     private void MicReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.MicMuteHotkey = MicMute.DefaultHotkey, SettingsApply.Hotkey);

@@ -46,6 +46,7 @@ public partial class ClipboardCardView : UserControl
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
     private void ScreenText_Click(object sender, RoutedEventArgs e) => ViewModel?.RequestScreenText();
+    private void ScreenColor_Click(object sender, RoutedEventArgs e) => ViewModel?.RequestScreenColor();
 
     private ClipboardFilterKind SelectedKind => KindCombo.SelectedItem is ComboBoxItem { Tag: ClipboardFilterKind kind } ? kind : ClipboardFilterKind.All;
 

@@ -147,6 +147,10 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
                                                     <Ellipse Width="6" Height="6" Fill="{Binding CalendarDotBrush}" Visibility="{Binding CalendarDotVisibility}" VerticalAlignment="Top" Margin="0,4,5,0"/>
                                                     <CheckBox IsChecked="{Binding IsDone, Mode=OneWay}" Click="TaskCheck_Click" Visibility="{Binding CheckVisibility}" IsEnabled="{Binding CheckEnabled}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Top" Margin="0,0,5,0" ToolTip="Mark done" AutomationProperties.Name="{Binding Title, StringFormat='Mark {0} done'}"/>
@@ -157,9 +161,22 @@
                                                     <TextBlock Text="{Binding Title}" FontSize="{StaticResource IslandBodyFontSize}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" Foreground="{Binding TitleBrush}" FontWeight="{Binding TitleWeight}" TextDecorations="{Binding TitleDecorations}"/>
                                                     <TextBlock Text="{Binding Detail}" FontSize="{StaticResource IslandCaptionFontSize}" TextTrimming="CharacterEllipsis" Foreground="{Binding DetailBrush}" Visibility="{Binding DetailVisibility}"/>
                                                 </StackPanel>
+                                                <!-- The open steps, under the title and the buttons -->
+                                                <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ItemsSource="{Binding StepRows}" Focusable="False">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="0,5,0,0">
+                                                                <CheckBox IsChecked="{Binding Done, Mode=OneWay}" Click="StepCheck_Click" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Top" Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}"/>
+                                                                <TextBlock Text="{Binding Text}" FontSize="{StaticResource IslandCaptionFontSize}" TextWrapping="Wrap" Foreground="{Binding Brush}" TextDecorations="{Binding Decorations}" VerticalAlignment="Center"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
                                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top">
                                                     <Button Content="Join" Tag="{Binding JoinUrl}" Click="JoinMeeting_Click" Visibility="{Binding JoinVisibility}" ToolTip="Open the meeting link"
                                                             Style="{StaticResource IslandPrimaryButtonStyle}" Padding="8,3" Margin="6,0,0,0" VerticalAlignment="Top"/>
+                                                    <Button Content="{Binding StepsText}" Click="Steps_Click" Visibility="{Binding StepsVisibility}" ToolTip="{Binding StepsToolTip}" AutomationProperties.Name="{Binding StepsSpoken}"
+                                                            Style="{StaticResource IslandSecondaryButtonStyle}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Top"/>
                                                     <Button Content="Link" Tag="{Binding LinkUrl}" Click="OpenNoteLink_Click" Visibility="{Binding LinkVisibility}" ToolTip="{Binding LinkUrl}" AutomationProperties.Name="Open the link in the note"
                                                             Style="{StaticResource IslandSecondaryButtonStyle}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Top"/>
                                                     <Button Click="Note_Click" Visibility="{Binding NoteVisibility}" ToolTip="Show or edit the note" AutomationProperties.Name="Show or edit the note"

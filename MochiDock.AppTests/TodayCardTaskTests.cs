@@ -136,6 +136,44 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void StepsAreTypedTickedAndStartAgainWithTheNextOccurrence() => wpf.Run(() =>
+    {
+        var (view, service) = Show(DateTime.Today);
+        var task = service.AddTaskWithNaturalLanguage("Pack: passport, a very long step about the adapter for the hotel in the other country that needs two lines, charger every day");
+        Assert.Equal(("Pack", 3), (task.Title, task.Steps!.Count));
+        Call(view, "Render");
+        Assert.Equal(("0/3", Visibility.Visible, 0), (Rows(view)[0].StepsText, Rows(view)[0].StepsVisibility, Rows(view)[0].StepRows.Count));
+
+        ((HashSet<string>)typeof(TodayCardView).GetField("_openSteps", Private)!.GetValue(view)!).Add(task.Id);
+        service.ToggleStep(task, 0);
+        service.ToggleStep(task, 9);   // no such step
+        Call(view, "Render");
+        Assert.Equal(("1/3", 3), (Rows(view)[0].StepsText, Rows(view)[0].StepRows.Count));
+        Capture(view, "steps");
+
+        // Edited as lines: the ticked one stays ticked where it moved to, and an empty line is nothing.
+        Call(view, "OpenSteps", task);
+        ((TextBox)view.FindName("NoteBox")).Text = "charger\r\n\r\n passport \nsocks";
+        Capture(view, "steps-edit");
+        Call(view, "CloseNote", true);
+        Assert.Equal([new("charger"), new("passport", true), new("socks")], task.Steps);
+        Assert.Null(task.Note);
+
+        service.ToggleTaskCompleted(task);
+        Assert.Equal([new("charger"), new("passport"), new("socks")], service.Tasks[0].Steps!);
+        service.ToggleTaskCompleted(task);
+        Assert.Same(task, Assert.Single(service.Tasks));
+
+        // Saved with the task, and a task without any is saved as before.
+        string json = System.Text.Json.JsonSerializer.Serialize(task);
+        Assert.Equal(task.Steps, System.Text.Json.JsonSerializer.Deserialize<TodoTaskItem>(json)!.Steps);
+        Assert.Null(System.Text.Json.JsonSerializer.Deserialize<TodoTaskItem>("{\"Title\":\"x\",\"Steps\":[null,{\"Text\":null}]}")!.Steps);
+        Assert.DoesNotContain("Steps", System.Text.Json.JsonSerializer.Serialize(new TodoTaskItem { Title = "x" }));
+        service.SetSteps(task, "");
+        Assert.Null(task.Steps);
+    });
+
+    [Fact]
     public void ANoteIsSavedAndGoesToTheNextOccurrence() => wpf.Run(() =>
     {
         var (view, service) = Show(DateTime.Today, ("Gym", "daily"));
@@ -199,7 +237,7 @@ public sealed class TodayCardTaskTests(WpfFixture wpf)
     // Lays the card out at its real size. With MOCHIDOCK_CAPTURE set to a folder, it is also saved there as a picture.
     private static void Capture(TodayCardView view, string name)
     {
-        var frame = new Border { Child = view, Padding = new Thickness(12), Width = 620, Height = 360 };
+        var frame = view.Parent as Border ?? new Border { Child = view, Padding = new Thickness(12), Width = 620, Height = 360 };
         frame.SetResourceReference(Border.BackgroundProperty, "IslandGroundBrush");
         for (int pass = 0; pass < 2; pass++)
         {

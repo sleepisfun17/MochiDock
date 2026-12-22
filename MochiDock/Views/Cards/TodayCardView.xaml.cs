@@ -45,6 +45,15 @@ public sealed class AgendaRow
     public string? LinkUrl => Task != null && TaskNote.Links(Task.Note) is [var first, ..] ? first : null;
     public Visibility LinkVisibility => LinkUrl == null ? Visibility.Collapsed : Visibility.Visible;
     public Visibility NoteVisibility => Task?.Note == null ? Visibility.Collapsed : Visibility.Visible;
+    /// <summary>"2/3" for a task with a checklist; its steps are listed under it while they are open.</summary>
+    public string StepsText => Task?.Steps is { } steps ? $"{steps.Count(s => s.Done)}/{steps.Count}" : "";
+    public Visibility StepsVisibility => Task?.Steps == null ? Visibility.Collapsed : Visibility.Visible;
+    public bool StepsOpen { get; init; }
+    public string StepsToolTip => StepsOpen ? "Hide the steps" : "Show the steps";
+    public string StepsSpoken => $"{StepsToolTip}, {StepsText.Replace("/", " of ")} done";
+    public IReadOnlyList<StepRow> StepRows => StepsOpen && Task is { Steps: { } steps } task
+        ? steps.Select((s, i) => new StepRow(task, i, s.Text, s.Done, StepBrush)).ToList() : [];
+    public System.Windows.Media.Brush StepBrush { get; init; } = System.Windows.Media.Brushes.Gray;
     public System.Windows.Media.Brush RowBackground { get; init; } = System.Windows.Media.Brushes.Transparent;
     public System.Windows.Media.Brush TitleBrush { get; init; } = System.Windows.Media.Brushes.Gray;
     public System.Windows.Media.Brush DetailBrush { get; init; } = System.Windows.Media.Brushes.Gray;
@@ -53,6 +62,12 @@ public sealed class AgendaRow
     public Visibility CalendarDotVisibility => CalendarDotBrush == null ? Visibility.Collapsed : Visibility.Visible;
     public Visibility DetailVisibility => string.IsNullOrEmpty(Detail) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility JoinVisibility => string.IsNullOrEmpty(JoinUrl) ? Visibility.Collapsed : Visibility.Visible;
+}
+
+/// <summary>One step under its task.</summary>
+public sealed record StepRow(Models.TodoTaskItem Task, int Index, string Text, bool Done, System.Windows.Media.Brush Brush)
+{
+    public TextDecorationCollection? Decorations => Done ? TextDecorations.Strikethrough : null;
 }
 
 public partial class TodayCardView : System.Windows.Controls.UserControl
@@ -784,9 +799,11 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                     + (t.RepeatText.Length > 0 ? " · " + t.RepeatText : "")
                     + (t.FocusMinutes > 0 ? $" · {ScheduleCards.Span(TimeSpan.FromMinutes(t.FocusMinutes))} focus" : ""),
                 RowToolTip = ScheduleCardViews.Build(ScheduleCards.ForTask(
-                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, t.RepeatText, t.Note ?? "", t.FocusMinutes), DateTime.Now,
+                    new ScheduleCardTask(t.Title, t.DueTime, t.AllDay, t.IsCompleted, t.RepeatText, t.Note ?? "", t.FocusMinutes, Steps: t.Steps?.Count ?? 0, StepsDone: t.Steps?.Count(s => s.Done) ?? 0), DateTime.Now,
                     "Double-click to edit · Right-click or ⋯ for actions")),
                 Task = t,
+                StepsOpen = _openSteps.Contains(t.Id),
+                StepBrush = Brush("IslandSecondaryInkBrush"),
                 RowBackground = ReferenceEquals(t, _editingTask) ? Brush("IslandChipActiveBrush") : System.Windows.Media.Brushes.Transparent,
                 TitleBrush = Brush(t.IsCompleted ? "IslandMutedInkBrush" : "IslandInkBrush"),
                 DetailBrush = Brush((t.IsDueSoon || t.IsOverdue) && !t.IsCompleted ? "IslandRedBrush" : "IslandMutedInkBrush"),
@@ -1033,6 +1050,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         editItem.Click += (_, _) => BeginEditTask(task);
         menu.Items.Add(editItem);
         AddNoteItems(menu.Items, itemStyle, task);
+        var stepsItem = new MenuItem { Header = task.Steps == null ? "Add steps" : "Edit steps", Style = itemStyle };
+        stepsItem.Click += (_, _) => OpenSteps(task);
+        menu.Items.Add(stepsItem);
         if (!task.IsCompleted && _owner != null)
         {
             var focusItem = new MenuItem { Header = $"Focus on this ({_owner.FocusMinutes} min)", Style = itemStyle };

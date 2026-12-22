@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-23
+
+### Added
+
+- **QR code for Phone Drop:** while Phone Drop is running, the File shelf card shows its link as a code. Point the phone's camera at it instead of typing the address.
+- **The command box does more:** convert units ("5 miles in km", "70 f to c"), ask about days and cities ("days until 8 Feb", "45 days from now", "time in Tokyo"), mute the microphone, snooze notifications ("snooze 30 min"), start a game or open a tab by its name.
+- **Color picker:** copy the color of any pixel on the screen as a hex code, with a magnifier under the pointer. Use **Pick color** in the Clipboard card, or a shortcut (off by default, Ctrl+Alt+P).
+- **Checklists in tasks:** type "Pack: passport, charger", or use **Add steps** in a task's ⋯ menu. The row shows how many are done, and a repeating task starts again with nothing ticked.
+- **Habit history:** the month of a habit at a glance, with its streaks. You can still tick a day you forgot, up to a week back. Open it with **History** in the Countdowns tab, or by right-clicking a habit.
+
 ## [0.24.1] - 2026-12-23
 
 ### Fixed

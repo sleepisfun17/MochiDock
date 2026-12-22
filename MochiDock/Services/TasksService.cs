@@ -105,9 +105,11 @@ public class TasksService
         if (string.IsNullOrWhiteSpace(input)) return new TodoTaskItem();
 
         var parsed = MochiDock.Core.TaskRepeatInput.ParseNew(input, DateTime.Now, explicitDueMinutes, selectedDate);
+        var (title, steps) = MochiDock.Core.TaskSteps.Split(parsed.Title);
         var task = new TodoTaskItem
         {
-            Title = parsed.Title,
+            Title = title,
+            Steps = steps,
             DueTime = parsed.DueTime,
             AllDay = parsed.AllDay,
             IsCompleted = false,
@@ -131,7 +133,7 @@ public class TasksService
     private void AddNextOccurrence(TodoTaskItem task)
     {
         if (task.Repeat?.Next(DateTime.Now) is not { } repeat) return;
-        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat, Note = task.Note };
+        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat, Note = task.Note, Steps = MochiDock.Core.TaskSteps.Fresh(task.Steps) };
         task.NextId = next.Id;
         Tasks.Insert(0, next);
     }
@@ -142,7 +144,7 @@ public class TasksService
         if (task.NextId is not { } id) return;
         task.NextId = null;
         var next = Tasks.FirstOrDefault(t => t.Id == id);
-        bool untouched = next is { IsCompleted: false, Repeat: { } repeat } && next.Title == task.Title && next.Note == task.Note
+        bool untouched = next is { IsCompleted: false, Repeat: { } repeat } && next.Title == task.Title && next.Note == task.Note && MochiDock.Core.TaskSteps.Same(next.Steps, MochiDock.Core.TaskSteps.Fresh(task.Steps))
             && next.DueTime == repeat.Scheduled && next.AllDay == repeat.AllDay && repeat.Rule == task.Repeat?.Rule;
         if (untouched) Tasks.Remove(next!);
         else task.Repeat = null;
@@ -176,6 +178,22 @@ public class TasksService
         note = MochiDock.Core.TaskNote.Clean(note);
         if (task.Note == note) return;
         task.Note = note;
+        SaveTasks();
+    }
+
+    /// <summary>Sets a task's checklist from text with one step per line; steps that kept their text stay ticked.</summary>
+    public void SetSteps(TodoTaskItem task, string? lines)
+    {
+        var steps = MochiDock.Core.TaskSteps.FromLines(lines, task.Steps);
+        if (MochiDock.Core.TaskSteps.Same(task.Steps, steps)) return;
+        task.Steps = steps;
+        SaveTasks();
+    }
+
+    public void ToggleStep(TodoTaskItem task, int index)
+    {
+        if (task.Steps is not { } steps || index < 0 || index >= steps.Count) return;
+        task.Steps = steps.Select((s, i) => i == index ? s with { Done = !s.Done } : s).ToList();
         SaveTasks();
     }
 

@@ -391,15 +391,17 @@ public static class TaskRepeatInput
         return repeat?.ParsedRule() is { } rule ? $"{text} {rule.Text}" : text;
     }
 
-    /// <summary>What quick add understood, "Dentist · Wed 23 Dec 10:00 · every week", or empty while the text names no day, time or repeat.</summary>
+    /// <summary>What quick add understood, "Dentist · Wed 23 Dec 10:00 · every week", or empty while the text names no day, time, repeat or steps.</summary>
     public static string Preview(string input, DateTime now, DateTime selectedDate)
     {
         if (string.IsNullOrWhiteSpace(input)) return "";
         var task = ParseNew(input, now, null, selectedDate);
-        if (task.DueTime is not { } due) return "";
+        var (title, steps) = TaskSteps.Split(task.Title);
+        if (steps != null) title += $" · {steps.Count} steps";
+        if (task.DueTime is not { } due) return steps == null ? "" : title;
         string day = due.Date == now.Date ? "Today" : due.Date == now.Date.AddDays(1) ? "Tomorrow"
             : due.ToString("ddd ", CultureInfo.InvariantCulture) + DateDisplay.Short(due) + (due.Year == now.Year ? "" : due.ToString(" yyyy", CultureInfo.InvariantCulture));
-        return $"{task.Title} · {day}{(task.AllDay ? "" : $" {due:HH:mm}")}" + (task.Repeat?.ParsedRule() is { } rule ? " · " + rule.Text : "");
+        return $"{title} · {day}{(task.AllDay ? "" : $" {due:HH:mm}")}" + (task.Repeat?.ParsedRule() is { } rule ? " · " + rule.Text : "");
     }
 
     /// <summary>End dates offered in the menu for a series on <paramref name="day"/>.</summary>

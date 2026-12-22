@@ -46,6 +46,14 @@ public static class ScreenPicture
         }
     }
 
+    /// <summary>The color of one pixel.</summary>
+    public static System.Windows.Media.Color ColorAt(BitmapSource picture, int x, int y)
+    {
+        var pixel = new byte[4];
+        new FormatConvertedBitmap(new CroppedBitmap(picture, new Int32Rect(x, y, 1, 1)), System.Windows.Media.PixelFormats.Bgr32, null, 0).CopyPixels(pixel, 4, 0);
+        return System.Windows.Media.Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+    }
+
     /// <summary>One part of a picture as PNG. Safe on any thread, because the picture is frozen.</summary>
     public static byte[] Crop(BitmapSource picture, Int32Rect part)
     {

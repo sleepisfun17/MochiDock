@@ -44,7 +44,12 @@
         </Grid>
 
         <Border Grid.Row="1" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
-            <StackPanel>
+            <DockPanel>
+            <!-- The page's address for the phone's camera; it takes no room while Phone Drop is stopped. -->
+            <controls:QrCodeView x:Name="PhoneCode" DockPanel.Dock="Right" Text="{Binding DropServerUrl, Mode=OneWay}" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="Scan with your phone's camera to open the Phone Drop page" AutomationProperties.Name="QR code of the Phone Drop page">
+                <controls:QrCodeView.Style><Style TargetType="controls:QrCodeView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsPhoneDropRunning}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:QrCodeView.Style>
+            </controls:QrCodeView>
+            <StackPanel VerticalAlignment="Center">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="Stop" Click="StopPhoneDrop_Click" IsEnabled="{Binding CanStopPhoneDrop}" Margin="8,0,0,0" />
                     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="Copy Link" Click="CopyPhoneLink_Click" IsEnabled="{Binding IsPhoneDropRunning}" Margin="8,0,0,0" />
@@ -56,6 +61,7 @@
                 <TextBlock Text="{Binding PhoneDropState}" Style="{StaticResource CardSectionLabel}"/>
                 <TextBlock Text="{Binding PhoneDropHelp}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
             </StackPanel>
+            </DockPanel>
         </Border>
         <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" Padding="8" Margin="0,0,0,6">
             <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasDropProposal}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>

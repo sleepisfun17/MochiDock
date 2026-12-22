@@ -7,7 +7,7 @@ public sealed record ScheduleCardLine(string Label, string Value);
 public sealed record ScheduleCard(string Title, string Status, bool StatusIsAlert, IReadOnlyList<ScheduleCardLine> Lines, string Hint, string Note = "");
 
 /// <summary>A task as the schedule cards need it.</summary>
-public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "", string Note = "", int FocusMinutes = 0, DateTime? DoneAt = null);
+public sealed record ScheduleCardTask(string Title, DateTime? Due, bool AllDay, bool Completed, string Repeat = "", string Note = "", int FocusMinutes = 0, DateTime? DoneAt = null, int Steps = 0, int StepsDone = 0);
 
 /// <summary>One agenda line of the day card: "10:00", "All day" or "Task" and the title.</summary>
 public sealed record ScheduleDayItem(string Label, string Title, bool IsTask);
@@ -104,6 +104,7 @@ public static class ScheduleCards
         }
         if (task.Repeat.Length > 0) lines.Add(new("Repeats", char.ToUpperInvariant(task.Repeat[0]) + task.Repeat[1..]));
 
+        if (task.Steps > 0) lines.Add(new("Steps", $"{task.StepsDone} of {task.Steps} done"));
         if (task.FocusMinutes > 0) lines.Add(new("Focus time", Span(TimeSpan.FromMinutes(task.FocusMinutes))));
 
         return new ScheduleCard(task.Title, status, alert, lines, hint, task.Note);

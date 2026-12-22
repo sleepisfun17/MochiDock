@@ -16,6 +16,7 @@ public class TodoTaskItem : INotifyPropertyChanged
     private MochiDock.Core.TaskRepeat? _repeat;
     private string? _note;
     private int _focusMinutes;
+    private IReadOnlyList<MochiDock.Core.TaskStep>? _steps;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -117,6 +118,14 @@ public class TodoTaskItem : INotifyPropertyChanged
     {
         get => _note;
         set { if (_note != value) { _note = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>The task's checklist, or null. The list itself is never changed, only replaced.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<MochiDock.Core.TaskStep>? Steps
+    {
+        get => _steps;
+        set { value = MochiDock.Core.TaskSteps.Clean(value); if (!MochiDock.Core.TaskSteps.Same(_steps, value)) { _steps = value; OnPropertyChanged(); } }
     }
 
     /// <summary>Minutes spent on the task with the focus timer ("Focus on this").</summary>

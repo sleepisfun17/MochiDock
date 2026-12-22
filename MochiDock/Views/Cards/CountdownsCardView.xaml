@@ -21,10 +21,11 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <controls:CardSettingsButton Grid.Column="2" Section="calendar" Margin="8,0,0,0" ToolTip="Calendar &amp; Countdowns settings" AutomationProperties.Name="Calendar &amp; Countdowns settings"/>
-                <TextBlock Text="Countdowns" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Heading" Text="Countdowns" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                <Button x:Name="CloseHistoryButton" Grid.Column="1" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Back" Click="CloseHistory_Click" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="Back to the countdowns and today's habits"/>
                 <TextBlock x:Name="CountdownsCount" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
             </Grid>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="ListScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="CountdownList"/>
             </ScrollViewer>
             <!-- The empty state, centred in the list area -->
@@ -34,12 +35,38 @@
                 <Button x:Name="OpenCalendarSettingsBtn" Style="{StaticResource ActionButton}" Content="Open Calendar settings"
                         Click="OpenCalendarSettings_Click" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
             </StackPanel>
-            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" Margin="0,8,0,0" Padding="0,8,0,0">
+            <Border x:Name="HabitStrip" Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" Margin="0,8,0,0" Padding="0,8,0,0">
                 <StackPanel>
-                    <TextBlock x:Name="HabitsLabel" Style="{StaticResource CardSectionLabel}"/>
+                    <DockPanel>
+                        <Button x:Name="HistoryButton" DockPanel.Dock="Right" Style="{StaticResource IslandSecondaryButtonStyle}" Content="History" Click="History_Click" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,1" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="The days you ticked each habit" AutomationProperties.Name="Habit history"/>
+                        <TextBlock x:Name="HabitsLabel" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center"/>
+                    </DockPanel>
                     <WrapPanel x:Name="HabitChips" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
+            <!-- The habit history (CountdownsCardView.History.cs), in the place of the list and the strip while it is open -->
+            <Grid x:Name="HistoryPanel" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,16,0">
+                    <TextBlock x:Name="HistorySummary" DockPanel.Dock="Top" Style="{StaticResource CardCaptionText}" TextWrapping="Wrap" Margin="0,2,0,10" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Forgot to tick a day? Click it, up to a week back. The last 120 days are kept."/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <WrapPanel x:Name="HistoryHabits"/>
+                    </ScrollViewer>
+                </DockPanel>
+                <StackPanel Grid.Column="1">
+                    <DockPanel Margin="0,0,0,4">
+                        <Button x:Name="PreviousMonthButton" DockPanel.Dock="Left" Style="{StaticResource IslandChipButtonStyle}" Content="‹" Width="28" Height="24" Click="PreviousMonth_Click" AutomationProperties.Name="Previous month"/>
+                        <Button x:Name="NextMonthButton" DockPanel.Dock="Right" Style="{StaticResource IslandChipButtonStyle}" Content="›" Width="28" Height="24" Click="NextMonth_Click" AutomationProperties.Name="Next month"/>
+                        <TextBlock x:Name="HistoryMonthText" Style="{StaticResource CardBodyText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <WrapPanel x:Name="HistoryDays" Width="238" ItemWidth="34"/>
+                </StackPanel>
+            </Grid>
 </Grid>
     </Border>
 </UserControl>

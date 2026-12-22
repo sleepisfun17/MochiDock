@@ -103,12 +103,14 @@ public partial class MainViewModel
 
     public bool IsHabitDoneToday(string habitId) => Activity.IsHabitDone(DateTime.Today, habitId);
 
-    /// <summary>Ticks a habit off for today (or unticks it). Ticking is a care day, and the mascot is glad.</summary>
-    public void SetHabitDone(string habitId, bool done)
+    /// <summary>Ticks a habit off for today, or for a day of the past week (or unticks it). Ticking is a care day only for today, and the mascot is glad.</summary>
+    public void SetHabitDone(string habitId, bool done, DateTime? day = null)
     {
-        if (string.IsNullOrWhiteSpace(habitId)) return;
-        RecordActivity(l => l.SetHabitDone(DateTime.Now, habitId, done));
-        if (done) ShowHappyMoment();
+        var on = day ?? DateTime.Now;
+        if (string.IsNullOrWhiteSpace(habitId) || !HabitHistory.CanChange(on, DateTime.Today)) return;
+        bool today = on.Date == DateTime.Today;
+        RecordActivity(l => l.SetHabitDone(on, habitId, done, cares: today));
+        if (done && today) ShowHappyMoment();
     }
 
     public int HabitCurrentStreak(string habitId) => HabitStreak.Current(Activity.HabitDays(habitId), DateTime.Today);

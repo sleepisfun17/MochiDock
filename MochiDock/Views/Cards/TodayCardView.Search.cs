@@ -5,11 +5,13 @@ using Key = System.Windows.Input.Key;
 
 namespace MochiDock.Views.Cards;
 
-// The Today card's search box and the note under a task.
+// The Today card's search box, and the note and the steps of a task.
 public partial class TodayCardView
 {
     private bool _search;   // the list shows what the search box finds
     private Models.TodoTaskItem? _noteTask;
+    private bool _editsSteps;   // the note box holds the task's steps, one per line
+    private readonly HashSet<string> _openSteps = new();   // tasks whose steps are listed
 
     // ---- Search -----------------------------------------------------------------------------------------------------
 
@@ -59,7 +61,7 @@ public partial class TodayCardView
         var today = DateTime.Today;
         var hits = allEvents.Where(e => AgendaSearch.Matches(query, e.Title, e.Place, e.CalendarName))
             .Select(e => new AgendaSearchHit<object>(e, e.Start, e.Title))
-            .Concat((_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>()).Where(t => AgendaSearch.Matches(query, t.Title, t.Note))
+            .Concat((_owner?.Tasks ?? Enumerable.Empty<Models.TodoTaskItem>()).Where(t => AgendaSearch.Matches(query, t.Title, t.Note, t.Steps == null ? null : string.Join(" ", t.Steps.Select(s => s.Text))))
                 .Select(t => new AgendaSearchHit<object>(t, t.DueTime ?? t.DoneAt)));
 
         // The rows are the ones the day itself would show, so a result looks and works the same.
@@ -103,19 +105,25 @@ public partial class TodayCardView
     private void Note_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: AgendaRow { Task: { } task } }) return;
-        if (ReferenceEquals(task, _noteTask)) CloseNote(save: true);
+        if (ReferenceEquals(task, _noteTask) && !_editsSteps) CloseNote(save: true);
         else OpenNote(task);
     }
 
-    private void OpenNote(Models.TodoTaskItem task)
+    private void OpenNote(Models.TodoTaskItem task) => OpenNoteBox(task, steps: false);
+    private void OpenSteps(Models.TodoTaskItem task) => OpenNoteBox(task, steps: true);
+
+    private void OpenNoteBox(Models.TodoTaskItem task, bool steps)
     {
         CloseNote(save: true);
         CancelEdit();
         HideUndo();
         _noteTask = task;
+        _editsSteps = steps;
         if (_owner != null) _owner.IsEditingInDock = true;
-        NoteTitle.Text = "Note · " + task.Title;
-        NoteBox.Text = task.Note ?? "";
+        NoteTitle.Text = (steps ? "Steps, one per line · " : "Note · ") + task.Title;
+        Controls.TextBoxHint.SetText(NoteBox, steps ? "One step per line..." : "An address, a link, a short list...");
+        System.Windows.Automation.AutomationProperties.SetName(NoteBox, steps ? "Task steps, one per line" : "Task note");
+        NoteBox.Text = steps ? TaskSteps.ToLines(task.Steps) : task.Note ?? "";
         NotePanel.Visibility = Visibility.Visible;
         TaskInputRow.Visibility = Visibility.Collapsed;
         NoteBox.Focus();
@@ -129,7 +137,22 @@ public partial class TodayCardView
         if (_owner != null) _owner.IsEditingInDock = _editingTask != null;
         NotePanel.Visibility = Visibility.Collapsed;
         TaskInputRow.Visibility = Visibility.Visible;
-        if (save) _owner?.SetTaskNote(task, NoteBox.Text);
+        if (!save) return;
+        if (!_editsSteps) { _owner?.SetTaskNote(task, NoteBox.Text); return; }
+        if (task.Steps == null) _openSteps.Add(task.Id);   // new steps are shown at once
+        _owner?.SetTaskSteps(task, NoteBox.Text);
+    }
+
+    private void Steps_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: AgendaRow { Task: { } task } }) return;
+        if (!_openSteps.Remove(task.Id)) _openSteps.Add(task.Id);
+        Render();
+    }
+
+    private void StepCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: StepRow step }) _owner?.ToggleTaskStep(step.Task, step.Index);
     }
 
     private void SaveNote_Click(object sender, RoutedEventArgs e) => CloseNote(save: true);

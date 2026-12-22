@@ -1264,6 +1264,8 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
     public void SetTaskRepeatEnd(TodoTaskItem task, DateTime? until) => _tasksService.SetRepeatEnd(task, until);
     public void SetTaskNote(TodoTaskItem task, string? note) => _tasksService.SetNote(task, note);
+    public void SetTaskSteps(TodoTaskItem task, string? lines) => _tasksService.SetSteps(task, lines);
+    public void ToggleTaskStep(TodoTaskItem task, int index) => _tasksService.ToggleStep(task, index);
     public void SkipTaskOccurrence(TodoTaskItem task)
     {
         _tasksService.SkipOccurrence(task);

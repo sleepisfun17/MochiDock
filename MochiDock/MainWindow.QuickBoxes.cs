@@ -28,7 +28,7 @@ public partial class MainWindow
     private void OpenCommandBox()
     {
         if (!CanOpenQuickBox()) return;
-        var box = NewQuickBox("Command box", "Timer, task, amount, calculation or setting");
+        var box = NewQuickBox("Command box", "Timer, task, amount, calculation, tab, game or setting");
         void Read(string text)
         {
             var reading = _viewModel.ReadCommand(text);
@@ -38,7 +38,13 @@ public partial class MainWindow
         box.Take = row =>
         {
             var option = (CommandOption)row.Item;
-            box.GiveKeyboardBack = option.Kind != CommandKind.OpenPage;
+            box.GiveKeyboardBack = option.Kind is not (CommandKind.OpenPage or CommandKind.OpenTab or CommandKind.StartGame);
+            switch (option.Kind)
+            {
+                case CommandKind.Microphone: ToggleMicrophone(); return null;
+                case CommandKind.OpenTab: _viewModel.OpenTab(option.Value); ActivateForKeyboard(); return null;
+                case CommandKind.StartGame: StartGame(option); return null;
+            }
             var (notice, problem) = _viewModel.RunCommand(option);
             if (!string.IsNullOrEmpty(notice)) ShowResolutionNotice(notice, icon: DoneNoticeGeometry);
             return problem;
@@ -46,6 +52,13 @@ public partial class MainWindow
         Read("");
         box.Open();
     }
+
+    private void StartGame(CommandOption game) => UiAsync.Fire(async () =>
+    {
+        ShowResolutionNotice("Starting " + game.Text, icon: DoneNoticeGeometry);
+        string problem = await ViewModels.MainViewModel.StartGameAsync(game.Value);
+        if (problem.Length > 0 && !_windowClosed) ShowResolutionNotice(problem, icon: TextNoticeGeometry);
+    }, "CommandBox");
 
     private void OpenClipboardPicker()
     {

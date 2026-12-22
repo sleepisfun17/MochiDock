@@ -57,6 +57,18 @@ public sealed class ShelfSharingTests(WpfFixture wpf)
         shelf.SetSharedTexts([]);
         Assert.False(text.IsShared);
 
+        // The code is there only while the page is.
+        var code = CardPicture.Descendants(card).OfType<MochiDock.Controls.QrCodeView>().Single();
+        Assert.Equal(0, code.ActualWidth);
+        server.GetType().GetProperty("Url")!.SetValue(server, "http://192.168.100.100:51234/#" + new string('7', 32) + "0123456789ABCDEF0123456789ABCDEF");
+        server.GetType().GetProperty("IsRunning")!.SetValue(server, true);
+        card = new FileShelfCardView { DataContext = model };
+        CardPicture.Render(card, 410 - 36, "shelf-code-" + theme);
+        code = CardPicture.Descendants(card).OfType<MochiDock.Controls.QrCodeView>().Single();
+        Assert.InRange(code.ActualWidth, 98, 150);
+        Assert.Equal(code.ActualWidth, code.ActualHeight);
+        server.GetType().GetProperty("IsRunning")!.SetValue(server, false);
+
         model.RemoveShelfFile(shelf.ShelfFiles.Single(f => f.IsShared));
         Assert.Equal(0, Offered());
         model.ShareShelfFile(shelf.ShelfFiles[0], true);

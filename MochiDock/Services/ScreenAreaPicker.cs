@@ -6,7 +6,7 @@ using MochiDock.Views;
 namespace MochiDock.Services;
 
 /// <summary>
-/// Lets the user drag a box over a still picture of the displays. The pictures are taken first, so a menu or a moment of a video
+/// Lets the user drag a box, or click one pixel, on a still picture of the displays. The pictures are taken first, so a menu or a moment of a video
 /// stays readable, and are dropped when the choice is made.
 /// </summary>
 public sealed class ScreenAreaPicker : IDisposable
@@ -17,7 +17,18 @@ public sealed class ScreenAreaPicker : IDisposable
     public bool IsOpen => _choice != null;
 
     /// <summary>The chosen part as PNG, or null when the user stopped. Call on the UI thread, one at a time.</summary>
-    public async Task<byte[]?> PickAsync(string theme)
+    public async Task<byte[]?> PickAsync(string theme) =>
+        await ChooseAsync(theme, color: false) is var (source, area) ? await Task.Run(() => ScreenPicture.Crop(source, area)) : null;
+
+    /// <summary>The color of the clicked pixel, "#FFD43B", or null when the user stopped.</summary>
+    public async Task<string?> PickColorAsync(string theme)
+    {
+        if (await ChooseAsync(theme, color: true) is not var (source, area)) return null;
+        var color = ScreenPicture.ColorAt(source, area.X, area.Y);
+        return MochiDock.Core.ScreenColor.Hex(color.R, color.G, color.B);
+    }
+
+    private async Task<(BitmapSource, Int32Rect)?> ChooseAsync(string theme, bool color)
     {
         if (IsOpen) return null;
         var pictures = MultiMonitorHelper.GetAllMonitors().Select(m => (m.Screen.Bounds, m.IsPrimary, Picture: ScreenPicture.Take(m.Screen.Bounds))).Where(m => m.Picture != null).ToList();
@@ -27,7 +38,7 @@ public sealed class ScreenAreaPicker : IDisposable
         {
             foreach (var (bounds, _, picture) in pictures)
             {
-                var window = new ScreenAreaWindow(bounds, picture!, theme);
+                var window = new ScreenAreaWindow(bounds, picture!, theme, color);
                 window.Chosen += part => choice.TrySetResult((picture!, part));
                 window.Stopped += Cancel;
                 _windows.Add(window);
@@ -37,9 +48,7 @@ public sealed class ScreenAreaPicker : IDisposable
             // Another program coming forward ends it; going from one display to another does not.
             foreach (var window in _windows)
                 window.Deactivated += (_, _) => window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => { if (!_windows.Exists(w => w.IsActive)) Cancel(); });
-            var chosen = await choice.Task;
-            CloseWindows();
-            return chosen is var (source, area) ? await Task.Run(() => ScreenPicture.Crop(source, area)) : null;
+            return await choice.Task;
         }
         finally
         {

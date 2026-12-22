@@ -60,6 +60,7 @@ public partial class MainWindow : Window
     private const int HOTKEY_ID_MIC_MUTE = 9007;
     private const int HOTKEY_ID_SCREEN_TEXT = 9008;
     private const int HOTKEY_ID_CLIPBOARD_PICKER = 9009;
+    private const int HOTKEY_ID_COLOR_PICKER = 9010;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -417,6 +418,7 @@ public partial class MainWindow : Window
                 ApplyClipboardPickerHotkey();
                 ApplyMicMuteHotkey();
                 ApplyScreenTextHotkey();
+                ApplyColorPickerHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
             }
@@ -435,6 +437,7 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
 
         _viewModel.ScreenTextRequested += () => CopyTextFromScreen(closeDockFirst: true);
+        _viewModel.ScreenColorRequested += () => PickColorFromScreen(closeDockFirst: true);
         _viewModel.ExcludeFromScreenCaptureChanged += ApplyScreenCaptureAffinity;
         ApplyScreenCaptureAffinity(_viewModel.ExcludeFromScreenCapture);
 
@@ -484,6 +487,7 @@ public partial class MainWindow : Window
                     UnregisterHotKey(h.Handle, HOTKEY_ID_CLIPBOARD_PICKER);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_MIC_MUTE);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCREEN_TEXT);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_COLOR_PICKER);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
                     UnregisterWindowSizeShortcuts(h.Handle);
                 }
@@ -945,6 +949,11 @@ public partial class MainWindow : Window
             handled = true;
             CopyTextFromScreen();
         }
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_COLOR_PICKER)
+        {
+            handled = true;
+            PickColorFromScreen();
+        }
         else if (msg == WM_HOTKEY && wp == HOTKEY_ID_SCRIPT)
         {
             handled = true;
@@ -1025,6 +1034,8 @@ public partial class MainWindow : Window
         _viewModel.Settings.MicMuteHotkey, MochiDock.Core.MicMute.DefaultHotkey, problem => _viewModel.MicMuteHotkeyProblem = problem);
     private void ApplyScreenTextHotkey() => ApplyHotkey(HOTKEY_ID_SCREEN_TEXT, _viewModel.Settings.EnableScreenTextHotkey,
         _viewModel.Settings.ScreenTextHotkey, MochiDock.Core.ScreenSelection.DefaultHotkey, problem => _viewModel.ScreenTextHotkeyProblem = problem);
+    private void ApplyColorPickerHotkey() => ApplyHotkey(HOTKEY_ID_COLOR_PICKER, _viewModel.Settings.EnableColorPickerHotkey,
+        _viewModel.Settings.ColorPickerHotkey, MochiDock.Core.ScreenColor.DefaultHotkey, problem => _viewModel.ColorPickerHotkeyProblem = problem);
 
     // Registers, moves or removes one optional global hotkey to match the current settings; safe to call repeatedly.
     private void ApplyHotkey(int id, bool enabled, string keys, string defaultKeys, Action<string> showProblem)
@@ -1059,18 +1070,29 @@ public partial class MainWindow : Window
         ShowResolutionNotice(message, icon: message == MochiDock.Core.MicMute.NoticeText(true) ? MicOffNoticeGeometry : MicNoticeGeometry);
     }, "Microphone");
 
+    private async Task<bool> CanPictureScreenAsync(bool closeDockFirst)
+    {
+        if (_screenArea.IsOpen) { _screenArea.Cancel(); return false; }
+        if (_privacyScreen.IsActive) return false;
+        if (!closeDockFirst || !_viewModel.IsExpanded) return true;
+        // Out of the picture: the dock covers part of the screen until it has closed.
+        _viewModel.IsExpanded = false;
+        await Task.Delay(450);
+        return !_windowClosed;
+    }
+
+    // The same still picture, to click one pixel of. Its color goes to the clipboard.
+    private void PickColorFromScreen(bool closeDockFirst = false) => MochiDock.Services.UiAsync.Fire(async () =>
+    {
+        if (!await CanPictureScreenAsync(closeDockFirst)) return;
+        if (await _screenArea.PickColorAsync(_viewModel.CapsuleTheme) is not { } color || _windowClosed) return;
+        ShowResolutionNotice(_viewModel.CopyColor(color), icon: DropperNoticeGeometry);
+    }, "ScreenColor");
+
     // Shows a still picture of every display to drag a box on; pressing the shortcut again stops it. The text goes to the clipboard.
     private void CopyTextFromScreen(bool closeDockFirst = false) => MochiDock.Services.UiAsync.Fire(async () =>
     {
-        if (_screenArea.IsOpen) { _screenArea.Cancel(); return; }
-        if (_privacyScreen.IsActive) return;
-        if (closeDockFirst && _viewModel.IsExpanded)
-        {
-            // Out of the picture: the dock covers part of the screen until it has closed.
-            _viewModel.IsExpanded = false;
-            await Task.Delay(450);
-            if (_windowClosed) return;
-        }
+        if (!await CanPictureScreenAsync(closeDockFirst)) return;
         if (await _screenArea.PickAsync(_viewModel.CapsuleTheme) is not { } png || _windowClosed) return;
         var (_, message) = await _viewModel.CopyTextFromPictureAsync(png);
         ShowResolutionNotice(message, icon: TextNoticeGeometry);
@@ -1090,6 +1112,7 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_CLIPBOARD_PICKER);
                 UnregisterHotKey(hwnd, HOTKEY_ID_MIC_MUTE);
                 UnregisterHotKey(hwnd, HOTKEY_ID_SCREEN_TEXT);
+                UnregisterHotKey(hwnd, HOTKEY_ID_COLOR_PICKER);
                 UnregisterWindowSizeShortcuts(hwnd);
             }
             ApplyResolutionHotkey();
@@ -1099,6 +1122,7 @@ public partial class MainWindow : Window
             ApplyClipboardPickerHotkey();
             ApplyMicMuteHotkey();
             ApplyScreenTextHotkey();
+            ApplyColorPickerHotkey();
             ApplyWindowSizeShortcuts();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
@@ -1263,6 +1287,7 @@ public partial class MainWindow : Window
     private const string MicShape = "M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14ZM19,11H17A5,5 0 0,1 7,11H5A7,7 0 0,0 11,17.9V21H13V17.9A7,7 0 0,0 19,11Z";
     private static readonly System.Windows.Media.Geometry MicNoticeGeometry = FreezeNoticeGeometry(MicShape);
     private static readonly System.Windows.Media.Geometry MicOffNoticeGeometry = FreezeNoticeGeometry("F1 " + MicShape + "M3.3,3.3L4.7,1.9L21.7,18.9L20.3,20.3Z");
+    private static readonly System.Windows.Media.Geometry DropperNoticeGeometry = FreezeNoticeGeometry("M20.7,5.6L18.4,3.3C18,2.9 17.4,2.9 17,3.3L13.9,6.4L12,4.5L10.6,5.9L12,7.3L3,16.3V21H7.7L16.7,12L18.1,13.4L19.5,12L17.6,10.1L20.7,7C21.1,6.6 21.1,6 20.7,5.6Z");
     private static readonly System.Windows.Media.Geometry TextNoticeGeometry = FreezeNoticeGeometry("M4,4H20V8H18V6H13V18H15V20H9V18H11V6H6V8H4Z");
 
     private static System.Windows.Media.Geometry FreezeNoticeGeometry(string data)
