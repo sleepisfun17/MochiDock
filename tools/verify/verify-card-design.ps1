@@ -203,8 +203,10 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
    # AiUsage draws its provider cards in code-behind: render the real control with fixture snapshots covering every state.
    $view=[Activator]::CreateInstance($assembly.GetType("MochiDock.Views.Cards.AiUsageCardView"));$view.SetResourceReference([Windows.Controls.Control]::FontFamilyProperty,"IslandUiFont")
    $winType=$assembly.GetType("MochiDock.Services.AiUsageWindow");$snapType=$assembly.GetType("MochiDock.Services.AiProviderSnapshot");$stateType=$assembly.GetType("MochiDock.Services.AiProviderState")
-   $newWindows={param($items)$list=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($winType));foreach($i in $items){$list.Add([Activator]::CreateInstance($winType,@([string]$i[0],[double]$i[1],[string]$i[2])))};,$list}
-   $newSnap={param($id,$title,$plan,$account,$items,$status,$isError,$state,$hint)[Activator]::CreateInstance($snapType,@($id,$title,$plan,$account,(& $newWindows $items),$status,[bool]$isError,[Enum]::Parse($stateType,$state),$hint,""))}
+   # Optional record parameters added later take their defaults, so a new one does not break the fixtures.
+   $newRecord={param($recordType,[object[]]$values)$constructor=$recordType.GetConstructors()|Sort-Object{$_.GetParameters().Count}|Select-Object -Last 1;$all=[object[]]::new($constructor.GetParameters().Count);foreach($p in $constructor.GetParameters()){if($p.Position -lt $values.Count){$all[$p.Position]=$values[$p.Position]}elseif($p.DefaultValue -isnot [DBNull]){$all[$p.Position]=$p.DefaultValue}};,$constructor.Invoke($all)}
+   $newWindows={param($items)$list=[Activator]::CreateInstance([Collections.Generic.List[object]].GetGenericTypeDefinition().MakeGenericType($winType));foreach($i in $items){$list.Add((& $newRecord $winType @([string]$i[0],[double]$i[1],[string]$i[2])))};,$list}
+   $newSnap={param($id,$title,$plan,$account,$items,$status,$isError,$state,$hint)(& $newRecord $snapType @($id,$title,$plan,$account,(& $newWindows $items),$status,[bool]$isError,[Enum]::Parse($stateType,$state),$hint,""))}
    $snapshots=[Collections.Generic.List[object]]::new()
    $snapshots.Add((& $newSnap "claude" "Claude Code" "Max" "ab***@mail.com" @(@("5-hour",0.62,"Resets in 3h"),@("Weekly",0.18,"Resets in 4d")) "Active" $false "Ok" ""))
    $snapshots.Add((& $newSnap "antigravity" "Antigravity IDE" "Google AI Pro" "This PC" @(@("Gemini, 5 hours",0.0,""),@("Gemini, 7 days",0.919,"Renews in 2d")) "Last seen 14:20" $false "LastSeen" "Start Antigravity to update its quota."))
@@ -336,7 +338,7 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
   }
   if($name -eq "Hardware"){
    # The CPU page's three columns end at the page's bottom edge (FillLastPanel), and all ten processes fit above it.
-   $page=@($view.FindName("HardwareModuleStrip").Parent.Children | Where-Object {$_ -isnot [Windows.Controls.Border] -and $_.GetType().Name -eq "TabTransitionHost"})[0]
+   $page=@($view.FindName("HardwareModuleStrip").Parent.Parent.Children | Where-Object {$_ -isnot [Windows.Controls.Border] -and $_.GetType().Name -eq "TabTransitionHost"})[0]
    $cpu=@($page.Children | Where-Object {$_.Tag -eq "CPU"})[0]
    $columns=@($cpu.Children | Where-Object {$_.GetType().Name -eq "FillLastPanel"})
    if($columns.Count -ne 3){throw "The CPU page should have three filling columns, found $($columns.Count)"}
