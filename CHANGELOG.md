@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.22.0]
+
 ### Added
 
 - **Currency converter:** type "5000 yen" in the FX rates card and see it in the other currencies of your pairs. "Rp 1.5 juta", "$12.50" and "5k yen to rupiah" work too. It uses the market rates already loaded, so the result is approximate.
