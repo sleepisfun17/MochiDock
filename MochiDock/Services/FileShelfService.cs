@@ -36,7 +36,7 @@ public class FileShelfService
     public FileShelfService()
     {
         LocalIpAddress = GetAddresses().FirstOrDefault() ?? "";
-        _server.Changed += () => Changed?.Invoke();
+        _server.Changed += OnServerChanged;
         _server.ApprovalRequested += proposal => ApprovalRequested?.Invoke(proposal);
         _server.FileReceived += path =>
         {
@@ -45,6 +45,26 @@ public class FileShelfService
                 dispatcher.BeginInvoke(() => { AddFile(path); PhoneFileReceived?.Invoke(); });
         };
     }
+    private bool _wasRunning;
+    // Any thread. When Phone Drop stops, by hand or after 15 idle minutes, nothing stays offered for the next session.
+    private void OnServerChanged()
+    {
+        bool running = _server.IsRunning, stopped = _wasRunning && !running;
+        _wasRunning = running;
+        if (stopped)
+        {
+            _server.SetShared([]);
+            App.Current?.Dispatcher.BeginInvoke(() => { foreach (var item in ShelfFiles) item.IsShared = false; });
+        }
+        Changed?.Invoke();
+    }
+    /// <summary>Offers a file to the phone, or takes it back.</summary>
+    public void SetShared(ShelfFileItem item, bool shared)
+    {
+        item.IsShared = shared;
+        ShareChosen();
+    }
+    private void ShareChosen() => _server.SetShared(ShelfFiles.Where(f => f.IsShared).Select(f => new SharedFile(f.Id, f.FilePath)));
     public Task StartServerAsync()
     {
         if (!GetAddresses().Contains(LocalIpAddress)) throw new InvalidOperationException("Select an available LAN IPv4 address.");
@@ -73,11 +93,13 @@ public class FileShelfService
     public void RemoveFile(ShelfFileItem item)
     {
         ShelfFiles.Remove(item);
+        ShareChosen();
     }
 
     public void ClearShelf()
     {
         ShelfFiles.Clear();
+        ShareChosen();
     }
 
 }

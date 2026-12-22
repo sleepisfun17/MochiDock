@@ -19,7 +19,7 @@ public class QuickAddTaskPolicyTests
         Assert.True(HotkeyParser.TryParse(QuickAddTaskPolicy.DefaultHotkey, out var hotkey, out string? error), error);
         Assert.Equal(QuickAddTaskPolicy.DefaultHotkey, hotkey.Text);
         // The fixed Script hotkey (Alt+Shift+S) uses other modifiers, so it cannot collide.
-        string[] others = [HotkeyParser.Default, PrivacyScreenPolicy.DefaultHotkey, AudioMixer.DefaultSwitchHotkey, WindowSizing.DefaultFlipHotkey,
+        string[] others = [HotkeyParser.Default, MicMute.DefaultHotkey, ScreenSelection.DefaultHotkey, PrivacyScreenPolicy.DefaultHotkey, AudioMixer.DefaultSwitchHotkey, WindowSizing.DefaultFlipHotkey,
             .. WindowSizing.Defaults().Select(p => p.Hotkey)];
         foreach (string other in others)
         {

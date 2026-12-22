@@ -13,29 +13,46 @@ namespace MochiDock.Services;
 public static class SystemTogglesService
 {
     // ---- Microphone mute -------------------------------------------------------------------------------------------------------------
-    /// <summary>True when the default microphone is muted, false when it is live, null when there is no microphone.</summary>
-    public static bool? GetMicMuted() => WithMicEndpoint(e => e.GetMute(out bool muted) >= 0 ? muted : (bool?)null);
+    /// <summary>True when the default microphone is muted, false when it is live, null when there is no microphone (<see cref="MicMute"/>).</summary>
+    public static bool? GetMicMuted() =>
+        WithMicrophones(all => MicMute.Combine(all.Select(m => m.GetMute(out bool muted) >= 0 ? muted : (bool?)null).OfType<bool>().ToList()));
 
     public static bool SetMicMuted(bool muted) =>
-        WithMicEndpoint(e => { var none = Guid.Empty; return e.SetMute(muted, ref none) >= 0 ? true : (bool?)null; }) == true;
+        WithMicrophones(all => all.Count == 0 ? null : all.Select(m => { var none = Guid.Empty; return m.SetMute(muted, ref none) >= 0; }).ToList().TrueForAll(done => done)) == true;
 
-    private static T? WithMicEndpoint<T>(Func<AudioEndpointService.IAudioEndpointVolume, T?> action) where T : struct
+    /// <summary>The default microphone for calls and the one for everything else: one item when they are the same. The caller releases them.</summary>
+    internal static List<AudioEndpointService.IAudioEndpointVolume> OpenMicrophones(AudioEndpointService.IMMDeviceEnumerator enumerator)
+    {
+        var found = new List<AudioEndpointService.IAudioEndpointVolume>();
+        var ids = new HashSet<string>();
+        foreach (var role in new[] { ERole.eCommunications, ERole.eConsole })
+        {
+            if (enumerator.GetDefaultAudioEndpoint(EDataFlow.eCapture, role, out var device) < 0 || device == null) continue;
+            try
+            {
+                if (device.GetId(out string id) < 0 || !ids.Add(id)) continue;
+                var iid = typeof(AudioEndpointService.IAudioEndpointVolume).GUID;
+                if (device.Activate(ref iid, 1 /* CLSCTX_INPROC_SERVER */, IntPtr.Zero, out var obj) >= 0 && obj is AudioEndpointService.IAudioEndpointVolume volume) found.Add(volume);
+            }
+            finally { try { Marshal.ReleaseComObject(device); } catch { } }
+        }
+        return found;
+    }
+
+    private static bool? WithMicrophones(Func<List<AudioEndpointService.IAudioEndpointVolume>, bool?> action)
     {
         AudioEndpointService.IMMDeviceEnumerator? enumerator = null;
-        AudioEndpointService.IMMDevice? device = null;
+        List<AudioEndpointService.IAudioEndpointVolume> microphones = [];
         try
         {
             enumerator = AudioEndpointService.CreateDeviceEnumerator();
-            if (enumerator.GetDefaultAudioEndpoint(EDataFlow.eCapture, ERole.eCommunications, out device) < 0 || device == null) return null;
-            var iid = typeof(AudioEndpointService.IAudioEndpointVolume).GUID;
-            if (device.Activate(ref iid, 1 /* CLSCTX_INPROC_SERVER */, IntPtr.Zero, out var obj) < 0 || obj is not AudioEndpointService.IAudioEndpointVolume volume) return null;
-            try { return action(volume); }
-            finally { try { Marshal.ReleaseComObject(volume); } catch { } }
+            microphones = OpenMicrophones(enumerator);
+            return action(microphones);
         }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); return null; }
         finally
         {
-            if (device != null) try { Marshal.ReleaseComObject(device); } catch { }
+            foreach (var microphone in microphones) try { Marshal.ReleaseComObject(microphone); } catch { }
             if (enumerator != null) try { Marshal.ReleaseComObject(enumerator); } catch { }
         }
     }

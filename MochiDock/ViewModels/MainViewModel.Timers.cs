@@ -15,6 +15,8 @@ public sealed class QuickTimerRow(QuickTimer timer) : INotifyPropertyChanged
     public string Name => Timer.Name;
     public string TimeText { get; private set; } = "";
     public bool IsDone { get; private set; }
+    /// <summary>False for a timer from before 0.22.0, whose length was not saved.</summary>
+    public bool CanRestart => Timer.Seconds > 0;
 
     public void Update(DateTimeOffset now)
     {
@@ -23,6 +25,13 @@ public sealed class QuickTimerRow(QuickTimer timer) : INotifyPropertyChanged
         if (text != TimeText) { TimeText = text; PropertyChanged?.Invoke(this, new(nameof(TimeText))); }
         if (done != IsDone) { IsDone = done; PropertyChanged?.Invoke(this, new(nameof(IsDone))); }
     }
+}
+
+/// <summary>A one-click button for a timer that is used often.</summary>
+public sealed record TimerPreset(TimerUse Use)
+{
+    public string Text => QuickTimers.PresetText(Use);
+    public string Tip => $"Start {Text}. Right-click to remove this button.";
 }
 
 /// <summary>
@@ -40,6 +49,11 @@ public partial class MainViewModel
     public ObservableCollection<QuickTimerRow> TimerRows => _timerRows ??= new();
     public int TimerCount => TimerRows.Count;
 
+    private List<TimerUse>? _timerUses;
+    private string TimerUsesPath => Path.Combine(Path.GetDirectoryName(TimersPath)!, "timer-uses.json");
+    /// <summary>The timers used most, ready to start with one click.</summary>
+    public IReadOnlyList<TimerPreset> TimerPresets { get; private set; } = [];
+
     /// <summary>Brings back the timers of the last run; one that ended meanwhile is announced now.</summary>
     private void LoadTimers()
     {
@@ -47,21 +61,55 @@ public partial class MainViewModel
         foreach (var timer in AtomicJsonStore.Load(TimersPath, () => new List<QuickTimer>()).Value)
             if (timer is { Name.Length: > 0 } && now - timer.EndsAt < QuickTimers.KeepEnded && TimerRows.Count < QuickTimers.MaxTimers)
                 TimerRows.Add(new QuickTimerRow(timer));
+        SetTimerUses(AtomicJsonStore.Load(TimerUsesPath, () => new List<TimerUse>()).Value);
         RunTimers();
     }
 
     /// <summary>Starts a timer from "tea 4 min". Returns what is wrong with the text, or null when it started.</summary>
     public string? StartTimer(string? text)
     {
-        if (QuickTimers.Parse(text) is not { } parsed) return "Type a name and a time, such as tea 4 min";
+        return QuickTimers.Parse(text) is { } parsed ? StartTimer(parsed.Name, parsed.Length) : "Type a name and a time, such as tea 4 min";
+    }
+
+    public string? StartTimer(TimerPreset preset) => StartTimer(preset.Use.Name, TimeSpan.FromSeconds(preset.Use.Seconds));
+
+    private string? StartTimer(string name, TimeSpan length)
+    {
         if (TimerRows.Count >= QuickTimers.MaxTimers)
         {
             if (TimerRows.FirstOrDefault(r => r.IsDone) is not { } ended) return $"{QuickTimers.MaxTimers} timers are the most";
             TimerRows.Remove(ended);
         }
-        TimerRows.Add(new QuickTimerRow(new QuickTimer { Name = parsed.Name, EndsAt = DateTimeOffset.UtcNow + parsed.Length }));
+        var now = DateTimeOffset.UtcNow;
+        TimerRows.Add(new QuickTimerRow(new QuickTimer { Name = name, EndsAt = now + length, Seconds = (int)length.TotalSeconds }));
         TimersChanged();
+        SetTimerUses(QuickTimers.CountUse(_timerUses, name, length, now), save: true);
         return null;
+    }
+
+    public void AddTimerMinute(QuickTimerRow row) => ChangeTimer(row, QuickTimers.AddMinute);
+    public void RestartTimer(QuickTimerRow row) => ChangeTimer(row, QuickTimers.Restart);
+
+    private void ChangeTimer(QuickTimerRow row, Action<QuickTimer, DateTimeOffset> change)
+    {
+        if (!TimerRows.Contains(row)) return;
+        change(row.Timer, DateTimeOffset.UtcNow);
+        _timersToAnnounce.Remove(row.Timer);   // it runs again, so its earlier end is old news
+        TimersChanged();
+    }
+
+    /// <summary>Forgets a timer, so its button goes away.</summary>
+    public void RemoveTimerPreset(TimerPreset preset) =>
+        SetTimerUses((_timerUses ?? []).Where(u => u != preset.Use).ToList(), save: true);
+
+    private void SetTimerUses(List<TimerUse> uses, bool save = false)
+    {
+        _timerUses = uses;
+        TimerPresets = QuickTimers.Presets(uses).Select(u => new TimerPreset(u)).ToList();
+        OnPropertyChanged(nameof(TimerPresets));
+        if (!save) return;
+        try { AtomicJsonStore.Save(TimerUsesPath, uses); }
+        catch (Exception ex) { AppLog.Warn("Timers", ex); }
     }
 
     public void RemoveTimer(QuickTimerRow row)

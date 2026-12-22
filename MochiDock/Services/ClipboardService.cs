@@ -289,7 +289,8 @@ public class ClipboardService
             Add();
     }
 
-    public void CopyToClipboard(ClipboardHistoryItem item)
+    /// <summary>False when another program holds the clipboard.</summary>
+    public bool CopyToClipboard(ClipboardHistoryItem item)
     {
         try
         {
@@ -297,12 +298,13 @@ public class ClipboardService
             {
                 _lastImageKey = item.ImageKey;
                 ClipboardImages.Copy(png);
-                return;
+                return true;
             }
             _lastCopiedText = item.Text;
             System.Windows.Clipboard.SetText(item.Text);
+            return true;
         }
-        catch (Exception ex) { AppLog.Warn("Clipboard", ex); }
+        catch (Exception ex) { AppLog.Warn("Clipboard", ex); return false; }
     }
 
     public void TogglePin(ClipboardHistoryItem item)

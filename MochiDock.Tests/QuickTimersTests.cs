@@ -48,6 +48,41 @@ public class QuickTimersTests
         Assert.Equal("Tea is done", QuickTimers.EndText([tea], Now, TimeZoneInfo.Utc));
         Assert.Equal("Eggs finished at 13:50", QuickTimers.EndText([eggs], Now, TimeZoneInfo.Utc));
         Assert.Equal("Tea, Eggs are done", QuickTimers.EndText([tea, eggs], Now, TimeZoneInfo.Utc));
-        Assert.Equal((212, 250, 250, 288), (QuickTimers.CardHeight(0), QuickTimers.CardHeight(1), QuickTimers.CardHeight(3), QuickTimers.CardHeight(6)));
+        Assert.Equal((212, 250, 288, 326), (QuickTimers.CardHeight(0), QuickTimers.CardHeight(1), QuickTimers.CardHeight(3), QuickTimers.CardHeight(6)));
+    }
+
+    [Fact]
+    public void AMinuteMoreAndRestart()
+    {
+        var running = new QuickTimer { EndsAt = Now.AddSeconds(30), Seconds = 240 };
+        QuickTimers.AddMinute(running, Now);
+        Assert.Equal(Now.AddSeconds(90), running.EndsAt);
+        QuickTimers.Restart(running, Now);
+        Assert.Equal(Now.AddSeconds(240), running.EndsAt);
+
+        var ended = new QuickTimer { EndsAt = Now.AddMinutes(-20), Told = true };
+        QuickTimers.Restart(ended, Now);   // its length is not known (an older file)
+        Assert.True(ended.Told);
+        QuickTimers.AddMinute(ended, Now);
+        Assert.Equal(Now.AddMinutes(1), ended.EndsAt);
+        Assert.False(ended.Told);          // it ends again, and is told again
+    }
+
+    [Fact]
+    public void TheMostUsedTimersGetAButton()
+    {
+        List<TimerUse> uses = [];
+        void Use(string name, int minutes, int times, int at)
+        {
+            for (int i = 0; i < times; i++) uses = QuickTimers.CountUse(uses, name, TimeSpan.FromMinutes(minutes), Now.AddMinutes(at));
+        }
+        Use("Tea", 4, 3, 0); Use("tea", 4, 1, 1); Use("Eggs", 7, 1, 2); Use("25 min timer", 25, 2, 3); Use("Pasta", 9, 1, 4);
+        Assert.Equal(["Tea 4 min", "25 min", "Pasta 9 min"], QuickTimers.Presets(uses).Select(QuickTimers.PresetText));
+
+        for (int i = 0; i < 40; i++) Use("Timer " + i, 5, 1, 10 + i);
+        Assert.Equal(QuickTimers.MaxRemembered, uses.Count);
+        Assert.Contains(uses, u => u.Name == "Timer 39");
+        Assert.Equal(4, QuickTimers.Presets(uses)[0].Count);
+        Assert.Empty(QuickTimers.Presets([new TimerUse(), new TimerUse { Name = "x", Seconds = -1 }, null!]));
     }
 }

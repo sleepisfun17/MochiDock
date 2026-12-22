@@ -14,6 +14,7 @@ public partial class MainViewModel
     {
         ApplyFocusLengths();
         LoadTimers();
+        StartMicrophone();
         _tasksService.TasksChanged += NotifyFocusTask;
 
         _pomodoroService.Tick += () =>

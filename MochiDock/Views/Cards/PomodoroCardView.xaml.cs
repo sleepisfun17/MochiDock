@@ -47,9 +47,32 @@ public partial class PomodoroCardView : UserControl
 
     private void ShowTimerProblem(string? problem)
     {
-        if (TimerProblem == null) return;
+        if (TimerProblem == null || Presets == null) return;
         TimerProblem.Text = problem ?? "";
         TimerProblem.Visibility = problem == null ? Visibility.Collapsed : Visibility.Visible;
+        Presets.Visibility = problem == null ? Visibility.Visible : Visibility.Collapsed;   // no room for both
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: TimerPreset preset }) ShowTimerProblem(ViewModel?.StartTimer(preset));
+    }
+
+    private void Preset_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: TimerPreset preset }) return;
+        ViewModel?.RemoveTimerPreset(preset);
+        e.Handled = true;
+    }
+
+    private void AddMinute_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: QuickTimerRow row }) ViewModel?.AddTimerMinute(row);
+    }
+
+    private void RestartTimer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: QuickTimerRow row }) ViewModel?.RestartTimer(row);
     }
 
     private void RemoveTimer_Click(object sender, RoutedEventArgs e)

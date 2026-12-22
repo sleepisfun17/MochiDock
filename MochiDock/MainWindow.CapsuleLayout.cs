@@ -188,9 +188,11 @@ public partial class MainWindow
         if (_viewModel.IsWeatherInMainPill) return 195 - mascotSaved; // weather without the clock layout measured yet (the badge not laid out)
         if (_viewModel.IsPomodoroInMainPill) return 260 - mascotSaved; // Focus timer pill
         return showMascot
-            ? 125 // Resting state: symmetrical pill showing [ Mascot  11:13 ]
-            : Math.Max(78, Math.Ceiling(MeasureCapsuleText(_viewModel.CompactCapsuleText) + NoMascotLeftEdge * 2 + 12));
+            ? MochiDock.Core.CapsuleWidths.ForClock(MeasureCapsuleText(_viewModel.CompactCapsuleText), TickerChrome) // [ Mascot  11:13 ]
+            : Math.Max(78, Math.Ceiling(MeasureCapsuleText(_viewModel.CompactCapsuleText) + (NoMascotLeftEdge + (_viewModel.IsMicMutedIconVisible ? MicIconWidth : 0)) * 2 + 12));
     }
+
+    private const double MicIconWidth = 16;   // with its margin
 
     private const double NoMascotLeftEdge = 14;
 
@@ -235,9 +237,11 @@ public partial class MainWindow
         MochiDock.Controls.CapsuleClockWeatherArranger.Reset(PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillTickerContent);
         if (_viewModel != null && !_viewModel.ShowMascot && !_viewModel.IsAudioWaveformVisible && !_viewModel.IsMinimalDotActive && !_viewModel.IsPrayerReminderVisible)
         {
-            PillCol0.Width = new GridLength(NoMascotLeftEdge);
+            // The muted-microphone icon needs room on the right; the same on the left keeps the clock in the middle.
+            double edge = NoMascotLeftEdge + (_viewModel.IsRestingClockPill && _viewModel.IsMicMutedIconVisible ? MicIconWidth : 0);
+            PillCol0.Width = new GridLength(edge);
             if (_viewModel.IsRestingClockPill)
-                PillCol2.Width = new GridLength(NoMascotLeftEdge);
+                PillCol2.Width = new GridLength(edge);
         }
     }
 

@@ -75,16 +75,29 @@
         </StackPanel>
     </Grid>
 
-    <!-- Quick timers, apart from the focus timer. Each three take a row: QuickTimers.CardHeight. -->
+    <!-- Quick timers, apart from the focus timer. Each two take a row: QuickTimers.CardHeight. -->
     <DockPanel Margin="0,8,0,0">
         <Button x:Name="StartTimerButton" DockPanel.Dock="Right" Style="{StaticResource IslandChipButtonStyle}" Content="Start timer" Click="StartTimer_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="TimerProblem" DockPanel.Dock="Right" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandRedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <!-- The timers used most -->
+        <ItemsControl x:Name="Presets" DockPanel.Dock="Right" ItemsSource="{Binding TimerPresets}" Focusable="False" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Style="{StaticResource IslandChipButtonStyle}" MaxWidth="104" Margin="8,0,0,0" Click="Preset_Click" MouseRightButtonUp="Preset_RightClick" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Text}">
+                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis"/>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <TextBox x:Name="TimerBox" KeyDown="TimerBox_KeyDown" TextChanged="TimerBox_TextChanged" VerticalAlignment="Center" MaxLength="80"
                  controls:TextBoxHint.Text="Timer: tea 4 min" AutomationProperties.Name="New timer, such as tea 4 min"/>
     </DockPanel>
     <ItemsControl ItemsSource="{Binding TimerRows}" Focusable="False" Margin="0,0,-8,0">
         <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
             <DataTemplate>
@@ -92,6 +105,12 @@
                     <DockPanel LastChildFill="True">
                         <Button DockPanel.Dock="Right" Style="{StaticResource IslandIconButton}" Width="22" Height="22" Padding="0" Click="RemoveTimer_Click" ToolTip="Remove this timer" AutomationProperties.Name="Remove this timer" VerticalAlignment="Center">
                             <TextBlock Text="✕" FontSize="{StaticResource IslandSmallFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IslandIconButton}" Width="22" Height="22" Padding="0" Click="RestartTimer_Click" ToolTip="Start again from the beginning" AutomationProperties.Name="Restart this timer" VerticalAlignment="Center" Visibility="{Binding CanRestart, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                            <TextBlock Text="↻" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IslandIconButton}" Width="40" Height="22" Padding="0" Click="AddMinute_Click" ToolTip="Add one minute" AutomationProperties.Name="Add one minute" VerticalAlignment="Center">
+                            <TextBlock Text="+1 min" FontSize="{StaticResource IslandSmallFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                         </Button>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="6,0,4,0">
                             <TextBlock.Style>

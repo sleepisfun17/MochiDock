@@ -20,6 +20,12 @@ public static class PhoneDropPolicy
         }
         return result.ToArray();
     }
+    /// <summary>The header that makes a browser save a file under its own name, also when the name is not plain English.</summary>
+    public static string ContentDisposition(string name)
+    {
+        string plain = new(name.Select(c => c is < ' ' or > '~' or '"' or '\\' or '%' ? '_' : c).ToArray());
+        return $"attachment; filename=\"{plain}\"; filename*=UTF-8''{Uri.EscapeDataString(name)}";
+    }
     public static string SafeName(string name)
     {
         name = (name ?? "").Replace('\\', '/').Split('/').Last();

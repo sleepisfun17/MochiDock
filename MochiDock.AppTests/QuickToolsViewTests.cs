@@ -53,6 +53,21 @@ public sealed class QuickToolsViewTests(WpfFixture wpf)
         Set(later, "_timersPath", typeof(MainViewModel).GetField("_timersPath", Private)!.GetValue(model)!);
         Call(later, "LoadTimers");
         Assert.Equal(model.TimerRows.Select(r => r.Timer.Id), later.TimerRows.Select(r => r.Timer.Id));
+        Assert.Equal(model.TimerPresets.Select(p => p.Text), later.TimerPresets.Select(p => p.Text));
+        Assert.Equal(QuickTimers.MaxPresets, later.TimerPresets.Count);
+        later.RemoveTimerPreset(later.TimerPresets[0]);
+        Assert.DoesNotContain(model.TimerPresets[0].Text, later.TimerPresets.Select(p => p.Text));
+
+        // An ended timer that waits to be announced runs again instead.
+        model.RemoveTimer(model.TimerRows[^1]);
+        Assert.Null(model.StartTimer("late 1 min"));
+        waiting.Add(model.TimerRows[^1].Timer);
+        model.AddTimerMinute(model.TimerRows[^1]);
+        Assert.DoesNotContain(model.TimerRows[^1].Timer, waiting);
+        Assert.True(model.TimerRows[^1].Timer.EndsAt > DateTimeOffset.UtcNow.AddSeconds(100));
+        model.RestartTimer(model.TimerRows[^1]);
+        Assert.True(model.TimerRows[^1].Timer.EndsAt < DateTimeOffset.UtcNow.AddSeconds(61));
+
         foreach (var row in later.TimerRows.ToList()) later.RemoveTimer(row);
         foreach (var row in model.TimerRows.ToList()) model.RemoveTimer(row);
         Assert.Equal(0, model.TimerCount);
@@ -65,7 +80,7 @@ public sealed class QuickToolsViewTests(WpfFixture wpf)
     {
         AppResources.Load();
         ThemeService.ApplyTheme(new Window(), theme);
-        foreach (int count in new[] { 0, 3, 6 })
+        foreach (int count in new[] { 0, 2, 3, 6 })
         {
             var model = Model();
             Call(model, "ApplyFocusLengths");
@@ -78,6 +93,29 @@ public sealed class QuickToolsViewTests(WpfFixture wpf)
             Assert.True(content.DesiredSize.Height <= height - 64 + 0.5, $"{count} timers need {content.DesiredSize.Height}, there is {height - 64}");
             Assert.Equal(count, CardPicture.Descendants(card).OfType<Button>().Count(b => Equals(b.ToolTip, "Remove this timer")));
             foreach (var row in model.TimerRows.ToList()) model.RemoveTimer(row);
+        }
+    });
+
+    [Fact]
+    public void TheFxCardConvertsAnAmount() => wpf.Run(() =>
+    {
+        foreach (string theme in new[] { ThemePolicy.Default, ThemePolicy.Matcha })
+        {
+            AppResources.Load();
+            ThemeService.ApplyTheme(new Window(), theme);
+            var card = new FxRatesCardView();
+            var now = DateTimeOffset.UtcNow;
+            MarketQuote Quote(string pair, decimal value) => new(pair, "Test", value, now, now, [], "1h");
+            var box = (TextBox)card.FindName("ConvertBox");
+            var result = (TextBlock)card.FindName("ConvertResult");
+            box.Text = "5000 yen";
+            Assert.Equal("Wait for the rates to load", result.Text);
+            card.RenderMarkets(new Dictionary<string, MarketQuote> { ["USD/JPY"] = Quote("USD/JPY", 156), ["USD/IDR"] = Quote("USD/IDR", 16500), ["JPY/IDR"] = Quote("JPY/IDR", 105) }, "JPY/IDR", "Ready", now);
+            Assert.Equal("¥5,000 = $32.05 · Rp 525,000", result.Text);   // follows the rates as they arrive
+            CardPicture.Render(card, 360 - 36, "fx-convert-" + theme);
+            Assert.True(((FrameworkElement)card.FindName("Chart")).ActualHeight >= 60);
+            box.Text = "";
+            Assert.Equal("Approximate, at the rates above", result.Text);
         }
     });
 

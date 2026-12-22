@@ -19,6 +19,9 @@ public static class CapsuleWidths
         Math.Max(showMascot ? MeetingMinWidth : MeetingNoMascotMinWidth,
             ForCenteredText(showMascot ? MeetingSides : MeetingNoMascotSide, 0, textWidth, MeetingChrome, MeetingMaxWidth));
 
+    /// <summary>The resting capsule with only Mochi and the clock: Mochi's 48 column, the same on the right to keep the clock in the middle, and all of the clock.</summary>
+    public static double ForClock(double textWidth, double chrome) => Math.Max(125, ForCenteredText(48, 48, textWidth, chrome));
+
     public static double ForCenteredText(double left, double right, double textWidth, double chrome, double max = double.PositiveInfinity)
     {
         double width = Math.Ceiling(Math.Max(0, left) + Math.Max(0, right) + Math.Max(0, textWidth) + Math.Max(0, chrome));

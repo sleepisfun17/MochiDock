@@ -43,6 +43,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsWeatherInGamingReadout));
         OnPropertyChanged(nameof(WeatherPillText));
         OnPropertyChanged(nameof(IsPomodoroInMainPill));
+        OnPropertyChanged(nameof(IsMicMutedIconVisible));
         OnPropertyChanged(nameof(PomodoroPillText));
         OnPropertyChanged(nameof(IsBothPomodoroAndWeatherInMainPill));
         NotifyPrayerPresentation();

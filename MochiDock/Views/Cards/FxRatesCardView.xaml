@@ -83,6 +83,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -106,7 +107,14 @@
             <RadioButton x:Name="Pair3" Tag="JPY/IDR" GroupName="FxPair" Checked="Pair_Checked" Style="{StaticResource FxPairCardStyle}" ContentTemplate="{StaticResource FxPairTileTemplate}" Margin="3,0,0,0" ToolTip="Select the JPY/IDR trajectory"/>
         </UniformGrid>
 
-        <Border Grid.Row="2" CornerRadius="10" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" Background="{DynamicResource IslandSurfaceBrush}" Padding="10,7" Margin="2,0">
+        <!-- "5000 yen" in the other currencies shown, at the loaded rates -->
+        <DockPanel Grid.Row="2" Margin="2,0,2,6">
+            <TextBox x:Name="ConvertBox" Width="190" MaxLength="40" TextChanged="ConvertBox_TextChanged" KeyDown="ConvertBox_KeyDown" VerticalAlignment="Center"
+                     controls:TextBoxHint.Text="Convert: 5000 yen" AutomationProperties.Name="Amount to convert, such as 5000 yen"/>
+            <TextBlock x:Name="ConvertResult" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource CardCaptionText}" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+
+        <Border Grid.Row="3" CornerRadius="10" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" Background="{DynamicResource IslandSurfaceBrush}" Padding="10,7" Margin="2,0">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid>
@@ -170,7 +178,7 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="3" Margin="2,5,2,0">
+        <Grid Grid.Row="4" Margin="2,5,2,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <!-- A target for the selected pair; the editor takes the place of the source line -->
             <StackPanel x:Name="AlertEditor" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">

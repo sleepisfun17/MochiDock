@@ -19,6 +19,35 @@
             </s:SettingsGroup>
         </Border>
 
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Text from the screen" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="ScreenTextRow" Label="Copy text from the screen shortcut" Description="Drag a box over anything on the screen, such as an image, a video or an error message, and its text goes to the clipboard. Read on this PC, in the languages Windows has installed; the picture is not kept. Default Ctrl+Alt+C.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="ScreenTextCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Copy text from the screen shortcut on"/>
+                        <TextBox x:Name="ScreenTextBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="ScreenTextBox_PreviewKeyDown" AutomationProperties.Name="Copy text from the screen shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="ScreenTextReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the copy text from the screen shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Microphone" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="MicRow" Label="Mute microphone shortcut" Description="Mutes the default microphone for every app, and unmutes it when pressed again. The same switch is in the Controls tab. Default Ctrl+Alt+M.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="MicCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Mute microphone shortcut on"/>
+                        <TextBox x:Name="MicBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="MicBox_PreviewKeyDown" AutomationProperties.Name="Mute microphone shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="MicReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the mute microphone shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Muted microphone icon" Description="Show a small red icon in the capsule while the microphone is muted, however it was muted.">
+                    <CheckBox x:Name="MicIconCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="MicIcon_Changed" Unchecked="MicIcon_Changed" AutomationProperties.Name="Muted microphone icon"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Audio output" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

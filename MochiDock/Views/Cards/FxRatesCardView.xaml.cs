@@ -268,6 +268,26 @@ public partial class FxRatesCardView : UserControl
         ChartTitle.Text = $"{spanLabel} Trajectory: {pair.Replace("/", " / ")} ({FxPairPolicy.Direction(pair)})";
         DrawChart(markets);
         DrawFooter(markets, selected);
+        ShowConversion(markets);
+    }
+
+    void ConvertBox_TextChanged(object sender, TextChangedEventArgs e) => ShowConversion(CurrentMarkets());
+
+    void ConvertBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape && ConvertBox.Text.Length > 0) { ConvertBox.Clear(); e.Handled = true; }
+    }
+
+    // A number without a currency is in the first currency of the selected pair.
+    void ShowConversion(IReadOnlyDictionary<string, MarketQuote> markets)
+    {
+        if (ConvertResult is null) return;
+        bool empty = string.IsNullOrWhiteSpace(ConvertBox.Text);
+        var rates = pairs.Where(markets.ContainsKey).ToDictionary(p => p, p => markets[p].Value);
+        var (result, problem) = empty ? (null, "Approximate, at the rates above") : FxConverter.Convert(ConvertBox.Text, rates, pair[..3]);
+        ConvertResult.Text = result ?? problem;
+        ConvertResult.ToolTip = result is null ? null : result + "\nApproximate market rate. Banks, cards and money changers use their own.";
+        ConvertResult.SetResourceReference(TextBlock.ForegroundProperty, result is null ? "IslandMutedInkBrush" : "IslandInkBrush");
     }
 
     void UpdateTile(string name, FxPairTileModel tile, IReadOnlyDictionary<string, MarketQuote> markets)

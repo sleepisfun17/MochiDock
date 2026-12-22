@@ -11,13 +11,26 @@ public sealed class QuickTimer
     public DateTimeOffset EndsAt { get; set; }
     /// <summary>Its end was already announced.</summary>
     public bool Told { get; set; }
+    /// <summary>The length it was started with, for Restart; 0 in files written before 0.22.0.</summary>
+    public int Seconds { get; set; }
+}
+
+/// <summary>How often a timer was started, for the one-click buttons.</summary>
+public sealed class TimerUse
+{
+    public string Name { get; set; } = "";
+    public int Seconds { get; set; }
+    public int Count { get; set; }
+    public DateTimeOffset LastUsed { get; set; }
 }
 
 /// <summary>Reads "tea 4 min", and says how much time is left and that a timer ended.</summary>
 public static partial class QuickTimers
 {
     public const int MaxTimers = 6, MaxNameLength = 40;
-    private const int PerRow = 3;
+    /// <summary>One-click buttons for the timers used most, and how many timers are remembered for them.</summary>
+    public const int MaxPresets = 3, MaxRemembered = 20;
+    private const int PerRow = 2;
     private static readonly TimeSpan Longest = TimeSpan.FromHours(24);
 
     /// <summary>A timer that ended longer ago than this is not announced any more; the card still lists it.</summary>
@@ -61,6 +74,52 @@ public static partial class QuickTimers
     private static double Number(Group group) =>
         group.Success && double.TryParse(group.Value.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double value) ? value : 0;
 
+    /// <summary>Counts a started timer. The least used one is forgotten when there are too many.</summary>
+    public static List<TimerUse> CountUse(IEnumerable<TimerUse>? uses, string name, TimeSpan length, DateTimeOffset now)
+    {
+        var list = Usable(uses);
+        int seconds = (int)length.TotalSeconds;
+        var use = list.Find(u => u.Seconds == seconds && u.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (use == null)
+        {
+            // Make room first: a new timer has the lowest count and would be the one that goes.
+            if (list.Count >= MaxRemembered) list.Remove(list.OrderBy(u => u.Count).ThenBy(u => u.LastUsed).First());
+            list.Add(use = new TimerUse { Name = name, Seconds = seconds });
+        }
+        use.Count++;
+        use.LastUsed = now;
+        return list;
+    }
+
+    /// <summary>The timers that get a button: the most used, and the latest of equals.</summary>
+    public static List<TimerUse> Presets(IEnumerable<TimerUse>? uses) =>
+        Usable(uses).OrderByDescending(u => u.Count).ThenByDescending(u => u.LastUsed).Take(MaxPresets).ToList();
+
+    private static List<TimerUse> Usable(IEnumerable<TimerUse>? uses) =>
+        (uses ?? []).Where(u => u is { Name.Length: > 0, Seconds: > 0 } && u.Seconds <= Longest.TotalSeconds).ToList();
+
+    /// <summary>"Tea 4 min"; a timer without its own name is just "25 min".</summary>
+    public static string PresetText(TimerUse use)
+    {
+        string length = Describe(TimeSpan.FromSeconds(use.Seconds));
+        return use.Name.Equals(length + " timer", StringComparison.OrdinalIgnoreCase) ? length : use.Name + " " + length;
+    }
+
+    /// <summary>One minute more; a timer that already ended runs for one minute from now.</summary>
+    public static void AddMinute(QuickTimer timer, DateTimeOffset now)
+    {
+        timer.EndsAt = (timer.EndsAt > now ? timer.EndsAt : now).AddMinutes(1);
+        timer.Told = false;
+    }
+
+    /// <summary>Starts again with the original length.</summary>
+    public static void Restart(QuickTimer timer, DateTimeOffset now)
+    {
+        if (timer.Seconds <= 0) return;
+        timer.EndsAt = now.AddSeconds(timer.Seconds);
+        timer.Told = false;
+    }
+
     private static string Describe(TimeSpan length)
     {
         var parts = new List<string>();
@@ -88,6 +147,6 @@ public static partial class QuickTimers
     private static string ClockTime(QuickTimer timer, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(timer.EndsAt, zone).ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    /// <summary>The Focus card's height: its own rows, and one row for every three timers.</summary>
+    /// <summary>The Focus card's height: its own rows, and one row for every two timers.</summary>
     public static double CardHeight(int timers) => 212 + (timers + PerRow - 1) / PerRow * 38;
 }

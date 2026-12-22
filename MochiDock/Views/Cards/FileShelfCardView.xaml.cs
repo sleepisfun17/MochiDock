@@ -77,6 +77,11 @@ public partial class FileShelfCardView : UserControl
         }
     }
 
+    private void ShareFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ShelfFileItem item }) ViewModel?.ShareShelfFile(item, !item.IsShared);
+    }
+
     private void ClearShelf_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.ClearShelfFiles();

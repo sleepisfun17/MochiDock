@@ -1334,6 +1334,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public void AddShelfFile(string path) => _fileShelfService.AddFile(path);
     public void RemoveShelfFile(ShelfFileItem item) => _fileShelfService.RemoveFile(item);
+    public void ShareShelfFile(ShelfFileItem item, bool share) => _fileShelfService.SetShared(item, share);
     public void ClearShelfFiles() => _fileShelfService.ClearShelf();
     public string PhoneDropState { get; private set; } = "Stopped";
     public bool CanStartPhoneDrop => PhoneDropState == "Stopped";
@@ -1361,16 +1362,6 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     public void RecallClipboard(ClipboardHistoryItem item) => _clipboardService.CopyToClipboard(item);
-    /// <summary>Reads the text in a copied image and copies it (it then appears as an item of its own). Returns what to tell the user.</summary>
-    public async Task<string> CopyTextFromImageAsync(ClipboardHistoryItem item)
-    {
-        string? text = await Task.Run(() => ImageTextReader.ReadAsync(item.ImagePng!));
-        if (text == null) return "Add a language with text recognition in Windows Settings";
-        if (text.Length == 0) return "No text found";
-        item.SetReadText(text);
-        _clipboardService.CopyToClipboard(new ClipboardHistoryItem { Text = text });
-        return "Text copied";
-    }
     public void TogglePinClipboard(ClipboardHistoryItem item) => _clipboardService.TogglePin(item);
     public void MovePinnedClipboard(ClipboardHistoryItem source, ClipboardHistoryItem target, bool insertAfter) =>
         _clipboardService.MovePinnedByRelativeTarget(source, target, insertAfter);

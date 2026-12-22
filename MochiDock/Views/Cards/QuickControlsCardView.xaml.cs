@@ -106,6 +106,8 @@ public partial class QuickControlsCardView : UserControl
         _tiles[key] = new Tile(box, status);
     }
 
+    private MainViewModel? _model;
+
     private void Card_Loaded(object sender, RoutedEventArgs e)
     {
         if (_service != null) return;
@@ -116,6 +118,8 @@ public partial class QuickControlsCardView : UserControl
         _service.RadioStateChanged += OnRadioStateChanged;
         _audio = (DataContext as MainViewModel)?.AudioService;
         if (_audio != null) _audio.MasterVolumeChanged += OnVolumeChanged;
+        _model = DataContext as MainViewModel;
+        if (_model != null) _model.MicMuteChanged += OnMicMuteChanged;
         VolumeSlider.IsEnabled = MuteButton.IsEnabled = _audio != null;
         _ = RefreshRadiosAsync();
         _ = RefreshTogglesAsync();
@@ -136,6 +140,8 @@ public partial class QuickControlsCardView : UserControl
         _service = null;
         if (_audio != null) _audio.MasterVolumeChanged -= OnVolumeChanged;
         _audio = null;
+        if (_model != null) _model.MicMuteChanged -= OnMicMuteChanged;
+        _model = null;
         // The monitor handles close after any write still running (Scan, Set and Dispose share one lock).
         var monitors = _monitors;
         _monitors = null;
@@ -167,6 +173,8 @@ public partial class QuickControlsCardView : UserControl
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
     }
+
+    private void OnMicMuteChanged() => _ = RefreshTogglesAsync();
 
     private async Task RefreshTogglesAsync()
     {

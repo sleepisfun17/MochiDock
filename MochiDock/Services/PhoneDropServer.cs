@@ -9,6 +9,8 @@ using MochiDock.Core;
 namespace MochiDock.Services;
 
 public sealed record DropProposal(string Id, IReadOnlyList<DropFile> Files);
+/// <summary>A file on this PC that the phone may download. The phone only ever sees the id, the name and the size.</summary>
+public sealed record SharedFile(string Id, string Path);
 
 // This adapter has no WPF dependency so its actual HTTP/file behavior can be tested in isolation.
 public sealed class PhoneDropServer
@@ -25,7 +27,7 @@ public sealed class PhoneDropServer
     }
     private readonly string _folder;
     private readonly Func<DateTimeOffset> _now;
-    private readonly TimeSpan _uploadIdleTimeout;
+    private readonly TimeSpan _transferIdleTimeout;
     private readonly TimeSpan _stopDrainTimeout;
     private readonly TimeSpan _approvedIdleTimeout;
     private static readonly TimeSpan ResponseWriteTimeout = TimeSpan.FromSeconds(10);
@@ -35,6 +37,11 @@ public sealed class PhoneDropServer
     private readonly SemaphoreSlim _lifecycle = new(1);
     private readonly ConcurrentDictionary<long, Task> _requests = new();
     private readonly Dictionary<string, Batch> _batches = new();
+    // Files the user offers to the phone, and the short-lived download links made for them.
+    private readonly Dictionary<string, SharedFile> _shared = new();
+    private readonly Dictionary<string, (string FileId, DateTimeOffset Until)> _tickets = new();
+    private static readonly TimeSpan TicketLifetime = TimeSpan.FromMinutes(2);
+    private int _downloads;
     private HttpListener? _listener;
     private CancellationTokenSource? _stop;
     private Task? _accept, _expiry;
@@ -49,7 +56,7 @@ public sealed class PhoneDropServer
     public event Action? Changed;
     public event Action<DropProposal>? ApprovalRequested;
     public event Action<string>? FileReceived;
-    public PhoneDropServer(string folder, Func<DateTimeOffset>? now = null, TimeSpan? uploadIdleTimeout = null, TimeSpan? stopDrainTimeout = null, TimeSpan? approvedIdleTimeout = null) { _folder = Path.GetFullPath(folder); _now = now ?? (() => DateTimeOffset.UtcNow); _uploadIdleTimeout = uploadIdleTimeout ?? TimeSpan.FromSeconds(60); _stopDrainTimeout = stopDrainTimeout ?? TimeSpan.FromSeconds(5); _approvedIdleTimeout = approvedIdleTimeout ?? TimeSpan.FromMinutes(2); }
+    public PhoneDropServer(string folder, Func<DateTimeOffset>? now = null, TimeSpan? uploadIdleTimeout = null, TimeSpan? stopDrainTimeout = null, TimeSpan? approvedIdleTimeout = null) { _folder = Path.GetFullPath(folder); _now = now ?? (() => DateTimeOffset.UtcNow); _transferIdleTimeout = uploadIdleTimeout ?? TimeSpan.FromSeconds(60); _stopDrainTimeout = stopDrainTimeout ?? TimeSpan.FromSeconds(5); _approvedIdleTimeout = approvedIdleTimeout ?? TimeSpan.FromMinutes(2); }
 
     public async Task StartAsync(IPAddress address, int port)
     {
@@ -84,7 +91,7 @@ public sealed class PhoneDropServer
         try
         {
             if (expectedSession.HasValue && (_stop == null || expectedSession.Value != _stop.Token)) return;
-            lock (_gate) { IsRunning = false; _secret = ""; Url = ""; _batches.Clear(); }
+            lock (_gate) { IsRunning = false; _secret = ""; Url = ""; _batches.Clear(); _tickets.Clear(); }
             _stop?.Cancel(); _listener?.Close();
             if (_accept != null) try { await _accept.ConfigureAwait(false); } catch (Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); }
             try { await Task.WhenAll(_requests.Values.ToArray()).WaitAsync(_stopDrainTimeout).ConfigureAwait(false); }
@@ -105,6 +112,16 @@ public sealed class PhoneDropServer
             batch.LastActivity = _now();
         }
         SetStatus(approve ? "Transfer approved — waiting for files" : "Transfer rejected"); return true;
+    }
+    /// <summary>Replaces the files offered to the phone. One that is no longer in the list stops at once, also in the middle of a download.</summary>
+    public void SetShared(IEnumerable<SharedFile> files)
+    {
+        lock (_gate)
+        {
+            _shared.Clear();
+            foreach (var file in files) _shared[file.Id] = file;
+            foreach (string ticket in _tickets.Where(t => !_shared.ContainsKey(t.Value.FileId)).Select(t => t.Key).ToArray()) _tickets.Remove(ticket);
+        }
     }
     private void SetStatus(string status) { Status = status; Changed?.Invoke(); }
     private void ExpireBatchesLocked(DateTimeOffset now)
@@ -191,8 +208,34 @@ public sealed class PhoneDropServer
                 response.ContentType = "text/html; charset=utf-8";
                 await WriteResponseAsync(response, Encoding.UTF8.GetBytes(Page), token); return;
             }
-            if (!Authorize(request)) { await JsonAsync(response, 403, new { error = "Session link expired or invalid. Start phone drop and copy a fresh link." }, token); return; }
             string[] route = (request.Url?.AbsolutePath ?? "").Trim('/').Split('/');
+            // A download link carries its own short-lived ticket, because a browser cannot send the secret with a download.
+            if (route.Length == 2 && route[0] == "get" && request.HttpMethod == "GET") { await DownloadAsync(response, route[1], token); return; }
+            if (!Authorize(request)) { await JsonAsync(response, 403, new { error = "Session link expired or invalid. Start phone drop and copy a fresh link." }, token); return; }
+            if (route is ["files"] && request.HttpMethod == "GET")
+            {
+                SharedFile[] shared;
+                lock (_gate) shared = _shared.Values.ToArray();
+                var files = shared.Select(f => (File: f, Info: new FileInfo(f.Path))).Where(f => f.Info.Exists)
+                    .Select(f => new { id = f.File.Id, name = PhoneDropPolicy.SafeName(f.Info.Name), size = f.Info.Length }).ToArray();
+                await JsonAsync(response, 200, new { files }, token); return;
+            }
+            if (route is ["files", var wanted, "ticket"] && request.HttpMethod == "POST")
+            {
+                SharedFile? file;
+                lock (_gate) _shared.TryGetValue(wanted, out file);
+                if (file == null || !File.Exists(file.Path)) { await JsonAsync(response, 404, new { error = "That file is no longer offered on your PC." }, token); return; }
+                string ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                lock (_gate)
+                {
+                    if (!IsRunning) throw new OperationCanceledException();
+                    if (_downloads >= 2) throw new InvalidOperationException("Two downloads are running. Wait for one to finish.");
+                    var now = _now();
+                    foreach (string old in _tickets.Where(t => t.Value.Until <= now).Select(t => t.Key).ToArray()) _tickets.Remove(old);
+                    _tickets[ticket] = (wanted, now + TicketLifetime);
+                }
+                await JsonAsync(response, 200, new { path = "/get/" + ticket }, token); return;
+            }
             if (request.HttpMethod == "POST" && route.Length == 1 && route[0] == "requests")
             {
                 if (request.ContentLength64 < 0) { await JsonAsync(response, 411, new { error = "Content length required." }, token); return; }
@@ -238,6 +281,61 @@ public sealed class PhoneDropServer
     }
     private async Task TryErrorAsync(HttpListenerResponse response, int code, string error, CancellationToken token = default)
     { try { await JsonAsync(response, code, new { error }, token); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); } }
+    /// <summary>
+    /// Streams one offered file. The ticket works until it expires, not once: some phones ask again when the download is confirmed.
+    /// </summary>
+    private async Task DownloadAsync(HttpListenerResponse response, string ticket, CancellationToken token)
+    {
+        SharedFile? file = null;
+        bool busy = false;
+        lock (_gate)
+        {
+            if (IsRunning && _tickets.TryGetValue(ticket, out var found) && _now() < found.Until && _shared.TryGetValue(found.FileId, out file))
+            {
+                busy = _downloads >= 2;
+                if (!busy) { _downloads++; _lastActivity = _now(); }
+            }
+        }
+        if (file == null || busy) { response.StatusCode = busy ? 429 : 404; return; }
+        string name = PhoneDropPolicy.SafeName(Path.GetFileName(file.Path));
+        try
+        {
+            // Other programs may keep using the file; it is sent as it is when the download starts.
+            await using var input = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, true);
+            long size = input.Length, sent = 0, progressTick = 0;
+            response.ContentType = "application/octet-stream";   // with nosniff: a phone saves it and never opens it as a page of this site
+            response.Headers["Content-Disposition"] = PhoneDropPolicy.ContentDisposition(name);
+            response.ContentLength64 = size;
+            byte[] buffer = new byte[65536];
+            while (sent < size)
+            {
+                int read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, size - sent)), token);
+                if (read == 0) throw new IOException("The file became shorter.");
+                using var idle = CancellationTokenSource.CreateLinkedTokenSource(token); idle.CancelAfter(_transferIdleTimeout);
+                using var interrupted = idle.Token.Register(() => { try { response.Abort(); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); } });
+                await response.OutputStream.WriteAsync(buffer.AsMemory(0, read), idle.Token);
+                sent += read;
+                lock (_gate)
+                {
+                    if (!_shared.ContainsKey(file.Id)) throw new IOException("The file is no longer offered.");
+                    _lastActivity = _now();
+                }
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(progressTick) >= TimeSpan.FromMilliseconds(200))
+                {
+                    progressTick = System.Diagnostics.Stopwatch.GetTimestamp();
+                    SetStatus($"Sending {name}: {sent * 100 / Math.Max(1, size)}%");
+                }
+            }
+            SetStatus("Sent to the phone: " + name);
+        }
+        catch (Exception ex) when (ex is IOException or HttpListenerException or UnauthorizedAccessException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The headers may be gone already, so breaking the connection is the only way to tell the phone the file is incomplete.
+            try { response.Abort(); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); }
+            if (!token.IsCancellationRequested) SetStatus("Not sent completely: " + name);
+        }
+        finally { lock (_gate) _downloads--; }
+    }
     private async Task UploadAsync(HttpListenerContext context, string id, int index, CancellationToken token)
     {
         Batch batch; DropFile file;
@@ -263,7 +361,7 @@ public sealed class PhoneDropServer
                 byte[] buffer = new byte[65536]; long received = 0; long progressTick = 0;
                 while (received < file.Size)
                 {
-                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(token); idle.CancelAfter(_uploadIdleTimeout);
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(token); idle.CancelAfter(_transferIdleTimeout);
                     // HttpListener can ignore cancellation on a pending native read; abort the response to release it.
                     using var interrupted = idle.Token.Register(() => { try { context.Response.Abort(); } catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("PhoneDrop", logEx); } });
                     int read;
@@ -311,10 +409,15 @@ public sealed class PhoneDropServer
         throw new IOException("Too many matching file names.");
     }
     private const string Page = """
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MochiDock Phone Drop</title><style>body{font:16px system-ui;background:#101016;color:#fff;max-width:36em;margin:auto;padding:24px}button,input{font:inherit;margin:12px 0}#status{white-space:pre-wrap}</style></head><body><h2>Send files to MochiDock</h2><p>Same Wi-Fi. Approve filenames and sizes on your PC before sending. Up to 10 files, 512 MiB each, 1 GiB total.</p><input id="files" type="file" multiple><br><button id="send">Request approval</button><p id="status">Choose files to begin.</p><script>
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MochiDock Phone Drop</title><style>body{font:16px system-ui;background:#101016;color:#fff;max-width:36em;margin:auto;padding:24px}button,input{font:inherit;margin:12px 0}li{margin:12px 0;overflow-wrap:anywhere}ul{list-style:none;padding:0}li button{margin:4px 0;display:block}#status,#getStatus{white-space:pre-wrap}</style></head><body><h2>Send files to MochiDock</h2><p>Same Wi-Fi. Approve filenames and sizes on your PC before sending. Up to 10 files, 512 MiB each, 1 GiB total.</p><input id="files" type="file" multiple><br><button id="send">Request approval</button><p id="status">Choose files to begin.</p><h2>Files from your PC</h2><p>Only files marked “Send to phone” on your PC's file shelf are listed.</p><ul id="shared"></ul><button id="refresh">Refresh list</button><p id="getStatus"></p><script>
 const token=location.hash.slice(1);history.replaceState(null,'',location.pathname);const status=document.querySelector('#status'),button=document.querySelector('#send');
 async function call(path,options={}){options.headers={...options.headers,Authorization:'Bearer '+token};const r=await fetch(path,options);let data;try{data=await r.json()}catch{throw Error('Server stopped or unavailable. Copy a fresh link on your PC.')}if(!r.ok)throw Error(data.error||'Transfer rejected ('+r.status+')');return data}
 button.onclick=async()=>{button.disabled=true;try{const files=[...document.querySelector('#files').files];if(!files.length||files.length>10||files.some(f=>f.size>536870912)||files.reduce((a,f)=>a+f.size,0)>1073741824)throw Error('Choose 1–10 files within the size limits.');const request=await call('/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(files.map(f=>({name:f.name,size:f.size})))});status.textContent='Waiting for approval on your PC…';let state='pending';while(state==='pending'){await new Promise(r=>setTimeout(r,1000));state=(await call('/requests/'+request.id)).state}if(state!=='approved')throw Error('Transfer '+state+'. Request approval again.');for(let i=0;i<files.length;i++){status.textContent='Sending '+(i+1)+'/'+files.length+'…';await call('/uploads/'+request.id+'/'+i,{method:'POST',body:files[i]})}status.textContent='Files received on your PC.'}catch(e){status.textContent=e.message}finally{button.disabled=false}};
+const shared=document.querySelector('#shared'),refresh=document.querySelector('#refresh'),getStatus=document.querySelector('#getStatus');
+function sizeText(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'}
+async function download(file,b){b.disabled=true;try{const ticket=await call('/files/'+file.id+'/ticket',{method:'POST'});const a=document.createElement('a');a.href=ticket.path;a.download=file.name;document.body.append(a);a.click();a.remove();getStatus.textContent='Downloading '+file.name+'. Keep Phone Drop running until it is saved.'}catch(e){getStatus.textContent=e.message}finally{b.disabled=false}}
+async function list(){refresh.disabled=true;try{const {files}=await call('/files');shared.replaceChildren(...files.map(f=>{const li=document.createElement('li'),b=document.createElement('button');li.textContent=f.name+' · '+sizeText(f.size);b.textContent='Download';b.onclick=()=>download(f,b);li.append(b);return li}));getStatus.textContent=files.length?'':'Nothing is offered yet.'}catch(e){getStatus.textContent=e.message}finally{refresh.disabled=false}}
+refresh.onclick=list;document.addEventListener('visibilitychange',()=>{if(!document.hidden)list()});list();
 </script></body></html>
 """;
 }

@@ -214,6 +214,11 @@ public class AppSettings
 
     // Quick-add task hotkey: opens Today with the task box focused (off by default)
     public bool EnableQuickAddTaskHotkey { get; set; } = false;
+    public bool EnableMicMuteHotkey { get; set; }
+    public string MicMuteHotkey { get; set; } = MochiDock.Core.MicMute.DefaultHotkey;
+    public bool ShowMicMutedIcon { get; set; } = true;
+    public bool EnableScreenTextHotkey { get; set; }
+    public string ScreenTextHotkey { get; set; } = MochiDock.Core.ScreenSelection.DefaultHotkey;
     public string QuickAddTaskHotkey { get; set; } = MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey;
 
     // Messaging Integrations
@@ -612,6 +617,8 @@ public class AppSettings
         PrivacyScreenNotificationDetail = MochiDock.Core.PrivacyScreenPolicy.NormalizeNotificationDetail(PrivacyScreenNotificationDetail);
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
         QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey : QuickAddTaskHotkey;
+        MicMuteHotkey = string.IsNullOrWhiteSpace(MicMuteHotkey) ? MochiDock.Core.MicMute.DefaultHotkey : MicMuteHotkey;
+        ScreenTextHotkey = string.IsNullOrWhiteSpace(ScreenTextHotkey) ? MochiDock.Core.ScreenSelection.DefaultHotkey : ScreenTextHotkey;
         LastAnnouncedUpdate ??= "";
         DismissedUpdateVersion ??= "";
         LastSeenVersion ??= "";

@@ -225,5 +225,139 @@ public sealed class PhoneDropTests : IAsyncLifetime
         var status = await _client.GetFromJsonAsync<JsonElement>($"requests/{id}");
         Assert.Equal("completed", status.GetProperty("state").GetString());
     }
+    // ---- Files from the PC to the phone ----
+    private string Offer(string name, byte[] content, string id = "file1")
+    {
+        string folder = Path.Combine(_root, "mine"); Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, name); File.WriteAllBytes(path, content);
+        _server.SetShared([new SharedFile(id, path)]);
+        return path;
+    }
+    private async Task<string> Ticket(string id = "file1")
+    {
+        using var response = await _client.PostAsync($"files/{id}/ticket", null);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("path").GetString()!;
+    }
+    // A download link is followed by the browser, which does not send the secret.
+    private async Task<HttpResponseMessage> Follow(string path, HttpCompletionOption option = HttpCompletionOption.ResponseContentRead)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        using var browser = new HttpClient { BaseAddress = _client.BaseAddress, Timeout = TimeSpan.FromSeconds(10) };
+        return await browser.SendAsync(request, option);
+    }
+    [Fact] public async Task AnOfferedFileIsListedAndDownloaded()
+    {
+        byte[] content = System.Security.Cryptography.RandomNumberGenerator.GetBytes(300_000);
+        string path = Offer("請求書 100%.pdf", content);
+        string body = await _client.GetStringAsync("files");
+        var file = JsonDocument.Parse(body).RootElement.GetProperty("files")[0];
+        Assert.Equal(("file1", "請求書 100%.pdf", 300_000), (file.GetProperty("id").GetString(), file.GetProperty("name").GetString(), file.GetProperty("size").GetInt32()));
+        Assert.DoesNotContain("mine", body);   // never where it is on this PC
+        string link = await Ticket();
+        for (int i = 0; i < 2; i++)            // a phone may ask again when the user confirms
+        {
+            using var response = await Follow(link);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(content, await response.Content.ReadAsByteArrayAsync());
+            Assert.Equal("application/octet-stream", response.Content.Headers.ContentType!.MediaType);
+            Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
+            Assert.Equal("請求書 100%.pdf", response.Content.Headers.ContentDisposition.FileNameStar);
+            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        }
+        Assert.True(File.Exists(path));
+    }
+    [Fact] public async Task DownloadsNeedTheSecretAndAnOfferedFile()
+    {
+        Offer("a.txt", [1, 2, 3]);
+        File.WriteAllText(Path.Combine(_root, "private.txt"), "no");
+        foreach (string id in new[] { "other", "..%2Fprivate.txt", "private.txt" })
+        {
+            using var unknown = await _client.PostAsync($"files/{id}/ticket", null);
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        }
+        foreach (string path in new[] { "get/file1", "get/a.txt", "get/", "get/" + new string('A', 64) })
+        {
+            using var guess = await Follow(path);
+            Assert.False(guess.IsSuccessStatusCode, path);
+        }
+        _client.DefaultRequestHeaders.Authorization = null;
+        using var list = await _client.GetAsync("files");
+        using var ticket = await _client.PostAsync("files/file1/ticket", null);
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden), (list.StatusCode, ticket.StatusCode));
+    }
+    [Fact] public async Task ALinkEndsWithTimeWithdrawalAndTheSession()
+    {
+        Offer("a.txt", [1, 2, 3]);
+        string late = await Ticket(); _clock += TimeSpan.FromMinutes(3);
+        using (var r = await Follow(late)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+
+        string withdrawn = await Ticket(); _server.SetShared([]);
+        using (var r = await Follow(withdrawn)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+        string path = Offer("a.txt", [1, 2, 3]);   // offered again: the old link stays dead
+        using (var r = await Follow(withdrawn)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+
+        string old = await Ticket();
+        await _server.StopAsync(); await _server.StartAsync(IPAddress.Loopback, _port); SetToken();
+        using (var r = await Follow(old)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+
+        File.Delete(path);
+        Assert.Equal(0, (await _client.GetFromJsonAsync<JsonElement>("files")).GetProperty("files").GetArrayLength());
+        using var gone = await _client.PostAsync("files/file1/ticket", null);
+        Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+    }
+    [Fact] public async Task TakingAFileBackStopsItsDownload()
+    {
+        Offer("big.bin", new byte[60_000_000]);
+        using var response = await Follow(await Ticket(), HttpCompletionOption.ResponseHeadersRead);
+        await using var body = await response.Content.ReadAsStreamAsync();
+        byte[] buffer = new byte[65536];
+        Assert.True(await body.ReadAsync(buffer) > 0);
+        _server.SetShared([]);
+        await Assert.ThrowsAnyAsync<Exception>(async () => { while (await body.ReadAsync(buffer) > 0) { } });
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (_server.Status != "Not sent completely: big.bin") await Task.Delay(10, deadline.Token);
+        Assert.True(_server.IsRunning);
+    }
+    [Fact] public async Task StoppingEndsADownloadAndAPhoneThatWentAwayFreesItsPlace()
+    {
+        await _server.StopAsync();
+        _server = new PhoneDropServer(_root, () => _clock, TimeSpan.FromMilliseconds(400));
+        await _server.StartAsync(IPAddress.Loopback, _port); SetToken();
+        Offer("big.bin", new byte[60_000_000]);
+        string link = await Ticket();
+        using (var first = await Follow(link, HttpCompletionOption.ResponseHeadersRead))
+        using (var second = await Follow(link, HttpCompletionOption.ResponseHeadersRead))
+        {
+            using var third = await Follow(link);
+            Assert.Equal((HttpStatusCode)429, third.StatusCode);
+            using var refused = await _client.PostAsync("files/file1/ticket", null);
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            // Nobody reads the two bodies: the idle limit ends both.
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            while (true)
+            {
+                using var free = await _client.PostAsync("files/file1/ticket", null);
+                if (free.IsSuccessStatusCode) break;
+                await Task.Delay(50, deadline.Token);
+            }
+        }
+        using var running = await Follow(await Ticket(), HttpCompletionOption.ResponseHeadersRead);
+        await _server.StopAsync().WaitAsync(TimeSpan.FromSeconds(8));
+        await Assert.ThrowsAnyAsync<Exception>(() => running.Content.ReadAsByteArrayAsync());
+        File.Delete(Path.Combine(_root, "mine", "big.bin"));   // no longer in use
+    }
+    [Fact] public async Task AnEmptyFileIsSentToo()
+    {
+        Offer("empty.txt", []);
+        using var response = await Follow(await Ticket());
+        Assert.Equal((HttpStatusCode.OK, 0), (response.StatusCode, (await response.Content.ReadAsByteArrayAsync()).Length));
+        Assert.Equal("Sent to the phone: empty.txt", _server.Status);
+    }
+    [Theory]
+    [InlineData("a.txt", "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt")]
+    [InlineData("a\"\r\nX: 1.txt", "attachment; filename=\"a___X: 1.txt\"; filename*=UTF-8''a%22%0D%0AX%3A%201.txt")]
+    [InlineData("é'%.txt", "attachment; filename=\"_'_.txt\"; filename*=UTF-8''%C3%A9%27%25.txt")]
+    public void TheFileNameCannotBreakTheHeader(string name, string header) => Assert.Equal(header, PhoneDropPolicy.ContentDisposition(name));
     public async Task DisposeAsync() { await _server.StopAsync();_client.Dispose();if(Directory.Exists(_root))Directory.Delete(_root,true); }
 }

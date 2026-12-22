@@ -955,6 +955,30 @@
 
                             <!-- Dynamic Right Anchors: Pomodoro & Weather side-by-side without overlap -->
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,4,0">
+                                <!-- Muted microphone (only while it is muted); yields like the dots beside it -->
+                                <Viewbox x:Name="PillMicMuted" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="The microphone is muted">
+                                    <Viewbox.Style>
+                                        <Style TargetType="Viewbox">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsMicMutedIconVisible}" Value="True" />
+                                                        <Condition Binding="{Binding IsGamingSessionActive}" Value="False" />
+                                                        <Condition Binding="{Binding IsNotificationInMainPill}" Value="False" />
+                                                        <Condition Binding="{Binding IsHardwareNoticeVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsPrayerReminderVisible}" Value="False" />
+                                                        <Condition Binding="{Binding IsAudioWaveformVisible}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Viewbox.Style>
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3 M3 3l18 18" Stroke="{DynamicResource IslandRedBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                    </Canvas>
+                                </Viewbox>
                                 <!-- Live AI agent status dot: green when working, amber when waiting for input; yields to gaming, notices, prayer and waveform -->
                                 <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{Binding AiAgentStatusText}">
                                     <Ellipse.Style>

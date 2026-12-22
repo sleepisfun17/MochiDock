@@ -86,6 +86,22 @@ public partial class MainViewModel
         set { if (_audioSwitchHotkeyProblem == value) return; _audioSwitchHotkeyProblem = value; OnPropertyChanged(); }
     }
 
+    private string _micMuteHotkeyProblem = "";
+    /// <summary>Why the microphone shortcut is not active; empty when fine or off.</summary>
+    public string MicMuteHotkeyProblem
+    {
+        get => _micMuteHotkeyProblem;
+        set { if (_micMuteHotkeyProblem == value) return; _micMuteHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
+    private string _screenTextHotkeyProblem = "";
+    /// <summary>Why the shortcut for text from the screen is not active; empty when fine or off.</summary>
+    public string ScreenTextHotkeyProblem
+    {
+        get => _screenTextHotkeyProblem;
+        set { if (_screenTextHotkeyProblem == value) return; _screenTextHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
     private string _quickAddTaskHotkeyProblem = "";
     /// <summary>Why the quick-add task hotkey is not active (invalid text or taken by another application); empty when fine or off.</summary>
     public string QuickAddTaskHotkeyProblem

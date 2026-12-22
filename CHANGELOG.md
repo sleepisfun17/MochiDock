@@ -4,6 +4,22 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Currency converter:** type "5000 yen" in the FX rates card and see it in the other currencies of your pairs. "Rp 1.5 juta", "$12.50" and "5k yen to rupiah" work too. It uses the market rates already loaded, so the result is approximate.
+- **Text from the screen:** press a shortcut (off by default, Ctrl+Alt+C) or **Text from screen** in the Clipboard card, drag a box over anything, and its text is on the clipboard. It is read on this PC and the picture is not kept.
+- **Microphone shortcut:** mute and unmute the microphone from any app (off by default, Ctrl+Alt+M). While it is muted, however it was muted, the capsule shows a small red icon; Settings > Shortcuts > **Muted microphone icon** turns that off.
+- **Send files to your phone:** **Send to phone** on a file in the File shelf offers it on the Phone Drop page, to download over your Wi-Fi. Nothing is offered until you choose it, and stopping Phone Drop takes everything back.
+- **Timers:** buttons for the timers you use most, and **+1 min** and restart on every timer.
+
+### Changed
+
+- **Mic mute** in the Controls tab mutes both default microphones when Windows has a separate one for calls.
+
+### Fixed
+
+- The clock in the capsule was cut off when neither the weather nor the next prayer was shown beside it.
+
 ## [0.21.0]
 
 ### Added

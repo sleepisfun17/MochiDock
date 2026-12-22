@@ -7,8 +7,8 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
-/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): quick-add task, cycle audio output, toggle resolution and the
-/// window sizes. Each is a tick to turn it on and a box that records the keys pressed (<see cref="HotkeyCapture"/>). The dock
+/// The global keyboard shortcuts (the privacy screen one is on the Privacy page): quick-add task, text from the screen, microphone mute, cycle audio
+/// output, toggle resolution and the window sizes. Each is a tick to turn it on and a box that records the keys pressed (<see cref="HotkeyCapture"/>). The dock
 /// window registers them on <see cref="SettingsApply.Hotkey"/> and reports a key it could not get in the matching *Problem.
 /// </summary>
 public partial class ShortcutsSectionView : SettingsSectionBase
@@ -24,6 +24,17 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         QuickAddBox.Text = HotkeyCapture.Display(s.QuickAddTaskHotkey);
         QuickAddBox.IsEnabled = s.EnableQuickAddTaskHotkey;
         QuickAddRow.Validation = QuickAddValidation(vm);
+
+        ScreenTextCheck.IsChecked = s.EnableScreenTextHotkey;
+        ScreenTextBox.Text = HotkeyCapture.Display(s.ScreenTextHotkey);
+        ScreenTextBox.IsEnabled = s.EnableScreenTextHotkey;
+        ScreenTextRow.Validation = vm.ScreenTextHotkeyProblem;
+
+        MicCheck.IsChecked = s.EnableMicMuteHotkey;
+        MicBox.Text = HotkeyCapture.Display(s.MicMuteHotkey);
+        MicBox.IsEnabled = s.EnableMicMuteHotkey;
+        MicRow.Validation = vm.MicMuteHotkeyProblem;
+        MicIconCheck.IsChecked = s.ShowMicMutedIcon;
 
         AudioCheck.IsChecked = s.EnableAudioSwitchHotkey;
         AudioBox.Text = HotkeyCapture.Display(s.AudioSwitchHotkey);
@@ -49,21 +60,38 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     private void Toggle_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
-        bool quickAdd = QuickAddCheck.IsChecked == true,
+        bool quickAdd = QuickAddCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
              audio = AudioCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
         ViewModel.UpdateSettings(x =>
         {
             x.EnableQuickAddTaskHotkey = quickAdd;
+            x.EnableScreenTextHotkey = screenText;
+            x.EnableMicMuteHotkey = mic;
             x.EnableAudioSwitchHotkey = audio;
             x.EnableResolutionHotkey = resolution;
         }, SettingsApply.Hotkey);
     }
 
-    // ---- The four single shortcuts: record, then save when the keys changed ---------------------------------------------
+    private void MicIcon_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool show = MicIconCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.ShowMicMutedIcon = show, SettingsApply.CapsuleRefresh);
+    }
+
+    // ---- The single shortcuts: record, then save when the keys changed ---------------------------------------------
 
     private void QuickAddBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.QuickAddTaskHotkey = text, SettingsApply.Hotkey),
             ViewModel?.Settings.QuickAddTaskHotkey, problem => QuickAddRow.Validation = problem);
+
+    private void ScreenTextBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        Record(e, text => ViewModel!.UpdateSettings(x => x.ScreenTextHotkey = text, SettingsApply.Hotkey),
+            ViewModel?.Settings.ScreenTextHotkey, problem => ScreenTextRow.Validation = problem);
+
+    private void MicBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        Record(e, text => ViewModel!.UpdateSettings(x => x.MicMuteHotkey = text, SettingsApply.Hotkey),
+            ViewModel?.Settings.MicMuteHotkey, problem => MicRow.Validation = problem);
 
     private void AudioBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.AudioSwitchHotkey = text, SettingsApply.Hotkey),
@@ -85,6 +113,12 @@ public partial class ShortcutsSectionView : SettingsSectionBase
 
     private void QuickAddReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.QuickAddTaskHotkey = QuickAddTaskPolicy.DefaultHotkey, SettingsApply.Hotkey);
+
+    private void ScreenTextReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.ScreenTextHotkey = ScreenSelection.DefaultHotkey, SettingsApply.Hotkey);
+
+    private void MicReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.MicMuteHotkey = MicMute.DefaultHotkey, SettingsApply.Hotkey);
 
     private void AudioReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.AudioSwitchHotkey = AudioMixer.DefaultSwitchHotkey, SettingsApply.Hotkey);

@@ -27,7 +27,7 @@
                 <TextBlock Text=" (Drag files here)" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="4,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Start Phone Drop" IsEnabled="{Binding CanStartPhoneDrop}" Click="TogglePhoneDrop_Click" Margin="0" ToolTip="Upload files from your phone" />
+                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Start Phone Drop" IsEnabled="{Binding CanStartPhoneDrop}" Click="TogglePhoneDrop_Click" Margin="0" ToolTip="Send files between your phone and this PC" />
                 <Button Content="Clear" Click="ClearShelf_Click" Margin="8,0,0,0">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource IslandSecondaryButtonStyle}">
@@ -54,7 +54,7 @@
                 </DockPanel>
                 <TextBlock Text="{Binding PhoneDropStatus}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                 <TextBlock Text="{Binding PhoneDropState}" Style="{StaticResource CardSectionLabel}"/>
-                <TextBlock Text="Same Wi-Fi only. Copy the session link to your phone; approve each request here." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Same Wi-Fi only. Copy the session link to your phone; approve each upload here. Files marked Send to phone can be downloaded there." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
         <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" Padding="8" Margin="0,0,0,6">
@@ -77,6 +77,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Ext badge -->
@@ -90,11 +91,27 @@
                                     <TextBlock Text="{Binding FormattedSize}" Foreground="{DynamicResource IslandSecondaryInkBrush}" FontSize="{StaticResource IslandCaptionFontSize}" Margin="0,2,0,0" />
                                 </StackPanel>
 
+                                <!-- Offer it on the phone's page -->
+                                <Button Grid.Column="2" Click="ShareFile_Click" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource IslandSecondaryButtonStyle}">
+                                            <Setter Property="Content" Value="Send to phone"/>
+                                            <Setter Property="ToolTip" Value="Offer this file on the Phone Drop page, to download on your phone"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsShared}" Value="True">
+                                                    <Setter Property="Content" Value="✓ On phone page"/>
+                                                    <Setter Property="ToolTip" Value="Your phone can download this file while Phone Drop is running. Click to take it back."/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+
                                 <!-- Reveal in Explorer -->
-                                <Button Grid.Column="2" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Open" Click="OpenFile_Click" Margin="4,0" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Open" Click="OpenFile_Click" Margin="4,0" VerticalAlignment="Center" />
 
                                 <!-- Remove -->
-                                <Button Grid.Column="3" Style="{StaticResource IslandIconButton}" Content="✕" Click="RemoveFile_Click" ToolTip="Remove from shelf" AutomationProperties.Name="Remove from shelf" VerticalAlignment="Center" />
+                                <Button Grid.Column="4" Style="{StaticResource IslandIconButton}" Content="✕" Click="RemoveFile_Click" ToolTip="Remove from shelf" AutomationProperties.Name="Remove from shelf" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
                     </DataTemplate>

@@ -57,6 +57,8 @@ public partial class MainWindow : Window
     private const int HOTKEY_ID_PRIVACY_SCREEN = 9004;
     private const int HOTKEY_ID_AUDIO_SWITCH = 9005;
     private const int HOTKEY_ID_QUICK_ADD_TASK = 9006;
+    private const int HOTKEY_ID_MIC_MUTE = 9007;
+    private const int HOTKEY_ID_SCREEN_TEXT = 9008;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -98,6 +100,7 @@ public partial class MainWindow : Window
     private MochiDock.Services.TaskbarReadoutWidget? _batteryWidget;   // the taskbar readout (blocks beside the tray; named for the device batteries it started as)
     private MochiDock.Views.DesktopCompanionWindow? _companionWindow;
     private readonly MochiDock.Services.PrivacyScreenController _privacyScreen = new();
+    private readonly MochiDock.Services.ScreenAreaPicker _screenArea = new();
     private readonly DispatcherTimer _takeoverTimeoutTimer;
     private DateTime _takeoverStart = DateTime.MinValue;
     private AppSettings _settings;
@@ -410,6 +413,8 @@ public partial class MainWindow : Window
                 ApplyPrivacyScreenHotkey();
                 ApplyAudioSwitchHotkey();
                 ApplyQuickAddTaskHotkey();
+                ApplyMicMuteHotkey();
+                ApplyScreenTextHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
             }
@@ -427,6 +432,7 @@ public partial class MainWindow : Window
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
 
+        _viewModel.ScreenTextRequested += () => CopyTextFromScreen(closeDockFirst: true);
         _viewModel.ExcludeFromScreenCaptureChanged += ApplyScreenCaptureAffinity;
         ApplyScreenCaptureAffinity(_viewModel.ExcludeFromScreenCapture);
 
@@ -458,6 +464,8 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        _screenArea.Dispose();
+        _viewModel.StopMicrophone();
         App.CloseSettingsWindow(); // commit pending edits before the final flush below
         if (_hwndSource != null)
         {
@@ -470,6 +478,8 @@ public partial class MainWindow : Window
                     UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_AUDIO_SWITCH);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_QUICK_ADD_TASK);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_MIC_MUTE);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_SCREEN_TEXT);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_SCRIPT);
                     UnregisterWindowSizeShortcuts(h.Handle);
                 }
@@ -693,7 +703,7 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.IsAiAgentWorking) or nameof(MainViewModel.IsAiAgentWaiting))
+        if (e.PropertyName is nameof(MainViewModel.IsAiAgentWorking) or nameof(MainViewModel.IsAiAgentWaiting) or nameof(MainViewModel.IsMicMutedIconVisible))
             UpdateCompactPillWidth();
         if (e.PropertyName == nameof(MainViewModel.HeaderTabOrder))
             ApplyHeaderTabOrder();
@@ -915,6 +925,16 @@ public partial class MainWindow : Window
             handled = true;
             OpenQuickAddTask();
         }
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_MIC_MUTE)
+        {
+            handled = true;
+            ToggleMicrophone();
+        }
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_SCREEN_TEXT)
+        {
+            handled = true;
+            CopyTextFromScreen();
+        }
         else if (msg == WM_HOTKEY && wp == HOTKEY_ID_SCRIPT)
         {
             handled = true;
@@ -985,58 +1005,64 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
 
-    private void ApplyAudioSwitchHotkey()
+    private void ApplyAudioSwitchHotkey() => ApplyHotkey(HOTKEY_ID_AUDIO_SWITCH, _viewModel.Settings.EnableAudioSwitchHotkey,
+        _viewModel.Settings.AudioSwitchHotkey, MochiDock.Core.AudioMixer.DefaultSwitchHotkey, problem => _viewModel.AudioSwitchHotkeyProblem = problem);
+    private void ApplyQuickAddTaskHotkey() => ApplyHotkey(HOTKEY_ID_QUICK_ADD_TASK, _viewModel.Settings.EnableQuickAddTaskHotkey,
+        _viewModel.Settings.QuickAddTaskHotkey, MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey, problem => _viewModel.QuickAddTaskHotkeyProblem = problem);
+    private void ApplyMicMuteHotkey() => ApplyHotkey(HOTKEY_ID_MIC_MUTE, _viewModel.Settings.EnableMicMuteHotkey,
+        _viewModel.Settings.MicMuteHotkey, MochiDock.Core.MicMute.DefaultHotkey, problem => _viewModel.MicMuteHotkeyProblem = problem);
+    private void ApplyScreenTextHotkey() => ApplyHotkey(HOTKEY_ID_SCREEN_TEXT, _viewModel.Settings.EnableScreenTextHotkey,
+        _viewModel.Settings.ScreenTextHotkey, MochiDock.Core.ScreenSelection.DefaultHotkey, problem => _viewModel.ScreenTextHotkeyProblem = problem);
+
+    // Registers, moves or removes one optional global hotkey to match the current settings; safe to call repeatedly.
+    private void ApplyHotkey(int id, bool enabled, string keys, string defaultKeys, Action<string> showProblem)
     {
         try
         {
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd == IntPtr.Zero) return;
-            UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
-            var settings = _viewModel.Settings;
-            if (!settings.EnableAudioSwitchHotkey) { _viewModel.AudioSwitchHotkeyProblem = ""; return; }
+            UnregisterHotKey(hwnd, id);
+            if (!enabled) { showProblem(""); return; }
 
             string? problem = null;
-            if (!MochiDock.Core.HotkeyParser.TryParse(settings.AudioSwitchHotkey, out var hotkey, out string? parseError))
+            if (!MochiDock.Core.HotkeyParser.TryParse(keys, out var hotkey, out string? parseError))
             {
-                MochiDock.Core.HotkeyParser.TryParse(MochiDock.Core.AudioMixer.DefaultSwitchHotkey, out hotkey, out _);
+                // A damaged value falls back to the default so the feature keeps working.
+                MochiDock.Core.HotkeyParser.TryParse(defaultKeys, out hotkey, out _);
                 problem = parseError + " Using " + hotkey.Text + ".";
             }
-            if (!RegisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
+            if (!RegisterHotKey(hwnd, id, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
             {
                 problem = hotkey.Text + " is already used by another application. Choose a different shortcut.";
                 MochiDock.Services.AppLog.Warn("Window", new InvalidOperationException(problem));
             }
-            _viewModel.AudioSwitchHotkeyProblem = problem ?? "";
+            showProblem(problem ?? "");
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
     }
 
-    // Registers, moves or removes the quick-add task hotkey to match the current settings; safe to call repeatedly.
-    private void ApplyQuickAddTaskHotkey()
+    private void ToggleMicrophone() => MochiDock.Services.UiAsync.Fire(async () =>
     {
-        try
-        {
-            IntPtr hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd == IntPtr.Zero) return;
-            UnregisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK);
-            var settings = _viewModel.Settings;
-            if (!settings.EnableQuickAddTaskHotkey) { _viewModel.QuickAddTaskHotkeyProblem = ""; return; }
+        string message = await _viewModel.ToggleMicrophoneAsync();
+        ShowResolutionNotice(message, icon: message == MochiDock.Core.MicMute.NoticeText(true) ? MicOffNoticeGeometry : MicNoticeGeometry);
+    }, "Microphone");
 
-            string? problem = null;
-            if (!MochiDock.Core.HotkeyParser.TryParse(settings.QuickAddTaskHotkey, out var hotkey, out string? parseError))
-            {
-                MochiDock.Core.HotkeyParser.TryParse(MochiDock.Core.QuickAddTaskPolicy.DefaultHotkey, out hotkey, out _);
-                problem = parseError + " Using " + hotkey.Text + ".";
-            }
-            if (!RegisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK, hotkey.Modifiers | MOD_NOREPEAT, hotkey.VirtualKey))
-            {
-                problem = hotkey.Text + " is already used by another application. Choose a different shortcut.";
-                MochiDock.Services.AppLog.Warn("Window", new InvalidOperationException(problem));
-            }
-            _viewModel.QuickAddTaskHotkeyProblem = problem ?? "";
+    // Shows a still picture of every display to drag a box on; pressing the shortcut again stops it. The text goes to the clipboard.
+    private void CopyTextFromScreen(bool closeDockFirst = false) => MochiDock.Services.UiAsync.Fire(async () =>
+    {
+        if (_screenArea.IsOpen) { _screenArea.Cancel(); return; }
+        if (_privacyScreen.IsActive) return;
+        if (closeDockFirst && _viewModel.IsExpanded)
+        {
+            // Out of the picture: the dock covers part of the screen until it has closed.
+            _viewModel.IsExpanded = false;
+            await Task.Delay(450);
+            if (_windowClosed) return;
         }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
-    }
+        if (await _screenArea.PickAsync(_viewModel.CapsuleTheme) is not { } png || _windowClosed) return;
+        var (_, message) = await _viewModel.CopyTextFromPictureAsync(png);
+        ShowResolutionNotice(message, icon: TextNoticeGeometry);
+    }, "ScreenText");
 
     // The quick-add hotkey: open Today with the task box focused. A hotkey press lets this process take the foreground,
     // so Activate gives the dock keyboard focus; the Today card then focuses its task box (IsTaskInputFocusRequested).
@@ -1065,12 +1091,16 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
                 UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
                 UnregisterHotKey(hwnd, HOTKEY_ID_QUICK_ADD_TASK);
+                UnregisterHotKey(hwnd, HOTKEY_ID_MIC_MUTE);
+                UnregisterHotKey(hwnd, HOTKEY_ID_SCREEN_TEXT);
                 UnregisterWindowSizeShortcuts(hwnd);
             }
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
             ApplyAudioSwitchHotkey();
             ApplyQuickAddTaskHotkey();
+            ApplyMicMuteHotkey();
+            ApplyScreenTextHotkey();
             ApplyWindowSizeShortcuts();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
@@ -1232,6 +1262,11 @@ public partial class MainWindow : Window
     private static readonly System.Windows.Media.Geometry AudioNoticeGeometry = FreezeNoticeGeometry(
         "M3,9V15H7L12,20V4L7,9H3ZM16.5,12C16.5,10.23,15.48,8.71,14,7.97V16.02C15.48,15.29,16.5,13.77,16.5,12ZM14,3.23V5.29C16.89,6.15,19,8.83,19,12C19,15.17,16.89,17.85,14,18.71V20.77C18.01,19.86,21,16.28,21,12C21,7.72,18.01,4.14,14,3.23Z");
 
+    private const string MicShape = "M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14ZM19,11H17A5,5 0 0,1 7,11H5A7,7 0 0,0 11,17.9V21H13V17.9A7,7 0 0,0 19,11Z";
+    private static readonly System.Windows.Media.Geometry MicNoticeGeometry = FreezeNoticeGeometry(MicShape);
+    private static readonly System.Windows.Media.Geometry MicOffNoticeGeometry = FreezeNoticeGeometry("F1 " + MicShape + "M3.3,3.3L4.7,1.9L21.7,18.9L20.3,20.3Z");
+    private static readonly System.Windows.Media.Geometry TextNoticeGeometry = FreezeNoticeGeometry("M4,4H20V8H18V6H13V18H15V20H9V18H11V6H6V8H4Z");
+
     private static System.Windows.Media.Geometry FreezeNoticeGeometry(string data)
     {
         var g = System.Windows.Media.Geometry.Parse(data);
@@ -1239,13 +1274,13 @@ public partial class MainWindow : Window
         return g;
     }
 
-    public void ShowResolutionNotice(string message, bool isAudio = false)
+    public void ShowResolutionNotice(string message, bool isAudio = false, System.Windows.Media.Geometry? icon = null)
     {
         if (_windowClosed) return;
 
         PositionWindow();
 
-        CapsuleResolutionIcon.Data = isAudio ? AudioNoticeGeometry : MonitorNoticeGeometry;
+        CapsuleResolutionIcon.Data = icon ?? (isAudio ? AudioNoticeGeometry : MonitorNoticeGeometry);
         CapsuleResolutionText.Text = message;
         double targetW = MeasureResolutionNoticeWidth(message);
         _lastResolutionNoticeWidth = targetW;

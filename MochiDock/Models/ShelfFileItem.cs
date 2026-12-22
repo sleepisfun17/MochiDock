@@ -1,10 +1,20 @@
 using System;
+using System.ComponentModel;
 using System.IO;
 
 namespace MochiDock.Models;
 
-public class ShelfFileItem
+public class ShelfFileItem : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private bool _isShared;
+    /// <summary>The phone may download this file while Phone Drop runs. Off for every new file and after Phone Drop stops.</summary>
+    public bool IsShared
+    {
+        get => _isShared;
+        set { if (_isShared == value) return; _isShared = value; PropertyChanged?.Invoke(this, new(nameof(IsShared))); }
+    }
+
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string FilePath { get; set; } = "";
     public string FileName => Path.GetFileName(FilePath);
