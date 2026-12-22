@@ -14,6 +14,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Changed
 
+- **Clipboard card:** pinned items have a tinted background without a strong border, and the item under the pointer gets the border. It was the other way around for pinned items.
 - **Mic mute** in the Controls tab mutes both default microphones when Windows has a separate one for calls.
 
 ### Fixed

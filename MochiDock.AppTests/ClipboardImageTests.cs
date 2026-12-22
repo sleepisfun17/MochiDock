@@ -113,6 +113,22 @@ public sealed class ClipboardImageTests(WpfFixture wpf)
         }
     });
 
+    [Theory]
+    [InlineData(ThemePolicy.Default)]
+    [InlineData(ThemePolicy.Matcha)]
+    public void APinnedItemIsTintedAndKeepsTheQuietBorder(string theme) => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), theme);
+        var card = new ClipboardCardView();
+        ((ItemsControl)card.FindName("ItemsList")).ItemsSource = new[] { new ClipboardHistoryItem { Text = "Pinned text", IsPinned = true }, new ClipboardHistoryItem { Text = "Other text" } };
+        CardPicture.Render(card, 360 - 36, "clipboard-pinned-" + theme);
+        var rows = CardPicture.Descendants(card).OfType<Border>().Where(b => b.Name == "ItemBorder").ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(rows[1].BorderBrush.ToString(), rows[0].BorderBrush.ToString());
+        Assert.NotEqual(rows[1].Background.ToString(), rows[0].Background.ToString());
+    });
+
     [Fact]
     public async Task WindowsReadsTheTextInAPicture()
     {

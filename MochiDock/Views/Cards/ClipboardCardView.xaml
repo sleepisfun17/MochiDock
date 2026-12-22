@@ -55,12 +55,12 @@
                                         <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
                                         <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
                                         <Style.Triggers>
+                                            <!-- Pinned is a quiet tint; the strong border always means "under the pointer". -->
                                             <DataTrigger Binding="{Binding IsPinned}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource IslandSelectionFillBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}" />
                                             </DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandChipBorderBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsKeyboardFocused" Value="True">
                                                 <Setter Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}" />
