@@ -46,6 +46,34 @@ public sealed class SettingsLayoutTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void ACheckboxBesideAnotherControlIsLevelWithIt() => wpf.Run(() =>
+    {
+        Load();
+        var problems = new List<string>();
+        int rows = 0;
+        foreach (var type in typeof(SettingRow).Assembly.GetTypes().Where(t => t.Namespace == "MochiDock.Views.Settings.Sections" && typeof(FrameworkElement).IsAssignableFrom(t) && !t.IsAbstract))
+        {
+            var view = (FrameworkElement)Activator.CreateInstance(type)!;
+            Layout(view, 1200);
+            foreach (var expander in Descendants(view).OfType<Expander>().ToList()) expander.IsExpanded = true;
+            Layout(view, 1200);
+            foreach (var row in Descendants(view).OfType<SettingRow>().Where(r => r.Content is StackPanel { Orientation: System.Windows.Controls.Orientation.Horizontal }))
+            {
+                var controls = ((StackPanel)row.Content).Children.OfType<System.Windows.Controls.Control>().Where(c => c.ActualHeight > 0).ToList();
+                if (controls.Count < 2 || controls[0] is not System.Windows.Controls.CheckBox check) continue;
+                rows++;
+                double Middle(FrameworkElement e) => e.TranslatePoint(new Point(0, e.ActualHeight / 2), row).Y;
+                double off = Middle(check) - Middle(controls[1]);
+                if (Math.Abs(off) > 1) problems.Add($"{type.Name} '{row.Label}': the checkbox is {off:0.#} off");
+                double gap = controls[1].TranslatePoint(default, row).X - check.TranslatePoint(new Point(check.ActualWidth, 0), row).X;
+                if (gap is < 8 or > 14) problems.Add($"{type.Name} '{row.Label}': the gap is {gap:0.#}");
+            }
+        }
+        Assert.True(rows >= 8, $"only {rows} rows were checked");
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    });
+
+    [Fact]
     public void QuickSettingsRowsShareOneLeftEdgeAndFitTheirControls() => wpf.Run(() =>
     {
         Load();

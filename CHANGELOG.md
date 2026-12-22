@@ -4,6 +4,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-23
+
+### Fixed
+
+- **Settings > Hardware & Power:** the checkboxes for "Low disk space" and "Keep a 24-hour history" now line up with the control beside them, with the same spacing as on the other pages.
+- **Settings > Updates & Data:** the update buttons now reach the right edge like the other rows.
+
 ## [0.24.0] - 2026-12-23
 
 ### Added

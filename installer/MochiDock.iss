@@ -4,7 +4,7 @@
 ; Optional Downloads tools: put ffmpeg.exe and/or yt-dlp.exe in installer\redist before compiling.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.24.0"
+  #define MyAppVersion "0.24.1"
 #endif
 #define MyAppName "MochiDock"
 #define MyAppExe "MochiDock.exe"

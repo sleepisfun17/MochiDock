@@ -16,8 +16,8 @@
                 </s:SettingRow>
                 <s:SettingRow Label="Low disk space" Description="Show a notice when a drive has less free space than this, at most once a day for each drive. On a small drive, a tenth of its size counts instead.">
                     <StackPanel Orientation="Horizontal">
-                        <CheckBox IsChecked="{Binding LowDiskNotice, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center" AutomationProperties.Name="Low disk space"/>
-                        <ComboBox x:Name="LowDiskCombo" Style="{StaticResource ModernDarkComboBox}" Width="100" Margin="12,0,0,0" IsEnabled="{Binding LowDiskNotice}" SelectionChanged="LowDisk_Changed" AutomationProperties.Name="Free space limit"/>
+                        <CheckBox IsChecked="{Binding LowDiskNotice, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Low disk space"/>
+                        <ComboBox x:Name="LowDiskCombo" Style="{StaticResource ModernDarkComboBox}" Width="100" Margin="0" IsEnabled="{Binding LowDiskNotice}" SelectionChanged="LowDisk_Changed" AutomationProperties.Name="Free space limit"/>
                     </StackPanel>
                 </s:SettingRow>
                 <s:SettingRow Label="CPU temperature" Description="Orange colors the gaming readout. Red colors it red and triggers CPU temperature alerts and taskbar warnings (measured readings only; needs PawnIO).">
@@ -83,8 +83,8 @@
                 </s:SettingRow>
                 <s:SettingRow x:Name="HistoryRow" Label="Keep a 24-hour history" Description="Records CPU and GPU load and temperature and memory once every 15 seconds (one point a minute) for the Stats charts' 24 h view. Paused while the PC is locked or the screen is off. Kept on this PC only, in StatsHistory.json.">
                     <StackPanel Orientation="Horizontal">
-                        <CheckBox IsChecked="{Binding RecordStatsHistory, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center"/>
-                        <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearHistory_Click" Margin="12,0,0,0"/>
+                        <CheckBox IsChecked="{Binding RecordStatsHistory, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearHistory_Click" Margin="0"/>
                     </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>
