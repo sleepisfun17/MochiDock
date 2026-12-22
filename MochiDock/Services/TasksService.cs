@@ -47,6 +47,8 @@ public class TasksService
         var result = AtomicJsonStore.Load(TasksPath, () => new List<TodoTaskItem>());
         Tasks.Clear();
         foreach (var item in result.Value) Tasks.Add(item);
+        // An empty list is not worth a copy, and would push out the ones that still hold tasks.
+        if (result.Status == JsonLoadStatus.Loaded && Tasks.Count > 0) DailyBackup.Run(TasksPath, MochiDock.Core.DailyBackupPolicy.Tasks);
     }
     public void SaveTasks()
     {
@@ -199,10 +201,38 @@ public class TasksService
         SaveTasks();
     }
 
-    public void DeleteTask(TodoTaskItem task)
+    // What the last delete or clear took out, with its place in the list, for UndoRemoval.
+    private List<(int Index, TodoTaskItem Task)> _removed = new();
+
+    public void DeleteTask(TodoTaskItem task) => _removed = Remove(t => ReferenceEquals(t, task));
+
+    /// <summary>Removes every finished task and returns how many there were.</summary>
+    public int ClearFinished()
     {
-        Tasks.Remove(task);
-        SaveTasks();
+        _removed = Remove(t => t.IsCompleted);
+        return _removed.Count;
+    }
+
+    /// <summary>Puts back what the last <see cref="DeleteTask"/> or <see cref="ClearFinished"/> removed, repeats included. Works once.</summary>
+    public void UndoRemoval()
+    {
+        var back = _removed;
+        _removed = new();
+        foreach (var (index, task) in back)
+            if (Tasks.All(t => t.Id != task.Id)) Tasks.Insert(Math.Min(index, Tasks.Count), task);
+        if (back.Count > 0) SaveTasks();
+    }
+
+    /// <summary>The optional cleanup: removes tasks finished at least <paramref name="days"/> days ago. 0 keeps them all.</summary>
+    public void RemoveOldFinished(int days, DateTime today) =>
+        Remove(t => t.IsCompleted && MochiDock.Core.FinishedTasks.IsOld(t.CompletedAt, t.DueTime, t.CreatedAt, days, today));
+
+    private List<(int Index, TodoTaskItem Task)> Remove(Func<TodoTaskItem, bool> match)
+    {
+        var removed = Tasks.Select((task, index) => (index, task)).Where(x => match(x.task)).ToList();
+        for (int i = removed.Count - 1; i >= 0; i--) Tasks.RemoveAt(removed[i].index);
+        if (removed.Count > 0) SaveTasks();
+        return removed;
     }
 
     public TodoTaskItem? GetNextUpcomingTask()

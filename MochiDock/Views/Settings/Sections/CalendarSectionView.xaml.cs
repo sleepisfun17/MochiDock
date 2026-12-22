@@ -59,6 +59,7 @@ public partial class CalendarSectionView : SettingsSectionBase
         {
             LoadReminders(ViewModel.Settings);
             LoadPrimaryHoliday(ViewModel.Settings);
+            FinishedTasksCombo.SelectedIndex = Math.Max(0, FinishedTasks.DayChoices.ToList().IndexOf(ViewModel.Settings.RemoveFinishedTasksAfterDays));
         }
     }
 
@@ -123,6 +124,14 @@ public partial class CalendarSectionView : SettingsSectionBase
         OverdueCheck.IsEnabled = settings.EnableAgendaReminders;
         foreach (ComboBoxItem item in HiddenFallbackCombo.Items)
             if ((item.Tag as string) == ReminderFallbackPolicy.NormalizeMode(settings.HiddenReminderFallback)) { HiddenFallbackCombo.SelectedItem = item; break; }
+    }
+
+    // The combo lists FinishedTasks.DayChoices in the same order.
+    private void FinishedTasks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null || FinishedTasksCombo.SelectedIndex < 0) return;
+        int days = FinishedTasks.DayChoices[FinishedTasksCombo.SelectedIndex];
+        if (days != ViewModel.Settings.RemoveFinishedTasksAfterDays) ViewModel.UpdateSettings(x => x.RemoveFinishedTasksAfterDays = days);
     }
 
     private void SelectLead(int minutes)

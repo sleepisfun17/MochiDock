@@ -24,7 +24,7 @@ public static class SettingsService
         // A fresh install has no Tasks tab to migrate, so Today stays off like the other optional tabs.
         bool fresh = !File.Exists(SettingsPath);
         var result=AtomicJsonStore.Load(SettingsPath, () => new AppSettings { TasksTabMerged = fresh, WhatsAppOptInMigrated = fresh, TaskbarItemsMigrated = fresh, TempThresholdsMigrated = fresh });
-        if(result.Status==JsonLoadStatus.Loaded) BackUpDaily();
+        if(result.Status==JsonLoadStatus.Loaded) DailyBackup.Run(SettingsPath, MochiDock.Core.DailyBackupPolicy.Settings);
         var loaded=result.Value;
         Prepare(loaded, strict: false, HasGowaSession());
         // The WhatsApp webhook token is created once and kept, so a shared GOWA server's webhook URL stays valid across restarts.
@@ -37,23 +37,6 @@ public static class SettingsService
         }
         if (needsSave && result.CanWrite) { Save(loaded); FlushAsync().GetAwaiter().GetResult(); }
         return loaded;
-    }
-
-    /// <summary>
-    /// Copies a settings file that loaded cleanly to settings.backup-yyyyMMdd.json once a day and keeps the newest three, so a file
-    /// that was overwritten by mistake can be restored by hand. Best effort: a failure is logged and never stops the app.
-    /// </summary>
-    private static void BackUpDaily()
-    {
-        try
-        {
-            string folder = Path.GetDirectoryName(SettingsPath)!;
-            string today = Path.Combine(folder, MochiDock.Core.SettingsBackupPolicy.FileName(DateTime.Now));
-            if (!File.Exists(today)) File.Copy(SettingsPath, today);
-            var names = Directory.EnumerateFiles(folder, "settings.backup-*.json").Select(Path.GetFileName).OfType<string>();
-            foreach (var old in MochiDock.Core.SettingsBackupPolicy.ToDelete(names)) File.Delete(Path.Combine(folder, old));
-        }
-        catch (Exception ex) { AppLog.Warn("Settings", ex); }
     }
 
     /// <summary>True when this PC holds local GOWA session data, i.e. a WhatsApp device was linked here before.</summary>

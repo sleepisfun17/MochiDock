@@ -196,6 +196,15 @@
 
                 <!-- Row 4: Quick add (or inline edit) and time chips -->
                 <StackPanel Grid.Row="4">
+                    <!-- For a few seconds after deleting a task or clearing the finished ones -->
+                    <Grid x:Name="UndoBanner" Visibility="Collapsed" Margin="0,0,0,4" Background="Transparent" MouseLeave="UndoBanner_MouseLeave">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="UndoBannerText" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                        <Button x:Name="UndoButton" Grid.Column="1" Content="Undo" Click="Undo_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="8,0,0,0"/>
+                    </Grid>
                     <Grid x:Name="EditBanner" Visibility="Collapsed" Margin="0,0,0,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

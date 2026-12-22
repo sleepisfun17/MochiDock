@@ -78,6 +78,19 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Tasks" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Remove finished tasks" Description="Checked at startup and once a day. To clear them now, right-click a task in the Today card and choose Clear finished tasks.">
+                    <ComboBox x:Name="FinishedTasksCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="FinishedTasks_SelectionChanged" AutomationProperties.Name="Remove finished tasks">
+                        <ComboBoxItem Content="Never"/>
+                        <ComboBoxItem Content="After a week"/>
+                        <ComboBoxItem Content="After 30 days"/>
+                        <ComboBoxItem Content="After 90 days"/>
+                    </ComboBox>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Reminders" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

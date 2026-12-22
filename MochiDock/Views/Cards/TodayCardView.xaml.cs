@@ -55,6 +55,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private MainViewModel? _owner;
     private Models.TodoTaskItem? _editingTask;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly DispatcherTimer _undoTimer = new() { Interval = TimeSpan.FromSeconds(8) };
+    private bool _bulkChange;
 
     public TodayCardView()
     {
@@ -71,6 +73,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             else Stop(this, new RoutedEventArgs());
         };
         _timer.Tick += Tick;
+        _undoTimer.Tick += (_, _) => { if (UndoBanner.IsMouseOver || UndoButton.IsKeyboardFocused) return; HideUndo(); };
     }
 
     private void Start(object s, RoutedEventArgs e)
@@ -113,6 +116,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         foreach (var t in _subscriptions) t.PropertyChanged -= TaskChanged;
         _subscriptions.Clear();
         CancelEdit(rerender: false);
+        HideUndo();
         _owner = null;
     }
 
@@ -155,7 +159,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         if (TaskSubmitButton != null)
             TaskSubmitButton.IsEnabled = !string.IsNullOrWhiteSpace(TaskInputBox.Text);
     }
-    private void Changed(object? s, NotifyCollectionChangedEventArgs e) => Render();
+    private void Changed(object? s, NotifyCollectionChangedEventArgs e) { if (!_bulkChange) Render(); }
     private void TaskChanged(object? s, PropertyChangedEventArgs e) => Render();
 
     private void Previous(object s, RoutedEventArgs e)
@@ -264,6 +268,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
     private void BeginEditTask(Models.TodoTaskItem task)
     {
         _editingTask = task;
+        HideUndo();
         if (_owner != null) _owner.IsEditingInDock = true;
         TaskInputBox.Text = TaskRepeatInput.FormatForEdit(task.Title, task.DueTime, task.AllDay, task.IsCompleted ? null : task.Repeat);
         TaskSubmitButton.Content = "Save";
@@ -272,6 +277,59 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         Render();
         TaskInputBox.Focus();
         TaskInputBox.SelectAll();
+    }
+
+    private void DeleteTask(Models.TodoTaskItem task)
+    {
+        if (_owner == null) return;
+        if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
+        _owner.DeleteTask(task);
+        ShowUndo($"Deleted \u201C{task.Title}\u201D");
+    }
+
+    private void ClearFinishedTasks()
+    {
+        if (_owner is not { } owner) return;
+        int count = 0;
+        ChangeMany(() => count = owner.ClearFinishedTasks());
+        if (count > 0) ShowUndo(count == 1 ? "Cleared 1 finished task" : $"Cleared {count} finished tasks");
+    }
+
+    // Many tasks at once: draw the card once at the end, not after each of them.
+    private void ChangeMany(Action change)
+    {
+        _bulkChange = true;
+        try { change(); }
+        finally { _bulkChange = false; }
+        Render();
+    }
+
+    private void ShowUndo(string text)
+    {
+        UndoBannerText.Text = text;
+        UndoBanner.Visibility = Visibility.Visible;
+        _undoTimer.Stop();
+        _undoTimer.Start();
+    }
+
+    private void HideUndo()
+    {
+        _undoTimer.Stop();
+        UndoBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        HideUndo();
+        if (_owner is { } owner) ChangeMany(owner.UndoTaskRemoval);
+    }
+
+    // Reading the line keeps it; it gets its full time again once the pointer leaves.
+    private void UndoBanner_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_undoTimer.IsEnabled) return;
+        _undoTimer.Stop();
+        _undoTimer.Start();
     }
 
     private void UpdateEditBanner()
@@ -886,12 +944,16 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
         menu.Items.Add(new Separator { Style = sepStyle });
         var deleteItem = new MenuItem { Header = task.RepeatText.Length > 0 ? "Delete repeating task" : "Delete task", Style = itemStyle };
-        deleteItem.Click += (_, _) =>
-        {
-            if (ReferenceEquals(task, _editingTask)) CancelEdit(rerender: false);
-            _owner?.DeleteTask(task);
-        };
+        deleteItem.Click += (_, _) => DeleteTask(task);
         menu.Items.Add(deleteItem);
+
+        int finished = _owner?.Tasks.Count(t => t.IsCompleted) ?? 0;
+        if (finished > 0)
+        {
+            var clearItem = new MenuItem { Header = $"Clear finished tasks ({finished})", Style = itemStyle };
+            clearItem.Click += (_, _) => ClearFinishedTasks();
+            menu.Items.Add(clearItem);
+        }
 
         menu.IsOpen = true;
     }

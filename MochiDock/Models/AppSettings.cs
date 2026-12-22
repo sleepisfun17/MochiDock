@@ -393,6 +393,8 @@ public class AppSettings
     public string PrimaryHolidayCountry { get; set; } = "both";
     /// <summary>Indonesia's joint leave (cuti bersama) counts as a day off; off because employers may choose not to give it.</summary>
     public bool CountJointLeaveAsDayOff { get; set; } = false;
+    /// <summary>Days after which finished tasks are removed; 0 keeps them.</summary>
+    public int RemoveFinishedTasksAfterDays { get; set; }
     public bool WeekStartsOnMonday { get; set; } = false;
     public bool DownloadAudioFormat { get; set; } = false;
     public string DownloadDirectory { get; set; } = "";
@@ -608,6 +610,7 @@ public class AppSettings
         PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
         PrayerSoundMode ??= "Tone";
         ImsakReminderMinutes = MochiDock.Core.RamadanClock.NormalizeReminder(ImsakReminderMinutes);
+        RemoveFinishedTasksAfterDays = MochiDock.Core.FinishedTasks.NormalizeDays(RemoveFinishedTasksAfterDays);
         PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);

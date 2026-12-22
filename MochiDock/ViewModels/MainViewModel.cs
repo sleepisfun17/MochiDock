@@ -345,6 +345,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 _lastClockMinute = nowMinute;
                 CheckFastingReminder();   // once a minute
                 CheckImsakReminder();
+                RemoveOldFinishedTasks();
                 OnPropertyChanged(nameof(CurrentTimeText));
                 OnPropertyChanged(nameof(CurrentDateText));
                 OnPropertyChanged(nameof(HeaderDateTimeText));
@@ -1277,6 +1278,28 @@ public partial class MainViewModel : INotifyPropertyChanged
         _tasksService.DeleteTask(task);
         UpdateOverdueMood();
         UpdateDayFace(force: true);
+    }
+    public int ClearFinishedTasks()
+    {
+        int count = _tasksService.ClearFinished();
+        UpdateDayFace(force: true);
+        return count;
+    }
+    /// <summary>Puts back the task just deleted, or the finished tasks just cleared.</summary>
+    public void UndoTaskRemoval()
+    {
+        _tasksService.UndoRemoval();
+        UpdateOverdueMood();
+        UpdateDayFace(force: true);
+    }
+
+    private DateTime _finishedTasksDay;
+    // Once per start and day, so choosing a period in Settings removes nothing on the spot.
+    private void RemoveOldFinishedTasks()
+    {
+        if (_finishedTasksDay == DateTime.Today) return;
+        _finishedTasksDay = DateTime.Today;
+        _tasksService.RemoveOldFinished(_settings.RemoveFinishedTasksAfterDays, DateTime.Today);
     }
 
     public void AddShelfFile(string path) => _fileShelfService.AddFile(path);
