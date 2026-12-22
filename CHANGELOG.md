@@ -4,6 +4,20 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Repeating tasks:** type "Gym every Monday 19:00", "Medicine every day" or "Pay rent every month on the 25th" (or in Indonesian, "setiap hari Senin") in the Today card, or pick **Repeat** in a task's `⋯` menu. Ticking one off adds the next on its schedule, missed ones come back once instead of piling up, and **Skip** moves on without ticking. Snoozing or moving one does not shift the later ones.
+- **Ramadan countdown:** with the fasting tracker on, the Prayer card counts down to iftar or imsak on Ramadan days, and the next-prayer badge beside the clock shows it in the last 30 minutes. An optional **Imsak reminder** (Settings > Weather & Prayer, off by default) shows a notice and plays the prayer tone 15 to 90 minutes before, even in quiet hours.
+- **AI usage history:** **Usage history** on a tool in the AI usage card opens a chart of its 5-hour and weekly limits over the last 24 hours, 7 days or 30 days, with weekly resets and the times a limit was used up.
+
+### Changed
+
+- **Notification access** is followed while MochiDock runs: after you allow it in Windows Settings, Discord and other apps should connect within a few seconds without a restart.
+
+### Fixed
+
+- Turning notification access off in Windows no longer clears the Discord messages shown in the dock as if they had been read.
+
 ## [0.16.0]
 
 ### Added
