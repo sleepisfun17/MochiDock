@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][ValidateSet('hover', 'tour', 'theme', 'mascot')][string]$Clip,
       [string]$RawDir = (Join-Path $env:TEMP 'mochidock-capture'),
-      [string]$OutDir = (Join-Path $PSScriptRoot '..\..\docs\media'))
+      [string]$OutDir = (Join-Path $PSScriptRoot '..\..\promo\clips'))
 # Records a short clip of the running dock with ffmpeg gdigrab while driving it, then converts it to a GIF. Needs an ELEVATED shell and
 # the backdrop window. The region (660 x 395 around the dock) is fixed so the GIF does not jump between cards.
 . (Join-Path $PSScriptRoot 'capture-lib.ps1')

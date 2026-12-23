@@ -299,6 +299,33 @@ function Find-ControlById([string]$id) {
   $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $cond)
 }
 
+function Test-EmptyAgenda {
+  $empty = Find-ControlById 'AgendaEmptyText'
+  $empty -and -not $empty.Current.IsOffscreen -and -not $empty.Current.BoundingRectangle.IsEmpty
+}
+# Today must be open. Goes two months ahead to a day with nothing on it, so no real task or event is in the picture.
+function Select-EmptyDay {
+  function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500 }
+  foreach ($i in 1, 2) {
+    $next = Find-Control 'Next month' 'ControlType.Button'
+    if (-not $next) { throw 'The Today calendar is not visible.' }
+    Press $next
+  }
+  $target = [DateTime]::Today.AddMonths(2)
+  for ($n = 9; $n -le 26; $n++) {
+    # The exact name: a day with an entry has more words after the date.
+    $day = Find-Control ([DateTime]::new($target.Year, $target.Month, $n).ToString('D', [Globalization.CultureInfo]::CurrentCulture)) 'ControlType.Button'
+    if (-not $day) { continue }
+    Press $day
+    if (Test-EmptyAgenda) { return }
+  }
+  throw 'No empty day was found two months ahead.'
+}
+function Select-Today {
+  $today = Find-Controls 'ControlType.Button' | Where-Object { $_.Current.HelpText -eq 'Jump back to current date' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+  if ($today) { $today.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+}
+
 # The quick-settings theme radios and mascot dropdown items (SettingsCardView.xaml). Theme keys match the file names (<card>-<theme>.png).
 $script:ThemeRadios = [ordered]@{ default = 'ThemeClassicRadio'; hojicha = 'ThemeHojichaRadio'; 'kuro-night' = 'ThemeKuroNightRadio'; penguin = 'ThemePenguinRadio'; matcha = 'ThemeMatchaRadio' }
 $script:MascotItems = [ordered]@{

@@ -1,6 +1,7 @@
 ﻿param([ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme = 'default',
       [ValidateSet('', 'auto', 'mochi', 'matcha-mochi', 'hojicha-mochi', 'kuro', 'shiro', 'pengu', 'usagi', 'shiba', 'kuma')][string]$Mascot = 'mochi',
       [switch]$Apply,
+      [string[]]$Cards = @(),
       [string]$OutDir = (Join-Path $PSScriptRoot '..\..\docs\images\live'))
 # Captures the running dock card by card into $OutDir as <card>-<theme>.png (<card>-<theme>-<mascot>.png when -Mascot names one).
 # Without -Apply the dock must already wear $Theme; with -Apply (or -Mascot) the script switches the theme and mascot in quick settings
@@ -33,10 +34,13 @@ try {
                       'ai-usage' = 'AI usage'; fx = 'FX rates' }
   $redactions = @{ today = @('システム'); 'ai-usage' = @('@') }
   foreach ($key in $tabs.Keys) {
+    if ($Cards.Count -and $key -notin $Cards) { continue }
     Click-TabNamed $tabs[$key]; Rest-Mouse
     if ($key -eq 'stats') { Select-StatsChip 'CPU' }   # the CPU chip, so Stats shows the live hardware page
     if ($key -in 'fx', 'weather', 'ai-usage') { Start-Sleep -Milliseconds 1200 }
+    if ($key -eq 'today') { Select-EmptyDay; Rest-Mouse }   # never the user's own day
     Shot $key $(if ($redactions.ContainsKey($key)) { $redactions[$key] } else { @() })
+    if ($key -eq 'today') { Select-Today }
   }
 }
 finally {

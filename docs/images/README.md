@@ -6,7 +6,7 @@
 - `command-box.png`, `paste-box.png`, `today-tasks.png`, `email-card.png`, `phone-drop.png`, `privacy-screen.png`: drawn by the real views from made-up data in `MochiDock.AppTests/ReadmePictureTests.cs`, not captured. To redraw them, set `MOCHIDOCK_CAPTURE` to an existing empty folder, run `dotnet test MochiDock.AppTests/MochiDock.AppTests.csproj -c Release --filter "FullyQualifiedName~ReadmePictureTests"` and copy `readme-<name>.png` here as `<name>.png` (`readme-email.png` as `email-card.png`). Other view tests save pictures there too, but some of those show this PC's network address, so do not publish them.
 - `social-preview.png`: the 1280 x 640 card GitHub shows when the repository link is shared. Regenerate with `pwsh -NoProfile -STA -File tools/make-social-preview.ps1` after a Release build, then upload it by hand in the repository's Settings > General > Social preview (GitHub has no API for it).
 - `live/<card>-<theme>.png` (and `live/<card>-<theme>-<mascot>.png`): captures of the running dock in any theme (Default, Hojicha, Kuro Night, Penguin, Matcha) and, optionally, with a chosen mascot. See below.
-- `../media/mochidock-*.{webp,png,mp4}` contains the framed README demos. The inline WebP animations are made from the 30 fps MP4s at 15 or 20 fps, about 1100 px wide (990 for gaming, 1320 for Settings) and quality 55 to 62, with identical frames merged into one longer frame. Without that merging a nearly still card is several MB instead of about 50 KB, so keep each file below 1.5 MB. `mochidock-notifications.*` and `mochidock-popup.*` were recorded by mistake with the quick settings card open: they have no WebP and must be retaken before use. The desktop and gaming demos come from `promo-hyperframes/out/mochidock-promo.mp4`. The opening shows the recorded hover transition into Media. The compact Japanese lyrics footage comes from `promo-hyperframes/out/mochidock-v1-mixed-lyrics-both.mp4`. Mask Weather and Prayer location lines and Network IP/MAC fields before committing any capture.
+- `../media/mochidock-*.{webp,png,mp4}` contains the framed README demos. The inline WebP animations are made from the 30 fps MP4s at 15 or 20 fps, about 1100 px wide (990 for gaming, 1320 for Settings) and quality 55 to 62, with identical frames merged into one longer frame. Without that merging a nearly still card is several MB instead of about 50 KB, so keep each file below 1.5 MB. `mochidock-notifications.*` and `mochidock-popup.*` were recorded by mistake with the quick settings card open: they have no WebP and must be retaken before use (see below). There are no GIFs. The desktop and gaming demos come from `promo-hyperframes/out/mochidock-promo.mp4`. The opening shows the recorded hover transition into Media. The compact Japanese lyrics footage comes from `promo-hyperframes/out/mochidock-v1-mixed-lyrics-both.mp4`. Mask Weather and Prayer location lines and Network IP/MAC fields before committing any capture.
 
 ## How the live captures are made
 
@@ -14,7 +14,7 @@ From an **elevated** PowerShell on the local console (not RDP, which gives wrong
 
 1. `pwsh -NoProfile -STA -File tools/capture/backdrop.ps1` in a separate window: a borderless gradient window behind the dock so no other program shows. It closes itself after 30 minutes or on Esc.
 2. `tools/capture/capture-stills.ps1 -Theme default|hojicha|kuro-night|penguin|matcha [-Mascot auto|mochi|matcha-mochi|hojicha-mochi|kuro|shiro|pengu|usagi|shiba|kuma] [-Apply]`: clicks each tab and saves a cropped PNG per card. Without `-Apply` the dock must already wear that theme; with `-Apply` (or a `-Mascot`) the script switches the theme and mascot in quick settings itself and puts the previous ones back at the end. For example `-Theme kuro-night -Mascot kuro -Apply` saves `live/<card>-kuro-night-kuro.png`. It uses UI Automation to find the tabs (opening **More tabs** when a tab overflows), and it blanks text matching the patterns in the script (account line, calendar title). It skips Settings and Clipboard because they show personal data.
-3. `tools/capture/capture-clips.ps1 -Clip hover|tour|theme|mascot`: direct ffmpeg (`gdigrab`) fallback recorder for quick standalone GIF captures in `docs/media` (switches theme/mascot in quick settings and restores them afterwards).
+3. `tools/capture/capture-clips.ps1 -Clip hover|tour|theme|mascot`: direct ffmpeg (`gdigrab`) fallback recorder for quick standalone GIF captures in `promo/clips` (switches theme/mascot in quick settings and restores them afterwards).
 
 Before capturing: turn on the tabs the scripts visit (Media, Stats, Weather, Focus, Prayer, Today, Countdowns, Week, Room, AI usage, FX rates; they are found by automation name and via **More tabs** if overflowed, so other tabs may stay on; prayer times are off by default on new installs), and play a track whose cover art and lyrics you may publish (your own or royalty-free), so no commercial album art or lyrics end up in the README.
 
@@ -22,22 +22,31 @@ Before capturing: turn on the tabs the scripts visit (Media, Stats, Weather, Foc
 
 The Visual Tour stills cover the public cards. The promo workflow below includes gaming and a sample notification.
 
-## Still to film
+## Record the README demos
 
-Each clip is 5 to 10 seconds in the Default theme on the backdrop, with Snooze on for the clips that are not about notifications. Use made-up names, texts and events.
+One command checks the dock, records the clips and takes the card pictures in three looks. In an **Administrator PowerShell**, with MochiDock open and a song playing whose cover and lyrics you may publish:
 
-| Clip | What to show |
+```powershell
+pwsh -NoProfile -STA -File tools/capture/record-readme.ps1 -CheckOnly
+pwsh -NoProfile -STA -File tools/capture/record-readme.ps1
+```
+
+The first line only checks, and names every setting that is still missing. Leave the mouse and keyboard alone during the second. The results go to `promo/clips/readme`, which is not in git: look at every clip and picture for private data before anything is copied to `docs/`. Then `node promo-hyperframes/extract-media-v3.mjs promo/clips/readme/clips` writes the MP4, poster and WebP of each clip to `docs/media` (add an output folder and a list of names to do only some).
+
+What the automatic clips (`tools/capture/capture-demos.ps1`) do to the running app, and undo:
+
+| Clip | What it does |
 | --- | --- |
-| `notifications` | A sample message arrives: the small notice appears, you hover, the card opens, you dismiss it. (`-Only promo-notifications`) |
-| `popup` | A themed confirmation below the dock: with the fasting tracker on, rebuild the automatic plan in Prayer > Fasting, then Cancel. |
-| `audio-switch` | Click the output chip and see the device name change. The current clip only shows the chip. |
-| `focus` | Start the timer and a "tea 1 min" quick timer. The current clip is a still timer. |
-| `today` | Type "Dentist tomorrow 10:00", read the line under the box, add it, open the 7-day list. The current clip shows an empty day. |
-| `command-box` | In a browser press Ctrl+Alt+T, type "5000 yen", then "tea 4 min" and Enter. |
-| `paste-box` | In Notepad press Ctrl+Alt+V, then 2. Fill the history with sample texts first. |
-| `controls` | Click the Day and Night presets. Hide monitor names you do not want to show. |
-| `privacy-screen` | Ctrl+Alt+L with music playing, wait for a lyric line to change, Esc. Set notifications to counts only. |
-| `settings` | Type "ocr" in the search and open the page. The current clip barely moves and shows an older version. |
+| `promo-notifications` | Sends a sample Windows notice from Windows PowerShell, opens it and dismisses it. The Apps card must be empty and must watch that app. |
+| `promo-today-task` | Goes to an empty day two months ahead, adds "Dentist 10:00" and deletes it. |
+| `promo-pomodoro` | Starts the focus timer and "tea 1 min", then resets and removes them. |
+| `promo-controls` | Clicks two brightness presets and puts every slider back. Monitor names are in the picture. |
+| `promo-command-box` | Types three examples and closes the box without confirming one. |
+| `promo-paste-box` | Copies nine sample texts. They stay in the clipboard history and push out the oldest entries when it is full (30). The clip stops if one of your own texts would show. |
+| `promo-privacy-screen` | Opens and closes the privacy screen. It needs no PIN, and notifications as counts only. |
+| `promo-popup` | Opens the question before the network totals are reset, and presses Cancel. |
+| `promo-settings` | Searches Settings for "ocr" and opens the result. |
+| `promo-audio-switch` | Clicks the output chip until the first output is back. Not part of the one command, because it moves the sound: `capture-promo.ps1 -Only promo-audio-switch`. |
 
 ## Promo video (Shorts / Reels)
 
@@ -66,10 +75,8 @@ Run each take from an elevated PowerShell with the same `-OutDir` as the desktop
 | --- | --- | --- |
 | Taskbar readouts | `-Only promo-taskbar` | Close the backdrop and enable the readouts on the primary taskbar. The script records each visible MochiDock strip. |
 | Gaming | `-Gaming` | Close the backdrop. Switch to a borderless game during the countdown and verify the FPS capsule is visible. |
-| Sample notification | `-Only promo-notifications` | Keep the backdrop open. Clear Snooze and mute other notification sources so only your demo source can appear. Trigger a sample notice when recording starts and hover it. |
-| Audio output switch | `-Only promo-audio-switch` | Keep the backdrop open and use Snooze to quiet unrelated popups. Set up two safe playback devices. Click the Media output chip after recording starts, then restore the original device. |
 | Auto-hide | `-Only promo-auto-hide` | Keep the backdrop open and use Snooze. Select **Auto-hide**. The script moves the pointer to the top edge to reveal the dock, then moves away. Restore your visibility setting after the recording. |
 
-The notification and audio takes default to a 12-second countdown and 15-second recording. Use `-ManualCountdown` and `-ManualSeconds` to adjust them. Gaming uses `-GamingCountdown` and `-GamingSeconds` (20 and 12 seconds by default).
+The auto-hide take records 15 seconds; use `-ManualSeconds` to change that. Gaming uses `-GamingCountdown` and `-GamingSeconds` (20 and 12 seconds by default).
 
 Review every take for clipping, notifications, account labels, calendar entries, process and device names, and publishable artwork and lyrics. Retake any affected clip before preparing the edit. The older Remotion edits can still use `npm run clips` and `npm run studio` from `promo/`.

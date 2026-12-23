@@ -176,7 +176,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 
 ## Next work, in order
 
-Replacement demo clips are listed in [images/README.md](images/README.md#still-to-film); they need the user.
+Replacement demo clips are recorded with one command, [images/README.md](images/README.md#record-the-readme-demos); it needs the user at the PC.
 
 1. **Translations** (large): Japanese and Indonesian.
 

@@ -8,9 +8,9 @@ param(
   [ValidateRange(4, 90)][int]$GamingSeconds = 12,
   [ValidateRange(100, 7680)][int]$GamingWidth = 1100,
   [ValidateRange(100, 4320)][int]$GamingHeight = 420,
-  [ValidateRange(0, 120)][int]$ManualCountdown = 12,
   [ValidateRange(5, 90)][int]$ManualSeconds = 15,
   [switch]$DemoCalendar,
+  [switch]$Demos,
   [switch]$ListClips,
   [switch]$Preflight,
   [ValidateSet('default', 'hojicha', 'kuro-night', 'penguin', 'matcha')][string]$Theme = 'default',
@@ -40,13 +40,18 @@ $cards = [ordered]@{
   'promo-room' = @('Room', 6)
   'promo-games-tab' = @('Games', 6)
   'promo-ai-usage' = @('AI usage', 6)
-  'promo-pomodoro' = @('Focus', 6)
 }
+# These act on their own (capture-demos.ps1). The notice comes first, because the rest is recorded with Snooze on.
+$auto = @('promo-notifications', 'promo-today-task', 'promo-pomodoro', 'promo-controls', 'promo-command-box', 'promo-paste-box', 'promo-privacy-screen', 'promo-popup', 'promo-settings', 'promo-audio-switch')
 $desktop = @('promo-hover', 'promo-compact-lyrics') + @($cards.Keys) + @('promo-header-menu', 'promo-tab-tour', 'promo-stats-tour', 'promo-room-pet', 'promo-countdowns-habit', 'promo-theme', 'promo-mascot')
 $legacy = @('promo-idle-hover', 'promo-idle-media')
-$separate = @('promo-taskbar', 'promo-gaming', 'promo-notifications', 'promo-audio-switch', 'promo-auto-hide', 'promo-popup', 'promo-settings')
+$separate = @('promo-taskbar', 'promo-gaming', 'promo-auto-hide')
+# -Demos: everything the README and the website show, except the takes with a setup of their own, and Today and Countdowns with real entries.
+$readme = @($auto | Where-Object { $_ -ne 'promo-audio-switch' }) + @('promo-hover', 'promo-compact-lyrics', 'promo-volume-mixer', 'promo-stats-tour', 'promo-network', 'promo-power',
+  'promo-weather', 'promo-prayer', 'promo-fasting', 'promo-fx', 'promo-week', 'promo-room-pet', 'promo-games-tab', 'promo-ai-usage', 'promo-header-menu')
 if ($ListClips) {
   foreach ($name in $desktop) { [pscustomobject]@{ Clip = $name; Pass = 'Desktop' } }
+  foreach ($name in $auto) { [pscustomobject]@{ Clip = $name; Pass = 'Automatic' } }
   foreach ($name in $legacy) { [pscustomobject]@{ Clip = $name; Pass = 'Legacy' } }
   foreach ($name in $separate) { [pscustomobject]@{ Clip = $name; Pass = 'Separate' } }
   return
@@ -56,8 +61,8 @@ if ($Gaming) {
   if (@($Only | Where-Object { $_ -ne 'promo-gaming' }).Count) { throw 'Run the gaming take by itself.' }
   $Only = @('promo-gaming')
 }
-$selected = if ($Only.Count) { @($Only | Select-Object -Unique) } else { $desktop }
-$unknown = @($selected | Where-Object { $_ -notin ($desktop + $legacy + $separate) })
+$selected = if ($Only.Count) { @($Only | Select-Object -Unique) } elseif ($Demos) { $readme } else { $desktop }
+$unknown = @($selected | Where-Object { $_ -notin ($desktop + $auto + $legacy + $separate) })
 if ($unknown.Count) { throw "Unknown clip: $($unknown -join ', '). Use -ListClips." }
 $special = @($selected | Where-Object { $_ -in $separate })
 if ($special.Count -and @($selected).Count -ne 1) { throw 'Run each separate take by itself from -ListClips.' }
@@ -67,6 +72,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
   throw 'Run the capture in an Administrator PowerShell with MochiDock already open.'
 }
 . (Join-Path $PSScriptRoot 'capture-lib.ps1')
+. (Join-Path $PSScriptRoot 'capture-demos.ps1')
 $proc = Get-Process MochiDock -ErrorAction Stop | Select-Object -First 1
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $ffmpeg -and (Test-Path 'C:/Program Files/FFmpeg/bin/ffmpeg.exe')) { $ffmpeg = 'C:/Program Files/FFmpeg/bin/ffmpeg.exe' }
@@ -287,11 +293,6 @@ function Show-AppearanceControls {
   throw 'Could not scroll Look & Mascot into view.'
 }
 
-function Test-EmptyAgenda {
-  $empty = Find-ControlById 'AgendaEmptyText'
-  $empty -and -not $empty.Current.IsOffscreen -and -not $empty.Current.BoundingRectangle.IsEmpty
-}
-
 function Test-EmptyCountdowns {
   $empty = Find-ControlById 'CountdownEmpty'
   $empty -and -not $empty.Current.IsOffscreen -and -not $empty.Current.BoundingRectangle.IsEmpty
@@ -410,6 +411,7 @@ $restoreMixer = $false
 $script:startedPlayback = $false
 $backdropProc = $null
 $saved = Read-DockSettings
+if ($saved.ExcludeFromScreenCapture) { throw 'Turn off Settings > Privacy > Exclude from screen capture first, or the recordings will be empty.' }
 try {
   if ($special -contains 'promo-taskbar') {
     $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -613,8 +615,9 @@ try {
         } catch {
           Report-Check "$name Countdowns tab" $false $_.Exception.Message
         }
-      } elseif ($name -eq 'promo-notifications') {
-        Report-Check "$name Snooze clear" ($saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) 'Clear Snooze in Quick Settings'
+      } elseif ($name -in $auto -and $name -notin 'promo-audio-switch', 'promo-settings') {
+        $problems = @(Get-DemoProblem $name $saved | Where-Object { $_ })
+        Report-Check $name (-not $problems.Count) ($problems -join '; ')
       } elseif ($name -eq 'promo-audio-switch') {
         try {
           Open-Card 'Media'
@@ -635,8 +638,6 @@ try {
         } catch {
           Report-Check "$name Quick Settings" $false $_.Exception.Message
         }
-      } elseif ($name -eq 'promo-popup') {
-        Report-Check "$name dock visible" ($null -ne (Get-MainDock))
       } elseif ($name -eq 'promo-header-menu') {
         Report-Check "$name expanded header" $true
       } elseif ($name -in 'promo-theme', 'promo-mascot') {
@@ -676,60 +677,10 @@ try {
     $name = $special[0]
     [Cap]::RaiseTopmost($dock.H)
     switch ($name) {
-      'promo-notifications' {
-        if ($saved.SnoozeUntilTicks -gt [DateTime]::Now.Ticks) { throw 'Clear Snooze before recording the test notification.' }
-        Wait-ForTake $ManualCountdown 'Use a test inbox or demo source. Trigger a sample notice after Recording starts, then hover it.'
-      }
-      'promo-audio-switch' {
-        Open-Card 'Media'
-        Wait-ForTake $ManualCountdown 'After Recording starts, click the Media audio output chip to switch devices. Restore the original output after the take.'
-      }
       'promo-auto-hide' {
         if ($saved.DockVisibilityMode -ne 'AutoHide') { throw 'Select Auto-hide before recording this take.' }
         Away
         Start-Sleep -Seconds 2
-      }
-      'promo-popup' {
-        Write-Host "Trigger a themed MochiDock pop-up within $ManualCountdown s (waiting for pop-up window)..."
-        $popupWin = $null
-        for ($i = 0; $i -lt ($ManualCountdown * 4); $i++) {
-          Start-Sleep -Milliseconds 250
-          $popupWin = Get-DockWindows | Where-Object { $_.Title -ne 'Mochi Dock' -and $_.Title -ne 'MochiDock Settings' } | Select-Object -First 1
-          if ($popupWin) { break }
-        }
-        if (-not $popupWin) { throw 'No themed pop-up window appeared.' }
-        [Cap]::RaiseTopmost($popupWin.H)
-        Start-Sleep -Milliseconds 300
-        $left = [Math]::Max($screen.Left, [Math]::Min($dock.L, $popupWin.L) - 8)
-        $top = [Math]::Max($screen.Top, [Math]::Min($dock.T, $popupWin.T))
-        $right = [Math]::Min($screen.Right, [Math]::Max($dock.R, $popupWin.R) + 8)
-        $bottom = [Math]::Min($screen.Bottom, [Math]::Max($dock.B, $popupWin.B) + 8)
-        $pw = ($right - $left) - (($right - $left) % 2)
-        $ph = ($bottom - $top) - (($bottom - $top) % 2)
-        $region = [Drawing.Rectangle]::new($left, $top, $pw, $ph)
-        Finish-Clip (Start-RegionClip 'promo-popup' 6 $region 1)
-        return
-      }
-      'promo-settings' {
-        Open-QuickSettings
-        $openBtn = Find-Control 'Open all settings' 'ControlType.Button'
-        if (-not $openBtn) { throw "'Open all settings' button not found." }
-        Invoke-DockButton $openBtn
-        Away
-        $sw = $null
-        for ($attempt = 0; $attempt -lt 15; $attempt++) {
-          Start-Sleep -Milliseconds 250
-          $sw = Get-DockWindows | Where-Object { $_.Title -eq 'MochiDock Settings' } | Select-Object -First 1
-          if ($sw) { break }
-        }
-        if (-not $sw) { throw 'MochiDock Settings window did not open.' }
-        [Cap]::RaiseTopmost($sw.H)
-        Start-Sleep -Milliseconds 500
-        $rw = ($sw.R - $sw.L) - (($sw.R - $sw.L) % 2)
-        $rh = ($sw.B - $sw.T) - (($sw.B - $sw.T) % 2)
-        $region = [Drawing.Rectangle]::new($sw.L, $sw.T, $rw, $rh)
-        Finish-Clip (Start-RegionClip 'promo-settings' 8 $region 1)
-        return
       }
     }
     Write-Host 'Recording starts now.'
@@ -744,7 +695,20 @@ try {
     return
   }
 
-  if ($saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) {
+  $skipped = [Collections.Generic.List[string]]::new()
+  # A take that failed half-way must not keep recording under the next one.
+  function Skip-Clip([string]$name, $problem) {
+    Write-Warning "$name was skipped. $($problem.Exception.Message)"
+    $skipped.Add($name)
+    if ($script:activeTake -and -not $script:activeTake.Process.HasExited) { $script:activeTake.Process.Kill(); $script:activeTake.Process.WaitForExit() }
+    $script:activeTake = $null
+  }
+  if ('promo-notifications' -in $selected) {
+    try { Record-Demo 'promo-notifications' } catch { Skip-Clip 'promo-notifications' $_ }
+    $selected = @($selected | Where-Object { $_ -ne 'promo-notifications' })
+  }
+
+  if ($selected.Count -and $saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) {
     Invoke-DockButton (Find-Control 'Snooze 1h' 'ControlType.Button')
     $enabledSnooze = $true
     for ($attempt = 0; $attempt -lt 12 -and (Read-DockSettings).SnoozeUntilTicks -le [DateTime]::Now.Ticks; $attempt++) {
@@ -762,9 +726,9 @@ try {
     }
   }
 
-  $skipped = [Collections.Generic.List[string]]::new()
   foreach ($name in $selected) {
     try {
+      if ($name -in $auto) { Record-Demo $name; continue }
       if ($cards.Contains($name)) {
         $card = $cards[$name]
         Record-Card $name $card[0] $card[1] $card[2]
@@ -897,11 +861,10 @@ try {
         }
       }
     } catch {
-      Write-Warning "$name was skipped. $($_.Exception.Message)"
-      $skipped.Add($name)
+      Skip-Clip $name $_
     }
   }
-  if ($skipped.Count) { throw "Some requested clips could not be captured: $($skipped -join ', ')." }
+  if ($skipped.Count) { throw "Some clips could not be recorded: $($skipped -join ', '). Read the yellow lines above, then record only those: -Only $($skipped -join ',')" }
   Write-Host "The desktop clips are in $OutDir"
 } finally {
   foreach ($take in $recordings) {
