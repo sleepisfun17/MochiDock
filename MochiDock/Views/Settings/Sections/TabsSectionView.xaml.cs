@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -9,13 +10,15 @@ using Binding = System.Windows.Data.Binding;
 using BindingMode = System.Windows.Data.BindingMode;
 using Button = System.Windows.Controls.Button;
 using CheckBox = System.Windows.Controls.CheckBox;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using TextBox = System.Windows.Controls.TextBox;
 using ComboBox = System.Windows.Controls.ComboBox;
 using Cursors = System.Windows.Input.Cursors;
 using Orientation = System.Windows.Controls.Orientation;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>Which tabs the dock shows and their order, the three currency pairs of the FX card, and pinned clipboard persistence.</summary>
+/// <summary>Which tabs the dock shows and their order, the three currency pairs of the FX card, pinned clipboard persistence and the focus timer's lengths.</summary>
 public partial class TabsSectionView : SettingsSectionBase
 {
     private const string TabDragFormat = "MochiDock.HeaderTabId";
@@ -87,6 +90,11 @@ public partial class TabsSectionView : SettingsSectionBase
             Select(_bases[i], baseCode);
             Select(_quotes[i], quoteCode);
         }
+
+        SetText(FocusLengthBox, vm.FocusMinutes.ToString(CultureInfo.InvariantCulture));
+        SetText(LongFocusBox, vm.LongFocusMinutes.ToString(CultureInfo.InvariantCulture));
+        SetText(BreakLengthBox, vm.FocusBreakMinutes.ToString(CultureInfo.InvariantCulture));
+        AutoBreakCheck.IsChecked = vm.Settings.AutoStartFocusBreak;
     }
 
     // ---- Tabs order & visibility ---------------------------------------------------------------------------
@@ -208,6 +216,42 @@ public partial class TabsSectionView : SettingsSectionBase
 
     private void ResetTabOrder_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.ResetHeaderTabOrder();
+
+    // ---- Focus timer ---------------------------------------------------------------------------------------
+
+    private static void SetText(TextBox box, string text) { if (!box.IsKeyboardFocused) box.Text = text; }
+
+    private void AutoBreak_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool on = AutoBreakCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.AutoStartFocusBreak = on, SettingsApply.None);
+    }
+
+    private void Focus_LostFocus(object sender, RoutedEventArgs e) => CommitFocusLengths();
+
+    private void Focus_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        CommitFocusLengths();
+        e.Handled = true;
+    }
+
+    // An invalid length keeps its last good value and does not block the others.
+    private void CommitFocusLengths()
+    {
+        if (!IsLoaded || Loading || ViewModel is not { } vm) return;
+        int Read(TextBox box, SettingRow row, int max, int lastGood)
+        {
+            int? minutes = FocusLengths.Parse(box.Text, max);
+            row.Validation = minutes == null ? $"Use whole minutes from 1 to {max}. Keeping {lastGood}." : "";
+            if (minutes is { } good) box.Text = good.ToString(CultureInfo.InvariantCulture);
+            return minutes ?? lastGood;
+        }
+        vm.SetFocusLengths(Read(FocusLengthBox, FocusLengthRow, FocusLengths.MaxFocus, vm.FocusMinutes),
+            Read(LongFocusBox, LongFocusRow, FocusLengths.MaxFocus, vm.LongFocusMinutes),
+            Read(BreakLengthBox, BreakLengthRow, FocusLengths.MaxBreak, vm.FocusBreakMinutes));
+    }
 
     // ---- FX pairs ------------------------------------------------------------------------------------------
 

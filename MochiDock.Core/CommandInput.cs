@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MochiDock.Core;
 
-public enum CommandKind { Calculate, Convert, Answer, Timer, Task, OpenPage, OpenTab, StartGame, Microphone, Snooze }
+public enum CommandKind { Calculate, Convert, Answer, Timer, Task, OpenPage, OpenTab, StartGame, Microphone, Snooze, KeepAwake, MusicOff, CopyPinned }
 
 /// <summary>One thing Enter can do with the text. <paramref name="Value"/> is the text to copy, the Settings page to open, or the typed text.</summary>
 /// <param name="When">A task's day, time and repeat, when the text names them.</param>
@@ -18,15 +18,20 @@ public sealed record CommandContext(DateTime Now, bool Tasks, bool Timers, bool 
     /// <summary>The dock's tabs that are on, and the games on the Games tab: what to open, and its name.</summary>
     public IReadOnlyList<(string Id, string Name)> Tabs { get; init; } = [];
     public IReadOnlyList<(string Id, string Name)> Games { get; init; } = [];
+    /// <summary>The pinned clipboard items that have a name.</summary>
+    public IReadOnlyList<(string Id, string Name)> Pinned { get; init; } = [];
     /// <summary>Null while it is not known.</summary>
     public bool? MicrophoneMuted { get; init; }
     /// <summary>When the notifications' snooze ends, while there is one.</summary>
     public DateTime? SnoozedUntil { get; init; }
+    /// <summary>Until when the PC is kept awake, and when the music pauses, while that is set.</summary>
+    public DateTime? AwakeUntil { get; init; }
+    public DateTime? MusicOffAt { get; init; }
 }
 
 /// <summary>
 /// The command box: one line of text that is a calculation, an amount of money or of some unit, a question about a day or a city's time,
-/// a timer, a task, an action (microphone, snooze, a game) or the name of a tab or Settings page. It only decides what the text means;
+/// a timer, a task, an action (microphone, snooze, keep awake, music off, a game) or the name of a pinned text, a tab or a Settings page. It only decides what the text means;
 /// the timer, task, converter and Settings search rules are the ones their own pages use.
 /// </summary>
 public static partial class CommandInput
@@ -52,6 +57,10 @@ public static partial class CommandInput
         string input = (text ?? "").Trim();
         if (input.Length == 0) return new([], Examples);
 
+        // A name the user gave to a pinned text wins over what else it could mean.
+        if (context.Pinned.Where(p => p.Name.Equals(input, StringComparison.OrdinalIgnoreCase)).Take(1).ToList() is [var named])
+            return new([PinnedOption(named)], "");
+
         // Before money: "5 pounds in kg" names two weights.
         var unit = UnitConverter.Convert(input);
         if (unit is { Asked: true } asked) return new([new(CommandKind.Convert, asked.Text, "Copy", asked.Copy)], "");
@@ -73,6 +82,7 @@ public static partial class CommandInput
 
         var options = new List<CommandOption>();
         if (Snooze().Match(input) is { Success: true } snooze && SnoozeOption(snooze, context) is { } quiet) options.Add(quiet);
+        if (SleepTimers.Read(input, context.Now, context.AwakeUntil, context.MusicOffAt) is { } sleep) options.Add(sleep);
         if (DateQuestions.Answer(input, context.Now) is var (answer, day)) options.Add(new(CommandKind.Answer, answer, "Copy", day));
         if (Calculator.Evaluate(input) is var (expression, value))
             options.Add(new(CommandKind.Calculate, $"{expression} = {Calculator.Show(value)}", "Copy", Calculator.Plain(value)));
@@ -82,21 +92,19 @@ public static partial class CommandInput
             ? new CommandOption(CommandKind.Timer, QuickTimers.PresetText(new TimerUse { Name = t.Name, Seconds = (int)t.Length.TotalSeconds }), "Start timer", input) : null;
         // "10 m" is ten minutes, but "10 km" is a distance.
         if (unit is { } bare && timer is null) options.Add(new(CommandKind.Convert, bare.Text, "Copy", bare.Copy));
-        string preview = words ? TaskRepeatInput.Preview(input, context.Now, context.Now.Date) : "";
-        // The time stands beside the action, where a long title cannot push it out of sight.
-        string title = preview.Length > 0 ? TaskSteps.Split(TaskRepeatInput.ParseNew(input, context.Now, null, context.Now.Date).Title).Title : input;
-        string when = preview.Length > title.Length + 3 ? preview[(title.Length + 3)..] : "";
-        var task = words ? new CommandOption(CommandKind.Task, title, when.Length > 0 ? when + " · Add task" : "Add task", input, when) : null;
+        var task = words ? TaskOption(input, context.Now) : null;
+        bool dated = task?.When.Length > 0;
         bool taskFirst = words && (DueIn().IsMatch(input) || EndsWithBareNumber().IsMatch(input));
 
-        if (preview.Length == 0 && timer is null)
+        if (!dated && timer is null)
         {
+            options.AddRange(Named(input, context.Pinned, "copy ").Select(PinnedOption));
             options.AddRange(Named(input, context.Games, "play ").Select(g => new CommandOption(CommandKind.StartGame, g.Name, "Start game", g.Id)));
             options.AddRange(Named(input, context.Tabs, "open ").Select(t => new CommandOption(CommandKind.OpenTab, t.Name, "Open tab", t.Id)));
         }
 
         // A page is what a word or two means only when they name one; a day or a time makes it a task.
-        if (timer is null && preview.Length == 0 && options.All(o => o.Kind is CommandKind.StartGame or CommandKind.OpenTab))
+        if (timer is null && !dated && options.All(o => o.Kind is CommandKind.CopyPinned or CommandKind.StartGame or CommandKind.OpenTab))
             options.AddRange(Pages(input).Select(p => new CommandOption(CommandKind.OpenPage, p.Title, "Open settings", p.Id)));
         foreach (var option in taskFirst ? new[] { task, timer } : new[] { timer, task })
             if (option is not null && (option.Kind == CommandKind.Timer ? context.Timers : context.Tasks)) options.Add(option);
@@ -106,6 +114,17 @@ public static partial class CommandInput
             : task is not null ? "Turn on the Today tab to add tasks"
             : "Keep typing, such as " + Examples;
         return new(options.Take(MaxOptions).ToList(), hint);
+    }
+
+    private static CommandOption PinnedOption((string Id, string Name) pinned) => new(CommandKind.CopyPinned, pinned.Name, "Copy pinned text", pinned.Id);
+
+    /// <summary>The text as a task. Its day and time stand beside the action, where a long title cannot push them out of sight.</summary>
+    internal static CommandOption TaskOption(string input, DateTime now)
+    {
+        string preview = TaskRepeatInput.Preview(input, now, now.Date);
+        string title = preview.Length > 0 ? TaskSteps.Split(TaskRepeatInput.ParseNew(input, now, null, now.Date).Title).Title : input;
+        string when = preview.Length > title.Length + 3 ? preview[(title.Length + 3)..] : "";
+        return new(CommandKind.Task, title, when.Length > 0 ? when + " · Add task" : "Add task", input, when);
     }
 
     private static CommandOption? SnoozeOption(Match match, CommandContext context)

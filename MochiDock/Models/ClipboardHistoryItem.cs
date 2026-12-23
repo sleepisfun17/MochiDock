@@ -23,7 +23,7 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
 
     private string _readText = "";
     /// <summary>The text found in the image, once it was asked for: the search box finds the image by it.</summary>
-    public string SearchText => IsImage ? PreviewText + " " + _readText : Text;
+    public string SearchText => (IsNamed ? _name + "\n" : "") + (IsImage ? PreviewText + " " + _readText : Text);
     public void SetReadText(string text) => _readText = text;
 
     public const string CopyTextLabel = "Copy text";
@@ -49,7 +49,30 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
             if (_isPinned == value) return;
             _isPinned = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsPinned)));
+            if (_name.Length > 0) NameChanged();
         }
+    }
+
+    private string _name = "";
+    /// <summary>The user's name for a pinned item, such as "address". It is not used while the item is not pinned.</summary>
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (_name == value) return;
+            _name = value;
+            NameChanged();
+        }
+    }
+    public bool IsNamed => _isPinned && _name.Length > 0;
+    public string NameLabel => IsNamed ? "Rename" : "Name";
+
+    private void NameChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsNamed)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NameLabel)));
     }
 
     private bool _isShared;

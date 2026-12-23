@@ -16,7 +16,10 @@ public partial class MainViewModel
             Tabs = Core.HeaderTabOrder.All.Where(t => ValidCardAvailable(CardOf(t.Id).ToString())).Select(t => (t.Id.ToString(), t.Label)).ToList(),
             Games = ShowGamesTab ? CommandGames() : [],
             MicrophoneMuted = _micMuted,
-            SnoozedUntil = NotificationsSnoozedUntil
+            SnoozedUntil = NotificationsSnoozedUntil,
+            Pinned = ShowClipboardTab ? ClipboardHistory.Where(i => i.IsNamed).Select(i => (i.Id, i.Name)).ToList() : [],
+            AwakeUntil = AwakeUntil,
+            MusicOffAt = MusicOffAt
         });
     }
 
@@ -68,6 +71,16 @@ public partial class MainViewModel
                 int seconds = int.Parse(option.Value, System.Globalization.CultureInfo.InvariantCulture);
                 SnoozeNotifications(TimeSpan.FromSeconds(seconds));
                 return (seconds == 0 ? "Notifications are on again" : NotificationSnooze.TrayLabel(NotificationsSnoozedUntil, DateTime.Now), null);
+            case CommandKind.KeepAwake:
+                var awake = TimeSpan.FromSeconds(int.Parse(option.Value, System.Globalization.CultureInfo.InvariantCulture));
+                if (!KeepAwake(awake)) return (null, "Windows did not allow it. Try again");
+                return (awake == TimeSpan.Zero ? "The PC can sleep again" : "Awake until " + SleepTimers.Clock(AwakeUntil!.Value, DateTime.Now), null);
+            case CommandKind.MusicOff:
+                PauseMusicIn(TimeSpan.FromSeconds(int.Parse(option.Value, System.Globalization.CultureInfo.InvariantCulture)));
+                return (MusicOffAt is { } off ? "Music pauses at " + SleepTimers.Clock(off, DateTime.Now) : "The music keeps playing", null);
+            case CommandKind.CopyPinned:
+                if (ClipboardHistory.FirstOrDefault(i => i.Id == option.Value) is not { } pinned) return (null, "It is not pinned any more");
+                return _clipboardService.CopyToClipboard(pinned) ? ("Copied " + option.Text, null) : (null, "The clipboard is busy. Try again");
             default:
                 return _clipboardService.CopyToClipboard(new ClipboardHistoryItem { Text = option.Value })
                     ? ("Copied " + option.Value, null) : (null, "The clipboard is busy. Try again");

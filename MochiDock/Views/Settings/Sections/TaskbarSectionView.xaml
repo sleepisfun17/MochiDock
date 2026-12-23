@@ -146,7 +146,7 @@
             <Expander.Header>
                 <StackPanel>
                     <TextBlock Text="Per-block formatting" Style="{StaticResource CardSectionLabel}"/>
-                    <TextBlock Text="Network arrows/units, Prayer countdown windows, Weather icon and Battery layout" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <TextBlock Text="Network arrows, prayer time and countdown, weather icon and battery layout" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
             <s:SettingsGroup Pad="False">
@@ -163,13 +163,22 @@
                 <s:SettingRow Label="Network unit (Bytes / Bits)" Description="Choose bytes per second or bits per second in Hardware &amp; Power. Applies to both the Stats card and the taskbar readout.">
                     <Button Style="{StaticResource ActionButton}" Content="Open Hardware &amp; Power" Tag="hardware" Click="Link_Click"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Swap upload and download" Description="Show download on the top line and upload on the bottom line.">
-                    <CheckBox x:Name="SwapNetCheck" IsChecked="{Binding Taskbar.SwapNetworkLines, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Swap upload and download lines"/>
-                </s:SettingRow>
 
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Prayer" Margin="0,18,0,2"/>
-                <s:SettingRow Label="Prayer display, countdown &amp; highlight" Description="Next prayer display mode, alternate remaining interval, approaching countdown, elapsed highlight, and alert style live in Weather &amp; Prayer.">
-                    <Button Style="{StaticResource ActionButton}" Content="Open Weather &amp; Prayer" Tag="location" Click="Link_Click"/>
+                <s:SettingRow Label="Next prayer display" Description="The block itself is turned on under Blocks, side and order. Show the scheduled time, remaining countdown, or both.">
+                    <ComboBox x:Name="PrayerDisplayCombo" Style="{StaticResource ModernDarkComboBox}" Width="260" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerDisplay_Changed" AutomationProperties.Name="Next prayer taskbar display"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Alternate with remaining time" Description="In Time only mode, flip between the scheduled time and 'in Xh Ym' on this interval.">
+                    <ComboBox x:Name="PrayerAlternateCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerAlternate_Changed" AutomationProperties.Name="Alternate prayer time with remaining interval"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Countdown before prayer" Description="Show '&lt;Name&gt; HH:mm' and a live mm:ss countdown (in all modes) when the next prayer is within this window.">
+                    <ComboBox x:Name="PrayerApproachCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerApproach_Changed" AutomationProperties.Name="Countdown window before next prayer"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Show current prayer after start" Description="Show '&lt;Name&gt; HH:mm' and elapsed time (for example '+5m') with a green highlight for this long after it begins.">
+                    <ComboBox x:Name="PrayerElapsedCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerElapsed_Changed" AutomationProperties.Name="Show current prayer elapsed duration"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Alert highlight style" Description="How the approaching (red) and current (green) prayer windows stand out on the taskbar.">
+                    <ComboBox x:Name="PrayerAlertStyleCombo" Style="{StaticResource ModernDarkComboBox}" Width="220" IsEnabled="{Binding EnablePrayerTimes}" SelectionChanged="PrayerAlertStyle_Changed" AutomationProperties.Name="Taskbar prayer alert highlight style"/>
                 </s:SettingRow>
 
                 <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather and batteries" Margin="0,18,0,2"/>

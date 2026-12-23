@@ -135,6 +135,37 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
         Assert.False(vm.IsSampling);
     });
 
+    [Theory]
+    [InlineData(ThemePolicy.Default)]
+    [InlineData(ThemePolicy.Matcha)]
+    [InlineData("Penguin")]
+    public void TheWeatherCardOfTheTaskbarShowsUvAndAirInTheirColors(string theme) => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new System.Windows.Window(), theme);
+        var host = new FakeHost();
+        var vm = new TaskbarReadoutViewModel(host);
+        host.Weather = new WeatherInfo { Temperature = 21, Condition = "Clear", ResolvedCityName = "Jakarta" };
+        Assert.DoesNotContain(vm.BuildHoverInfo(TaskbarBlockKind.Weather, [new(TaskbarBlockKind.Weather, "21°", "", false, false, "Weather")])!.Rows, r => r.Label is "UV index" or "Air quality");
+
+        var panel = new System.Windows.Controls.StackPanel { Width = 256, Margin = new System.Windows.Thickness(12) };
+        foreach (var (uv, aqi) in new[] { (1, 20), (4, 80), (7, 142), (9, 180), (12, 250) })
+        {
+            host.Weather = new WeatherInfo { Temperature = 21, Condition = "Clear", ResolvedCityName = "Jakarta", Uv = uv, UvMaxToday = 12, AirQuality = aqi };
+            foreach (var row in vm.BuildHoverInfo(TaskbarBlockKind.Weather, [new(TaskbarBlockKind.Weather, "21°", "", false, false, "Weather")])!.Rows.Where(r => r.Label is "UV index" or "Air quality")) panel.Children.Add(MochiDock.Views.TaskbarHoverCardWindow.BuildRowElement(row));
+        }
+        var frame = new System.Windows.Controls.Border { Child = panel };
+        frame.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "IslandSurfaceBrush");
+        frame.Measure(new System.Windows.Size(280, 300));
+        frame.Arrange(new System.Windows.Rect(0, 0, 280, 300));
+        frame.UpdateLayout();
+        CardPicture.Save(frame, 280, 300, "taskbar-air-" + theme);
+        var values = CardPicture.Descendants(panel).OfType<System.Windows.Controls.TextBlock>().Where(t => t.Text.Length > 0 && char.IsDigit(t.Text[0])).ToList();
+        Assert.Equal(10, values.Count);
+        Assert.Equal("7 High · max 12", values[4].Text);
+        Assert.Equal(5, values.Select(v => v.Foreground.ToString()).Distinct().Count());
+    });
+
     [Fact]
     public void WeatherBlocksFollowTheHostWithoutSampling() => wpf.Run(() =>
     {

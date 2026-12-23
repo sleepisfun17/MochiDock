@@ -46,6 +46,16 @@
                 <s:SettingRow Label="Indonesia holidays" Description="Mark Indonesian public holidays in the calendar.">
                     <CheckBox x:Name="IndonesiaHolidaysCheck" IsChecked="{Binding ShowIndonesiaHolidays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" Checked="HolidayToggle_Changed" Unchecked="HolidayToggle_Changed"/>
                 </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Holiday options" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Main country, joint leave, updating the dates and the countdown" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow x:Name="PrimaryHolidayRow" Label="Primary holiday country" Description="When both countries are on, the primary country's holidays appear red as local days off and count for fasting suggestions. The other country shows a muted amber dot for reference.">
                     <ComboBox x:Name="PrimaryHolidayCombo" Style="{StaticResource ModernDarkComboBox}" Width="210" SelectionChanged="PrimaryHoliday_SelectionChanged" AutomationProperties.Name="Primary holiday country">
                         <ComboBoxItem Content="Both (treat equally)" Tag="both"/>
@@ -66,7 +76,7 @@
                     <CheckBox IsChecked="{Binding CountdownNextHoliday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to holidays"/>
                 </s:SettingRow>
             </s:SettingsGroup>
-        </Border>
+        </Expander>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Birthday" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
@@ -78,19 +88,6 @@
                 </s:SettingRow>
                 <s:SettingRow Label="Count down to your birthday" Description="Add your birthday to the Countdowns tab.">
                     <CheckBox IsChecked="{Binding CountdownBirthday, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Count down to your birthday"/>
-                </s:SettingRow>
-            </s:SettingsGroup>
-        </Border>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Tasks" Margin="0,18,0,2"/>
-        <Border Style="{StaticResource SettingsGroupPanel}">
-            <s:SettingsGroup>
-                <s:SettingRow Label="Remove finished tasks" Description="Checked at startup and once a day. To clear them now, right-click a task in the Today card and choose Clear finished tasks.">
-                    <ComboBox x:Name="FinishedTasksCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="FinishedTasks_SelectionChanged" AutomationProperties.Name="Remove finished tasks">
-                        <ComboBoxItem Content="Never"/>
-                        <ComboBoxItem Content="After a week"/>
-                        <ComboBoxItem Content="After 30 days"/>
-                        <ComboBoxItem Content="After 90 days"/>
-                    </ComboBox>
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
@@ -112,6 +109,16 @@
                 <s:SettingRow x:Name="OverdueRow" Label="Remind about overdue tasks" Description="A task with a due time is reminded again when it is due and 10 and 30 minutes later while it stays open. Click the reminder, or tick or delete the task, to stop them. A calendar event is reminded before it starts and once at its start.">
                     <CheckBox x:Name="OverdueCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Overdue_Changed" Unchecked="Overdue_Changed"/>
                 </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="More options" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Reminders while the dock is hidden, removing finished tasks" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow Label="When the dock is hidden" Description="A full-screen app (a video, a game) hides the dock, so a reminder could not be seen. Play the sound and/or show a Windows notification once. Windows may hide notifications over a full-screen app (Focus assist), so the sound is the reliable part.">
                     <ComboBox x:Name="HiddenFallbackCombo" Style="{StaticResource ModernDarkComboBox}" Width="200" SelectionChanged="HiddenFallback_SelectionChanged">
                         <ComboBoxItem Content="Sound and notification" Tag="SoundAndNotification"/>
@@ -119,8 +126,16 @@
                         <ComboBoxItem Content="Nothing" Tag="Off"/>
                     </ComboBox>
                 </s:SettingRow>
+                <s:SettingRow Label="Remove finished tasks" Description="Checked at startup and once a day. To clear them now, right-click a task in the Today card and choose Clear finished tasks.">
+                    <ComboBox x:Name="FinishedTasksCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="FinishedTasks_SelectionChanged" AutomationProperties.Name="Remove finished tasks">
+                        <ComboBoxItem Content="Never"/>
+                        <ComboBoxItem Content="After a week"/>
+                        <ComboBoxItem Content="After 30 days"/>
+                        <ComboBoxItem Content="After 90 days"/>
+                    </ComboBox>
+                </s:SettingRow>
             </s:SettingsGroup>
-        </Border>
+        </Expander>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
         <WrapPanel>
             <Button Style="{StaticResource ActionButton}" Content="Meeting countdown in capsule" Tag="capsule" Click="Link_Click" Margin="0,0,8,8"/>

@@ -50,14 +50,14 @@ public static class SettingsSections
             "startup start with windows boot sign in elevated scheduled task theme dark matcha hojicha kuro night penguin pengu dock style floating notch scale size zoom interface top margin distance edge position left centre center right visibility always visible autohide auto-hide maximised maximized mascot only minimal dot date format regional"),
         new(Capsule, "Capsule", "What the collapsed capsule shows besides the clock, and its layout.", GroupDock,
             "capsule pill collapsed weather prayer next prayer meeting countdown nearest countdowns trip standup join pin stats pinned cpu gpu fps ping gaming capsule clock spacing edges even layout marquee scroll speed"),
-        new(Tabs, "Tabs & Modules", "Which tabs the dock shows, their order, FX currency pairs and pinned clipboard items.", GroupDock,
-            "tabs modules games media stats performance hardware weather focus timer pomodoro prayer file shelf clipboard pinned restarts keep copied images pictures screenshots copy text ocr today ai usage script downloads fx rates currency pair swap defaults items more countdowns habits week review room order reorder arrange sort drag"),
+        new(Tabs, "Tabs & Modules", "Which tabs the dock shows, their order, FX currency pairs, pinned clipboard items and the focus timer.", GroupDock,
+            "tabs modules games media stats performance hardware weather focus timer pomodoro long length break minutes session start itself prayer file shelf clipboard pinned restarts keep copied images pictures screenshots copy text ocr today ai usage script downloads fx rates currency pair swap defaults items more countdowns habits week review room order reorder arrange sort drag"),
         new(Mascot, "Mascot", "Character gallery, status badge style, Desktop companion and expressions.", GroupDock,
             "mochi countdown count down kuro shiro pengu penguin usagi bunny shiba kuma bear minimal eyes only character badge charm speech bubble sticker off preview expressive expression birthday party hat mouth companion desktop companion floating draggable lock position reset size gallery bubbles calm transitions bounce whirlwind spin audio-reactive audio reactive beat music"),
         new(Taskbar, "Taskbar", "CPU, GPU, memory, disk, network, prayer, weather and device batteries beside the tray.", GroupDock,
-            "taskbar tray readouts readout blocks cpu gpu load temp temperature memory disk network upload download prayer weather wind device batteries display monitor per-monitor placement left right side order offset vertical font size bold spacing stable width compact labels refresh interval colour color label value background plate arrows bits bytes unit swap countdown icon layout stacked windhawk preview position text behind speed next current start battery highlight oled care burn-in protection pixel shift dim idle"),
+            "taskbar tray readouts readout blocks next prayer time current after start before countdown remaining alternate elapsed alert highlight style pill pulse cpu gpu load temp temperature memory disk network upload download prayer weather wind device batteries display monitor per-monitor placement left right side order offset vertical font size bold spacing stable width compact labels refresh interval colour color label value background plate arrows bits bytes unit swap countdown icon layout stacked windhawk preview position text behind speed next current start battery highlight oled care burn-in protection pixel shift dim idle"),
         new(Notifications, "Notifications", "Sounds and mutes, snooze, quiet hours, automatic quiet and how pop-ups appear.", GroupMessaging,
-            "network status alerts internet connection offline lost unstable timeout notification notifications auto-settle settle bubble sound sounds mute mutes whatsapp email discord other apps snooze resume quiet hours start end automatic quiet meetings focus pomodoro timer length long break minutes start itself week review habit habits evening ticked reminder full-screen fullscreen presentation slideshow summary missed while you were away pop-ups popups minimal capsule notice expand overnight greeting locked sessions gaming do not disturb dnd let through allow"),
+            "network status alerts internet connection offline lost unstable timeout notification notifications auto-settle settle bubble sound sounds mute mutes whatsapp email discord other apps snooze resume quiet hours start end automatic quiet meetings focus session week review habit habits evening ticked reminder full-screen fullscreen presentation slideshow summary missed while you were away pop-ups popups minimal capsule notice expand overnight greeting locked sessions gaming do not disturb dnd let through allow"),
         new(WhatsApp, "WhatsApp", "Engine, phone link, chats to mute or allow, and the server settings.", GroupMessaging,
             "whatsapp gowa engine local remote server download remove qr phone link reconnect account names alias archived mute groups choose chats muted only notify listed people port webhook event read sync secret password user tailscale connection address read-sync"),
         new(Email, "Email", "IMAP accounts (Gmail, Yahoo, iCloud), ad filtering and Outlook folders.", GroupMessaging,
@@ -65,7 +65,7 @@ public static class SettingsSections
         new(OtherApps, "Discord & Other Apps", "Windows notification access, and which other apps go to the Apps card.", GroupMessaging,
             "discord other apps apps card windows notifications notification access permission denied allowed privacy all windows apps watch show notifications from line telegram slack teams recent add by name"),
         new(Location, "Weather & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
-            "location city weather check rain soon strong sun uv index poor air quality aqi forecast prayer prayer times calculation method sound silent tone adzan adhan volume audio mp3 wav file pre-prayer reminder log missed make up week fasting tracker reminder imsak iftar suhoor sahur before quiet ramadan start qadha utang puasa taskbar next display current countdown remaining alternate elapsed highlight style pill pulse"),
+            "location city weather check rain soon strong sun uv index poor air quality aqi forecast prayer prayer times calculation method sound silent tone adzan adhan volume audio mp3 wav file pre-prayer reminder log missed make up week fasting tracker reminder imsak iftar suhoor sahur before quiet ramadan start qadha utang puasa countdown"),
         new(Calendar, "Calendar", "Linked calendars, week start, second clock, holidays, tasks and reminders.", GroupDaily,
             "calendar second clock world time zone city countdown count down google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia primary country holidays joint leave cuti bersama update dates reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks remove finished done clear clean up birthday party hat mochi"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,
@@ -90,9 +90,19 @@ public static class SettingsSections
             "updates update version release check automatically download export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
+    /// <summary>The row a deep link scrolls to, when it is not the top of its section.</summary>
+    public static string? RowOf(string? target) => target switch
+    {
+        "focus-timer" => "Focus length",
+        "taskbar-prayer" => "Next prayer display",
+        _ => null,
+    };
+
     /// <summary>Deep-link names other parts of the app may use, mapped to a section id.</summary>
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["focus-timer"] = Tabs,
+        ["taskbar-prayer"] = Taskbar,
         ["prayer-place"] = Location,
         ["weather-city"] = Location,
         ["calendar-connect"] = Calendar,

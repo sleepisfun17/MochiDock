@@ -325,6 +325,14 @@ public class ClipboardService
             SavePinned();
     }
 
+    /// <summary>Names a pinned item; an empty name takes it away.</summary>
+    public void SetName(ClipboardHistoryItem item, string name)
+    {
+        if (!item.IsPinned) return;
+        item.Name = ClipboardPolicy.CleanName(name);
+        if (_persistPinned) SavePinned();
+    }
+
     public bool MovePinned(ClipboardHistoryItem item, int targetIndex)
     {
         int fromIndex = History.IndexOf(item);
@@ -400,6 +408,7 @@ public class ClipboardService
                 {
                     Id = entry.Id,
                     Text = entry.Text,
+                    Name = entry.Name,
                     CopiedAt = entry.CopiedAt,
                     IsPinned = true
                 });
@@ -418,7 +427,7 @@ public class ClipboardService
     {
         List<PinnedClipboardEntry> Snapshot() => History
             .Where(x => x.IsPinned && !x.IsImage)   // images stay in memory
-            .Select(x => new PinnedClipboardEntry(x.Id, x.Text, x.CopiedAt))
+            .Select(x => new PinnedClipboardEntry(x.Id, x.Text, x.CopiedAt, x.Name))
             .ToList();
 
         var dispatcher = App.Current?.Dispatcher;

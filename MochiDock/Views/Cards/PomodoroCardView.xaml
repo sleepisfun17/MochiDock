@@ -48,7 +48,7 @@
                 <!-- Quick Reset / Stop & Settings Buttons -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource IslandSecondaryButtonStyle}" Click="TaskDone_Click" Content="✓ Task done" Visibility="{Binding HasFocusTask, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" FontSize="{StaticResource IslandCaptionFontSize}" Padding="8,3" Margin="8,0,6,0" ToolTip="Tick this task off" AutomationProperties.Name="Task done"/>
-                    <controls:CardSettingsButton Section="notifications" Margin="0,0,4,0" ToolTip="Focus &amp; Auto-quiet settings" AutomationProperties.Name="Focus &amp; Auto-quiet settings"/>
+                    <controls:CardSettingsButton Section="focus-timer" Margin="0,0,4,0" ToolTip="Focus timer settings" AutomationProperties.Name="Focus timer settings"/>
                     <Button Style="{StaticResource IslandIconButton}" Click="Reset_Click" ToolTip="Reset timer" AutomationProperties.Name="Reset timer" VerticalAlignment="Center">
                         <TextBlock Text="✕" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" />
                     </Button>

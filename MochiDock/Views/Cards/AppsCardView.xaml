@@ -107,6 +107,7 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left">
             <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding OpenAppButtonText}" Click="OpenApp_Click" Margin="0" />
+            <Button Style="{StaticResource ActionButton}" Content="Add as task" Click="AddAsTask_Click" Margin="8,0,0,0" ToolTip="Make a task from this message" Visibility="{Binding ShowTodayTab, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="Dismiss_Click" Margin="8,0,0,0" />
         </StackPanel>
 </Grid>

@@ -273,11 +273,11 @@ Save-Png $rLeft $true (Join-Path $output 'readout-zone-left-dark-100.png')
 Save-Png $rRight $true (Join-Path $output 'readout-zone-right-dark-100.png')
 $checks += 2
 
-$compactOpt = New-Rec $optType @{CpuLoad=$true;CpuTemp=$true;GpuLoad=$true;GpuTemp=$true;Memory=$true;Disk=$true;Upload=$true;Download=$true;CompactLabels=$true;SwapNetworkLines=$true;NetworkUnit=([Enum]::Parse($unitType,'Bits'))}
+$compactOpt = New-Rec $optType @{CpuLoad=$true;CpuTemp=$true;GpuLoad=$true;GpuTemp=$true;Memory=$true;Disk=$true;Upload=$true;Download=$true;CompactLabels=$true;NetworkUnit=([Enum]::Parse($unitType,'Bits'))}
 $compactBlocks = Build-Blocks $full $compactOpt
-if(-not $compactBlocks[0].Top.StartsWith('C ') -or -not $compactBlocks[2].Top.StartsWith([string][char]0x2193)){throw 'Compact labels or swapped bits network mismatch'}
+if(-not $compactBlocks[0].Top.StartsWith('C ') -or -not $compactBlocks[2].Top.StartsWith([string][char]0x2191)){throw 'Compact labels or bits network mismatch'}
 $rCompact = Invoke-Render $compactBlocks 96 $true 48 $false $null
-$null = Assert-LayoutValid $rCompact $compactBlocks 'compact labels + swapped bits' 1 $false
+$null = Assert-LayoutValid $rCompact $compactBlocks 'compact labels + bits' 1 $false
 Save-Png $rCompact $true (Join-Path $output 'readout-compact-bits-dark-100.png')
 $checks++
 

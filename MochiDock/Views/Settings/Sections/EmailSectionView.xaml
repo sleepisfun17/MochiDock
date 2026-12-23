@@ -84,9 +84,14 @@
             </s:SettingsGroup>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Outlook folders" Margin="0,18,0,2"/>
-        <Border Style="{StaticResource SettingsGroupPanel}">
-            <s:SettingsGroup>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Outlook folders" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Classic Outlook only: which folders are watched" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow x:Name="OnlyListedRow" Label="Only watch listed folders" Description="Off: every Inbox and all its subfolders are watched, plus the folders below. On: only the folders below and their subfolders are watched, so other folders under the Inbox are ignored.">
                     <CheckBox x:Name="OnlyListedCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="OnlyListed_Changed" Unchecked="OnlyListed_Changed"/>
                 </s:SettingRow>
@@ -116,6 +121,6 @@
                     </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>
-        </Border>
+        </Expander>
     </StackPanel>
 </s:SettingsSectionBase>

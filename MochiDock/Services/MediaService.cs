@@ -497,6 +497,18 @@ public sealed class MediaService : IDisposable
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Media", ex); }
     }
 
+    /// <summary>Pauses every app that is playing. One that is paused already is left alone.</summary>
+    public async Task PauseAllAsync()
+    {
+        if (_sessionManager == null) return;
+        foreach (var session in _sessionManager.GetSessions())
+        {
+            try { if (session.GetPlaybackInfo()?.PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) continue; }
+            catch (Exception ex) { AppLog.Warn("Media", ex); continue; }
+            await TryPauseQuietlyAsync(session);
+        }
+    }
+
     public async Task TogglePlayPauseAsync()
     {
         if (_currentSession == null) return;

@@ -125,6 +125,7 @@
         <Grid Grid.Row="2">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="Open Discord" Click="OpenDiscord_Click" Background="{DynamicResource IslandDiscordBrush}" BorderBrush="{DynamicResource IslandDiscordBrush}" Foreground="{DynamicResource IslandDiscordInkBrush}" Margin="0" />
+                <Button Style="{StaticResource ActionButton}" Content="Add as task" Click="AddAsTask_Click" Margin="8,0,0,0" ToolTip="Make a task from this message" Visibility="{Binding ShowTodayTab, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                 <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="Dismiss_Click"  Margin="8,0,0,0"/>
             </StackPanel>
         </Grid>

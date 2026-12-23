@@ -27,9 +27,14 @@
             </s:SettingsGroup>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Layout" Margin="0,18,0,2"/>
-        <Border Style="{StaticResource SettingsGroupPanel}">
-            <s:SettingsGroup>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Layout" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Clock and weather spacing, and the speed of long text" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
                 <s:SettingRow Label="Clock and weather spacing" Description="At the edges: the clock sits in the exact middle and Mochi and the weather sit against the capsule's edges. Even spacing: the same space before, between and after Mochi, the clock and the weather.">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="ClockEdgesRadio" Style="{StaticResource ModernDarkRadioButton}" Content="At the edges" GroupName="CapsuleClockLayout" Checked="ClockLayout_Checked" Margin="0,0,14,0"/>
@@ -43,7 +48,7 @@
                     </StackPanel>
                 </s:SettingRow>
             </s:SettingsGroup>
-        </Border>
+        </Expander>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
         <WrapPanel>
             <Button Style="{StaticResource ActionButton}" Content="Weather and prayer" Tag="location" Click="Link_Click" Margin="0,0,8,8"/>

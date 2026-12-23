@@ -65,6 +65,13 @@ public partial class QuickBoxWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(Input, title);
     }
 
+    /// <summary>Starts with this text, ready to be edited at its end.</summary>
+    public void Fill(string text)
+    {
+        Input.Text = text;
+        Input.CaretIndex = text.Length;
+    }
+
     public void Show(IEnumerable<QuickBoxRow> rows, string hint)
     {
         Rows.Clear();

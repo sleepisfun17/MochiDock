@@ -126,7 +126,7 @@ public partial class MascotSectionView : SettingsSectionBase
         CompanionSizeLargeRadio.IsChecked = compSize == CompanionSize.Large;
         CompanionSpeechCheck.IsChecked = settings.CompanionSpeechBubbles;
         CompanionLockCheck.IsChecked = settings.CompanionLockPosition;
-        UpdateCompanionSubOptionsEnabled(settings.EnableDesktopCompanion);
+        ShowCompanionRows(settings.EnableDesktopCompanion);
 
         RefreshMascotTiles();
         RefreshPreview();
@@ -258,19 +258,16 @@ public partial class MascotSectionView : SettingsSectionBase
 
 
 
-    private void UpdateCompanionSubOptionsEnabled(bool enabled)
+    private void ShowCompanionRows(bool on)
     {
-        CompanionSizeRow.IsEnabled = enabled;
-        CompanionSpeechRow.IsEnabled = enabled;
-        CompanionLockRow.IsEnabled = enabled;
-        CompanionResetRow.IsEnabled = enabled;
+        CompanionSizeRow.Visibility = CompanionSpeechRow.Visibility = CompanionLockRow.Visibility = CompanionResetRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void EnableCompanion_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
         bool on = EnableCompanionCheck.IsChecked == true;
-        UpdateCompanionSubOptionsEnabled(on);
+        ShowCompanionRows(on);
         ViewModel?.UpdateSettings(x => x.EnableDesktopCompanion = on, MochiDock.ViewModels.SettingsApply.Companion);
     }
 

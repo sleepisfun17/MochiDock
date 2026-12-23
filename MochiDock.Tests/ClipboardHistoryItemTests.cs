@@ -97,7 +97,7 @@ public class ClipboardHistoryItemTests
                 new PinnedClipboardEntry("", "   ", t1),
                 new PinnedClipboardEntry("id-dup", "first pinned", t1),
                 new PinnedClipboardEntry("id-big", oversized, t1),
-                new PinnedClipboardEntry("", "second pinned", t2)
+                new PinnedClipboardEntry("", "second pinned", t2, "  my   address ")
             });
 
             Assert.True(File.Exists(path));
@@ -107,6 +107,10 @@ public class ClipboardHistoryItemTests
             Assert.Equal("id-1", loaded[0].Id);
             Assert.Equal("second pinned", loaded[1].Text);
             Assert.False(string.IsNullOrWhiteSpace(loaded[1].Id));
+            Assert.Equal(["", "my address"], loaded.Select(e => e.Name));
+            // A file from before 0.26.0 has no names.
+            File.WriteAllText(path, """[{"Id":"a","Text":"old","CopiedAt":"2026-12-02T10:00:00"}]""");
+            Assert.Equal("", Assert.Single(store.Load()).Name);
 
             // Saving empty list deletes the backing file.
             store.Save(Array.Empty<PinnedClipboardEntry>());

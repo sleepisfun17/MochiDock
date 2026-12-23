@@ -50,6 +50,8 @@ public partial class EmailCardView : UserControl
         ViewModel?.Open();
     }
 
+    private void AddAsTask_Click(object sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.RequestMessageTask(ViewModel?.Current);
+
     private void MarkRead_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.MarkCurrentRead();

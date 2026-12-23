@@ -1049,7 +1049,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     private readonly DispatcherTimer? _clockTimer;
-    public void StopPresentationTimers(){_clockTimer?.Stop();_quickTimerTick?.Stop();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){_clockTimer?.Stop();_quickTimerTick?.Stop();StopSleepTimers();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}
@@ -1367,6 +1367,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     public void RecallClipboard(ClipboardHistoryItem item) => _clipboardService.CopyToClipboard(item);
     public void TogglePinClipboard(ClipboardHistoryItem item) => _clipboardService.TogglePin(item);
+    public void NamePinnedClipboard(ClipboardHistoryItem item, string name) => _clipboardService.SetName(item, name);
     public void MovePinnedClipboard(ClipboardHistoryItem source, ClipboardHistoryItem target, bool insertAfter) =>
         _clipboardService.MovePinnedByRelativeTarget(source, target, insertAfter);
     public bool MovePinnedClipboardByOffset(ClipboardHistoryItem item, int delta)

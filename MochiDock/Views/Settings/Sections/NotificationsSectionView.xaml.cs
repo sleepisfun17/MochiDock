@@ -16,7 +16,7 @@ namespace MochiDock.Views.Settings.Sections;
 
 /// <summary>
 /// Notifications: sounds and mutes, snooze and quiet hours, automatic quiet, the summary when quiet ends, and how pop-ups appear.
-/// Gaming Do Not Disturb is here too. Reminders are in Calendar, and the watched apps in Discord and Other Apps.
+/// Gaming Do Not Disturb is here too. The focus timer's lengths are in Tabs and Modules, reminders in Calendar, and the watched apps in Discord and Other Apps.
 /// </summary>
 public partial class NotificationsSectionView : SettingsSectionBase
 {
@@ -45,10 +45,6 @@ public partial class NotificationsSectionView : SettingsSectionBase
             QuietHoursCheck.IsChecked = settings.QuietHoursEnabled;
             SetText(QuietStartBox, settings.QuietHoursStart ?? "");
             SetText(QuietEndBox, settings.QuietHoursEnd ?? "");
-            SetText(FocusLengthBox, vm.FocusMinutes.ToString(CultureInfo.InvariantCulture));
-            SetText(LongFocusBox, vm.LongFocusMinutes.ToString(CultureInfo.InvariantCulture));
-            SetText(BreakLengthBox, vm.FocusBreakMinutes.ToString(CultureInfo.InvariantCulture));
-            AutoBreakCheck.IsChecked = settings.AutoStartFocusBreak;
             MinimalNoticeCheck.IsChecked = !settings.AutoExpandNotificationsOnArrival;
             AutoQuietMeetingsCheck.IsChecked = settings.AutoQuietDuringMeetings;
             AutoQuietFocusCheck.IsChecked = settings.AutoQuietDuringFocus;
@@ -58,26 +54,32 @@ public partial class NotificationsSectionView : SettingsSectionBase
             WeekNoticeCheck.IsChecked = settings.WeekReviewNotice;
             HabitReminderCheck.IsChecked = settings.EnableHabitReminder;
             SetText(HabitTimeBox, settings.HabitReminderTime);
-            HabitTimeBox.IsEnabled = settings.EnableHabitReminder;
             GamingDndCheck.IsChecked = settings.EnableGamingDnd;
             AllowList.ItemsSource = settings.GamingAllowList.ToList();
         }
+        ShowTimeRows();
         UpdateSnoozeText();
+    }
+
+    // The times matter only while their switch is on.
+    private void ShowTimeRows()
+    {
+        QuietStartRow.Visibility = QuietEndRow.Visibility = QuietHoursCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        HabitTimeRow.Visibility = HabitReminderCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Option_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || Loading) return;
+        ShowTimeRows();
         bool muteEmail = MuteEmailCheck.IsChecked == true, muteDiscord = MuteDiscordCheck.IsChecked == true, muteApps = MuteAppsCheck.IsChecked == true, muteWhatsApp = MuteWhatsAppCheck.IsChecked == true;
         bool dnd = GamingDndCheck.IsChecked == true;
         bool quiet = QuietHoursCheck.IsChecked == true, autoExpand = MinimalNoticeCheck.IsChecked != true;
         bool greeting = OvernightGreetingCheck.IsChecked == true, weekNotice = WeekNoticeCheck.IsChecked == true, habits = HabitReminderCheck.IsChecked == true;
         bool quietMeetings = AutoQuietMeetingsCheck.IsChecked == true, quietFocus = AutoQuietFocusCheck.IsChecked == true;
         bool quietFullScreen = AutoQuietFullScreenCheck.IsChecked == true, quietSummary = QuietSummaryCheck.IsChecked == true;
-        bool autoBreak = AutoBreakCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x =>
         {
-            x.AutoStartFocusBreak = autoBreak;
             x.MuteEmail = muteEmail;
             x.MuteDiscord = muteDiscord;
             x.MuteApps = muteApps;
@@ -163,31 +165,6 @@ public partial class NotificationsSectionView : SettingsSectionBase
         value = MochiDock.Core.TimeInput.Format(time);
         box.Text = value;
         return "";
-    }
-
-    private void Focus_LostFocus(object sender, RoutedEventArgs e) => CommitFocusLengths();
-
-    private void Focus_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Enter) return;
-        CommitFocusLengths();
-        e.Handled = true;
-    }
-
-    // As with the quiet hours: an invalid length keeps its last good value and does not block the others.
-    private void CommitFocusLengths()
-    {
-        if (!IsLoaded || Loading || ViewModel is not { } vm) return;
-        int Read(TextBox box, SettingRow row, int max, int lastGood)
-        {
-            int? minutes = FocusLengths.Parse(box.Text, max);
-            row.Validation = minutes == null ? $"Use whole minutes from 1 to {max}. Keeping {lastGood}." : "";
-            if (minutes is { } good) box.Text = good.ToString(CultureInfo.InvariantCulture);
-            return minutes ?? lastGood;
-        }
-        vm.SetFocusLengths(Read(FocusLengthBox, FocusLengthRow, FocusLengths.MaxFocus, vm.FocusMinutes),
-            Read(LongFocusBox, LongFocusRow, FocusLengths.MaxFocus, vm.LongFocusMinutes),
-            Read(BreakLengthBox, BreakLengthRow, FocusLengths.MaxBreak, vm.FocusBreakMinutes));
     }
 
     private void Snooze1_Click(object sender, RoutedEventArgs e) => Snooze(TimeSpan.FromHours(1));

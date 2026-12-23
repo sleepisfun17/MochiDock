@@ -163,6 +163,7 @@ public partial class AdvancedSettingsWindow : Window
 
     private void BringRowIntoViewAndHighlight(SettingRow row, DependencyObject root)
     {
+        row = ShownRow(root, row);
         for (DependencyObject? up = LogicalTreeHelper.GetParent(row); up != null; up = LogicalTreeHelper.GetParent(up))
             if (up is System.Windows.Controls.Expander { IsExpanded: false } expander) expander.IsExpanded = true;
         Dispatcher.BeginInvoke(() =>
@@ -176,6 +177,20 @@ public partial class AdvancedSettingsWindow : Window
             };
             row.BeginAnimation(OpacityProperty, blink);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The row itself, or for one that is hidden until its switch is on, that switch: the shown row before it.</summary>
+    public static SettingRow ShownRow(DependencyObject root, SettingRow row) =>
+        FindRows(root).TakeWhile(r => !ReferenceEquals(r, row)).Append(row).LastOrDefault(r => !IsHidden(r)) ?? row;
+
+    private static bool IsHidden(DependencyObject node)
+    {
+        for (DependencyObject? up = node; up != null; up = LogicalTreeHelper.GetParent(up))
+        {
+            if (up is UIElement { Visibility: not Visibility.Visible }) return true;
+            if (up is SettingsSectionBase) return false;
+        }
+        return false;
     }
 
     // Rows in the logical tree, so rows inside a collapsed group (not in the visual tree yet) are found too.
@@ -241,6 +256,7 @@ public partial class AdvancedSettingsWindow : Window
         if (!SettingsSections.Matches(section, SidebarSearchBox.Text)) SidebarSearchBox.Text = "";
         if (!ReferenceEquals(SidebarList.SelectedItem, section)) SidebarList.SelectedItem = section;
         else ShowSection(section);
+        if (SettingsSections.RowOf(target) is { } label) ScrollToRowLabel(label);
         // A link from the dock can open a section far down the sidebar: show where it is, once the list is laid out.
         Dispatcher.BeginInvoke(() => SidebarList.ScrollIntoView(section), System.Windows.Threading.DispatcherPriority.Loaded);
     }

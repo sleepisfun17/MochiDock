@@ -10,9 +10,6 @@
                 <s:SettingRow Label="Notification sounds" Description="Play a sound with notifications.">
                     <CheckBox IsChecked="{Binding EnableSounds, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Auto-settle notifications" Description="A new notification shows in the capsule for a few seconds, then shrinks to a small bubble until you open or clear it.">
-                    <CheckBox IsChecked="{Binding AutoSettleNotifications, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
-                </s:SettingRow>
                 <s:SettingRow Label="Network status alerts" Description="A capsule notice when the internet connection is lost, comes back or keeps timing out. Uses the ping hosts from Gaming, and a Windows connectivity check before it calls a loss. Tap it to open Network.">
                     <CheckBox IsChecked="{Binding NetworkStatusAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
@@ -62,23 +59,6 @@
                 </s:SettingRow>
                 <s:SettingRow x:Name="QuietEndRow" Label="Quiet hours end" Description="24-hour time, for example 07:00.">
                     <TextBox x:Name="QuietEndBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Quiet_LostFocus" KeyDown="Quiet_KeyDown"/>
-                </s:SettingRow>
-            </s:SettingsGroup>
-        </Border>
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Focus timer" Margin="0,18,0,2"/>
-        <Border Style="{StaticResource SettingsGroupPanel}">
-            <s:SettingsGroup>
-                <s:SettingRow x:Name="FocusLengthRow" Label="Focus length" Description="Minutes in a focus session, up to 120. Start and &quot;Focus on this&quot; in a task's menu use it.">
-                    <TextBox x:Name="FocusLengthBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Focus length in minutes"/>
-                </s:SettingRow>
-                <s:SettingRow x:Name="LongFocusRow" Label="Long focus length" Description="Minutes for the second focus button, up to 120.">
-                    <TextBox x:Name="LongFocusBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Long focus length in minutes"/>
-                </s:SettingRow>
-                <s:SettingRow x:Name="BreakLengthRow" Label="Break length" Description="Minutes in a break, up to 60.">
-                    <TextBox x:Name="BreakLengthBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Break length in minutes"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Start the break by itself" Description="When a focus session ends, start the break right away.">
-                    <CheckBox x:Name="AutoBreakCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Start the break by itself"/>
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
@@ -132,27 +112,9 @@
             </s:SettingsGroup>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="When quiet ends" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Habits" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Show a summary" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people let through while gaming also get through automatic quiet.">
-                    <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-                </s:SettingRow>
-            </s:SettingsGroup>
-        </Border>
-
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Pop-ups" Margin="0,18,0,2"/>
-        <Border Style="{StaticResource SettingsGroupPanel}">
-            <s:SettingsGroup>
-                <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
-                    <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Overnight greeting" Description="Summarise what arrived while the PC was locked when you come back.">
-                    <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
-                    <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
-                </s:SettingRow>
                 <s:SettingRow Label="Habit reminder" Description="One notice in the evening, without a sound, when a habit is not ticked yet. Needs the Countdowns tab, where the habits are.">
                     <CheckBox x:Name="HabitReminderCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Habit reminder"/>
                 </s:SettingRow>
@@ -162,10 +124,36 @@
             </s:SettingsGroup>
         </Border>
 
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="How notices appear" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Bubble, small or open dock, greeting, summary after quiet, Week in review" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
+                <s:SettingRow Label="Auto-settle notifications" Description="A new notification shows in the capsule for a few seconds, then shrinks to a small bubble until you open or clear it.">
+                    <CheckBox IsChecked="{Binding AutoSettleNotifications, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Minimal capsule notice" Description="Show a small notice in the capsule and expand only when you hover. Turn off to expand the dock on arrival.">
+                    <CheckBox x:Name="MinimalNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Overnight greeting" Description="Summarize what arrived while the PC was locked when you come back.">
+                    <CheckBox x:Name="OvernightGreetingCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Show a summary" Description="When automatic quiet, quiet hours or a snooze ends, show one summary of what arrived meanwhile. Muted apps are never counted. The chats and people let through while gaming also get through automatic quiet.">
+                    <CheckBox x:Name="QuietSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Week in review notice" Description="When a new week starts, say in the capsule that last week's review is ready. Needs the Week tab.">
+                    <CheckBox x:Name="WeekNoticeCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" AutomationProperties.Name="Week in review notice"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Expander>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>
         <WrapPanel>
             <Button Style="{StaticResource ActionButton}" Content="Reminders" Tag="calendar" Click="Link_Click" Margin="0,0,8,8"/>
             <Button Style="{StaticResource ActionButton}" Content="Lock screen notifications" Tag="privacy" Click="Link_Click" Margin="0,0,8,8"/>
+            <Button Style="{StaticResource ActionButton}" Content="Focus timer" Tag="focus-timer" Click="Link_Click" Margin="0,0,8,8"/>
             <Button Style="{StaticResource ActionButton}" Content="Gaming" Tag="gaming" Click="Link_Click" Margin="0,0,8,8"/>
         </WrapPanel>
     </StackPanel>

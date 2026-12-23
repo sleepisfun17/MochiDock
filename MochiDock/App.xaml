@@ -75,6 +75,7 @@
             <SolidColorBrush x:Key="IslandScrollBarThumbHoverBrush" Color="#787894" />
             <SolidColorBrush x:Key="IslandSaturdayBrush" Color="#38BDF8" />
             <SolidColorBrush x:Key="IslandGreenBrush" Color="#30D158" />
+            <SolidColorBrush x:Key="IslandYellowBrush" Color="#FFD84D" />
             <SolidColorBrush x:Key="IslandOrangeBrush" Color="#FF9F0A" />
             <SolidColorBrush x:Key="IslandRedBrush" Color="#FF453A" />
             <SolidColorBrush x:Key="IslandBlueBrush" Color="#0A84FF" />

@@ -65,7 +65,7 @@ public partial class TaskbarHoverCardWindow : Window
     public void ShowAt(TaskbarHoverInfo info, int anchorX, int taskbarTop, int taskbarBottom, MonitorRect monitorBounds, double monitorDpi)
     {
         string rowsKey = info.Rows.Count > 0
-            ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.IconKey}:{(int)r.Status}:{r.Label}={r.Value}"))
+            ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.IconKey}:{(int)r.Status}:{(int)r.Level}:{r.Label}={r.Value}"))
             : "";
         string key = $"{info.Title}|{info.IconKey}|{info.HasWarning}|{rowsKey}|{string.Join("\n", info.Lines)}";
         if (!string.Equals(key, _contentKey, StringComparison.Ordinal))
@@ -242,7 +242,7 @@ public partial class TaskbarHoverCardWindow : Window
         return badge is FrameworkElement { Width: > 0 } ? badge : null;
     }
 
-    private static FrameworkElement BuildRowElement(TaskbarHoverRow row)
+    internal static FrameworkElement BuildRowElement(TaskbarHoverRow row)
     {
         switch (row.Kind)
         {
@@ -338,7 +338,7 @@ public partial class TaskbarHoverCardWindow : Window
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 value.Typography.NumeralAlignment = FontNumeralAlignment.Tabular;
-                value.SetResourceReference(TextBlock.ForegroundProperty, row.Highlight ? "IslandAccentBrush" : "IslandInkBrush");
+                value.SetResourceReference(TextBlock.ForegroundProperty, row.Highlight ? "IslandAccentBrush" : AirAndUv.BrushKey(row.Level));
                 value.SetResourceReference(TextBlock.FontFamilyProperty, "IslandUiFont");
                 value.SetResourceReference(TextBlock.FontWeightProperty, row.Highlight ? "IslandSmallStrongWeight" : "IslandSmallLabelWeight");
                 Grid.SetColumn(value, 1);

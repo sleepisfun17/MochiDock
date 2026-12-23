@@ -47,7 +47,7 @@ function Get-Contrast([string]$a, [string]$b) {
 
 $textBrushes = "IslandInkBrush", "IslandSecondaryInkBrush", "IslandMutedInkBrush", "IslandAccentBrush", "IslandHighlightBrush",
     "IslandPositiveBrush", "IslandNegativeBrush", "IslandWarningBrush", "IslandGreenBrush", "IslandOrangeBrush", "IslandRedBrush",
-    "IslandBlueBrush", "IslandInfoBrush", "IslandWhatsAppBrush", "IslandSaturdayBrush"
+    "IslandYellowBrush", "IslandPurpleBrush", "IslandBlueBrush", "IslandInfoBrush", "IslandWhatsAppBrush", "IslandSaturdayBrush"
 $failures = @()
 foreach ($theme in "Dark", "Matcha", "Hojicha", "KuroNight", "Penguin") {
     $p = Read-Palette $blocks[$theme]

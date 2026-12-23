@@ -4,6 +4,30 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-23
+
+### Added
+
+- **Turn a message into a task:** **Add as task** on an email, a WhatsApp or Discord message, another app's notification or a copied text opens a small box with the text filled in. Edit it, add a day, and press Enter. The sender and the message go into the task's note. A date in the message is only suggested.
+- **Names for pinned texts:** give a pinned clipboard item a name, such as "address". Type the name in the command box to copy it; the paste box shows it too.
+- **Keep awake:** "awake 2h" in the command box, or a tile in the Controls tab, stops the PC and its display from turning off until then. It always has an end, and stops when MochiDock closes.
+- **Music sleep timer:** "music off in 30 min", or a tile in the Controls tab, pauses whatever is playing.
+
+### Changed
+
+- **Simpler Settings:** options you rarely change are folded away on each page, and rows that need a switch appear once it is on. Search still finds all of them.
+- The focus timer's lengths are now in Settings > Tabs & Modules, and the prayer options of the taskbar are in Settings > Taskbar.
+- The Controls tab shows its switches in three columns.
+- **UV and air quality** have a color for each level, from green (good) over yellow, orange and red to purple (extreme or hazardous). The weather card of the taskbar shows them too.
+
+### Fixed
+
+- Buttons inside a folded part of Settings can be seen again in the Matcha theme.
+
+### Removed
+
+- The taskbar option "Swap upload and download". Upload is always above download.
+
 ## [0.25.0] - 2026-12-23
 
 ### Added

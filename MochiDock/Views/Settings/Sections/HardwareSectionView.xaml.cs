@@ -58,7 +58,6 @@ public partial class HardwareSectionView : SettingsSectionBase
         ViewModel.Taskbar.NetworkUnit = UnitBitsRadio.IsChecked == true ? "Bits" : "Bytes";
     }
 
-    private void OpenTaskbarSettings_Click(object sender, RoutedEventArgs e) => App.OpenSettings(MochiDock.Core.SettingsSections.Taskbar);
 
     private void UpdatePawnIoStatus()
     {

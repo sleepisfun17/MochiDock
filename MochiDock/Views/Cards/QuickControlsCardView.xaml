@@ -20,7 +20,7 @@
                 <RowDefinition Height="8"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <UniformGrid x:Name="TilesGrid" Columns="2"/>
+            <UniformGrid x:Name="TilesGrid" Columns="3"/>
 
             <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
                 <Grid>

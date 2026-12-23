@@ -48,6 +48,14 @@ public static class ClipboardPolicy
     /// <summary>Rows of the paste picker that have a number key, and how many of them the newest copies get at least.</summary>
     public const int NumberedRows = 9, NewestRows = 5;
 
+    public const int MaxNameLength = 40;
+    /// <summary>The name of a pinned item: one line, not too long, empty for none.</summary>
+    public static string CleanName(string? name)
+    {
+        string text = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return text.Length > MaxNameLength ? text[..MaxNameLength].TrimEnd() : text;
+    }
+
     /// <summary>
     /// The order in the paste picker, as indexes in the history (pinned first there): the newest copies, then the pinned items, then the
     /// older copies. The last thing copied is what is wanted most, and the pinned items still get a number.

@@ -38,7 +38,7 @@ public sealed record TaskbarBlock(TaskbarBlockKind Kind, string Top, string Bott
 public enum TaskbarHoverRowKind { KeyValue, Section, PillAccent, PillWarning, Muted, Divider }
 
 /// <summary>One formatted row inside <see cref="TaskbarHoverInfo"/>.</summary>
-public sealed record TaskbarHoverRow(string Label, string Value = "", TaskbarHoverRowKind Kind = TaskbarHoverRowKind.KeyValue, bool Highlight = false, string? IconKey = null, TaskbarHoverStatus Status = TaskbarHoverStatus.None);
+public sealed record TaskbarHoverRow(string Label, string Value = "", TaskbarHoverRowKind Kind = TaskbarHoverRowKind.KeyValue, bool Highlight = false, string? IconKey = null, TaskbarHoverStatus Status = TaskbarHoverStatus.None, IndexLevel Level = IndexLevel.None);
 
 /// <summary>Live state shown as a small colored label on the right of a <see cref="TaskbarHoverRowKind.Section"/> header (its text is the row's Value).</summary>
 public enum TaskbarHoverStatus { None, Working, Waiting }
@@ -103,7 +103,6 @@ public sealed record TaskbarOptions
     public IReadOnlyDictionary<TaskbarBlockKind, TaskbarZone>? BlockZones { get; init; }
     public TaskbarArrowStyle NetworkArrows { get; init; } = TaskbarArrowStyle.Arrow;
     public TaskbarNetworkUnit NetworkUnit { get; init; } = TaskbarNetworkUnit.Bytes;
-    public bool SwapNetworkLines { get; init; }
     public bool CompactLabels { get; init; }
     public TaskbarBatteryLayout BatteryLayout { get; init; } = TaskbarBatteryLayout.Auto;
     public TaskbarPrayerDisplay PrayerDisplay { get; init; } = TaskbarPrayerDisplay.TimeAndRemaining;
@@ -554,12 +553,8 @@ public static class TaskbarReadouts
             downTip = "Download " + r;
         }
 
-        var first = o.SwapNetworkLines
-            ? (Text: downText, Label: downLabel, Emoji: downEmoji, Tip: downTip)
-            : (Text: upText, Label: upLabel, Emoji: upEmoji, Tip: upTip);
-        var second = o.SwapNetworkLines
-            ? (Text: upText, Label: upLabel, Emoji: upEmoji, Tip: upTip)
-            : (Text: downText, Label: downLabel, Emoji: downEmoji, Tip: downTip);
+        var first = (Text: upText, Label: upLabel, Emoji: upEmoji, Tip: upTip);
+        var second = (Text: downText, Label: downLabel, Emoji: downEmoji, Tip: downTip);
 
         var tipParts = new List<string>(2);
         if (first.Tip.Length > 0) tipParts.Add(first.Tip);

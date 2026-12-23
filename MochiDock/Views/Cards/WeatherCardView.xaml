@@ -1,6 +1,7 @@
 <UserControl x:Class="MochiDock.Views.Cards.WeatherCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:MochiDock.Core;assembly=MochiDock.Core"
              xmlns:controls="clr-namespace:MochiDock.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -58,37 +59,24 @@
 
                 <!-- Condition, UV index and air quality -->
                 <StackPanel Orientation="Horizontal">
+                    <StackPanel.Resources>
+                        <!-- The same colors as AirAndUv.BrushKey, which the taskbar card uses. -->
+                        <Style x:Key="IndexText" TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                            <Setter Property="Margin" Value="12,0,0,0"/>
+                            <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
+                            <Style.Triggers>
+                                <Trigger Property="Tag" Value="{x:Static core:IndexLevel.Good}"><Setter Property="Foreground" Value="{DynamicResource IslandPositiveBrush}"/></Trigger>
+                                <Trigger Property="Tag" Value="{x:Static core:IndexLevel.Moderate}"><Setter Property="Foreground" Value="{DynamicResource IslandYellowBrush}"/></Trigger>
+                                <Trigger Property="Tag" Value="{x:Static core:IndexLevel.Elevated}"><Setter Property="Foreground" Value="{DynamicResource IslandOrangeBrush}"/></Trigger>
+                                <Trigger Property="Tag" Value="{x:Static core:IndexLevel.High}"><Setter Property="Foreground" Value="{DynamicResource IslandRedBrush}"/></Trigger>
+                                <Trigger Property="Tag" Value="{x:Static core:IndexLevel.Severe}"><Setter Property="Foreground" Value="{DynamicResource IslandPurpleBrush}"/></Trigger>
+                                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Resources>
                     <TextBlock Text="{Binding WeatherConditionText, FallbackValue='Checking forecast...'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
-                    <TextBlock Text="{Binding WeatherInfo.UvText}" ToolTip="{Binding WeatherInfo.UvToolTip}" Margin="12,0,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
-                                <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding WeatherInfo.IsUvHigh}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource IslandWarningBrush}"/>
-                                    </DataTrigger>
-                                    <Trigger Property="Text" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding WeatherInfo.AirText}" ToolTip="US air quality index: 0 to 50 is good, above 100 is unhealthy for sensitive people" Margin="12,0,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
-                                <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding WeatherInfo.IsAirPoor}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource IslandWarningBrush}"/>
-                                    </DataTrigger>
-                                    <Trigger Property="Text" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <TextBlock Text="{Binding WeatherInfo.UvText}" ToolTip="{Binding WeatherInfo.UvToolTip}" Tag="{Binding WeatherInfo.UvLevel}" Style="{StaticResource IndexText}"/>
+                    <TextBlock Text="{Binding WeatherInfo.AirText}" ToolTip="US air quality index: 0 to 50 is good, above 100 is unhealthy for sensitive people" Tag="{Binding WeatherInfo.AirLevel}" Style="{StaticResource IndexText}"/>
                 </StackPanel>
             </StackPanel>
 

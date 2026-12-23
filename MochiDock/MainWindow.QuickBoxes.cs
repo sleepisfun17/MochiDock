@@ -5,7 +5,7 @@ using MochiDock.Views;
 
 namespace MochiDock;
 
-/// <summary>The two boxes a shortcut opens over any app: the command box and the clipboard picker. One is open at a time.</summary>
+/// <summary>The boxes over any app: the command box and the clipboard picker, opened by a shortcut, and the one that turns a message into a task. One is open at a time.</summary>
 public partial class MainWindow
 {
     private static readonly System.Windows.Media.Geometry DoneNoticeGeometry = FreezeNoticeGeometry("M9,16.2L4.8,12L3.4,13.4L9,19L21,7L19.6,5.6Z");
@@ -53,6 +53,24 @@ public partial class MainWindow
         box.Open();
     }
 
+    // Asked for by a click in the dock, so a running game does not matter. The dock closes: it could cover the box.
+    private void OpenMessageTaskBox(MessageTask message)
+    {
+        if (_privacyScreen.IsActive) return;
+        _quickBox?.CloseBox();
+        _viewModel.IsExpanded = false;
+        var box = NewQuickBox("Add a task", "What to do, and when, such as tomorrow 10:00");
+        box.Typed += text =>
+        {
+            var options = message.Options(text, DateTime.Now);
+            box.Show(options.Select(o => new QuickBoxRow(o.Text, o.Action, o)),
+                options.Count > 1 ? "↑ ↓ to choose with or without the date · Enter to add" : options.Count == 1 ? "Add a day or time if you want, such as tomorrow 10:00 · Enter to add" : "Type what to do");
+        };
+        box.Take = row => { ShowResolutionNotice(_viewModel.AddMessageTask(message, (CommandOption)row.Item), icon: DoneNoticeGeometry); return null; };
+        box.Fill(message.Title);
+        box.Open();
+    }
+
     private void StartGame(CommandOption game) => UiAsync.Fire(async () =>
     {
         ShowResolutionNotice("Starting " + game.Text, icon: DoneNoticeGeometry);
@@ -77,7 +95,7 @@ public partial class MainWindow
 
     internal static IEnumerable<QuickBoxRow> QuickBoxRows(IReadOnlyList<ClipboardHistoryItem> history) =>
         ClipboardPolicy.PickerOrder(history.Select(i => i.IsPinned).ToList()).Select((index, row) => (Item: history[index], Row: row)).Select(x =>
-            new QuickBoxRow(x.Item.PreviewText, x.Item.IsPinned ? "Pinned" : x.Item.FormattedTime, x.Item, x.Row < 9 ? $"{x.Row + 1}" : "", x.Item.Thumbnail, HasNumbers: true));
+            new QuickBoxRow(x.Item.IsNamed ? x.Item.Name + " · " + x.Item.PreviewText : x.Item.PreviewText, x.Item.IsPinned ? "Pinned" : x.Item.FormattedTime, x.Item, x.Row < 9 ? $"{x.Row + 1}" : "", x.Item.Thumbnail, HasNumbers: true));
 
     // The item goes on the clipboard and stays there, so it can be pasted by hand when the window did not take it.
     private async Task PasteAsync(ClipboardHistoryItem item, IntPtr window)

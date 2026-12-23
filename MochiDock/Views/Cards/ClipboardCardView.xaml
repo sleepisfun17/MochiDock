@@ -129,8 +129,12 @@
                                         <Image Source="{Binding Thumbnail}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality" />
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock controls:Emoji.Text="{Binding PreviewText}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding TooltipText}"
-                                                   Visibility="{Binding IsExpanded, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}" MaxWidth="220" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
+                                                       Visibility="{Binding IsNamed, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                            <TextBlock controls:Emoji.Text="{Binding PreviewText}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding TooltipText}"
+                                                       Visibility="{Binding IsExpanded, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        </DockPanel>
                                         <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,4,2"
                                                       Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="{Binding Text}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandBodyFontSize}" TextWrapping="Wrap" />
@@ -160,6 +164,24 @@
                                                     </Style>
                                                 </Button.Style>
                                             </Button>
+                                            <Button Content="Add as task" Click="AddAsTask_Click" ToolTip="Make a task from this text">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource RowLink}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsImage}" Value="False"/>
+                                                                    <Condition Binding="{Binding DataContext.ShowTodayTab, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </MultiDataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <Button Style="{StaticResource RowLink}" Content="{Binding NameLabel}" Click="NameItem_Click" ToolTip="Name this pinned item, such as address, and type the name in the command box to copy it"
+                                                    Visibility="{Binding IsPinned, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
                                         </StackPanel>
                                     </StackPanel>
                                     </DockPanel>

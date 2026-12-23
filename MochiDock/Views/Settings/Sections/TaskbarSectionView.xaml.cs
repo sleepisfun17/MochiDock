@@ -54,6 +54,9 @@ public partial class TaskbarSectionView : SettingsSectionBase
     };
 
     private readonly ReorderableCardList<TaskbarBlockKind> _reorder;
+    private static readonly int[] PrayerApproachChoices = { 0, 5, 10, 15, 20, 30, 60 };
+    private static readonly int[] PrayerElapsedChoices = { 0, 10, 15, 20, 30, 45, 60 };
+    private static readonly int[] PrayerAlternateChoices = { 0, 5, 10, 15, 30, 60 };
     private bool _listsPopulated;
     private bool _previewDark = true;
     private MainViewModel? _previewVm;
@@ -122,7 +125,11 @@ public partial class TaskbarSectionView : SettingsSectionBase
         BoldCheck.IsChecked = vm.Taskbar.FontBold;
         StableWidthCheck.IsChecked = vm.Taskbar.StableWidth;
         CompactLabelsCheck.IsChecked = vm.Taskbar.CompactLabels;
-        SwapNetCheck.IsChecked = vm.Taskbar.SwapNetworkLines;
+        Select(PrayerDisplayCombo, vm.Taskbar.PrayerDisplay);
+        SelectInt(PrayerAlternateCombo, TaskbarStyle.ClampPrayerAlternateSeconds(vm.Taskbar.PrayerAlternateSeconds), "seconds");
+        SelectInt(PrayerApproachCombo, TaskbarStyle.ClampPrayerWindowMinutes(vm.Taskbar.PrayerApproachMinutes), "min");
+        SelectInt(PrayerElapsedCombo, TaskbarStyle.ClampPrayerWindowMinutes(vm.Taskbar.PrayerElapsedMinutes), "min");
+        Select(PrayerAlertStyleCombo, vm.Taskbar.PrayerAlertStyle);
 
         var arrows = TaskbarStyle.ParseArrowStyle(vm.Taskbar.NetworkArrows);
         ArrowClassicRadio.IsChecked = arrows == TaskbarArrowStyle.Arrow;
@@ -174,6 +181,22 @@ public partial class TaskbarSectionView : SettingsSectionBase
         if (_listsPopulated) return;
         _listsPopulated = true;
 
+        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Time & remaining (Asr 15:20 / in 1h 25m)", Tag = "TimeAndRemaining" });
+        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Remaining only (Asr / in 1h 25m)", Tag = "Remaining" });
+        PrayerDisplayCombo.Items.Add(new ComboBoxItem { Content = "Time only (Asr / 15:20)", Tag = "Time" });
+
+        foreach (int sec in PrayerAlternateChoices)
+            PrayerAlternateCombo.Items.Add(new ComboBoxItem { Content = sec <= 0 ? "Off" : $"{sec} seconds", Tag = sec });
+        foreach (int min in PrayerApproachChoices)
+            PrayerApproachCombo.Items.Add(new ComboBoxItem { Content = min <= 0 ? "Off" : $"{min} min", Tag = min });
+        foreach (int min in PrayerElapsedChoices)
+            PrayerElapsedCombo.Items.Add(new ComboBoxItem { Content = min <= 0 ? "Off" : $"{min} min", Tag = min });
+
+        PrayerAlertStyleCombo.Items.Add(new ComboBoxItem { Content = "Tinted pill", Tag = "Pill" });
+        PrayerAlertStyleCombo.Items.Add(new ComboBoxItem { Content = "Tinted pill (pulsing)", Tag = "PillPulse" });
+        PrayerAlertStyleCombo.Items.Add(new ComboBoxItem { Content = "Text only", Tag = "TextOnly" });
+
+
         AddComboItems(FontFamilyCombo,
             ("Windows default (Segoe UI)", ""),
             ("Quicksand (MochiDock)", "Quicksand"));
@@ -199,6 +222,69 @@ public partial class TaskbarSectionView : SettingsSectionBase
             ("Auto (1 big, 2+ stacked)", "Auto"),
             ("Side by side (classic)", "Horizontal"),
             ("Always stacked (2-line)", "Stacked"));
+    }
+
+    private void PrayerDisplay_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrayerDisplayCombo.SelectedItem is ComboBoxItem { Tag: string display })
+            ViewModel.Taskbar.PrayerDisplay = display;
+    }
+
+    private void PrayerAlternate_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrayerAlternateCombo.SelectedItem is ComboBoxItem { Tag: int sec })
+            ViewModel.Taskbar.PrayerAlternateSeconds = sec;
+    }
+
+    private void PrayerApproach_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrayerApproachCombo.SelectedItem is ComboBoxItem { Tag: int min })
+            ViewModel.Taskbar.PrayerApproachMinutes = min;
+    }
+
+    private void PrayerElapsed_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrayerElapsedCombo.SelectedItem is ComboBoxItem { Tag: int min })
+            ViewModel.Taskbar.PrayerElapsedMinutes = min;
+    }
+
+    private void PrayerAlertStyle_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PrayerAlertStyleCombo.SelectedItem is ComboBoxItem { Tag: string style })
+            ViewModel.Taskbar.PrayerAlertStyle = style;
+    }
+
+    private static void SelectInt(ComboBox combo, int value, string unit)
+    {
+        foreach (ComboBoxItem item in combo.Items)
+        {
+            if (item.Tag is int v && v == value)
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+        var custom = new ComboBoxItem { Content = $"{value} {unit}", Tag = value };
+        combo.Items.Add(custom);
+        combo.SelectedItem = custom;
+    }
+
+    private static void Select(ComboBox combo, string tag)
+    {
+        for (int i = 0; i < combo.Items.Count; i++)
+        {
+            if (combo.Items[i] is ComboBoxItem item && string.Equals(item.Tag as string, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                combo.SelectedIndex = i;
+                return;
+            }
+        }
+        combo.SelectedIndex = 0;
     }
 
     private void PopulateMonitorCombo(string currentMonitor)

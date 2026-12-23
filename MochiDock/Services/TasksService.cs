@@ -121,6 +121,15 @@ public class TasksService
         return task;
     }
 
+    /// <summary>A task with exactly this text and no day, whatever dates it names.</summary>
+    public TodoTaskItem AddPlainTask(string title)
+    {
+        var task = new TodoTaskItem { Title = title };
+        Tasks.Insert(0, task);
+        SaveTasks();
+        return task;
+    }
+
     public void ToggleTaskCompleted(TodoTaskItem task)
     {
         task.IsCompleted = !task.IsCompleted;

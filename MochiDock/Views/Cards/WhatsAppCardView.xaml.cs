@@ -92,6 +92,8 @@ public partial class WhatsAppCardView : UserControl
         }
     }
 
+    private void AddAsTask_Click(object sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.RequestMessageTask(ViewModel?.Current);
+
     private void OpenWhatsAppApp_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.LaunchApp();

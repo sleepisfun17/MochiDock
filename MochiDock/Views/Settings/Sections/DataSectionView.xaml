@@ -29,7 +29,7 @@
             </s:SettingsGroup>
         </Border>
 
-        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Backup and files" Margin="0,18,0,2"/>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Backup" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
                 <s:SettingRow Label="Export settings" Description="Save your settings and tasks to a file for another PC. Passwords, keys and values that belong to this PC (monitor, positions, ports, startup) stay here.">
@@ -43,18 +43,6 @@
                         <ComboBox x:Name="BackupCombo" Style="{StaticResource ModernDarkComboBox}" Width="230" DisplayMemberPath="Name" AutomationProperties.Name="Daily copy"/>
                         <Button x:Name="RestoreBtn" Style="{StaticResource ActionButton}" Content="Restore" Click="Restore_Click" Margin="8,0,0,0"/>
                     </StackPanel>
-                </s:SettingRow>
-                <s:SettingRow x:Name="ReloadRow" Label="Reload settings" Description="Read settings.json from disk again, for example after editing it by hand.">
-                    <Button Style="{StaticResource ActionButton}" Content="Reload" Click="Reload_Click" Margin="0"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Settings file" Description="Show settings.json in Explorer.">
-                    <Button Style="{StaticResource ActionButton}" Content="Show file" Click="ShowSettingsFile_Click" Margin="0"/>
-                </s:SettingRow>
-                <s:SettingRow Label="Data folder" Description="Caches, the WhatsApp session and other local data.">
-                    <Button Style="{StaticResource ActionButton}" Content="Open folder" Click="OpenDataFolder_Click" Margin="0"/>
-                </s:SettingRow>
-                <s:SettingRow x:Name="UsageRow" Label="Network usage totals" Description="The Today, Month, Year and All time traffic on the Stats Network page, kept in NetworkUsage.json. Counted only while MochiDock runs. Reset starts them from zero.">
-                    <Button Style="{StaticResource ActionButton}" Content="Reset usage totals" Click="ResetUsage_Click" Margin="0"/>
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
@@ -71,6 +59,28 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
+        <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Files and totals" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="settings.json, the data folder and the network usage totals" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
+                <s:SettingRow x:Name="ReloadRow" Label="Reload settings" Description="Read settings.json from disk again, for example after editing it by hand.">
+                    <Button Style="{StaticResource ActionButton}" Content="Reload" Click="Reload_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Settings file" Description="Show settings.json in Explorer.">
+                    <Button Style="{StaticResource ActionButton}" Content="Show file" Click="ShowSettingsFile_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Data folder" Description="Caches, the WhatsApp session and other local data.">
+                    <Button Style="{StaticResource ActionButton}" Content="Open folder" Click="OpenDataFolder_Click" Margin="0"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="UsageRow" Label="Network usage totals" Description="The Today, Month, Year and All time traffic on the Stats Network page, kept in NetworkUsage.json. Counted only while MochiDock runs. Reset starts them from zero.">
+                    <Button Style="{StaticResource ActionButton}" Content="Reset usage totals" Click="ResetUsage_Click" Margin="0"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Expander>
         <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
             <Expander.Header>
                 <StackPanel>

@@ -55,6 +55,8 @@ public partial class DiscordCardView : UserControl
         ViewModel?.Open();
     }
 
+    private void AddAsTask_Click(object sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.RequestMessageTask(ViewModel?.Current);
+
     private void Dismiss_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.Dismiss();

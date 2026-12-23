@@ -167,6 +167,19 @@ public partial class ClipboardCardView : UserControl
         if (sender is FrameworkElement { DataContext: ClipboardHistoryItem item }) ViewModel?.ShareClipboardText(item, !item.IsShared);
     }
 
+    private void AddAsTask_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: ClipboardHistoryItem item }) ViewModel?.RequestMessageTask(item);
+    }
+
+    private void NameItem_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not FrameworkElement { DataContext: ClipboardHistoryItem item } anchor) return;
+        NamePrompt.Show(anchor, "Name of the pinned item", item.Name, ClipboardPolicy.MaxNameLength, name => { ViewModel?.NamePinnedClipboard(item, name); ApplyFilter(); });
+    }
+
     private void SaveImage_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;

@@ -18,6 +18,14 @@ public class AirAndUvTests
         Assert.Equal("Strong sun · UV 7 High", notice.Evaluate(Day.AddDays(1), 7, null));
     }
 
+    [Fact]
+    public void LevelsChangeWhereTheNamesDo()
+    {
+        Assert.Equal([IndexLevel.Good, IndexLevel.Moderate, IndexLevel.Elevated, IndexLevel.High, IndexLevel.Severe], new int?[] { 2, 5, 7, 10, 11 }.Select(AirAndUv.UvLevel));
+        Assert.Equal([IndexLevel.Good, IndexLevel.Moderate, IndexLevel.Elevated, IndexLevel.High, IndexLevel.Severe], new int?[] { 50, 100, 150, 200, 201 }.Select(AirAndUv.AqiLevel));
+        Assert.Equal((IndexLevel.None, IndexLevel.None), (AirAndUv.UvLevel(null), AirAndUv.AqiLevel(null)));
+    }
+
     [Theory]
     [InlineData("""{"current":{"us_aqi":104}}""", 104)]
     [InlineData("""{"current":{"us_aqi":null}}""", null)]

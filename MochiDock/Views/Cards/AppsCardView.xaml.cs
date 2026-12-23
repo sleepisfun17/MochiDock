@@ -47,6 +47,8 @@ public partial class AppsCardView : UserControl
         }
     }
 
+    private void AddAsTask_Click(object sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.RequestMessageTask(ViewModel?.CurrentApp);
+
     private void OpenApp_Click(object sender, RoutedEventArgs e) => ViewModel?.OpenCurrentApp();
 
     private void Dismiss_Click(object sender, RoutedEventArgs e) => ViewModel?.DismissApps();

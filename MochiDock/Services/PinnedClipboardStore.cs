@@ -7,7 +7,7 @@ using MochiDock.Core;
 
 namespace MochiDock.Services;
 
-public sealed record PinnedClipboardEntry(string Id, string Text, DateTime CopiedAt);
+public sealed record PinnedClipboardEntry(string Id, string Text, DateTime CopiedAt, string Name = "");
 
 /// <summary>
 /// Pinned clipboard items sealed with Windows DPAPI for the current user in %LocalAppData%\MochiDock\clipboard-pinned.dat.
@@ -96,7 +96,7 @@ public sealed class PinnedClipboardStore
             if (!seen.Add(entry.Text)) continue;
 
             string id = string.IsNullOrWhiteSpace(entry.Id) ? Guid.NewGuid().ToString("N") : entry.Id.Trim();
-            result.Add(entry with { Id = id });
+            result.Add(entry with { Id = id, Name = ClipboardPolicy.CleanName(entry.Name) });
             if (result.Count >= ClipboardPolicy.MaxHistoryItems) break;
         }
         return result;

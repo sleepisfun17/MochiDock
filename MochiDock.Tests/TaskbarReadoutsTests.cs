@@ -466,7 +466,7 @@ public class TaskbarReadoutsTests
     }
 
     [Fact]
-    public void CompactLabelsBitsUnitAndSwappedNetworkLinesWork()
+    public void CompactLabelsAndBitsUnitWork()
     {
         Assert.Equal("0 Kb/s", TaskbarReadouts.RateBits(0));
         Assert.Equal("408 Kb/s", TaskbarReadouts.RateBits(51_000));
@@ -479,7 +479,6 @@ public class TaskbarReadoutsTests
             Upload = true, Download = true,
             CompactLabels = true,
             NetworkUnit = TaskbarNetworkUnit.Bits,
-            SwapNetworkLines = true,
         };
         var snap = new TaskbarSnapshot
         {
@@ -489,12 +488,12 @@ public class TaskbarReadoutsTests
         var blocks = TaskbarReadouts.Build(snap, opts);
         Assert.Equal(("C 12%", "G 34%"), (blocks[0].Top, blocks[0].Bottom));
         Assert.Equal(("M 55%", "D 4%"), (blocks[1].Top, blocks[1].Bottom));
-        Assert.Equal(("↓ 9.6 Mb/s", "↑ 408 Kb/s"), (blocks[2].Top, blocks[2].Bottom));
+        Assert.Equal(("↑ 408 Kb/s", "↓ 9.6 Mb/s"), (blocks[2].Top, blocks[2].Bottom));
 
-        // Single-line swapped promotion still promotes whichever is enabled
-        var upOnlySwapped = Assert.Single(TaskbarReadouts.Build(snap, new TaskbarOptions { Upload = true, SwapNetworkLines = true, NetworkUnit = TaskbarNetworkUnit.Bits }));
-        Assert.Equal("↑ 408 Kb/s", upOnlySwapped.Top);
-        Assert.False(upOnlySwapped.HasBottom);
+        // A single line takes the top, whichever it is
+        var downOnly = Assert.Single(TaskbarReadouts.Build(snap, new TaskbarOptions { Download = true, NetworkUnit = TaskbarNetworkUnit.Bits }));
+        Assert.Equal("↓ 9.6 Mb/s", downOnly.Top);
+        Assert.False(downOnly.HasBottom);
     }
 
     [Fact]
@@ -690,7 +689,7 @@ public class TaskbarReadoutsTests
             "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
             "TaskbarFontFamily", "TaskbarFontSize", "TaskbarFontBold", "TaskbarBlockSpacing", "TaskbarStableWidth",
             "TaskbarLabelColor", "TaskbarValueColor", "TaskbarNetworkArrows", "TaskbarNetworkUnit",
-            "TaskbarSwapNetworkLines", "TaskbarCompactLabels", "TaskbarRefreshSeconds", "TaskbarBatteryLayout",
+            "TaskbarCompactLabels", "TaskbarRefreshSeconds", "TaskbarBatteryLayout",
             "TaskbarPrayerDisplay", "TaskbarPrayerApproachMinutes", "TaskbarPrayerElapsedMinutes", "TaskbarWeatherIcon",
             "ShowDeviceBatteriesOnTaskbar", "ShowDeviceBatteryBackground",
         })

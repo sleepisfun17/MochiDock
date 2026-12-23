@@ -52,7 +52,7 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
             _airQuality = value;
             PropertyChanged?.Invoke(this, new(nameof(AirQuality)));
             PropertyChanged?.Invoke(this, new(nameof(AirText)));
-            PropertyChanged?.Invoke(this, new(nameof(IsAirPoor)));
+            PropertyChanged?.Invoke(this, new(nameof(AirLevel)));
         }
     }
     private int? _airQuality;
@@ -60,9 +60,9 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
     internal Task<int?>? AirQualityRequest { get; set; }
     public string UvText => Uv is { } uv ? $"UV {uv} {MochiDock.Core.AirAndUv.UvName(uv)}" : "";
     public string UvToolTip => UvMaxToday is { } max ? $"UV index now. Highest today: {max} ({MochiDock.Core.AirAndUv.UvName(max)})" : "UV index now";
-    public bool IsUvHigh => Uv >= MochiDock.Core.AirAndUv.HighUv;
+    public MochiDock.Core.IndexLevel UvLevel => MochiDock.Core.AirAndUv.UvLevel(Uv);
     public string AirText => AirQuality is { } aqi ? $"Air {aqi} {MochiDock.Core.AirAndUv.AqiName(aqi)}" : "";
-    public bool IsAirPoor => AirQuality >= MochiDock.Core.AirAndUv.HighAqi;
+    public MochiDock.Core.IndexLevel AirLevel => MochiDock.Core.AirAndUv.AqiLevel(AirQuality);
 
     public string DisplayText => $"{Temperature:0}°C · {WindSpeed:0.0} m/s";
 

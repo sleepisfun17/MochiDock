@@ -132,6 +132,7 @@ public static class ThemeService
             app.Resources["IslandWhatsAppBorderBrush"] = FrozenBrush(MediaColor.FromArgb(110, 24, 107, 56));
             app.Resources["IslandPositiveBrush"] = FrozenBrush(MediaColor.FromRgb(35, 100, 52));
             SetBrushes(app, "#7A4A9E", "IslandPurpleBrush");
+            SetBrushes(app, "#665C00", "IslandYellowBrush");
             SetBrushes(app, "#24283322", "IslandChartGridBrush");
             SetBrushes(app, "#40283322", "IslandChartGridStrongBrush");
             SetBrushes(app, "#4752C4", "IslandDiscordBrush");
@@ -211,6 +212,7 @@ public static class ThemeService
             app.Resources["IslandWhatsAppBorderBrush"] = FrozenBrush(MediaColor.FromArgb(51, 37, 211, 102));
             app.Resources["IslandPositiveBrush"] = FrozenBrush(MediaColor.FromRgb(52, 211, 153));
             SetBrushes(app, "#BF5AF2", "IslandPurpleBrush");
+            SetBrushes(app, "#FFD84D", "IslandYellowBrush");
             SetBrushes(app, "#14FFFFFF", "IslandChartGridBrush");
             SetBrushes(app, "#25FFFFFF", "IslandChartGridStrongBrush");
             SetBrushes(app, "#5865F2", "IslandDiscordBrush");

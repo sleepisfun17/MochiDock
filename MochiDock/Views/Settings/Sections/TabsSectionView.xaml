@@ -55,5 +55,22 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Border>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Focus timer" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="FocusLengthRow" Label="Focus length" Description="Minutes in a focus session, up to 120. Start and &quot;Focus on this&quot; in a task's menu use it.">
+                    <TextBox x:Name="FocusLengthBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Focus length in minutes"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="LongFocusRow" Label="Long focus length" Description="Minutes for the second focus button, up to 120.">
+                    <TextBox x:Name="LongFocusBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Long focus length in minutes"/>
+                </s:SettingRow>
+                <s:SettingRow x:Name="BreakLengthRow" Label="Break length" Description="Minutes in a break, up to 60.">
+                    <TextBox x:Name="BreakLengthBox" Style="{StaticResource ModernDarkTextBox}" Width="80" LostFocus="Focus_LostFocus" KeyDown="Focus_KeyDown" AutomationProperties.Name="Break length in minutes"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Start the break by itself" Description="When a focus session ends, start the break right away.">
+                    <CheckBox x:Name="AutoBreakCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="AutoBreak_Changed" Unchecked="AutoBreak_Changed" AutomationProperties.Name="Start the break by itself"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
     </StackPanel>
 </s:SettingsSectionBase>

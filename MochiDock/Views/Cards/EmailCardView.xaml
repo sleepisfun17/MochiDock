@@ -159,6 +159,7 @@
             <Button Style="{StaticResource IslandPrimaryButtonStyle}" Content="{Binding Email.Current.ClientSource, StringFormat='Open in {0}'}" Click="OpenEmail_Click" Margin="0" />
             <Button Style="{StaticResource ActionButton}" Content="Mark Read" ToolTip="{Binding Email.MarkReadTooltip}" Click="MarkRead_Click" Margin="8,0,0,0"
                     Visibility="{Binding Email.CanMarkCurrentRead, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{StaticResource ActionButton}" Content="Add as task" Click="AddAsTask_Click" Margin="8,0,0,0" ToolTip="Make a task from this message" Visibility="{Binding ShowTodayTab, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
             <Button Style="{StaticResource ActionButton}" Content="Dismiss All" Click="DismissEmail_Click"  Margin="8,0,0,0"/>
         </StackPanel>
 </Grid>

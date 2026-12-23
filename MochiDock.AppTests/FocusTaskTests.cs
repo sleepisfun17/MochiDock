@@ -88,6 +88,8 @@ public sealed class FocusTaskTests(WpfFixture wpf)
                 WeatherCityDisplay = "Tokyo", WeatherDisplayText = "31°C · 3.0 m/s", WeatherConditionText = "Thunderstorm w/ Hail", IsWeatherLoading = false, IsWeatherHourlyUnavailable = false, IsWeatherDailyUnavailable = false } };
             Render(weather, 275, "weather-" + theme);
             var air = Descendants(weather).OfType<TextBlock>().Single(t => t.Text == "Air 142 Unhealthy if sensitive");
+            Assert.Equal(weather.FindResource("IslandOrangeBrush").ToString(), air.Foreground.ToString());
+            Assert.Equal(weather.FindResource("IslandRedBrush").ToString(), Descendants(weather).OfType<TextBlock>().Single(t => t.Text == "UV 8 Very high").Foreground.ToString());
             Assert.True(air.TranslatePoint(new Point(air.ActualWidth, 0), weather).X < 490, "The air text runs under the buttons");
         }
     });

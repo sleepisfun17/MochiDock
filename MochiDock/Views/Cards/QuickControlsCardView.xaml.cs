@@ -19,9 +19,9 @@ public partial class QuickControlsCardView : UserControl
 {
     private enum Channel { Brightness, Contrast }
     private sealed record SliderKey(string DisplayId, Channel Channel);
-    private sealed record Tile(CheckBox Box, TextBlock Status);
+    private sealed record Tile(CheckBox Box, TextBlock Status, Border Card);
 
-    private const string Wifi = "wifi", Bluetooth = "bluetooth", Hotspot = "hotspot", Mic = "mic", Theme = "theme";
+    private const string Wifi = "wifi", Bluetooth = "bluetooth", Hotspot = "hotspot", Mic = "mic", Theme = "theme", Awake = "awake", MusicOff = "musicoff";
 
     private QuickControlsService? _service;
     private ExternalMonitorService? _monitors;
@@ -52,12 +52,15 @@ public partial class QuickControlsCardView : UserControl
         AddTile(Hotspot, "Hotspot", "NavHotspot");
         AddTile(Mic, "Mic mute", "NavMic");
         AddTile(Theme, "Dark mode", "NavTheme");
+        AddTile(Awake, "Keep awake", "NavMonitor");
+        AddTile(MusicOff, "Music off", "NavMusic");
+        ShowSleepTimers();
         // Dragging a slider sends the last value once it pauses, not one DDC/CI or WMI call per pixel.
         _writeTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _writeTimer.Tick += (_, _) => { _writeTimer.Stop(); _ = FlushAsync(); ShowPresets(); };
         // Mic mute, the theme and the hotspot have no change event here, so they are re-read while the card is open.
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
-        _pollTimer.Tick += (_, _) => { if (_busy.Count == 0) _ = RefreshTogglesAsync(); if (++_pollTicks % 3 == 0) _ = RefreshLevelsAsync(); };
+        _pollTimer.Tick += (_, _) => { ShowSleepTimers(); if (_busy.Count == 0) _ = RefreshTogglesAsync(); if (++_pollTicks % 3 == 0) _ = RefreshLevelsAsync(); };
         _savedMarkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _savedMarkTimer.Tick += (_, _) => { _savedMarkTimer.Stop(); _justSaved = null; ShowPresets(); };
     }
@@ -75,7 +78,7 @@ public partial class QuickControlsCardView : UserControl
         System.Windows.Automation.AutomationProperties.SetName(box, label);
         box.Checked += Tile_Changed;
         box.Unchecked += Tile_Changed;
-        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText") };
+        var status = new TextBlock { Style = (Style)FindResource("CardCaptionText"), TextTrimming = TextTrimming.CharacterEllipsis };
         status.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var icon = new ContentControl { Content = FindResource(iconKey), Focusable = false, IsTabStop = false, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         var title = new TextBlock { Text = label, Style = (Style)FindResource("CardBodyText") };
@@ -103,7 +106,7 @@ public partial class QuickControlsCardView : UserControl
         card.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
         TilesGrid.Children.Add(card);
-        _tiles[key] = new Tile(box, status);
+        _tiles[key] = new Tile(box, status, card);
     }
 
     private MainViewModel? _model;
@@ -119,8 +122,12 @@ public partial class QuickControlsCardView : UserControl
         _audio = (DataContext as MainViewModel)?.AudioService;
         if (_audio != null) _audio.MasterVolumeChanged += OnVolumeChanged;
         _model = DataContext as MainViewModel;
-        if (_model != null) _model.MicMuteChanged += OnMicMuteChanged;
+        if (_model != null) { _model.MicMuteChanged += OnMicMuteChanged; _model.SleepTimersChanged += ShowSleepTimers; }
         VolumeSlider.IsEnabled = MuteButton.IsEnabled = _audio != null;
+        // Here, not in the constructor, for the dock's menu styles.
+        SetLengths(Awake, SleepTimers.AwakeChoices, length => _model?.KeepAwake(length));
+        SetLengths(MusicOff, SleepTimers.MusicChoices, length => _model?.PauseMusicIn(length));
+        ShowSleepTimers();
         _ = RefreshRadiosAsync();
         _ = RefreshTogglesAsync();
         _ = RefreshVolumeAsync();
@@ -140,7 +147,7 @@ public partial class QuickControlsCardView : UserControl
         _service = null;
         if (_audio != null) _audio.MasterVolumeChanged -= OnVolumeChanged;
         _audio = null;
-        if (_model != null) _model.MicMuteChanged -= OnMicMuteChanged;
+        if (_model != null) { _model.MicMuteChanged -= OnMicMuteChanged; _model.SleepTimersChanged -= ShowSleepTimers; }
         _model = null;
         // The monitor handles close after any write still running (Scan, Set and Dispose share one lock).
         var monitors = _monitors;
@@ -207,6 +214,7 @@ public partial class QuickControlsCardView : UserControl
             tile.Box.IsChecked = isOn;
             tile.Box.IsEnabled = enabled;
             tile.Status.Text = text;
+            tile.Status.ToolTip = text.Length > 15 ? text : null;   // "Blocked by Windows" is cut
         }
         finally { _updating = false; }
     }
@@ -214,6 +222,7 @@ public partial class QuickControlsCardView : UserControl
     private async void Tile_Changed(object sender, RoutedEventArgs e)
     {
         if (_updating || sender is not CheckBox { Tag: string key } box) return;
+        if (key is Awake or MusicOff) { SwitchSleepTimer(key, box.IsChecked == true); return; }
         var cts = _cts;
         var service = _service;
         if (cts == null || service == null) return;
@@ -236,6 +245,38 @@ public partial class QuickControlsCardView : UserControl
         finally { _busy.Remove(key); }
         if (_cts != cts) return;
         if (key is Wifi or Bluetooth) _ = RefreshRadiosAsync(); else _ = RefreshTogglesAsync();
+    }
+
+    // ---- Keep awake and music off (the view model keeps the time) --------------------------------------------------------------------
+    private void SwitchSleepTimer(string key, bool on)
+    {
+        if (key == Awake) Vm?.KeepAwake(on ? SleepTimers.DefaultAwake : TimeSpan.Zero);
+        else Vm?.PauseMusicIn(on ? SleepTimers.DefaultMusic : TimeSpan.Zero);
+        ShowSleepTimers();
+    }
+
+    private void ShowSleepTimers()
+    {
+        Show(Awake, Vm?.AwakeLeft);
+        Show(MusicOff, Vm?.MusicLeft);
+        void Show(string key, TimeSpan? left) => ShowTile(key, left > TimeSpan.Zero, enabled: Vm != null, left > TimeSpan.Zero ? SleepTimers.LeftText(left.Value) : "Off");
+    }
+
+    private void SetLengths(string key, IReadOnlyList<int> minutes, Action<TimeSpan> start)
+    {
+        var menu = new ContextMenu();
+        if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
+        foreach (int length in minutes)
+        {
+            var item = new MenuItem { Header = SleepTimers.LengthText(length) };
+            if (TryFindResource("ModernTrayMenuItemStyle") is Style itemStyle) item.Style = itemStyle;
+            item.Click += (_, _) => start(TimeSpan.FromMinutes(length));
+            menu.Items.Add(item);
+        }
+        _tiles[key].Card.ContextMenu = menu;
+        _tiles[key].Card.ToolTip = key == Awake
+            ? $"Keeps the PC and its display on for {SleepTimers.LengthText((int)SleepTimers.DefaultAwake.TotalMinutes)}. Right-click for another length."
+            : $"Pauses what is playing in {SleepTimers.LengthText((int)SleepTimers.DefaultMusic.TotalMinutes)}. Right-click for another length.";
     }
 
     // ---- Output volume ----------------------------------------------------------------------------------------------------------------
@@ -344,41 +385,8 @@ public partial class QuickControlsCardView : UserControl
         }
     }
 
-    /// <summary>Asks for a short name in a small popup under <paramref name="anchor"/>; Enter accepts, Escape or a click elsewhere cancels.</summary>
-    private void PromptName(FrameworkElement anchor, string initial, Action<string> accept)
-    {
-        var box = new System.Windows.Controls.TextBox { Text = initial, MaxLength = BrightnessPresets.MaxNameLength, MinWidth = 120, Margin = new Thickness(6) };
-        if (TryFindResource("ModernDarkTextBox") is Style boxStyle) box.Style = boxStyle;
-        var chrome = new Border
-        {
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Child = box,
-        };
-        chrome.SetResourceReference(Border.BackgroundProperty, "IslandSubCardBackgroundBrush");
-        chrome.SetResourceReference(Border.BorderBrushProperty, "IslandSubCardBorderBrush");
-        var popup = new System.Windows.Controls.Primitives.Popup
-        {
-            PlacementTarget = anchor,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-            StaysOpen = false,
-            AllowsTransparency = true,
-            Child = chrome,
-        };
-        System.Windows.Automation.AutomationProperties.SetName(box, "Preset name");
-        box.KeyDown += (_, e) =>
-        {
-            if (e.Key == System.Windows.Input.Key.Enter)
-            {
-                popup.IsOpen = false;
-                if (!string.IsNullOrWhiteSpace(box.Text)) accept(box.Text.Trim());
-            }
-            else if (e.Key == System.Windows.Input.Key.Escape) popup.IsOpen = false;
-        };
-        popup.IsOpen = true;
-        box.Focus();
-        box.SelectAll();
-    }
+    private static void PromptName(FrameworkElement anchor, string initial, Action<string> accept) =>
+        NamePrompt.Show(anchor, "Preset name", initial, BrightnessPresets.MaxNameLength, name => { if (name.Length > 0) accept(name); });
 
     private bool SavePresets(List<BrightnessPreset> list)
     {

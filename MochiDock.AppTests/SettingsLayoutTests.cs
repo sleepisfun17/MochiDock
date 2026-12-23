@@ -73,6 +73,60 @@ public sealed class SettingsLayoutTests(WpfFixture wpf)
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     });
 
+    [Theory]
+    [InlineData("Notifications", "ShowTimeRows", "Quiet hours end", "Quiet hours")]
+    [InlineData("Notifications", "ShowTimeRows", "Habit reminder time", "Habit reminder")]
+    [InlineData("Mascot", "ShowCompanionRows", "Speech bubbles", "Desktop companion")]
+    public void ARowThatWaitsForItsSwitchIsHiddenAndASearchForItShowsTheSwitch(string section, string method, string hidden, string shown) => wpf.Run(() =>
+    {
+        Load();
+        var type = typeof(SettingRow).Assembly.GetType($"MochiDock.Views.Settings.Sections.{section}SectionView")!;
+        var view = (FrameworkElement)Activator.CreateInstance(type)!;
+        var update = type.GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        update.Invoke(view, update.GetParameters().Length == 0 ? null : [false]);
+        Layout(view, 800);
+        SettingRow Row(string label) => Rows(view).Single(r => r.Label == label);
+        Assert.False(Row(hidden).IsVisible || Row(hidden).ActualHeight > 0);
+        Assert.Equal(shown, AdvancedSettingsWindow.ShownRow(view, Row(hidden)).Label);
+        Assert.Equal(shown, AdvancedSettingsWindow.ShownRow(view, Row(shown)).Label);
+    });
+
+    [Fact]
+    public void ALinkToARowFindsIt() => wpf.Run(() =>
+    {
+        Load();
+        Assert.Contains(Rows(new MochiDock.Views.Settings.Sections.TabsSectionView()), r => r.Label == MochiDock.Core.SettingsSections.RowOf("focus-timer"));
+        Assert.Contains(Rows(new MochiDock.Views.Settings.Sections.TaskbarSectionView()), r => r.Label == MochiDock.Core.SettingsSections.RowOf("taskbar-prayer"));
+        Assert.Equal(MochiDock.Core.SettingsSections.Tabs, MochiDock.Core.SettingsSections.Resolve("focus-timer"));
+        Assert.Equal(MochiDock.Core.SettingsSections.Taskbar, MochiDock.Core.SettingsSections.Resolve("taskbar-prayer"));
+    });
+
+    [Theory]
+    [InlineData(MochiDock.Core.ThemePolicy.Default)]
+    [InlineData(MochiDock.Core.ThemePolicy.Matcha)]
+    public void PagesWithFoldedOptionsDraw(string theme) => wpf.Run(() =>
+    {
+        Load();
+        MochiDock.Services.ThemeService.ApplyTheme(new Window(), theme);
+        foreach (string section in new[] { "Notifications", "Location", "Calendar", "Hardware", "Privacy", "Gaming", "Data", "Email", "Capsule", "Mascot", "Tabs", "Taskbar" })
+        {
+            var view = (FrameworkElement)Activator.CreateInstance(typeof(SettingRow).Assembly.GetType($"MochiDock.Views.Settings.Sections.{section}SectionView")!)!;
+            var frame = new Border { Child = view, Padding = new Thickness(14) };
+            frame.SetResourceReference(Border.BackgroundProperty, "IslandGroundBrush");
+            Layout(frame, 760);
+            CardPicture.Save(frame, 760, frame.ActualHeight, $"settings-{section}-{theme}");
+            var folds = Descendants(view).OfType<Expander>().ToList();
+            Assert.True(section == "Tabs" || folds.Count > 0, section);
+            Assert.All(folds, f => Assert.False(f.IsExpanded));
+            foreach (var fold in folds) fold.IsExpanded = true;
+            Layout(frame, 760);
+            CardPicture.Save(frame, 760, frame.ActualHeight, $"settings-{section}-{theme}-open");
+        }
+    });
+
+    private static IEnumerable<SettingRow> Rows(DependencyObject node) => LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>()
+        .SelectMany(c => c is SettingRow row ? [row] : Rows(c));
+
     [Fact]
     public void QuickSettingsRowsShareOneLeftEdgeAndFitTheirControls() => wpf.Run(() =>
     {

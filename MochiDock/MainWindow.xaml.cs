@@ -438,6 +438,7 @@ public partial class MainWindow : Window
 
         _viewModel.ScreenTextRequested += () => CopyTextFromScreen(closeDockFirst: true);
         _viewModel.ScreenColorRequested += () => PickColorFromScreen(closeDockFirst: true);
+        _viewModel.MessageTaskRequested += OpenMessageTaskBox;
         _viewModel.ExcludeFromScreenCaptureChanged += ApplyScreenCaptureAffinity;
         ApplyScreenCaptureAffinity(_viewModel.ExcludeFromScreenCapture);
 

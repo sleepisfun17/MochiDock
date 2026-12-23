@@ -356,18 +356,6 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         }
     }
 
-    public bool SwapNetworkLines
-    {
-        get => S.TaskbarSwapNetworkLines;
-        set
-        {
-            if (S.TaskbarSwapNetworkLines == value) return;
-            _host.UpdateSettings(x => x.TaskbarSwapNetworkLines = value);
-            OnPropertyChanged(nameof(SwapNetworkLines));
-            StyleChanged?.Invoke();
-        }
-    }
-
     public bool CompactLabels
     {
         get => S.TaskbarCompactLabels;
@@ -560,7 +548,6 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         BlockZones = TaskbarReadouts.ParseZones(S.TaskbarBlockZones),
         NetworkArrows = TaskbarStyle.ParseArrowStyle(S.TaskbarNetworkArrows),
         NetworkUnit = TaskbarStyle.ParseNetworkUnit(S.TaskbarNetworkUnit),
-        SwapNetworkLines = S.TaskbarSwapNetworkLines,
         CompactLabels = S.TaskbarCompactLabels,
         BatteryLayout = TaskbarStyle.ParseBatteryLayout(S.TaskbarBatteryLayout),
         PrayerDisplay = TaskbarStyle.ParsePrayerDisplay(S.TaskbarPrayerDisplay),
@@ -1058,6 +1045,10 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                         : today.TempRange;
                     rows.Add(new TaskbarHoverRow("Today", todayVal));
                 }
+                if (w.Uv is { } uv)
+                    rows.Add(new TaskbarHoverRow("UV index", $"{uv} {AirAndUv.UvName(uv)}" + (w.UvMaxToday > uv ? $" · max {w.UvMaxToday}" : ""), Level: w.UvLevel));
+                if (w.AirQuality is { } aqi)
+                    rows.Add(new TaskbarHoverRow("Air quality", $"{aqi} {AirAndUv.AqiName(aqi)}", Level: w.AirLevel));
                 if (w.HourlyList.Count > 0)
                 {
                     var now = DateTime.Now.AddMinutes(-30);

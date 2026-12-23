@@ -47,7 +47,6 @@ public class AppSettings
     public string TaskbarValueColor { get; set; } = "";
     public string TaskbarNetworkArrows { get; set; } = "Arrow";
     public string TaskbarNetworkUnit { get; set; } = "Bytes";
-    public bool TaskbarSwapNetworkLines { get; set; }
     public bool TaskbarCompactLabels { get; set; }
     public int TaskbarRefreshSeconds { get; set; } = 1;
     public string TaskbarBatteryLayout { get; set; } = "Auto";
