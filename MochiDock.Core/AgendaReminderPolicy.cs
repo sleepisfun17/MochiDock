@@ -19,6 +19,9 @@ public sealed record AgendaReminder(string Key, string Text, DateTime Start, str
     public AgendaOccurrence? Occurrence { get; init; }
     /// <summary>The task it is about; empty for a calendar event.</summary>
     public string TaskId { get; init; } = "";
+    /// <summary>The title alone, and when: the two lines of the capsule notice.</summary>
+    public string Title { get; init; } = "";
+    public string When { get; init; } = "";
 }
 
 /// <summary>The moments at which one item is reminded: before its start, at its start, and (tasks only) again when it stays undone.</summary>
@@ -74,6 +77,8 @@ public static class AgendaReminderPolicy
             {
                 Occurrence = occurrence,
                 TaskId = taskId,
+                Title = title,
+                When = WhenText(start, now, lead, isTask, s),
             });
         }
     }
@@ -127,6 +132,17 @@ public static class AgendaReminderPolicy
         if (notificationShowing) return "another notification is showing";
         if (prayerShowing) return "a prayer reminder is showing";
         return null;
+    }
+
+    /// <summary>"Starts in 5 min · 10:00", "Due now · 10:00", "Overdue by 12 min · 10:00".</summary>
+    static string WhenText(DateTime start, DateTime now, int lead, bool isTask, ReminderStage stage)
+    {
+        string when;
+        int late = (int)(now - start).TotalMinutes;
+        if (stage == ReminderStage.Before && lead > 0) when = $"{(isTask ? "Due" : "Starts")} in {Math.Max(1, (int)Math.Ceiling((start - now).TotalMinutes))} min";
+        else if (isTask) when = late >= 2 ? $"Overdue by {late} min" : "Due now";
+        else when = late >= 2 ? $"Started {late} min ago" : "Starting now";
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{when} · {start:HH:mm}");
     }
 
     static string Text(string title, DateTime start, DateTime now, int lead, bool isTask, ReminderStage stage)

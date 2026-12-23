@@ -23,10 +23,10 @@ public static class LowDisk
 
     public static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>"Drive C: is almost full · 8.2 GB free", or "Almost full: C: 8.2 GB, D: 640 MB free".</summary>
+    /// <summary>"Drive C: is almost full · 8.2 GB free", or "2 drives are almost full · C: 8.2 GB, D: 640 MB free".</summary>
     public static string Text(IReadOnlyList<DriveSpace> drives) => drives.Count == 1
         ? $"Drive {drives[0].Name} is almost full · {Size(drives[0].FreeBytes)} free"
-        : $"Almost full: {string.Join(", ", drives.Select(d => $"{d.Name} {Size(d.FreeBytes)}"))} free";
+        : $"{drives.Count} drives are almost full · {string.Join(", ", drives.Select(d => $"{d.Name} {Size(d.FreeBytes)}"))} free";
 
     private static string Size(long bytes) => bytes >= Gb
         ? string.Create(CultureInfo.InvariantCulture, $"{bytes / Gb:0.0} GB")

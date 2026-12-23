@@ -71,7 +71,14 @@ public partial class MainViewModel
         AppLog.Info("Connection", $"Shown: \"{text}\".");
         if (change.Kind == ConnectionChangeKind.Lost) _connectionLostAnnounced = true;
         else if (change.Kind == ConnectionChangeKind.Restored) _connectionLostAnnounced = false;
-        ShowCapsuleNotice(CapsuleNoticeKind.Network, text, change.Kind == ConnectionChangeKind.Lost ? 10 : 8);
+        var (title, detail) = CapsuleNoticePolicy.Lines(text);
+        if (change.Kind == ConnectionChangeKind.Lost) detail = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Since {DateTime.Now:HH:mm}");
+        ShowTwoLineNotice(CapsuleNoticeKind.Network, title, detail, change.Kind == ConnectionChangeKind.Lost ? 10 : 8, change.Kind switch
+        {
+            ConnectionChangeKind.Lost => NoticeTone.Problem,
+            ConnectionChangeKind.Restored => NoticeTone.Good,
+            _ => NoticeTone.Attention,
+        });
         NotifyHardwareNotice();
         if (change.Kind != ConnectionChangeKind.Restored) SoundService.PlayNotificationSound();   // does nothing while notification sounds are off
     }

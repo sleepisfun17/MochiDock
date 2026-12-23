@@ -45,9 +45,9 @@ public class QuickTimersTests
 
         var tea = new QuickTimer { Name = "Tea", EndsAt = Now.AddSeconds(-2) };
         var eggs = new QuickTimer { Name = "Eggs", EndsAt = Now.AddMinutes(-10) };
-        Assert.Equal("Tea is done", QuickTimers.EndText([tea], Now, TimeZoneInfo.Utc));
-        Assert.Equal("Eggs finished at 13:50", QuickTimers.EndText([eggs], Now, TimeZoneInfo.Utc));
-        Assert.Equal("Tea, Eggs are done", QuickTimers.EndText([tea, eggs], Now, TimeZoneInfo.Utc));
+        Assert.Equal("Tea is done", QuickTimers.EndTitle([tea]));
+        Assert.Equal("Tea, Eggs are done", QuickTimers.EndTitle([tea, eggs]));
+        Assert.Equal("Ended at 13:50", QuickTimers.EndDetail([eggs], TimeZoneInfo.Utc));
         Assert.Equal((212, 250, 288, 326), (QuickTimers.CardHeight(0), QuickTimers.CardHeight(1), QuickTimers.CardHeight(3), QuickTimers.CardHeight(6)));
     }
 

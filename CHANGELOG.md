@@ -4,6 +4,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+### Changed
+
+- **Capsule notices say more.** Each has an icon, a title and a second line: when a meeting starts, how long an agent worked, which limit is low, how much of a download is left (with a progress bar). The icon's color tells what kind of news it is: green for done, amber for something that wants you, red for a problem, blue for information. The capsule is a little taller while one is showing.
+- **AI agent notices** name the project and how long the work took; the chat title shows on hover only. Agents that finish close together share one notice, answers that took under 10 seconds stay silent, and "needs you" stays for 15 seconds or until you answer. An agent that stops with an error, or at its usage limit, now says so.
+
+### Fixed
+
+- **"Claude Code finished" came while it was still working.** MochiDock read only the end of Claude Code's log and took a very large line there for the end of the work. It now uses the state Claude Code itself keeps and reads each new line of the log once. A job left running in the background holds "finished" back until the work is really done.
+- "Needs input" no longer comes just because a command takes longer than 20 seconds. It takes a real question, or a permission request.
+- Antigravity, Codex and Cursor: a long quiet step, a canceled request or a file that could not be read for a moment no longer counts as finished. Codex's own helper sessions are left out.
+
 ## [0.28.0] - 2026-12-24
 
 ### Added

@@ -433,7 +433,7 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
                         FontWeight = (FontWeight)FindResource("IslandSmallLabelWeight"),
                         Foreground = (System.Windows.Media.Brush)FindResource(waiting ? "IslandWarningBrush" : "IslandPositiveBrush"),
                         Margin = new Thickness(0, 4, 0, 0),
-                        ToolTip = string.Join("\n", matching.Select(s => $"{s.SessionName}: {s.Detail}"))
+                        ToolTip = string.Join("\n", matching.Select(s => $"{(s.Title.Length > 0 ? s.Title : s.SessionName.Length > 0 ? s.SessionName : s.ProviderName)}: {s.Detail}"))
                     });
                 }
             }

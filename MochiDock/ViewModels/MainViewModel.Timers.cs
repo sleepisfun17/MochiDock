@@ -163,7 +163,7 @@ public partial class MainViewModel
         _timersToAnnounce.RemoveAll(t => now - t.EndsAt >= QuickTimers.AnnounceWithin);
         if (_timersToAnnounce.Count > 0 && CanShowCapsuleNotice())
         {
-            ShowCapsuleNotice(CapsuleNoticeKind.Timer, QuickTimers.EndText(_timersToAnnounce, now, TimeZoneInfo.Local), seconds: 20);
+            ShowTwoLineNotice(CapsuleNoticeKind.Timer, QuickTimers.EndTitle(_timersToAnnounce), QuickTimers.EndDetail(_timersToAnnounce, TimeZoneInfo.Local), seconds: 20);
             _timersToAnnounce.Clear();
             NotifyHardwareNotice();
         }

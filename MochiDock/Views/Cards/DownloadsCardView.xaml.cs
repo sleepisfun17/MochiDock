@@ -204,7 +204,7 @@ public partial class DownloadsCardView : UserControl
 
             StatusTitleText.Text = isAudio ? "Downloading audio..." : "Downloading video...";
             StatusLogText.Text = "Connecting to source...";
-            ViewModel?.UpdateDownloadNotice(isAudio ? "Downloading audio…" : "Downloading video…");
+            ViewModel?.UpdateDownloadNotice(isAudio ? "Downloading audio" : "Downloading video", "Connecting…");
 
             bool ApplyProgressOrStageLine(string line)
             {
@@ -214,7 +214,7 @@ public partial class DownloadsCardView : UserControl
                     DownloadProgressBar.Value = pct;
                     StatusPercentText.Text = $"{pct:F0}%";
                     StatusLogText.Text = detail;
-                    ViewModel?.UpdateDownloadNotice($"Downloading {pct:F0}%");
+                    ViewModel?.UpdateDownloadNotice(isAudio ? "Downloading audio" : "Downloading video", detail, pct / 100);
                     return true;
                 }
                 if (MochiDock.Core.YtDlpCommand.TryParseStage(line, out string stageTitle, out string capsuleText))

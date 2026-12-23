@@ -1,18 +1,18 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-23. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-24. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Latest tag:** `v0.28.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.28.0. The list is under [New features to try](#new-features-to-try-0150-to-0280).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.28.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.29.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.29.0. The list is under [New features to try](#new-features-to-try-0150-to-0290).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.29.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.28.0)
+### New features to try (0.15.0 to 0.29.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -20,6 +20,12 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 
 - [ ] Export, change the taskbar items, font and position, the dock's monitor and the interface size, then import: everything returns without a restart.
 - [ ] Restore a daily copy of the tasks, then "before the last restore" to get today's back. The same with the settings. `%AppData%\MochiDock` holds `tasks.backup-` with today's date.
+
+**Capsule notices (0.29.0)**
+
+- [ ] Let Claude Code work for a few minutes, with a long command and a background job: "finished" comes once, at the end, with the project name and the time. No "needs you" in between.
+- [ ] Let it ask a question, and let it ask for a permission: "needs you" comes, and goes when you answer.
+- [ ] A meeting reminder, a quick timer and a download each show their icon and two lines, and nothing is cut off.
 
 **Privacy screen (0.27.0 to 0.28.0)**
 

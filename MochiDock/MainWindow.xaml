@@ -344,6 +344,10 @@
                                 <Setter Property="Height" Value="48" />
                                 <Setter Property="CornerRadius" Value="24" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding IsHardwareNoticeVisible}" Value="True">
+                                <Setter Property="Height" Value="48" />
+                                <Setter Property="CornerRadius" Value="24" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding HasCompactLyricRomaji}" Value="True">
                                 <Setter Property="Height" Value="48" />
                                 <Setter Property="CornerRadius" Value="24" />

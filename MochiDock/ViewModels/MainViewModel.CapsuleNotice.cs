@@ -13,6 +13,13 @@ public partial class MainViewModel
     private string _hardwareNoticeText = "";
     // What the notice slot shows (its click target and tooltip), and the Stats module a sustained-heat notice is about.
     private CapsuleNoticeKind _noticeKind;
+    // The two lines, the color, the progress (0 to 1) of a running job, and the AI tool whose logo replaces the icon.
+    private string _noticeTitle = "";
+    private string _noticeDetail = "";
+    private NoticeTone _noticeTone;
+    private double? _noticeProgress;
+    private string _noticeProviderId = "";
+    private string _noticeToolTip = "";
     private string? _noticeModule;
     private bool _hardwarePresentationSuppressed;
     private string? _lastCompanionNoticeSpeech;
@@ -22,6 +29,12 @@ public partial class MainViewModel
     {
         _noticeKind = kind;
         _noticeModule = module;
+        (_noticeTitle, _noticeDetail) = CapsuleNoticePolicy.Lines(text);
+        _noticeTone = CapsuleNoticePolicy.Tone(kind);
+        _noticeProgress = null;
+        _noticeProviderId = "";
+        _noticeToolTip = "";
+        _agentNews = [];
         _noticeMeeting = meeting?.Occurrence is null ? null : meeting;
         HasMeetingReminderJoinLink = CurrentMeetingReminderLink() is not null;
         _noticeTask = meeting is { TaskId.Length: > 0 } ? meeting : null;
@@ -30,8 +43,20 @@ public partial class MainViewModel
         StartHardwareNoticeTimer(seconds);
     }
 
+    /// <summary>The same, with the two lines given apart, and a tone, a progress or an AI tool's logo when the kind's own look does not fit.</summary>
+    private void ShowTwoLineNotice(CapsuleNoticeKind kind, string title, string detail, int seconds = 8, NoticeTone? tone = null, double? progress = null, string provider = "", string? module = null)
+    {
+        ShowCapsuleNotice(kind, CapsuleNoticePolicy.OneLine(title, detail), seconds, module);
+        _noticeTitle = title;
+        _noticeDetail = detail;
+        if (tone is { } chosen) _noticeTone = chosen;
+        _noticeProgress = progress;
+        _noticeProviderId = provider;
+    }
+
     private void ClearCapsuleNotice()
     {
+        _agentNews = [];
         _hardwareNoticeUntil = default;
         _noticeKind = CapsuleNoticeKind.None;
         _noticeModule = null;
@@ -62,7 +87,16 @@ public partial class MainViewModel
         DateTimeOffset.UtcNow < _hardwareNoticeUntil;
 
     public string HardwareNoticeText => _hardwareNoticeText;
-    public string HardwareNoticeToolTip => CapsuleNoticePolicy.ToolTip(_noticeKind, Updates.CanInstall);
+    public string HardwareNoticeToolTip => string.IsNullOrEmpty(_noticeToolTip)
+        ? CapsuleNoticePolicy.ToolTip(_noticeKind, Updates.CanInstall)
+        : _noticeToolTip + "\n" + CapsuleNoticePolicy.ToolTip(_noticeKind, Updates.CanInstall);
+    public string HardwareNoticeTitle => _noticeTitle;
+    public string HardwareNoticeDetail => _noticeDetail;
+    public NoticeTone HardwareNoticeTone => _noticeTone;
+    public CapsuleNoticeKind HardwareNoticeKind => _noticeKind;
+    public string HardwareNoticeProviderId => _noticeProviderId;
+    public bool HasHardwareNoticeProgress => _noticeProgress is not null;
+    public double HardwareNoticeProgress => _noticeProgress ?? 0;
 
     private void StartHardwareNoticeTimer(int seconds)
     {
@@ -78,6 +112,13 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsCompactTextVisible));
         OnPropertyChanged(nameof(HardwareNoticeText));
         OnPropertyChanged(nameof(HardwareNoticeToolTip));
+        OnPropertyChanged(nameof(HardwareNoticeTitle));
+        OnPropertyChanged(nameof(HardwareNoticeDetail));
+        OnPropertyChanged(nameof(HardwareNoticeTone));
+        OnPropertyChanged(nameof(HardwareNoticeKind));
+        OnPropertyChanged(nameof(HardwareNoticeProviderId));
+        OnPropertyChanged(nameof(HasHardwareNoticeProgress));
+        OnPropertyChanged(nameof(HardwareNoticeProgress));
         OnPropertyChanged(nameof(HasMeetingReminderJoinLink));
         OnPropertyChanged(nameof(HasTaskReminderActions));
         OnPropertyChanged(nameof(CompactCapsuleText));
@@ -104,10 +145,11 @@ public partial class MainViewModel
         NotifyHardwareNotice();
     }
 
-    public void UpdateDownloadNotice(string text)
+    /// <param name="progress">0 to 1, or null while it is not known.</param>
+    public void UpdateDownloadNotice(string text, string detail = "", double? progress = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        ShowCapsuleNotice(CapsuleNoticeKind.Download, text, seconds: 300);   // progress: replaced by the next update or the result
+        ShowTwoLineNotice(CapsuleNoticeKind.Download, text, detail, seconds: 300, progress: progress);   // replaced by the next update or the result
         NotifyHardwareNotice(raiseCompanionSpeech: false);
     }
 
@@ -116,6 +158,7 @@ public partial class MainViewModel
         ShowCapsuleNotice(CapsuleNoticeKind.Download, succeeded
             ? (string.IsNullOrWhiteSpace(detail) ? "Download complete · Click to view" : detail)
             : "Download failed · Click for details");
+        _noticeTone = succeeded ? NoticeTone.Good : NoticeTone.Problem;
         NotifyHardwareNotice(raiseCompanionSpeech: true);
         if (succeeded && EnableSounds) SoundService.PlayNotificationSound();
     }
@@ -168,7 +211,7 @@ public partial class MainViewModel
         {
             if (!_hardwareAlerts.Evaluate(metric.Item1, metric.Item2, metric.Item3, now)) continue;
             if (_hardwarePresentationSuppressed || _wasGaming || IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) continue;
-            ShowCapsuleNotice(CapsuleNoticeKind.HardwareAlert, $"{metric.Item1} {metric.Item2!.Value:0}{metric.Item4}");
+            ShowTwoLineNotice(CapsuleNoticeKind.HardwareAlert, $"{metric.Item1} {metric.Item2!.Value:0}{metric.Item4}", $"Your limit is {metric.Item3:0}{metric.Item4}");
         }
         if (_hardwarePresentationSuppressed || IsNotificationInMainPill || IsPrayerReminderVisible || (!CapsuleNoticePolicy.IgnoresHardwareMute(_noticeKind) && !ShouldShowNotification("Hardware"))) _hardwareNoticeUntil = default;
         if (IsHardwareNoticeVisible != wasVisible || !string.Equals(_hardwareNoticeText, wasText, StringComparison.Ordinal)) NotifyHardwareNotice();

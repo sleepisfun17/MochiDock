@@ -139,10 +139,12 @@ public static partial class QuickTimers
             : string.Create(CultureInfo.InvariantCulture, $"{left.Minutes}:{left.Seconds:00}");
     }
 
-    /// <summary>"Tea is done", or "Tea finished at 14:05" when the notice had to wait.</summary>
-    public static string EndText(IReadOnlyList<QuickTimer> ended, DateTimeOffset now, TimeZoneInfo zone) =>
-        ended.Count == 1 && now - ended[0].EndsAt >= TimeSpan.FromMinutes(1) ? $"{ended[0].Name} finished at {ClockTime(ended[0], zone)}"
-        : $"{string.Join(", ", ended.Select(t => t.Name))} {(ended.Count == 1 ? "is" : "are")} done";
+    /// <summary>"Tea is done", "Tea, Eggs are done".</summary>
+    public static string EndTitle(IReadOnlyList<QuickTimer> ended) =>
+        $"{string.Join(", ", ended.Select(t => t.Name))} {(ended.Count == 1 ? "is" : "are")} done";
+
+    /// <summary>"Ended at 14:05": a notice can come later than the end, when a game or a message had the capsule.</summary>
+    public static string EndDetail(IReadOnlyList<QuickTimer> ended, TimeZoneInfo zone) => $"Ended at {ClockTime(ended.MaxBy(t => t.EndsAt)!, zone)}";
 
     private static string ClockTime(QuickTimer timer, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(timer.EndsAt, zone).ToString("HH:mm", CultureInfo.InvariantCulture);

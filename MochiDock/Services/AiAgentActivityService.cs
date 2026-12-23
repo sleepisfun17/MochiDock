@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -19,10 +20,12 @@ namespace MochiDock.Services;
 public sealed class AiAgentActivityService : IDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan AntigravityActiveWindow = TimeSpan.FromSeconds(12);
-    private static readonly TimeSpan ClaudeActiveWindow = TimeSpan.FromSeconds(12);
-
+    // How long a session that is over stays listed, and what counts as recent at startup.
     private static readonly TimeSpan ActiveFileKeepWindow = TimeSpan.FromSeconds(75);
+    private static readonly TimeSpan ForgetLogAfter = TimeSpan.FromHours(12);
+    private const int AntigravityTailBytes = 256 * 1024;
+    private const int ClaudeFirstReadBytes = 4 * 1024 * 1024;
+    private const long ClaudeCatchUpBytes = 32 * 1024 * 1024;
     private static readonly TimeSpan WatcherRetryInterval = TimeSpan.FromSeconds(30);
 
     private readonly AiAgentTransitionPolicy _transitions = new();
@@ -43,6 +46,9 @@ public sealed class AiAgentActivityService : IDisposable
     private readonly ConcurrentDictionary<string, DateTime> _antigravityCandidates = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _claudeCandidates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (DateTime LastWriteUtc, long Length, string? Tail)> _tailCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (AiAgentState State, DateTimeOffset Since)> _antigravityStates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ClaudeLog> _claudeLogs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _claudeWithoutLog = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase); // by root
     private DateTime _lastWatcherCheckUtc;
     private volatile bool _initialScanDone;
@@ -50,6 +56,7 @@ public sealed class AiAgentActivityService : IDisposable
     private readonly string _cursorDb;
     private readonly string _codexDir;
     private readonly string _claudeProjectsDir;
+    private readonly string _claudeSessionsDir;
     private readonly string[] _antigravityRoots;
 
     public AiAgentActivityService()
@@ -66,6 +73,7 @@ public sealed class AiAgentActivityService : IDisposable
         _cursorDb = Path.Combine(roaming, "Cursor", "User", "globalStorage", "state.vscdb");
         _codexDir = codexHome ?? Path.Combine(home, ".codex");
         _claudeProjectsDir = Path.Combine(claudeConfigDir ?? Path.Combine(home, ".claude"), "projects");
+        _claudeSessionsDir = Path.Combine(claudeConfigDir ?? Path.Combine(home, ".claude"), "sessions");
         _antigravityRoots = new[]
         {
             Path.Combine(home, ".gemini", "antigravity"),
@@ -79,10 +87,12 @@ public sealed class AiAgentActivityService : IDisposable
         lock (_gate) _running = true;
     }
 
+    /// <summary>The sessions that are working or waiting; those that are over are left out.</summary>
     public IReadOnlyList<AiAgentSession> ActiveSessions { get; private set; } = Array.Empty<AiAgentSession>();
 
     public event Action<IReadOnlyList<AiAgentSession>>? SessionsChanged;
-    public event Action<AiAgentTransition>? TransitionDetected;
+    /// <summary>Everything that changed at one check.</summary>
+    public event Action<IReadOnlyList<AiAgentTransition>>? TransitionsDetected;
 
     public void Start()
     {
@@ -192,12 +202,13 @@ public sealed class AiAgentActivityService : IDisposable
         try
         {
             var sessions = await Task.Run(ScanAll, _shutdown.Token);
-            bool changed = !sessions.SequenceEqual(ActiveSessions);
-            ActiveSessions = sessions;
-            if (changed) SessionsChanged?.Invoke(sessions);
+            var active = sessions.Where(s => s.IsActive).ToList();
+            bool changed = !active.SequenceEqual(ActiveSessions);
+            ActiveSessions = active;
+            if (changed) SessionsChanged?.Invoke(active);
 
-            foreach (var tr in _transitions.Evaluate(sessions))
-                TransitionDetected?.Invoke(tr);
+            if (_transitions.Evaluate(sessions, DateTimeOffset.UtcNow) is { Count: > 0 } transitions)
+                TransitionsDetected?.Invoke(transitions);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("AiAgentActivity", ex); }
@@ -207,6 +218,7 @@ public sealed class AiAgentActivityService : IDisposable
         }
     }
 
+    /// <summary>All known sessions, also those that just ended.</summary>
     internal List<AiAgentSession> ScanAll()
     {
         var results = new List<AiAgentSession>();
@@ -224,8 +236,8 @@ public sealed class AiAgentActivityService : IDisposable
 
         results.AddRange(ScanCursor(_cursorDb, nowUtc));
         results.AddRange(ScanCodex(nowUtc));
-        results.AddRange(EvaluateCandidates("antigravity", "Antigravity", _antigravityCandidates, AntigravityActiveWindow, nowUtc));
-        results.AddRange(EvaluateCandidates("claude", "Claude Code", _claudeCandidates, ClaudeActiveWindow, nowUtc));
+        results.AddRange(ScanAntigravity(nowUtc));
+        results.AddRange(ScanClaude(nowUtc));
 
         return results;
     }
@@ -243,7 +255,6 @@ public sealed class AiAgentActivityService : IDisposable
         var sig = GetDbSignature(dbPath);
         if (sig.DbTime == DateTime.MinValue) return new();
         if (sig == _cursorSig) return _cursorCache;
-        _cursorSig = sig;
 
         var list = new List<AiAgentSession>();
         try
@@ -266,18 +277,25 @@ public sealed class AiAgentActivityService : IDisposable
                 bool running = root.TryGetProperty("unfinishedRunAt", out var r) && r.ValueKind == JsonValueKind.Number;
                 if (!waiting && !running) continue;
 
-                string name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "Cursor chat" : "Cursor chat";
+                string name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                var since = running && r.TryGetInt64(out long startedMs) && startedMs is > 0 and < 253402300800000
+                    ? DateTimeOffset.FromUnixTimeMilliseconds(startedMs)
+                    : _cursorCache.FirstOrDefault(s => s.IsActive && s.SessionId == $"cursor:{id}")?.SinceUtc ?? nowUtc;
                 list.Add(new AiAgentSession(
                     $"cursor:{id}",
                     "cursor",
                     "Cursor",
-                    name,
+                    "",
                     waiting ? "Waiting for input" : "Working",
                     waiting ? AiAgentState.WaitingForInput : AiAgentState.Working,
-                    nowUtc));
+                    since) { Title = name });
             }
         }
-        catch (Exception) { }
+        catch (Exception) { return _cursorCache; }   // busy or changed: what was known stays, and the next check reads again
+        // Cursor only lists what runs; a run that is gone from a list that could be read has ended.
+        list.AddRange(_cursorCache.Where(s => s.IsActive && list.All(now => now.SessionId != s.SessionId)).ToList()
+            .Select(s => s with { State = AiAgentState.Idle, Detail = "Finished" }));
+        _cursorSig = sig;
         _cursorCache = list;
         return list;
     }
@@ -288,29 +306,69 @@ public sealed class AiAgentActivityService : IDisposable
         var sig = GetDbSignature(turnsDb);
         if (sig.DbTime == DateTime.MinValue) return new();
         if (sig == _codexSig) return _codexCache;
-        _codexSig = sig;
 
         var list = new List<AiAgentSession>();
         try
         {
             using var conn = new SqliteConnection($"Data Source={turnsDb};Mode=ReadOnly;Pooling=False;");
             conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT thread_id FROM thread_turns WHERE status = 'inProgress' AND (completed_at IS NULL OR completed_at = '') LIMIT 5";
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
+            using (var cmd = conn.CreateCommand())
             {
-                if (reader.IsDBNull(0)) continue;
-                string tid = reader.GetString(0);
-                list.Add(new AiAgentSession($"codex:{tid}", "codex", "Codex", "Codex session", "Working", AiAgentState.Working, nowUtc));
+                cmd.CommandText = "SELECT thread_id, MAX(started_at) FROM thread_turns WHERE status = 'inProgress' AND (completed_at IS NULL OR completed_at = '') GROUP BY thread_id LIMIT 50";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    if (reader.IsDBNull(0)) continue;
+                    string id = reader.GetString(0);
+                    var since = !reader.IsDBNull(1) && reader.GetInt64(1) is > 0 and < 253402300800 and var seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds) : nowUtc;
+                    if (CodexThread(id) is not { } thread) continue;
+                    list.Add(new AiAgentSession($"codex:{id}", "codex", "Codex", thread.Project, "Working", AiAgentState.Working, since) { Title = thread.Title });
+                }
+            }
+            foreach (var before in _codexCache.Where(s => s.IsActive && list.All(now => now.SessionId != s.SessionId)).ToList())
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT status FROM thread_turns WHERE thread_id = $id ORDER BY rollout_ordinal DESC LIMIT 1";
+                cmd.Parameters.AddWithValue("$id", before.SessionId["codex:".Length..]);
+                var (state, detail) = (cmd.ExecuteScalar() as string) switch
+                {
+                    "completed" => (AiAgentState.Idle, "Finished"),
+                    "failed" => (AiAgentState.Failed, "ended with an error"),
+                    _ => (AiAgentState.Stopped, "Stopped"),
+                };
+                list.Add(before with { State = state, Detail = detail });
             }
         }
-        catch (Exception) { }
+        catch (Exception) { return _codexCache; }   // busy or changed: what was known stays, and the next check reads again
+        _codexSig = sig;
         _codexCache = list;
         return list;
     }
 
-    private static string? ReadTail(string path, int maxBytes = 32 * 1024)
+    // The project and title of a Codex thread; null for the helper sessions Codex starts by itself.
+    private (string Project, string Title)? CodexThread(string id)
+    {
+        try
+        {
+            string? db = Directory.EnumerateFiles(_codexDir, "state_*.sqlite").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            if (db is null) return ("", "");
+            using var conn = new SqliteConnection($"Data Source={db};Mode=ReadOnly;Pooling=False;");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT source, cwd, title FROM threads WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read()) return ("", "");
+            if (reader.GetString(0).Contains("subagent", StringComparison.Ordinal)) return null;
+            return (ProjectName(reader.GetString(1)), reader.GetString(2));
+        }
+        catch (Exception) { return ("", ""); }
+    }
+
+    private static string ProjectName(string? folder) =>
+        string.IsNullOrWhiteSpace(folder) ? "" : AiProjectAttribution.ShortProjectName(folder);
+
+    private static string? ReadTail(string path, int maxBytes)
     {
         try
         {
@@ -324,7 +382,7 @@ public sealed class AiAgentActivityService : IDisposable
         catch (Exception) { return null; }
     }
 
-    private string? ReadTailCached(string path, DateTime lastWriteUtc, long length, int maxBytes = 32 * 1024)
+    private string? ReadTailCached(string path, DateTime lastWriteUtc, long length, int maxBytes)
     {
         if (_tailCache.TryGetValue(path, out var cached) &&
             cached.LastWriteUtc == lastWriteUtc &&
@@ -357,59 +415,205 @@ public sealed class AiAgentActivityService : IDisposable
         }
     }
 
-    private List<AiAgentSession> EvaluateCandidates(
-        string providerId,
-        string providerName,
-        ConcurrentDictionary<string, DateTime> bucket,
-        TimeSpan activeWindow,
-        DateTimeOffset nowUtc)
+    // Every recently written transcript is its own session. Following only the newest one reported a "finished" each time two busy
+    // sessions took turns writing.
+    private List<AiAgentSession> ScanAntigravity(DateTimeOffset nowUtc)
     {
         var list = new List<AiAgentSession>();
-        if (bucket.IsEmpty) return list;
-
-        var cutoff = nowUtc.UtcDateTime - ActiveFileKeepWindow;
-        // Every recently written transcript is its own session. Following only the newest one reported a
-        // "finished" each time two busy sessions took turns writing.
-        foreach (var path in bucket.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+        foreach (var path in _antigravityCandidates.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
         {
-            FileInfo info;
-            try
-            {
-                info = new FileInfo(path);
-                if (!info.Exists || info.LastWriteTimeUtc < cutoff)
-                {
-                    bucket.TryRemove(path, out _);
-                    _tailCache.Remove(path);
-                    continue;
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                bucket.TryRemove(path, out _);
-                continue;
-            }
-
-            var quiet = nowUtc.UtcDateTime - info.LastWriteTimeUtc;
-            string? tail = ReadTailCached(info.FullName, info.LastWriteTimeUtc, info.Length);
-            AiAgentState? state = providerId switch
-            {
-                "antigravity" => AiAgentTransitionPolicy.ClassifyAntigravityTail(tail, quiet),
-                "claude" => AiAgentTransitionPolicy.ClassifyClaudeTail(tail, quiet),
-                _ => quiet <= activeWindow ? AiAgentState.Working : AiAgentState.Idle,
-            };
-            if (state is null or AiAgentState.Idle) continue;
-
-            // Antigravity keeps each conversation in <id>/.system_generated/logs, so the folder is not a project name.
-            bool generated = info.FullName.Contains(".system_generated", StringComparison.OrdinalIgnoreCase);
-            list.Add(new AiAgentSession(
-                $"{providerId}:{info.FullName}",
-                providerId,
-                providerName,
-                generated ? $"{providerName} session" : AiProjectAttribution.ShortProjectName(info.Directory?.Name),
-                state == AiAgentState.WaitingForInput ? "Waiting for input" : "Working",
-                state.Value,
-                new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero)));
+            if (FileOf(path) is not { } info) { Forget(path); continue; }
+            var written = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
+            string? tail = ReadTailCached(path, info.LastWriteTimeUtc, info.Length, AntigravityTailBytes);
+            bool known = _antigravityStates.TryGetValue(path, out var before);
+            // Nothing readable in the tail: what was known stays.
+            if ((AiAgentTransitionPolicy.ClassifyAntigravityTail(tail, nowUtc - written) ?? (known ? before.State : null)) is not { } state) continue;
+            bool active = state is AiAgentState.Working or AiAgentState.WaitingForInput;
+            if (!active && nowUtc - written > ActiveFileKeepWindow && (!known || before.State == state)) { Forget(path); continue; }
+            var since = known && before.State is AiAgentState.Working or AiAgentState.WaitingForInput ? before.Since : written;
+            _antigravityStates[path] = (state, since);
+            // Each conversation is in <id>/.system_generated/logs, so the folder is not a project name.
+            list.Add(new AiAgentSession($"antigravity:{path}", "antigravity", "Antigravity", "", DetailOf(state), state, since));
         }
         return list;
+
+        void Forget(string path)
+        {
+            _antigravityCandidates.TryRemove(path, out _);
+            _antigravityStates.Remove(path);
+            _tailCache.Remove(path);
+        }
+    }
+
+    private static string DetailOf(AiAgentState state) => state switch
+    {
+        AiAgentState.Working => "Working",
+        AiAgentState.Background => "Background job running",
+        AiAgentState.WaitingForInput => "Waiting for input",
+        AiAgentState.Failed => "ended with an error",
+        AiAgentState.Stopped => "Stopped",
+        _ => "Finished",
+    };
+
+    private static FileInfo? FileOf(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? info : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>One Claude Code log and how far it was read.</summary>
+    private sealed class ClaudeLog(DateTimeOffset firstSeen)
+    {
+        public ClaudeTranscript Transcript { get; private set; } = new();
+        public DateTimeOffset FirstSeen { get; } = firstSeen;
+        public AiAgentState? LastState { get; set; }
+        private long _read = -1;
+
+        /// <summary>Reads the complete lines written since the last call; the first time only the end of a long log.</summary>
+        public void ReadNew(string path, long length)
+        {
+            if (length < _read) { Transcript = new(); _read = -1; }   // replaced by a shorter file
+            if (length == _read) return;
+            bool skipPart = false;
+            long from = _read;
+            if (_read < 0 ? length > ClaudeFirstReadBytes : length - _read > ClaudeCatchUpBytes)
+            {
+                from = length - ClaudeFirstReadBytes;
+                skipPart = true;   // it starts in the middle of a line
+            }
+            from = Math.Max(0, from);
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                stream.Seek(from, SeekOrigin.Begin);
+                var buffer = new byte[(int)(length - from)];
+                int count = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+                int start = 0;
+                while (start < count && buffer.AsSpan(start, count - start).IndexOf((byte)'\n') is >= 0 and var line)
+                {
+                    if (!skipPart) Transcript.Read(buffer.AsMemory(start, line).TrimEnd((byte)'\r'));
+                    skipPart = false;
+                    start += line + 1;
+                }
+                if (skipPart) return;   // one line longer than all that was read: tried again when more is written
+                _read = from + start;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private List<AiAgentSession> ScanClaude(DateTimeOffset nowUtc)
+    {
+        var statuses = ReadClaudeStatuses();
+        // A session that is busy without writing (a long command) when MochiDock starts.
+        foreach (var (id, status) in statuses)
+        {
+            if (status.Status is not (ClaudeSessionStatus.Busy or ClaudeSessionStatus.Waiting) || _claudeWithoutLog.Contains(id) ||
+                _claudeCandidates.Keys.Any(p => IsLogOf(p, id))) continue;
+            if (FindClaudeLog(id) is { } found) RecordCandidate(_claudeCandidates, found);
+            else _claudeWithoutLog.Add(id);   // the watcher reports it once there is one
+        }
+
+        var list = new List<AiAgentSession>();
+        foreach (var path in _claudeCandidates.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+        {
+            if (FileOf(path) is not { } info)
+            {
+                _claudeCandidates.TryRemove(path, out _);
+                _claudeLogs.Remove(path);
+                continue;
+            }
+            if (!_claudeLogs.TryGetValue(path, out var log)) _claudeLogs[path] = log = new ClaudeLog(nowUtc);
+            log.ReadNew(path, info.Length);
+
+            var written = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
+            string id = Path.GetFileNameWithoutExtension(path);
+            var live = statuses.GetValueOrDefault(id);
+            if (log.Transcript.State(nowUtc, written, live.Status, live.Since) is not { } state)
+            {
+                if (nowUtc - written > ActiveFileKeepWindow) _claudeCandidates.TryRemove(path, out _);
+                continue;
+            }
+            bool over = state is AiAgentState.Idle or AiAgentState.Stopped or AiAgentState.Failed;
+            if (over && log.LastState == state && nowUtc - written > ActiveFileKeepWindow)
+            {
+                _claudeCandidates.TryRemove(path, out _);   // the log stays known, so its next line goes on from here
+                continue;
+            }
+            log.LastState = state;
+
+            var transcript = log.Transcript;
+            string project = ProjectName(live.Folder ?? transcript.Folder);
+            list.Add(new AiAgentSession(
+                $"claude:{path}",
+                "claude",
+                "Claude Code",
+                project.Length > 0 ? project : AiProjectAttribution.ShortProjectName(info.Directory?.Name),
+                state == AiAgentState.Failed && transcript.HitUsageLimit ? "usage limit reached" : DetailOf(state),
+                state,
+                transcript.TurnStartedAt ?? (live.Status == ClaudeSessionStatus.Busy ? live.Since : null) ?? log.FirstSeen) { Title = transcript.Title ?? "" });
+        }
+
+        foreach (var path in _claudeLogs.Keys.Where(p => !_claudeCandidates.ContainsKey(p)).ToList())
+            if (FileOf(path) is not { } old || nowUtc.UtcDateTime - old.LastWriteTimeUtc > ForgetLogAfter) _claudeLogs.Remove(path);
+        return list;
+    }
+
+    private static bool IsLogOf(string path, string sessionId) =>
+        string.Equals(Path.GetFileNameWithoutExtension(path), sessionId, StringComparison.OrdinalIgnoreCase);
+
+    private string? FindClaudeLog(string sessionId)
+    {
+        try
+        {
+            return Directory.Exists(_claudeProjectsDir)
+                ? Directory.EnumerateDirectories(_claudeProjectsDir).Select(d => Path.Combine(d, sessionId + ".jsonl")).FirstOrDefault(File.Exists)
+                : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // What every running Claude Code says about itself. One that crashed leaves its file behind, so the process must still exist.
+    private Dictionary<string, (ClaudeSessionStatus Status, DateTimeOffset? Since, string? Folder)> ReadClaudeStatuses()
+    {
+        var result = new Dictionary<string, (ClaudeSessionStatus, DateTimeOffset?, string?)>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            if (!Directory.Exists(_claudeSessionsDir)) return result;
+            foreach (var file in Directory.EnumerateFiles(_claudeSessionsDir, "*.json"))
+            {
+                try
+                {
+                    using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var doc = JsonDocument.Parse(stream);
+                    var root = doc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object ||
+                        !root.TryGetProperty("sessionId", out var idElement) || idElement.GetString() is not { Length: > 0 } id ||
+                        id.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                        !root.TryGetProperty("pid", out var pid) || !pid.TryGetInt32(out int process) || !IsRunning(process)) continue;
+                    var status = ClaudeTranscript.ParseStatus(root.TryGetProperty("status", out var s) ? s.GetString() : null);
+                    var since = root.TryGetProperty("statusUpdatedAt", out var at) && at.TryGetInt64(out long ms) && ms is > 0 and < 253402300800000
+                        ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : (DateTimeOffset?)null;
+                    result[id] = (status, since, root.TryGetProperty("cwd", out var cwd) ? cwd.GetString() : null);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return result;
+    }
+
+    private static bool IsRunning(int processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return true;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
     }
 }

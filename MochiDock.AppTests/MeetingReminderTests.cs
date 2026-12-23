@@ -200,11 +200,11 @@ public sealed class MeetingReminderTests(WpfFixture wpf)
 
         public void SavePicture(string name)
         {
-            double width = _view.MeasureCapsuleWidth() - 72;
-            _view.Measure(new Size(width, 32));
-            _view.Arrange(new Rect(0, 0, width, 32));
+            double width = _view.MeasureCapsuleWidth() - 62;
+            _view.Measure(new Size(width, 48));
+            _view.Arrange(new Rect(0, 0, width, 48));
             _view.UpdateLayout();
-            CardPicture.Save(_view, width, 32, name);
+            CardPicture.Save(_view, width, 48, name);
         }
 
         public AgendaReminder Show(params AgendaEvent[] events) => Show(events, leadMinutes: 10);

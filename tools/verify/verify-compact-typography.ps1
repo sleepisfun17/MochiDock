@@ -39,7 +39,7 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  }
  $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
  $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} Meeting{240}}
- $height=if($mode -in @('Notification','TwoLine')){48}elseif($mode -eq 'Gaming'){32}else{36}
+ $height=if($mode -in @('Notification','TwoLine','Meeting')){48}elseif($mode -eq 'Gaming'){32}else{36}
  if($mode -eq 'Gaming'){
   $markup=$window.SelectSingleNode('//*[@*[local-name()="Name"]="GamingCapsuleContent"]').OuterXml.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
   $grid=[Windows.Markup.XamlReader]::Parse($markup,$context);$grid.Visibility=[Windows.Visibility]::Visible;$grid.DataContext=$vm

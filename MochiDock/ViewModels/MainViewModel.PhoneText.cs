@@ -22,7 +22,7 @@ public partial class MainViewModel
     private bool TakePhoneText(string text)
     {
         if (!_clipboardService.CopyToClipboard(new ClipboardHistoryItem { Text = text })) return false;
-        ShowCapsuleNotice(CapsuleNoticeKind.PhoneText, "Text from your phone copied");   // not the text: others may see the screen
+        ShowCapsuleNotice(CapsuleNoticeKind.PhoneText, "Text from your phone copied · Paste it with Ctrl+V");   // not the text: others may see the screen
         NotifyHardwareNotice(raiseCompanionSpeech: false);
         return true;
     }

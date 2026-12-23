@@ -43,6 +43,7 @@ public partial class MainViewModel
         if (!AirAndUvNotice || IsHardwareNoticeVisible || !CanShowWeatherNotice()) return;
         if (_airAndUv.Evaluate(DateTime.Today, weather.Uv, weather.AirQuality) is not { } text) return;
         ShowCapsuleNotice(CapsuleNoticeKind.Weather, text);
+        _noticeTone = NoticeTone.Attention;
         NotifyHardwareNotice();
     }
 
@@ -67,7 +68,7 @@ public partial class MainViewModel
         if (notice is not { } rain || !RainSoonNotice) return;
         if (!CanShowWeatherNotice()) return;
         AppLog.Info("Weather", $"Rain soon notice: {rain.Text}.");
-        ShowCapsuleNotice(CapsuleNoticeKind.Weather, rain.Text);
+        ShowTwoLineNotice(CapsuleNoticeKind.Weather, rain.Text, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Around {DateTime.Now.AddMinutes(rain.Minutes):HH:mm}"));
         NotifyHardwareNotice();
     }
 

@@ -26,6 +26,6 @@ public class LowDiskTests
         Assert.Equal([d], LowDisk.Due([c, d, e], 10, told, Today));
         Assert.Equal([c, d], LowDisk.Due([c, d, e], 10, told, Today.AddDays(1)));
         Assert.Equal("Drive C: is almost full · 8.2 GB free", LowDisk.Text([c]));
-        Assert.Equal("Almost full: C: 8.2 GB, D: 640 MB free", LowDisk.Text([c, d]));
+        Assert.Equal("2 drives are almost full · C: 8.2 GB, D: 640 MB free", LowDisk.Text([c, d]));
     }
 }

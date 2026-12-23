@@ -806,7 +806,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             };
             bool stale = s.IsError || s.State is Services.AiProviderState.LastSeen or Services.AiProviderState.Offline;
             var active = vm.AiAgentActivityService.ActiveSessions;
-            bool isWorking = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
+            bool isWorking = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.IsWorking);
             bool isWaiting = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.WaitingForInput);
             list.Add(new TaskbarAiProvider(code, s.ProviderName, usedPct, tightest.Label, tightest.ResetsInText, stale, usedPct >= 85, isWorking, isWaiting));
         }
@@ -1100,7 +1100,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                     var s = snaps[i];
                     if (i > 0) rows.Add(new TaskbarHoverRow("", "", TaskbarHoverRowKind.Divider));
                     bool isWaiting = active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.WaitingForInput);
-                    bool isWorking = !isWaiting && active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.State == AiAgentState.Working);
+                    bool isWorking = !isWaiting && active.Any(a => string.Equals(a.ProviderId, s.ProviderId, StringComparison.OrdinalIgnoreCase) && a.IsWorking);
                     rows.Add(new TaskbarHoverRow(
                         s.ProviderName.ToUpperInvariant(),
                         isWaiting ? "Waiting for input" : isWorking ? "Working" : "",

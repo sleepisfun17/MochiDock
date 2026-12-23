@@ -5,7 +5,7 @@
     <StackPanel>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Usage alerts" Description="Notify when an AI tool is close to its usage limit.">
+                <s:SettingRow Label="Usage alerts" Description="Tell when a limit is low or full again, and when an agent finishes, needs you or stops.">
                     <CheckBox IsChecked="{Binding AiUsageAlertsEnabled, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Show on taskbar" Description="Display AI usage limits in the taskbar readout strip.">

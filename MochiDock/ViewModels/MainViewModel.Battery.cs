@@ -21,7 +21,7 @@ public partial class MainViewModel : IBatteryHost
     {
         if (_hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
             IsNotificationInMainPill || IsPrayerArrivalVisible || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-        ShowCapsuleNotice(CapsuleNoticeKind.DeviceBattery, DeviceBatteryAlertPolicy.Text(reading));
+        ShowTwoLineNotice(CapsuleNoticeKind.DeviceBattery, DeviceBatteryAlertPolicy.Text(reading), reading.Name);
         NotifyHardwareNotice();
     }
 

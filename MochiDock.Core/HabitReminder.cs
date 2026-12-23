@@ -10,11 +10,13 @@ public static class HabitReminder
     public static bool IsTime(string? time, DateTime now, string? shownOn) =>
         shownOn != ActivityLedger.Key(now) && TimeInput.TryParse(time, out var at) && now.TimeOfDay >= at;
 
-    /// <summary>"Not ticked yet: Read, Walk", "… and 2 more" from three habits on, or null when nothing is open.</summary>
+    public const string Title = "Not ticked yet";
+
+    /// <summary>"Read, Walk", "Read and 2 more" from three habits on, or null when nothing is open.</summary>
     public static string? Text(IReadOnlyList<string> open)
     {
         if (open.Count == 0) return null;
         string names = string.Join(", ", open.Take(open.Count == 2 ? 2 : 1).Select(n => n.Length <= MaxName ? n : n[..(MaxName - 1)].TrimEnd() + "…"));
-        return "Not ticked yet: " + names + (open.Count > 2 ? $" and {open.Count - 1} more" : "");
+        return names + (open.Count > 2 ? $" and {open.Count - 1} more" : "");
     }
 }

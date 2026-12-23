@@ -5,9 +5,21 @@ using System.Linq;
 namespace MochiDock.Core;
 
 /// <summary>Live execution state of a local AI coding agent session.</summary>
-public enum AiAgentState { Idle, Working, WaitingForInput }
+public enum AiAgentState
+{
+    /// <summary>The request was answered.</summary>
+    Idle,
+    Working,
+    WaitingForInput,
+    /// <summary>The reply is there, but a job it started is still running and will wake the agent again.</summary>
+    Background,
+    /// <summary>The user canceled it, or it went silent: over, but not finished.</summary>
+    Stopped,
+    /// <summary>It ended with an error.</summary>
+    Failed,
+}
 
-/// <summary>One observed local AI agent session (CLI, IDE, or T3 Code).</summary>
+/// <summary>One observed local AI agent session (CLI, IDE, or T3 Code). <paramref name="SinceUtc"/> is when the current request started.</summary>
 public sealed record AiAgentSession(
     string SessionId,
     string ProviderId,
@@ -15,67 +27,63 @@ public sealed record AiAgentSession(
     string SessionName,
     string Detail,
     AiAgentState State,
-    DateTimeOffset SinceUtc);
+    DateTimeOffset SinceUtc)
+{
+    /// <summary>The chat title. Shown only on hover: it can tell others what is being worked on.</summary>
+    public string Title { get; init; } = "";
+
+    public bool IsWorking => State is AiAgentState.Working or AiAgentState.Background;
+    public bool IsActive => IsWorking || State == AiAgentState.WaitingForInput;
+}
 
 /// <summary>A noteworthy agent state change worth surfacing in the capsule.</summary>
-public enum AiAgentTransitionKind { Finished, NeedsInput }
+public enum AiAgentTransitionKind { Finished, NeedsInput, Failed }
 
-public sealed record AiAgentTransition(AiAgentTransitionKind Kind, AiAgentSession Session);
+/// <param name="Worked">How long the request took.</param>
+public sealed record AiAgentTransition(AiAgentTransitionKind Kind, AiAgentSession Session, TimeSpan Worked);
 
 /// <summary>
-/// Pure transition tracker for live agent activity.
-/// Suppresses initial-launch sessions so startup never chimes, emits <see cref="AiAgentTransitionKind.NeedsInput"/>
-/// on entering <see cref="AiAgentState.WaitingForInput"/>, and emits <see cref="AiAgentTransitionKind.Finished"/>
-/// only on an explicit <see cref="AiAgentState.Working"/> → <see cref="AiAgentState.Idle"/> transition.
+/// Pure transition tracker for live agent activity. Sessions already there at launch are not announced. "Finished" needs a session
+/// that was working and now says <see cref="AiAgentState.Idle"/>: one that disappears, or stops for another reason, is never announced as finished.
 /// </summary>
 public sealed class AiAgentTransitionPolicy
 {
     private readonly Dictionary<string, AiAgentSession> _previous = new(StringComparer.OrdinalIgnoreCase);
     private bool _primed;
 
-    public IReadOnlyList<AiAgentTransition> Evaluate(IEnumerable<AiAgentSession> currentSessions)
+    public IReadOnlyList<AiAgentTransition> Evaluate(IEnumerable<AiAgentSession> currentSessions, DateTimeOffset now)
     {
         var current = currentSessions
             .Where(s => !string.IsNullOrWhiteSpace(s.SessionId))
             .GroupBy(s => s.SessionId, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-        if (!_primed)
-        {
-            _primed = true;
-            _previous.Clear();
-            foreach (var (id, s) in current) _previous[id] = s;
-            return Array.Empty<AiAgentTransition>();
-        }
+            .Select(g => g.First())
+            .ToList();
 
         var transitions = new List<AiAgentTransition>();
-        foreach (var (id, now) in current)
+        if (_primed)
         {
-            _previous.TryGetValue(id, out var prev);
-            var prevState = prev?.State ?? AiAgentState.Idle;
-
-            if (now.State == AiAgentState.WaitingForInput && prevState != AiAgentState.WaitingForInput)
+            foreach (var session in current)
             {
-                transitions.Add(new AiAgentTransition(AiAgentTransitionKind.NeedsInput, now));
-            }
-            else if (prevState == AiAgentState.Working && now.State == AiAgentState.Idle)
-            {
-                transitions.Add(new AiAgentTransition(AiAgentTransitionKind.Finished, now));
+                if (Change(_previous.GetValueOrDefault(session.SessionId), session) is not { } kind) continue;
+                var worked = now - session.SinceUtc;
+                transitions.Add(new AiAgentTransition(kind, session, worked > TimeSpan.Zero ? worked : TimeSpan.Zero));
             }
         }
 
-        // Transcript-based watchers omit idle sessions after their quiet window passes.
-        foreach (var (id, prev) in _previous)
-        {
-            if (prev.State == AiAgentState.Working && !current.ContainsKey(id))
-            {
-                transitions.Add(new AiAgentTransition(AiAgentTransitionKind.Finished, prev with { State = AiAgentState.Idle }));
-            }
-        }
-
+        _primed = true;
         _previous.Clear();
-        foreach (var (id, s) in current) _previous[id] = s;
+        foreach (var session in current) _previous[session.SessionId] = session;
         return transitions;
+    }
+
+    private static AiAgentTransitionKind? Change(AiAgentSession? before, AiAgentSession now)
+    {
+        if (before?.State == now.State) return null;
+        if (now.State == AiAgentState.WaitingForInput) return AiAgentTransitionKind.NeedsInput;
+        // A question can be answered so quickly that no "working" is seen before the end.
+        if (now.State == AiAgentState.Idle && before is { State: AiAgentState.Working or AiAgentState.WaitingForInput }) return AiAgentTransitionKind.Finished;
+        if (now.State == AiAgentState.Failed && before is { IsActive: true }) return AiAgentTransitionKind.Failed;
+        return null;   // from Background to Idle: the job it waited for never came back, so there is nothing new to tell
     }
 
     public void Reset()
@@ -110,52 +118,17 @@ public sealed class AiAgentTransitionPolicy
         return null;
     }
 
-    /// <summary>
-    /// Parses the tail of a Claude Code session JSONL transcript into an agent state.
-    /// Ignores <c>isSidechain</c> subagent lines and non-conversation bookkeeping entries.
-    /// </summary>
-    public static AiAgentState? ClassifyClaudeTail(string? tail, TimeSpan quiet)
-    {
-        if (string.IsNullOrWhiteSpace(tail)) return null;
-        var lines = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        for (int i = lines.Length - 1; i >= 0; i--)
-        {
-            string line = lines[i];
-            if (!line.StartsWith('{')) continue;
-            if (line.Contains("\"isSidechain\":true", StringComparison.Ordinal) ||
-                line.Contains("\"isSidechain\": true", StringComparison.Ordinal))
-                continue;
-
-            if (line.Contains("\"type\":\"assistant\"", StringComparison.Ordinal) ||
-                line.Contains("\"type\": \"assistant\"", StringComparison.Ordinal))
-            {
-                if (line.Contains("\"stop_reason\":\"tool_use\"", StringComparison.Ordinal) ||
-                    line.Contains("\"stop_reason\": \"tool_use\"", StringComparison.Ordinal))
-                    return quiet >= TimeSpan.FromSeconds(20) ? AiAgentState.WaitingForInput : AiAgentState.Working;
-                return quiet >= TimeSpan.FromSeconds(2.5) ? AiAgentState.Idle : AiAgentState.Working;
-            }
-
-            if (line.Contains("\"type\":\"user\"", StringComparison.Ordinal) ||
-                line.Contains("\"type\": \"user\"", StringComparison.Ordinal))
-            {
-                if (line.Contains("[Request interrupted", StringComparison.Ordinal))
-                    return AiAgentState.Idle;
-                return quiet < TimeSpan.FromSeconds(75) ? AiAgentState.Working : AiAgentState.Idle;
-            }
-        }
-        return null;
-    }
+    // A single step (a build, a long command, a long thought) can be silent for minutes.
+    private static readonly TimeSpan AntigravityStepLimit = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan AntigravityThoughtLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Parses the tail of an Antigravity / T3 Code <c>transcript.jsonl</c> into an agent state.
-    /// Returns <see cref="AiAgentState.Idle"/> immediately when the newest model reply has no tool calls,
-    /// <see cref="AiAgentState.WaitingForInput"/> on <c>ask_question</c> / <c>RequestFeedback</c>,
-    /// and <see cref="AiAgentState.Working"/> while tool steps or user input are in flight.
+    /// Parses the tail of an Antigravity / T3 Code <c>transcript.jsonl</c> into an agent state, or null when it has no readable step.
+    /// Only a reply without tool calls is the end; a long silence ends as <see cref="AiAgentState.Stopped"/>, which is not announced.
     /// </summary>
     public static AiAgentState? ClassifyAntigravityTail(string? tail, TimeSpan quiet)
     {
         if (string.IsNullOrWhiteSpace(tail)) return null;
-        if (quiet > TimeSpan.FromSeconds(60)) return AiAgentState.Idle;
 
         var lines = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         bool sawLaterRecord = false;
@@ -166,23 +139,26 @@ public sealed class AiAgentTransitionPolicy
 
             if (line.Contains("\"PLANNER_RESPONSE\"", StringComparison.Ordinal))
             {
-                if (line.Contains("\"ask_question\"", StringComparison.Ordinal) ||
-                    line.Contains("\"RequestFeedback\":true", StringComparison.Ordinal) ||
-                    line.Contains("\"RequestFeedback\": true", StringComparison.Ordinal))
-                    return AiAgentState.WaitingForInput;
-
                 bool hasToolCalls = line.Contains("\"tool_calls\":[{", StringComparison.Ordinal) ||
                                     line.Contains("\"tool_calls\": [{", StringComparison.Ordinal);
-                if (!hasToolCalls && !sawLaterRecord)
-                    return AiAgentState.Idle;
-                return quiet < TimeSpan.FromSeconds(45) ? AiAgentState.Working : AiAgentState.Idle;
+                if (!sawLaterRecord)
+                {
+                    if (line.Contains("\"ask_question\"", StringComparison.Ordinal) ||
+                        line.Contains("\"RequestFeedback\":true", StringComparison.Ordinal) ||
+                        line.Contains("\"RequestFeedback\": true", StringComparison.Ordinal))
+                        return AiAgentState.WaitingForInput;
+                    if (line.Contains("\"status\":\"ERROR\"", StringComparison.Ordinal)) return AiAgentState.Failed;
+                    if (!hasToolCalls) return AiAgentState.Idle;
+                }
+                return Busy(hasToolCalls && !sawLaterRecord ? AntigravityStepLimit : AntigravityThoughtLimit);
             }
 
-            if (line.Contains("\"USER_INPUT\"", StringComparison.Ordinal))
-                return quiet < TimeSpan.FromSeconds(45) ? AiAgentState.Working : AiAgentState.Idle;
+            if (line.Contains("\"USER_INPUT\"", StringComparison.Ordinal)) return Busy(AntigravityThoughtLimit);
 
             sawLaterRecord = true;
         }
         return null;
+
+        AiAgentState Busy(TimeSpan limit) => quiet < limit ? AiAgentState.Working : AiAgentState.Stopped;
     }
 }

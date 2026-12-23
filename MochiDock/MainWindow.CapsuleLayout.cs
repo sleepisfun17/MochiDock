@@ -131,6 +131,7 @@ public partial class MainWindow
         if (_viewModel.IsPrayerArrivalVisible) return 48.0;
         if (_viewModel.IsStatsShownInCapsule) return 48.0;
         if (_viewModel.HasCompactLyricRomaji) return 48.0;
+        if (_viewModel.IsHardwareNoticeVisible) return 48.0;
         if (_viewModel.IsNotificationInMainPill) return 48.0; // Notification capsule height = 48 DIPs
         return 36.0;
     }

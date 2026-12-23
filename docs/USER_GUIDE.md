@@ -140,7 +140,7 @@ Type in the search box at the top of the sidebar to find a setting. Options that
 | Weather & Prayer | City for weather and prayer, rain, sun and air alerts, calculation method, prayer sound and the pre-prayer reminder. |
 | Calendar | Calendar links (Work, Personal & more), colors, week start, a second clock, holidays, cleaning up finished tasks, and reminders for events and tasks with a time. |
 | Music & Lyrics | Lyrics, pronunciation, timing offset and which audio outputs the shortcut cycles. |
-| AI Usage | Which providers are tracked, and low-usage alerts. |
+| AI Usage | Which providers are tracked, and alerts: a limit is low or full again, and an agent (Claude Code, Codex, Antigravity, Cursor) finished, needs you or stopped with an error. |
 | **PC** | |
 | Gaming | Click-through, gaming offset, do not disturb while gaming and the chats let through, session summary, break reminder, ping host, match stats, the Games tab, Riot accounts, per-game profiles, and programs that are not games. |
 | Display | Which monitor the dock is on, the resolutions its shortcut switches between, screen care for OLED displays, and custom resolutions on AMD cards. |

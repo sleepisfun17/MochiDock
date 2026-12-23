@@ -150,7 +150,7 @@ public partial class MainViewModel
         SkipHeadsUp(task);
         UpdateOverdueMood();
         UpdateDayFace(force: true);
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Moved to {due:HH:mm}");
+        return CapsuleNoticePolicy.OneLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Moved to {due:HH:mm}"), task.Title ?? "");
     });
 
     private void AnswerTaskReminder(Func<TodoTaskItem, string?> answer)
@@ -237,6 +237,12 @@ public partial class MainViewModel
         _noticeAgendaItems = due.Where(r => AgendaReminderPolicy.ShouldAcknowledgeOnClick(r.Stage)).Select(r => r.ItemKey).ToList();
         // The first item supplies both the displayed title and the identity used by Join.
         ShowCapsuleNotice(CapsuleNoticeKind.Agenda, AgendaReminderText(due), meeting: due[0]);
+        if (due[0].Title.Length > 0)
+        {
+            _noticeTitle = due[0].Title;
+            _noticeDetail = due[0].When + (due.Count > 1 ? $" · {due.Count - 1} more" : "");
+        }
+        if (due[0].Stage is ReminderStage.Overdue10 or ReminderStage.Overdue30) _noticeTone = NoticeTone.Attention;
         NotifyHardwareNotice();
     }
 }

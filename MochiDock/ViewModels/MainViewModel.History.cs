@@ -94,7 +94,7 @@ public partial class MainViewModel
         AppLog.Info("Hardware", $"Sustained heat: {fired} at {threshold:0} °C or more for {hold.TotalMinutes:0} min.");
         if (_hardwarePresentationSuppressed || _wasGaming || IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
         // Tapping it opens that Stats page in the 24 h view.
-        ShowCapsuleNotice(CapsuleNoticeKind.SustainedHeat, $"{fired} at {threshold:0} °C+ for {hold.TotalMinutes:0} min", module: fired);
+        ShowTwoLineNotice(CapsuleNoticeKind.SustainedHeat, $"{fired} is running hot", $"{threshold:0} °C or more for {hold.TotalMinutes:0} min", module: fired);
         NotifyHardwareNotice();
     }
 

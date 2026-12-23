@@ -67,7 +67,7 @@ public partial class MainViewModel
         if (!CanShowCapsuleNotice() || IsHardwareNoticeVisible || !ShouldShowNotification("Hardware")) return;
         try { _activity.Change(l => l.HabitNoticeShownOn = ActivityLedger.Key(now)); }
         catch (Exception ex) { AppLog.Warn("Activity", ex); return; }
-        ShowCapsuleNotice(CapsuleNoticeKind.Habit, text, 12);
+        ShowTwoLineNotice(CapsuleNoticeKind.Habit, HabitReminder.Title, text, 12);
         NotifyHardwareNotice(raiseCompanionSpeech: false);
     }
 

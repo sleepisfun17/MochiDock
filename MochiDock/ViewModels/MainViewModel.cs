@@ -433,7 +433,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _aiUsageService.LowUsageDetected += OnAiLowUsage;
         _aiUsageService.QuotaResetDetected += OnAiQuotaReset;
         _aiAgentActivityService.SessionsChanged += OnAiAgentSessionsChanged;
-        _aiAgentActivityService.TransitionDetected += OnAiAgentTransition;
+        _aiAgentActivityService.TransitionsDetected += OnAiAgentTransitions;
         _aiAgentActivityService.Start();
         SoundService.Enabled = _settings.EnableSounds;
 
@@ -698,7 +698,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, $"{reading.ProviderName} {MochiDock.Core.AiUsageParsing.FormatLeftPercent(reading.LeftPercent)} left");
+            ShowTwoLineNotice(CapsuleNoticeKind.AiUsage, $"{reading.ProviderName} {MochiDock.Core.AiUsageParsing.FormatLeftPercent(reading.LeftPercent)} left", $"{reading.WindowLabel} limit", provider: reading.ProviderId);
             NotifyHardwareNotice();
         });
     }
@@ -716,32 +716,54 @@ public partial class MainViewModel : INotifyPropertyChanged
         dispatcher.BeginInvoke(() =>
         {
             IsAiAgentWaiting = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput);
-            IsAiAgentWorking = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.Working);
+            IsAiAgentWorking = sessions.Any(s => s.IsWorking);
             var primary = sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput)
-                ?? sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.Working);
+                ?? sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.Working)
+                ?? sessions.FirstOrDefault(s => s.IsWorking);
             AiAgentStatusText = primary is null ? "" : $"{primary.ProviderName}: {primary.Detail}";
             OnPropertyChanged(nameof(IsAiAgentWorking));
             OnPropertyChanged(nameof(IsAiAgentWaiting));
             OnPropertyChanged(nameof(AiAgentStatusText));
+            DropAnsweredAgentNotice(sessions);
         });
     }
 
-    private void OnAiAgentTransition(MochiDock.Core.AiAgentTransition transition)
+    // What the agent notice on screen tells; empty while another notice, or none, is there.
+    private IReadOnlyList<MochiDock.Core.AiAgentTransition> _agentNews = [];
+
+    // "Needs you" has no more to say once the question was answered.
+    private void DropAnsweredAgentNotice(IReadOnlyList<MochiDock.Core.AiAgentSession> sessions)
+    {
+        if (_agentNews.Count == 0 || !IsHardwareNoticeVisible || _noticeTone != MochiDock.Core.NoticeTone.Attention) return;
+        var asked = _agentNews.Where(t => t.Kind == MochiDock.Core.AiAgentTransitionKind.NeedsInput).ToList();
+        if (asked.Count == 0 || sessions.Any(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput && asked.Any(t => t.Session.SessionId == s.SessionId))) return;
+        ClearCapsuleNotice();
+        NotifyHardwareNotice();
+    }
+
+    private void OnAiAgentTransitions(IReadOnlyList<MochiDock.Core.AiAgentTransition> transitions)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher == null) return;
         dispatcher.BeginInvoke(() =>
         {
-            if (transition.Kind == MochiDock.Core.AiAgentTransitionKind.Finished)
+            if (transitions.Any(t => t.Kind != MochiDock.Core.AiAgentTransitionKind.NeedsInput))
                 _ = _aiUsageService.RefreshAllAsync(force: false);
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-            string message = transition.Kind == MochiDock.Core.AiAgentTransitionKind.NeedsInput
-                ? $"{transition.Session.ProviderName} needs input"
-                : $"{transition.Session.ProviderName} finished";
-            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, message);
-            NotifyHardwareNotice();
+            ShowAgentNews(transitions);
         });
+    }
+
+    // Agents that end while the notice about others is still there join it: "2 agents finished".
+    private void ShowAgentNews(IReadOnlyList<MochiDock.Core.AiAgentTransition> transitions)
+    {
+        var news = (IsHardwareNoticeVisible ? _agentNews : []).Concat(transitions.Where(MochiDock.Core.AiAgentNotices.IsWorthTelling)).ToList();
+        if (!transitions.Any(MochiDock.Core.AiAgentNotices.IsWorthTelling) || MochiDock.Core.AiAgentNotices.Build(news) is not { } notice) return;
+        ShowTwoLineNotice(CapsuleNoticeKind.AiUsage, notice.Title, notice.Detail, notice.Seconds, notice.Tone, provider: notice.ProviderId);
+        _noticeToolTip = notice.ToolTip;
+        _agentNews = news;
+        NotifyHardwareNotice();
     }
 
     private void OnAiQuotaReset(MochiDock.Core.AiUsageResetEvent reset)
@@ -752,7 +774,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||
                 IsNotificationInMainPill || IsPrayerReminderVisible || !ShouldShowNotification("Hardware")) return;
-            ShowCapsuleNotice(CapsuleNoticeKind.AiUsage, $"{reset.ProviderName} {reset.WindowLabel} reset");
+            ShowTwoLineNotice(CapsuleNoticeKind.AiUsage, $"{reset.ProviderName} is full again", $"{reset.WindowLabel} limit reset", tone: MochiDock.Core.NoticeTone.Good, provider: reset.ProviderId);
             NotifyHardwareNotice();
         });
     }

@@ -20,10 +20,10 @@ public class HabitReminderTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("Not ticked yet: Read", "Read")]
-    [InlineData("Not ticked yet: Read, Walk", "Read", "Walk")]
-    [InlineData("Not ticked yet: Read and 2 more", "Read", "Walk", "Stretch")]
-    [InlineData("Not ticked yet: Write one page of the b…", "Write one page of the book every day")]
+    [InlineData("Read", "Read")]
+    [InlineData("Read, Walk", "Read", "Walk")]
+    [InlineData("Read and 2 more", "Read", "Walk", "Stretch")]
+    [InlineData("Write one page of the b…", "Write one page of the book every day")]
     public void TheNoticeNamesWhatIsOpen(string? expected, params string[] open) => Assert.Equal(expected, HabitReminder.Text(open));
 
     [Fact]
