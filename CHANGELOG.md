@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-23
+
+### Fixed
+
+- The dock closes when you click elsewhere or switch to another window after opening it from a taskbar readout. Before, it stayed open until the mouse had been on it.
+
 ## [0.26.0] - 2026-12-23
 
 ### Added

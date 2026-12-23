@@ -68,7 +68,7 @@ public partial class MainWindow
                     MochiDock.Core.TaskbarBlockKind.Batteries => ("Open Battery", "NavGauge", "Hide device batteries"),
                     _ => ("Open Stats", "NavGauge", "Hide block"),
                 };
-                menu.Items.Add(Item(openLabel, openIcon, () => _viewModel.OpenTaskbarBlock(k)));
+                menu.Items.Add(Item(openLabel, openIcon, () => OpenFromTaskbar(k)));
                 if (k == MochiDock.Core.TaskbarBlockKind.Batteries)
                     menu.Items.Add(Item("Refresh device batteries", null, () => _viewModel.Battery.RefreshDevices()));
                 if (k == MochiDock.Core.TaskbarBlockKind.Prayer)
