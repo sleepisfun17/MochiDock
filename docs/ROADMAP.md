@@ -4,30 +4,98 @@ Status as of 2026-12-23. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.27.1` (export and import carry the taskbar and, on the same PC, monitors and positions; the privacy screen's size setting changes every part; 0.27.0: the privacy screen fills large displays and slows down PIN guessing; 0.26.1: the dock closes on a click elsewhere after a taskbar readout opened it; 0.26.0 added simpler Settings pages, Add as task on messages, names for pinned texts, keep awake and a music sleep timer, colors for UV and air quality; 0.25.0 added a QR code for Phone Drop, units, dates and actions in the command box, a color picker, checklists in tasks, a month history for habits; 0.24.1 lined up Settings rows; 0.24.0 added a command box over any app, Done and +10 min on task reminders, paste from the clipboard history, text to and from the phone, a habit reminder; 0.23.0 added a What's New page in Settings with every version's changes, an update pop-up that lists all changes and grows with them, and a Settings search that knows related words; 0.22.0 added a currency converter, timer buttons with +1 min and restart, text from the screen, a microphone shortcut with a capsule icon, files from the shelf to the phone; 0.21.0 added copied images in the clipboard with Copy text, quick timers, exchange rate alerts, a low disk space notice; 0.20.0 added search and task notes in Today, Focus on this, own focus lengths, UV index and air quality, finished tasks stay listed on the day they were done; 0.19.0 added dates and a preview line in quick add, the next 7 days list, Repeat ends, restoring a daily copy from Settings, an optional prayer log; 0.18.0 added iftar countdown in place of the weather, undo for deleted tasks, task backups and cleanup, more repeats, a second clock; 0.17.0 added repeating tasks, the Ramadan countdown with an optional imsak reminder, the AI usage history chart, and notification access followed while running; 0.16.0 added holiday updates and joint leave, second launch opens the dock, yt-dlp updates; 0.15.x added AI usage accuracy, live agent status, the taskbar AI block and Today hover cards; 0.15.3 cut idle disk I/O; 0.15.4 and 0.15.5 fix the Mailspring, agent status and token total problems found by auditing it; 0.15.6 fixes lost WhatsApp messages, wrong repeating calendar events and smaller problems from a wider audit). See [CHANGELOG.md](../CHANGELOG.md).
-- **To check in the app (0.27.1):** export the settings, change the taskbar items, font and position, the dock's monitor and the interface size, then import the file: everything returns without a restart. Try the privacy screen in Small, Medium and Large.
-- **To check in the app (0.27.0, privacy screen):** press Ctrl+Alt+L with music playing (lyrics follow the song, the bar moves), without music, on the main display and with other displays black. Wait a few minutes: the parts fade and move one after another. With a PIN: five wrong ones start a 30 second countdown, Esc still closes the box, and the right PIN works afterwards. Try Pure black, each size, and Full preview with many notifications.
-- **To check in the app (0.26.1):** click a taskbar readout, leave the mouse off the dock and click the window you were using: the dock closes. Do it again with Alt+Tab, with another readout (the card changes and stays), from the right-click menu, and with the dock pinned (stays open).
-- **To check in the app (0.26.0):** press Add as task on an email, a WhatsApp message and a copied text: the dock closes, the box has the keyboard, and Enter adds the task with its note; try a message with a date. Pin a text, press Name, type "address", then type that in the command box; with Save pinned items on, restart and see the name again. Type "awake 1 min" with a one-minute display timeout in Windows, and see `powercfg /requests` list MochiDock while it is on. Play music in a browser and in Spotify, type "music off in 1 min" and see both pause; type it again and cancel. In the Controls tab right-click both tiles. Look at the UV and air quality colors on the Weather card and in the taskbar's weather pop-up. Open each Settings page, unfold its parts, and search for "suhoor" and "quiet hours".
-- **To check in the app (0.25.0):** start Phone Drop and scan the code with the phone's camera, in a light and a dark theme. In the command box try "5 miles in km", "days until 8 Feb", "time in Tokyo", "mute mic" and "unmute", "snooze 5 min" and "resume", a game's name and a tab's name. Settings > Shortcuts > Pick a color on: press Ctrl+Alt+P on each display (above all one with another scale, or HDR), click a known color and paste it; try the arrow keys, Esc, and Pick color in the Clipboard card. In Today add "Pack: passport, charger", tick the steps, change them with Edit steps, and tick off a repeating task that has steps. In Countdowns open History, tick yesterday, then restart and see it kept.
-- **To check in the app (0.24.0):** Settings > Shortcuts > Command box on: press Ctrl+Alt+T in a browser, try "tea 1 min", "5000 yen", "125000 * 11%", "charger" and a task, on each display; after Esc the browser has the keyboard again. Paste from history on: press Ctrl+Alt+V in Notepad, a browser and a terminal, and press 2; try a pinned item and an image. Add a task due in 2 minutes and use +10 min, then Done, on its reminders. Start Phone Drop, open the link on the phone, send a link to the PC and paste it; in the Clipboard card press Send to phone and copy the text on the phone (Android and iPhone). Settings > Notifications > Habit reminder on with a time a minute ahead and a habit not ticked: one notice, and no second one that day.
-- **To check in the app (0.23.0):** type "ocr" in the Settings search and open the page it finds. Settings > What's New: open and close versions, search "clipboard", Esc clears the search and a second Esc closes Settings. After updating, Full notes in the dock's banner opens the page, with What's New in view and selected in the sidebar. The new pop-up first shows when updating from 0.23.0 to a later version: check that it stays on the screen, opened from the dock and from Settings.
-- **To check in the app (0.22.0):** in FX rates type "5000 yen". In the Focus card start "tea 1 min" twice: a Tea button appears; try +1 min and ↻. Settings > Shortcuts > Copy text from the screen on: press Ctrl+Alt+C on each display (above all one with another scale), drag over a line of text and paste it; try Esc, and Text from screen in the Clipboard card. Mute microphone on: press Ctrl+Alt+M during a test recording and see the red icon come and go; mute in Windows' own settings and see it follow. With only the clock in the capsule (weather and prayer off) the whole time is visible. File shelf: mark a file Send to phone, start Phone Drop, open the link on the phone, download it, then take it back and refresh the page; try a large video, and an iPhone if there is one.
-- **To check in the app (0.21.0):** Settings > Tabs & Modules > Keep copied images on: take a screenshot (Win+Shift+S) and see it in the Clipboard card, paste it elsewhere after Copy, try Save as… and Copy text (also with Japanese text), and check that a password manager's copy stays out. In the Focus card type "tea 1 min": the capsule shows nothing until the notice and sound at the end. In FX rates set an alert just past the rate now and wait for the notice. Settings > Hardware & Power > Low disk space at 100 GB: a notice comes within a couple of minutes if a drive has less than that; set it back after.
-- **To check in the app (0.20.0):** in Today, tick a task without a date and see it stay crossed out; press the magnifier, type part of a task or event and click a result; add a note with a link to a task and open the link from the row; close the dock while typing a note and see it kept. Choose Focus on this, let it run a few minutes, press ✕ and see the minutes on the task. Settings > Notifications > Focus timer: set 1 minute with Start the break by itself and let it end. The Weather card shows UV and Air.
-- **To check in the app (0.19.0):** in Today, type "Test tomorrow 10:00" and read the line under the box, add it and find it with the week button; set Repeat > Repeat ends on a repeating task. Settings > Updates & Data > Restore a daily copy: restore yesterday's tasks, then "before the last restore" to get today's back; do the same with the settings. Settings > Weather & Prayer > Prayer log on: the Prayer tab gets Log; tick prayers, mark one missed and make it up, then restart and see them kept.
-- **To check in the app (0.18.0):** in Today, delete a task and press Undo, then use Clear finished tasks and Undo it; add "Test every 2 days until" a date next week and look for the faint dots and the gray line on those days; Settings > Calendar > Second clock shows the city in Today and changes on the minute; after a restart `%AppData%\MochiDock` holds `tasks.backup-` with today's date. From 8 February 2027, with weather in the capsule and the fasting tracker on: the countdown replaces the weather 30 minutes before iftar, the weather comes back after it, and the taskbar says Iftar.
-- **To check in the app (0.17.0):** add "Test every day" in Today, tick it and see tomorrow's appear, untick it and see it go; try Repeat and Skip in the `⋯` menu. AI usage > Usage history opens, the spans switch and hovering names a reading. Turn Windows' notification access off and on again: Settings > Discord & Other Apps follows within about 5 seconds and new Discord messages arrive (if they do not, note it: Windows may need a restart after all). From the evening of 7 February 2027, with the fasting tracker on: the Prayer card shows the imsak and then the iftar countdown, the badge shows it in the last 30 minutes, and the imsak reminder comes with its tone during quiet hours.
-- **To check in the app (0.16.0):** starting MochiDock again opens the dock with the keyboard in it; Settings > Calendar > Holiday dates > Update now works; 24 December 2026 is orange with Indonesia on, and red with **Count joint leave as days off**; a download works with MochiDock's own yt-dlp (no other copy on PATH).
-- **To check in the app (0.15.6):** music in Zen shows "Zen Browser"; a "last weekday of the month" event shows once; several WhatsApp messages sent quickly to one chat all arrive; Health shows few or no issues after a normal day.
-- **To check in the app:** select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-22; `verify-card-design`, `verify-clock-weather-balance` and `verify-taskbar-readout` were repaired after 0.13.0 to 0.15.x changes), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.27.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.27.1. The list is under [New features to try](#new-features-to-try-0150-to-0271).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-23 for 0.27.1), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-**0.7.0-beta features (2026-12-14):**
+### New features to try (0.15.0 to 0.27.1)
+
+Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Backup (0.19.0, 0.27.1)**
+
+- [ ] Export, change the taskbar items, font and position, the dock's monitor and the interface size, then import: everything returns without a restart.
+- [ ] Restore a daily copy of the tasks, then "before the last restore" to get today's back. The same with the settings. `%AppData%\MochiDock` holds `tasks.backup-` with today's date.
+
+**Privacy screen (0.27.0, 0.27.1)**
+
+- [ ] Small, Medium and Large each fit the main display; other displays are black. Pure black and Full preview with many notifications work.
+- [ ] With music, the lyric line and the bar follow the song. After a few minutes the parts fade and move one after another.
+- [ ] With a PIN, five wrong ones start a 30 second countdown, Esc still closes the box, and the right PIN works afterwards.
+
+**Dock and capsule (0.15.0 to 0.26.1)**
+
+- [ ] Open the dock from a taskbar readout, leave the mouse off it and click another window: it closes. Also with Alt+Tab. Another readout changes the card, and a pinned dock stays open.
+- [ ] Starting MochiDock again opens the dock with the keyboard in it.
+- [ ] Select cards on Email, Discord, WhatsApp and Apps with animations on and off (look for `Selection motion` in `mochidock.log`); walk tab changes, list reorders and the hover cards; check the place line on the prayer card.
+- [ ] With only the clock in the capsule (weather and prayer off) the whole time is visible.
+- [ ] Music in Zen shows "Zen Browser".
+
+**Settings (0.23.0, 0.26.0)**
+
+- [ ] Open every page and unfold its parts. Search for "ocr", "suhoor" and "quiet hours" and open what it finds.
+- [ ] What's New: open and close versions and search "clipboard"; Esc clears the search and a second Esc closes Settings.
+- [ ] When an update waits: the pop-up stays on the screen, opened from the dock and from Settings, and Full notes opens What's New, selected in the sidebar.
+
+**Command box and shortcuts (0.22.0 to 0.26.0)**
+
+- [ ] Ctrl+Alt+T in a browser, on each display: "tea 1 min", "5000 yen", "125000 * 11%", "5 miles in km", "days until 8 Feb", "time in Tokyo", "charger", a task, a game's name and a tab's name. After Esc the browser has the keyboard again.
+- [ ] "mute mic" and "unmute", "snooze 5 min" and "resume".
+- [ ] "awake 1 min" with a one-minute display timeout in Windows: `powercfg /requests` lists MochiDock while it is on.
+- [ ] "music off in 1 min" with a browser and Spotify playing: both pause. Type it again and cancel it.
+- [ ] Ctrl+Alt+V in Notepad, a browser and a terminal, then 2. Also a pinned item and an image.
+- [ ] Ctrl+Alt+M during a test recording: the red icon comes and goes. Muting in Windows' own settings is followed.
+- [ ] Ctrl+Alt+C on each display, above all one with another scale: drag over a line and paste it. Esc cancels.
+- [ ] Ctrl+Alt+P on each display (also HDR): click a known color and paste it. Try the arrow keys and Esc.
+
+**Today and tasks (0.17.0 to 0.26.0)**
+
+- [ ] Type "Test tomorrow 10:00", read the line under the box, add it and find it with the week button.
+- [ ] "Test every day": ticking it adds tomorrow's, unticking removes it. Try Repeat, Repeat ends and Skip in the `⋯` menu. "Test every 2 days until" a date next week shows faint dots and gray lines.
+- [ ] "Pack: passport, charger": tick the steps, change them with Edit steps, and tick off a repeating task that has steps.
+- [ ] Tick a task without a date: it stays crossed out. Delete one and Undo; Clear finished tasks and Undo.
+- [ ] Add a note with a link and open the link from the row. Close the dock while typing a note: it is kept. Find it with the magnifier.
+- [ ] A task due in 2 minutes: use +10 min, then Done, on its reminders.
+- [ ] Add as task on an email, a WhatsApp message with a date, and a copied text: the dock closes, the box has the keyboard, and Enter adds the task with its note.
+- [ ] Settings > Calendar > Second clock shows the city in Today and changes on the minute. Holiday dates > Update now works.
+- [ ] 24 December 2026 is orange with Indonesia on, and red with **Count joint leave as days off**. A "last weekday of the month" event shows once.
+
+**Focus, clipboard and phone (0.20.0 to 0.26.0)**
+
+- [ ] Focus on this for a few minutes, then ✕: the minutes are on the task. A 1 minute focus with Start the break by itself ends and starts the break.
+- [ ] "tea 1 min" twice: sound and notice at the end, and a Tea button appears. Try +1 min and ↻.
+- [ ] Keep copied images on: a screenshot appears; Copy, Save as… and Copy text (also Japanese) work; a password manager's copy stays out.
+- [ ] Pin a text and name it "address"; type that in the command box. With Save pinned items on it is still there after a restart.
+- [ ] Phone Drop: scan the code in a light and a dark theme. Send a file and a link to the PC, and a file, a large video and a text to the phone (Android and iPhone). Take a file back and refresh the page.
+
+**Daily cards (0.17.0 to 0.26.0)**
+
+- [ ] Weather shows UV and Air in their colors, also in the taskbar's weather pop-up.
+- [ ] FX rates: "5000 yen" converts; an alert just past the rate now gives one notice.
+- [ ] Countdowns > History: tick yesterday, restart and see it kept. The habit reminder gives one notice that day.
+- [ ] Prayer log on: tick prayers, mark one missed and make it up, restart and see them kept.
+- [ ] Controls: right-click both sleep timer tiles.
+- [ ] AI usage > Usage history opens, the spans switch, and hovering names a reading.
+
+**Messages, downloads and hardware (0.15.6 to 0.21.0)**
+
+- [ ] Several WhatsApp messages sent quickly to one chat all arrive. Health shows few or no issues after a normal day.
+- [ ] Turn Windows' notification access off and on: Settings > Discord & Other Apps follows within about 5 seconds and new Discord messages arrive. If not, note it: Windows may need a restart.
+- [ ] A download works with MochiDock's own yt-dlp (no other copy on PATH).
+- [ ] Low disk space at 100 GB gives a notice within a couple of minutes if a drive has less. Set it back after.
+
+**Ramadan, from the evening of 7 February 2027 (0.17.0, 0.18.0)**
+
+- [ ] With the fasting tracker on, the Prayer card counts down to imsak and then iftar, the badge shows it in the last 30 minutes, and the imsak reminder sounds during quiet hours.
+- [ ] From 8 February, with weather in the capsule: the countdown replaces the weather 30 minutes before iftar and the weather comes back after it. The taskbar says Iftar.
+
+### Older features
+
+**From 0.7.0 (2026-12-14):**
 
 - **Taskbar readouts after RDP:** connect over Remote Desktop, disconnect, sign in at the PC and check every enabled monitor still shows its readout; repeat after sleep.
 
@@ -45,7 +113,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - Restart MochiDock: the totals stay, and nothing is added for the time it was closed. Settings > Updates & Data > Reset usage totals asks first and then zeroes them.
    - Check the USAGE rows fit in the 196-wide column in both themes (nothing clipped, the card no taller than before).
 2. **Settings window:**
-   - Click through all 19 sections in Default and Matcha.
+   - Click through all 22 sections in Default and Matcha.
    - Record each shortcut in Settings > Shortcuts by pressing keys, and check that each one fires.
    - Search for "discord", "charger" and "do not disturb", and check that the matching row is scrolled to and blinks.
 3. **Tray icon menu:**
@@ -63,7 +131,7 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
    - This needs Windows notification access. Check that Health shows it as allowed first.
    - If items vanish as soon as they arrive, Discord's toasts are not kept in Action Center.
 7. **Links and folders open with normal rights:** the Quran link, a meeting Join link, Show in folder on a download, and Mailspring from an email.
-8. **Release lifecycle (MD-16):** a clean install, an update from an older version (v0.7.0-beta to the next release covers it), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
+8. **Release lifecycle (MD-16):** a clean install, an update from an older version (any installed older version), and uninstalling with data kept and with data deleted. Use a spare PC or a virtual machine for the clean install.
 9. **Join from a meeting reminder:** turn on **Settings → Calendar → Event and task reminders** before a timed calendar event with a supported conferencing link enters its lead window. In Default and Matcha, check that **Join** opens the exact link in the usual browser with normal rights, dismisses the notice and leaves the dock collapsed. Check that the text of a separate reminder opens Today. With two meetings due together, Join should open the one named in the notice. Try a task, an event with an unsupported link, and a combined reminder whose first item is a task. Each should show only the text action. Let one meeting reminder expire, and confirm the action disappears. While gaming, confirm the reminder appears as a text line without Join.
    - Using a feed you control, refresh it while the notice is visible. If the same occurrence has a new supported link, Join opens it. If the occurrence is removed or loses its supported link, the notice reclaims the button's space.
 10. **Email and Discord cards:** in Default and Matcha, receive two messages per source, select an older one, dismiss an item, and dismiss the final card with the dock pinned and unpinned. Check that the capsule rotates across sources and resumes the prior card when the queue empties. Check that Email Open uses the selected message, Summary Open Mail uses the newest, Mark Read appears for supported accounts, and Copy Code copies the shown message's code. For Discord, open a message in Discord or clear its Windows toast and confirm the corresponding dock item disappears. Check that new messages are still held during snooze or gaming Do Not Disturb and that the summary counts them as before.
@@ -81,10 +149,10 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
     - Send `{"cmd":"custom_action","actionId":"pomodoro:toggle"}` (the Pomodoro starts, then pauses), `pomodoro:reset`, and `fx:chart:<one of your FX pairs>:1M`: within a few seconds the state carries `fx.chart` with at most 96 values; `fx:chart:off` removes it, and a pair not on the FX card acks "unknown pair".
     - Send `{"cmd":"play_pause"}`, `next_track`, `prev_track`, `toggle_mute`, `{"cmd":"set_volume","value":25}` and `{"cmd":"custom_action","actionId":"show:Weather"}` with `-Command`; each acks `ok` and acts like the dock's own controls (the volume bar shows).
     - Close and rerun the script several times, and connect a real WigiDash widget: it reconnects every time, and the dock never stutters while a client is connected or stalled.
-14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a grey **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
+14. **AI usage rows** (0.6.7): every card in the AI usage tab lists its limits shortest window first (5 hours, then 7 days, then month). With the Antigravity IDE closed, its card shows the last live reading with a gray **Last seen HH:mm** chip, also after a MochiDock restart, and the renewal countdowns keep running.
 15. **Long romanized lyric lines** (0.6.6): with a lyric line whose romanized reading is wider than the capsule, the reading scrolls with the line's timing instead of ending in "…".
 16. **Media art tile:** in Default and Matcha, play a YouTube video and a YouTube Short in Chrome or Edge, then a square cover in Spotify. The frame is centered (16:9 at 112 wide with a little trimmed from each side, Short narrower, cover square), the corners are rounded, and the title, artist, timeline and control row are not clipped. Beside the 16:9 tile the audio output chip still shows enough of the device name to tell outputs apart, and its tooltip gives the full name.
-17. **Outlook helper start** (`[Unreleased]`; needs classic Outlook):
+17. **Outlook helper start** (needs classic Outlook):
     - Run a build with the fix (installed, or republished to `Publish\`). Task Manager shows `MochiDock.OutlookHelper.exe` running from that copy's own folder (`C:\Program Files\MochiDock` when installed, `Publish\OutlookHelper` when portable), and new mail arrives.
     - Windows Event Viewer > Application gets no new ".NET Runtime" event 1023 for the helper.
     - With the app closed, rename that copy's `MochiDock.OutlookHelper.dll`, then start it: Settings > Health shows Email "Needs attention", nothing is restarted and no event 1023 appears. Restore the file and press Check again: mail works.
@@ -102,19 +170,21 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 - **Display and Windows:** high contrast and reduced motion; mixed-DPI and negative-coordinate monitor layouts; unplugging and reconnecting a monitor; restarting Explorer; dock hover and collapse in every theme; Exclude from screen capture against a real capture tool.
 - **Messaging and providers:** GOWA read sync with several linked accounts; Outlook Classic through the installed non-elevated helper; IMAP over TLS and Mark as read against a real test mailbox; Windows notification access on an unpackaged install; AI provider sign-in and how fresh each provider's numbers are; Phone Drop with a real phone through the Windows firewall.
 - **Performance and hardware:** baseline numbers for cold start, idle and gaming CPU use, UI-thread latency and memory over a long session; lock, display-off, resume and exit while a game is being captured; how well the hardware fallbacks match real sensors on other PCs.
-- **Deployment and recovery** (beyond item 7): the portable copy, the scheduled logon task, and credential removal (mail passwords, the WhatsApp server login, calendar links) both from Settings and by the uninstaller.
+- **Deployment and recovery** (beyond item 8): the portable copy, the scheduled logon task, and credential removal (mail passwords, the WhatsApp server login, calendar links) both from Settings and by the uninstaller.
 
 ## Next work, in order
+
+Replacement demo clips are listed in [images/README.md](images/README.md#still-to-film); they need the user.
 
 1. **Translations** (large): Japanese and Indonesian.
 
 ## Done, awaiting runtime verification
 
 - **Taskbar readout OLED care** (the existing Settings > Display > Screen care switch and dim delay now also cover the taskbar readout, with a separate on-by-default "Burn-in protection" toggle in Settings > Taskbar; `OledCarePolicy.ShouldDimTaskbar`, `ClampTaskbarShift`, `TaskbarPillAlpha`, `TaskbarOledFrame`; `TaskbarAppearance.Oled`; `TaskbarReadoutRenderer`; `TaskbarReadoutWidget.ComputeOledFrame`). Builds and unit and render tests pass. Runtime checks: (1) mixed DPI, for example 100 % and 150 % taskbars with the readout on both: the shift is whole-pixel sharp; (2) dark and light Windows taskbars: dimmed text stays readable and warn red and active green stay distinguishable; (3) placement `LeftOfTray` and `AfterTaskButtons` (centered and left-aligned task buttons), the Left zone with and without the Win11 widgets button, monitor mode `RightOnly`: the gap to the tray and buttons never changes over a full shift loop; (4) background plate on and off, and a Windhawk clear or acrylic taskbar; (5) idle past the dim delay dims within about a second, input brightens within about a second, hovering the strip brightens at once, and hover cards and clicks still work while dimmed; (6) the strip does not shift while the pointer is on it or its hover card is open; (7) the prayer pill is calm and borderless while dimmed and pulses again when bright; (8) no shift or dim step while locked or the display is off, and the strip is bright after unlock; (9) Explorer restart, a small-icons taskbar and a tall Windhawk taskbar: no clipped glyphs; (10) turning OLED care off removes the 6 px margin within one tick; (11) CPU use is unchanged with OLED care on. On a tight taskbar the extra 6 px can drop one block.
-- **Controls tab** (Settings > Tabs > Controls, `ShowQuickControlsTab`, off by default; `Views/Cards/QuickControlsCardView`, `Services/QuickControlsService`, `ExternalMonitorService`, `SystemTogglesService`, `MochiDock.Core/QuickControls.cs`) has toggle tiles for Wi-Fi, Bluetooth, mobile hotspot, microphone mute and dark mode, an output volume slider with mute (the shared `AudioEndpointService`), and a Displays list: brightness for the built-in panel (WMI) and brightness and contrast for each external monitor that answers DDC/CI (`dxva2`; monitors that do not answer are not listed; the input-source switch was removed because it was not used). The card is 335 tall and the Displays list scrolls past four displays. Services are created when the card loads and disposed when it unloads; mic, theme and hotspot are re-read every 3 s while it is open; slider writes are coalesced to the newest value. Builds and unit tests pass. Runtime checks: (1) each switch changes the real setting and follows a change made in Windows; (2) the hotspot starts and stops (it needs an internet connection to share and Wi-Fi on); (3) every monitor with DDC/CI on appears and its sliders change the real monitor, with three monitors; (4) a monitor without DDC/CI, or a desktop, shows the hint; (5) mic mute follows the Windows sound settings; (6) both themes and the card height; (7) the brightness presets under the Displays heading (Day 80, Night 30, Movie 50 by default; up to 6, `BrightnessPresets` in settings) set every display; a preset stores each monitor's own brightness and contrast by monitor name (a monitor it does not name gets the first one's levels), the preset that matches the sliders is highlighted, a save shows a check for a moment, and a click always writes to the monitors; right-click a preset for "Save current levels here", "Rename" and "Delete" (the last preset cannot be deleted), "+" adds one; the sliders re-read the monitors every 9 s while the card is open; monitor names come from the EDID through `QueryDisplayConfig` (two of one model are numbered); (8) with this working, turn off the brightness control in PowerToys so the two do not fight.
+- **Controls tab** (Settings > Tabs & Modules > Controls, `ShowQuickControlsTab`, off by default; `Views/Cards/QuickControlsCardView`, `Services/QuickControlsService`, `ExternalMonitorService`, `SystemTogglesService`, `MochiDock.Core/QuickControls.cs`) has toggle tiles for Wi-Fi, Bluetooth, mobile hotspot, microphone mute and dark mode, an output volume slider with mute (the shared `AudioEndpointService`), and a Displays list: brightness for the built-in panel (WMI) and brightness and contrast for each external monitor that answers DDC/CI (`dxva2`; monitors that do not answer are not listed; the input-source switch was removed because it was not used). The card is 335 tall and the Displays list scrolls past four displays. Services are created when the card loads and disposed when it unloads; mic, theme and hotspot are re-read every 3 s while it is open; slider writes are coalesced to the newest value. Builds and unit tests pass. Runtime checks: (1) each switch changes the real setting and follows a change made in Windows; (2) the hotspot starts and stops (it needs an internet connection to share and Wi-Fi on); (3) every monitor with DDC/CI on appears and its sliders change the real monitor, with three monitors; (4) a monitor without DDC/CI, or a desktop, shows the hint; (5) mic mute follows the Windows sound settings; (6) both themes and the card height; (7) the brightness presets under the Displays heading (Day 80, Night 30, Movie 50 by default; up to 6, `BrightnessPresets` in settings) set every display; a preset stores each monitor's own brightness and contrast by monitor name (a monitor it does not name gets the first one's levels), the preset that matches the sliders is highlighted, a save shows a check for a moment, and a click always writes to the monitors; right-click a preset for "Save current levels here", "Rename" and "Delete" (the last preset cannot be deleted), "+" adds one; the sliders re-read the monitors every 9 s while the card is open; monitor names come from the EDID through `QueryDisplayConfig` (two of one model are numbered); (8) with this working, turn off the brightness control in PowerToys so the two do not fight.
 - **Show mascot switch** (Settings > Mascot > Visibility, `AppSettings.ShowMascot`, default on) hides the mascot in the resting capsule, the expanded header and the gaming and prayer capsules, stops all mascot timers and continuous animations while hidden, collapses the resting capsule into a balanced pill (and shows mini album art on the left during Media so lyrics stay centered). Compiles and all tests pass; not run in the app. The Desktop Companion and the Room tab keep their own switches.
-- **Join from the meeting reminder** adds a capsule button for the displayed occurrence's current allowed conferencing URL. Unit tests cover occurrence matching, STA tests exercise the Join click with a fake launcher, and the layout harness uses the production capsule width. See check 8 above.
-- **Email and Discord view models** own card history, selection and actions. The queue, rotation and announcement routing stay in `MainViewModel`. STA tests use a fake dock, mail service and Discord launcher. See check 9 above.
+- **Join from the meeting reminder** adds a capsule button for the displayed occurrence's current allowed conferencing URL. Unit tests cover occurrence matching, STA tests exercise the Join click with a fake launcher, and the layout harness uses the production capsule width. See check 9 above.
+- **Email and Discord view models** own card history, selection and actions. The queue, rotation and announcement routing stay in `MainViewModel`. STA tests use a fake dock, mail service and Discord launcher. See check 10 above.
 
 ## Known limits (not bugs)
 
@@ -123,7 +193,7 @@ Left over from the 2026 codebase audit. None of them blocks a release; do them w
 - **CPU temperature without PawnIO is an estimate** and is never used for alerts.
 - **Outlook support is Classic Outlook only**, read through the non-elevated helper.
 - **Countdowns come only from linked .ics calendars** (for example Google). There is no Outlook or Windows calendar source, and manual countdowns were removed (old entries stay in settings JSON but are not read). A repeating all-day event, such as a daily WFH, shows one row per day.
-- **WPF draws emoji in monochrome**, so coloured markers (the birthday cake, holiday flags) are drawn as vector shapes, not emoji.
+- **WPF draws emoji in monochrome**, so colored markers (the birthday cake, holiday flags) are drawn as vector shapes, not emoji.
 
 ## Prompts for agents
 
@@ -207,4 +277,4 @@ Do not mark anything verified that you did not actually run.
 
 ## The 2026 codebase audit
 
-The local audit (findings MD-01 to MD-18) has been retired. Its fixes are in the source and in [CHANGELOG.md](../CHANGELOG.md), and everything that still needs a person is in the checks above (items 7 and 10, and the broader checks).
+The local audit (findings MD-01 to MD-18) has been retired. Its fixes are in the source and in [CHANGELOG.md](../CHANGELOG.md), and everything that still needs a person is in the checks above (items 8 and 11, and the broader checks).

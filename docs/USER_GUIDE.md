@@ -1,36 +1,102 @@
 # MochiDock user guide
 
-A plain-language tour of the tabs and settings. MochiDock is a beta: see the status column in [docs/README.md](README.md) for what has and has not been verified on real machines.
+A plain-language tour of the tabs and settings. The status column in [docs/README.md](README.md#feature-status) says what has and has not been checked on real PCs.
+
+**Contents:** [First run](#first-run) · [Tabs](#tabs) · [Today and tasks](#today-and-tasks) · [Focus and quick timers](#focus-and-quick-timers) · [Clipboard, screen text and colors](#clipboard-screen-text-and-colors) · [File shelf and Phone Drop](#file-shelf-and-phone-drop) · [Exchange rates](#exchange-rates) · [Controls](#controls) · [Command box](#command-box) · [Settings](#settings-sections) · [WhatsApp](#setting-up-whatsapp) · [Google Calendar](#connecting-google-calendar) · [Email](#setting-up-email-gmail-and-other-imap-accounts) · [CPU temperature](#real-cpu-temperature-optional-pawnio-driver) · [Privacy screen](#privacy-screen) · [Gaming mode](#gaming-mode) · [Mochi's faces](#mochis-faces) · [Updating](#updating-and-uninstalling) · [Backup and moving to another PC](#backup-and-moving-to-another-pc) · [Troubleshooting](#troubleshooting)
 
 ## First run
 
 A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything else, including prayer times and the holiday calendars, is off until you switch it on:
 
-- **Settings > Tabs & Modules** in the Advanced Settings window, or the switches on the dock's own Settings tab, turn tabs on and off.
+- **Settings > Tabs & Modules** turns tabs on and off.
 - **WhatsApp** is off by default and starts nothing until you enable it (see below).
-- Open Advanced Settings from the tray icon ("Settings...") or the dock Settings tab ("Open all settings"). Changes are saved automatically.
+- Open Settings from the tray icon ("Settings…"), or press the gear in the dock for the quick settings and then **Open all settings**. Starting MochiDock again while it runs opens the dock. Changes are saved automatically.
 
 ## Tabs
 
 | Tab | What it does | Needs |
 | --- | --- | --- |
 | Media | Controls for whatever is playing, a seekable timeline and synced lyrics. | Any Windows media player. Lyrics come from LRCLIB. |
-| Stats | CPU, GPU, memory, drives, network and the top 10 processes. The per-thread load is a grid: on a hybrid Intel CPU the P-core threads (purple) and the E-cores (light blue) have rows of their own, and the header shows the counts (hover for threads). Memory also lists committed memory and the file cache. The **2 MIN / 24 H** switch on the CPU, GPU and Memory charts shows the last 24 hours instead: load, the measured temperature (orange) and the day's peak, with gaps where the PC slept (Settings > Hardware & Power > Sensors and history turns it off or clears it). A Battery page and the games readout. On a desktop the Power chip shows the PC's total power and its recent history. | Works with any GPU. NVIDIA adds temperature, memory, clock and power; on AMD and Intel those show `-` unless a sensor provides them. CPU temperature is an estimate (marked `~`) unless the optional PawnIO driver is installed. |
+| Stats | CPU, GPU, memory, drives, network and the top 10 processes, a Battery page and the games readout. On a hybrid Intel CPU the P-cores (purple) and E-cores (light blue) have rows of their own. The **2 MIN / 24 H** switch shows the last 24 hours instead, with the measured temperature in orange and gaps where the PC slept. On a desktop the Power chip shows the PC's total power. | Works with any GPU. NVIDIA adds temperature, memory, clock and power; on AMD and Intel those show `-` unless a sensor provides them. CPU temperature is an estimate (marked `~`) without [PawnIO](#real-cpu-temperature-optional-pawnio-driver). |
 | Weather | Current conditions with the UV index and air quality in a color for their level (green is good, then yellow, orange, red and purple), hourly and three-day forecast; a "Rain in about 20 min" capsule notice when rain, snow or a thunderstorm is due within the hour (Settings > Weather & Prayer > Rain soon), and an optional one for strong sun or poor air. | A city (Settings > Weather & Prayer). |
 | Prayer | Prayer times, countdown, current moon phase, qibla bearing and reminders. With the fasting tracker on, Ramadan days count down to imsak and iftar. An optional **Prayer log** (Settings > Weather & Prayer) adds a Log tab: click a prayer once for prayed, twice for missed, and it counts the missed ones to make up. | A city and a calculation method. |
 | WhatsApp | Recent messages, quick replies and reactions. Appears when WhatsApp is enabled. | A linked phone. |
 | Email | New-mail notifications with sender, subject and a short preview; verification codes can be copied. **Mark Read** appears for Outlook mail and for accounts with "Mark as read on the server"; Mailspring mail and read-only accounts are only dismissed. | A Gmail, Yahoo, iCloud or other IMAP account (app password), or Outlook Classic or Mailspring installed. |
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
 | Apps | Notifications from other apps you choose (LINE, Telegram, Slack, Teams...), with the app's icon and an **Open** button. Appears when one arrives. | Settings > Discord & Other Apps: pick an app that recently notified you, or type its name. Windows must allow notification access. |
-| Today | Month calendar, the day's agenda and your tasks with reminders. Add a repeating task by typing it ("Gym every Monday 19:00", "Pay rent every month on the 25th") or with Repeat in its ⋯ menu; ticking it off adds the next one. "Every 2 weeks", "every other Friday", "every 12 March" and an end such as "until 30 June" work too, and later ones show as faint dots. The ⋯ menu can also clear finished tasks, and a deleted task can be brought back with Undo for a few seconds. Settings > Calendar has a second clock and an automatic cleanup of finished tasks. Type a day to plan ahead ("Dentist 28 Dec 10:00", "Call Ana tomorrow"); the line under the box shows how it is read. The week button lists the next 7 days, and Repeat in the ⋯ menu can set when a repeat ends. A finished task stays crossed out on its day; one without a date stays on the day you finished it. The magnifier searches tasks, notes and events; events are found from about a month back to two months ahead. The ⋯ menu also has **Add note** and **Focus on this**, which starts the focus timer for that task. For a checklist, type the steps after a colon ("Pack: passport, charger") or choose **Add steps** in the ⋯ menu and write one per line; the count in the row ("2/3") opens them for ticking. Ticking the last step does not finish the task. A reminder of a task has Done and +10 min in the capsule. **Add as task** on an email, a message or a copied text opens a box with the text to edit; the sender and the message go into the task's note, and a date in the message is a second row you can choose. The [command box](#command-box) adds tasks from any app. | One or more Google Calendar iCal links for events ([how to get them](#connecting-google-calendar)). |
-| Focus | A focus timer (Pomodoro style: work, then a short break). Set the lengths in Settings > Tabs & Modules > Focus timer. Started from a task in Today, it shows the task and adds the time to it. For a quick timer, type a name and a time below it ("tea 4 min", "laundry 1h 30m"; a number alone means minutes). Up to six run at once, also through sleep and a restart; the end makes a sound and a notice. Each timer has +1 min (also after it ended) and ↻ to start it again. The three timers you use most get a button; right-click one to remove it. | Nothing. |
-| File shelf | A temporary shelf for files, and phone drop over your Wi-Fi, in both directions. To send from the phone, point its camera at the QR code in the card (or open the link on it), choose files and approve them on the PC. Text typed or pasted in the page's text box goes straight to the PC's clipboard. To send to the phone, press Send to phone on a file here, start Phone Drop, and download it from the same page (Refresh list shows new ones). Send to phone on a text in the Clipboard card offers that text on the page too. Only what you mark is offered. ✕, Clear and Stop take them back, and locking the PC stops Phone Drop. | Phone and PC on the same network. |
-| Clipboard | Clipboard history. Type in the search box to find items (every word must match, in any order; Esc clears it) and pick All, Pinned, Links or Images to narrow the list. With Settings > Tabs & Modules > Keep copied images on, it also lists the last 10 copied pictures and screenshots until MochiDock closes: Copy puts one back, Save as… makes a PNG file, and Copy text reads the text in it. Reading happens on this PC and knows only the languages with text recognition in Windows. Text from screen does the same for anything you can see: the dock closes, you drag a box, and the text is copied (Esc or a right-click cancels). Pick color copies the color of one pixel as a hex code such as #3A7BD5: a magnifier follows the pointer, the arrow keys move it one pixel, and a click or Enter copies. **Name** on a pinned item gives it a name such as "address": type that name in the command box to copy it. Names are kept as long as the pins are. With the paste shortcut on (Settings > Shortcuts, default Ctrl+Alt+V) the history also opens where you are working: press 1 to 9, or choose with the arrow keys and Enter, and the item is pasted there. | Nothing. |
+| Today | Month calendar, the day's agenda and your tasks with reminders. [More below](#today-and-tasks). | One or more calendar links for events ([how to get them](#connecting-google-calendar)). Tasks need nothing. |
+| Focus | A focus timer (work, then a short break) and quick timers. [More below](#focus-and-quick-timers). | Nothing. |
+| File shelf | A temporary shelf for files, and Phone Drop over your Wi-Fi in both directions. [More below](#file-shelf-and-phone-drop). | Phone and PC on the same network. |
+| Clipboard | Clipboard history with search, pins and optional pictures. [More below](#clipboard-screen-text-and-colors). | Nothing. |
 | AI usage | Remaining usage for Claude, Codex, Antigravity, Cursor, Gemini and GitHub Copilot. Usage history opens a chart of the 5-hour and weekly limits. | You signed in to those tools. |
 | Script | A teleprompter-style script reader (Alt+Shift+S). | Nothing. |
 | Downloads | A media downloader. | `yt-dlp` and `ffmpeg` (the installer can include them; ffmpeg is found in `Tools\`, `%LocalAppData%\MochiDock\Tools` or PATH). |
-| FX rates | Three currency pairs of your choice (default USD/JPY, USD/IDR and JPY/IDR; change them in Settings, Tabs, FX rates; ⇄ swaps a pair) with a trajectory chart (7 days and 1 month in hourly steps, 1 year in daily steps). Type an amount such as "5000 yen" or "Rp 1.5 juta to dollars" to convert it between the currencies of your pairs; a number alone is in the first currency of the selected pair, and 16.500 and 16,500 both mean sixteen thousand five hundred. Set alert gives one notice when the selected pair reaches the rate you type; rates are checked every 5 minutes while the card is open and every 30 otherwise. Indicative prices only. | Internet. |
+| FX rates | Three currency pairs of your choice with charts, a converter and an alert. [More below](#exchange-rates). | Internet. |
 | Countdowns | Days left until the all-day events in your linked calendars, holidays and your birthday, with your daily habits below. Click a habit to tick today. **History**, or a right-click on a habit, shows its month and streaks; there you can also tick a day you forgot, up to a week back. | Nothing. |
+| Week | Focus time, finished tasks, meetings, playtime and messages of this week or last week, compared with the week before. | Nothing. |
+| Room | Your mascot's room: pet it, keep a care streak, see today's faces and unlock accessories. | Nothing. |
+| Games | Starts your games and shows how long you played, with the average FPS. | Games you add, or Riot games found on this PC. |
+| Controls | Switches for Wi-Fi, Bluetooth and more, volume and display brightness. [More below](#controls). | A monitor with DDC/CI on for its brightness. |
+
+## Today and tasks
+
+**Add a task** by typing it. The line under the box shows how it is read.
+
+| You type | You get |
+| --- | --- |
+| `Buy milk` | A task without a date |
+| `Dentist 28 Dec 10:00`, `Call Ana tomorrow` | A task on that day |
+| `Gym every Monday 19:00`, `Pay rent every month on the 25th` | A repeating task |
+| `every 2 weeks`, `every other Friday`, `every 12 March`, `until 30 June` | Other repeats, and an end |
+| `Pack: passport, charger` | A checklist |
+
+- **Repeating tasks:** ticking one off adds the next. Later ones show as faint dots in the calendar. The ⋯ menu changes the repeat, skips one, or sets the end.
+- **Checklists:** the count in the row ("2/3") opens the steps. **Add steps** in the ⋯ menu lets you write one per line. Ticking the last step does not finish the task.
+- **Notes and focus:** the ⋯ menu has **Add note**, and **Focus on this**, which starts the focus timer for that task and adds the time to it.
+- **Finding things:** the week button lists the next 7 days. The magnifier searches tasks, notes, and events from about a month back to two months ahead.
+- **Finished tasks** stay crossed out on their day; one without a date stays on the day you finished it. The ⋯ menu clears them, and Settings > Calendar can do it by itself. A deleted task can be brought back with **Undo** for a few seconds.
+- **Reminders** of a task have **Done** and **+10 min** in the capsule.
+- **Add as task** on an email, a message or a copied text opens a box with the text to edit. The sender and the message go into the task's note, and a date in the message is a second row you can choose. Tasks and their notes are kept unencrypted on this PC.
+- Settings > Calendar also has a second clock for another city.
+
+## Focus and quick timers
+
+- Set the lengths in Settings > Tabs & Modules > Focus timer. Started from a task in Today, the timer shows the task and adds the time to it.
+- For a quick timer, type a name and a time below it ("tea 4 min", "laundry 1h 30m"; a number alone means minutes). Up to six run at once, also through sleep and a restart. The end makes a sound and a notice.
+- Each timer has **+1 min**, also after it ended, and ↻ to start it again. The three timers you use most get a button; right-click one to remove it.
+
+## Clipboard, screen text and colors
+
+- **Find:** every word you type must match, in any order; Esc clears the box. All, Pinned, Links and Images narrow the list.
+- **Pins:** **Name** gives a pinned text a name such as "address". Type that name in the command box to copy it. Names are kept as long as the pins are.
+- **Paste shortcut** (Settings > Shortcuts, off at first, Ctrl+Alt+V): the history opens where you are working. Press 1 to 9, or choose with the arrow keys and Enter.
+- **Pictures:** with Settings > Tabs & Modules > Keep copied images on, the last 10 copied pictures and screenshots are listed until MochiDock closes. Copy puts one back, **Save as…** makes a PNG file, and **Copy text** reads the text in it.
+- **Text from screen** (Ctrl+Alt+C when turned on in Shortcuts) copies the text of anything you can see: drag a box over it. Esc or a right-click cancels. Reading happens on this PC and knows only the languages with text recognition in Windows.
+- **Pick color** (Ctrl+Alt+P when turned on) copies the color of one pixel as a code such as #3A7BD5. The arrow keys move the magnifier one pixel; a click or Enter copies.
+
+## File shelf and Phone Drop
+
+1. Press **Start Phone Drop** and point the phone's camera at the QR code, or open the link on the phone.
+2. **From the phone:** choose files and approve them on the PC. Text typed or pasted in the page's text box goes to the PC's clipboard.
+3. **To the phone:** press **Send to phone** on a file here, or on a text in the Clipboard card, and download it from the same page. Refresh list shows new ones.
+
+Only what you mark is offered. ✕, Clear and Stop take it back, and locking the PC stops Phone Drop. The connection is plain HTTP, so use it on a network you trust.
+
+## Exchange rates
+
+- Choose the three pairs in Settings > Tabs & Modules > FX rates (USD/JPY, USD/IDR and JPY/IDR at first). ⇄ swaps a pair.
+- The chart shows 7 days, 1 month or 1 year.
+- Type an amount such as "5000 yen" or "Rp 1.5 juta to dollars" to convert it between the currencies of your pairs. A number alone is in the first currency of the selected pair; 16.500 and 16,500 both mean sixteen thousand five hundred.
+- **Set alert** gives one notice when the selected pair reaches the rate you type. Rates are checked every 5 minutes while the card is open and every 30 otherwise.
+- The prices are only a guide, not what a bank will give you.
+
+## Controls
+
+- **Switches:** Wi-Fi, Bluetooth, mobile hotspot, microphone mute and dark mode.
+- **Keep awake** stops the PC and its display from turning off for a time you choose, and **Music off** pauses whatever is playing later. Right-click either one for other lengths. Both end when MochiDock closes.
+- **Volume** of the speakers.
+- **Displays:** brightness, and contrast for external monitors. A monitor that does not appear needs DDC/CI turned on in its own menu.
+- **Presets** set every display at once. Right-click one to save the current levels, rename it or delete it; + adds one.
 
 ## Command box
 
@@ -52,31 +118,40 @@ Turn it on in Settings > Shortcuts. Ctrl+Alt+T then opens a small box over any a
 | The name of a game or a tab | Starts the game from the Games tab, or opens the tab. Only games you added and tabs that are on are found |
 | `charger`, `ocr`, `prayer` | Opens that page of Settings |
 
-## Advanced Settings sections
+## Settings sections
 
-Type in the search box at the top of the sidebar to find a setting: it narrows the sections, opens the first match and scrolls to the matching row. Options that are rarely changed are in folded parts of a page, and some rows appear only while the switch they belong to is on; search finds those too.
+Type in the search box at the top of the sidebar to find a setting. Options that are rarely changed are in folded parts of a page, and some rows appear only while the switch they belong to is on; search finds those too.
 
 | Section | What you set there |
 | --- | --- |
-| General | Start with Windows, hide in full-screen apps, exclude from screen capture, the privacy screen (style, PIN, try it) and the date format (Automatic follows the Windows region; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`). |
-| Shortcuts | Every keyboard shortcut, each with an on/off tick and a box that records the keys you press: privacy screen (Ctrl+Alt+L), [command box](#command-box) (off by default; Ctrl+Alt+T; does nothing while a game is running), paste from history (off by default; Ctrl+Alt+V, needs the Clipboard tab), copy text from the screen (off by default; Ctrl+Alt+C, then drag a box), pick a color (off by default; Ctrl+Alt+P, then click), mute microphone (off by default; Ctrl+Alt+M, for every app, with a small red icon in the capsule while it is muted unless you turn that off here), cycle audio output (Ctrl+Alt+A), toggle resolution (Ctrl+Alt+R), and window sizes, off until you turn them on, that resize the window you are using and centre it (defaults Ctrl+Alt+1 to 4 for 1920x1080, 2560x1440, 1080x1920 and 720x1280, Ctrl+Alt+F to flip width and height; editable). A key another app already uses is reported under its row. |
-| Appearance & Dock | Theme (Default, Hojicha, Kuro Night, Matcha or Penguin), dock style, visibility, interface size, monitor and position. |
+| **Look** | |
+| Home | The settings people change most, and links to every section. |
+| Theme & Dock | Start with Windows, theme (Default, Hojicha, Kuro Night, Matcha or Penguin), dock style, visibility, interface size, position, and the date format (Automatic follows Windows; or year first `2026/11/19 木`, day first `Thu 19 Nov 2026`, month first `Thu, Nov 19, 2026`, ISO `2026-11-19 Thu`). |
 | Capsule | What the collapsed capsule shows: weather, the next prayer, the meeting countdown, pinned CPU and GPU stats, ping while gaming; clock and weather spacing and marquee speed. |
-| Mascot | Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha, Kuro, the black electric cat, on Kuro Night and Pengu on Penguin; or choose grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro the white cat, Pengu, Usagi the bunny, Shiba or Kuma the bear with any theme; the same choice is the Mascot dropdown in the dock's quick settings, under Theme). Also the status badge style, mouths, the Desktop companion, expressions and your birthday. |
-| Tabs & Modules | Which tabs the dock shows, FX currency pairs, pinned clipboard items, copied images and the focus timer's lengths. |
-| Taskbar | Readouts on the Windows taskbar with a live Dark/Light preview: pick which display(s) to show on (Primary, same as MochiDock, a specific display, or All displays), toggle individual items (CPU load/temp, GPU load/temp, memory, disk, upload, download, next prayer with time/remaining countdown, weather temp in `°C`/wind, wireless device batteries), place each block on the Left edge or Right side (left of the tray or after the task buttons) and reorder them, adjust Left/Right/Vertical offsets, choose font (defaults to Windows taskbar font), size (Auto scales to fit Windhawk-tall taskbars), bold, block spacing, stable non-jittering width, device battery layout (`Auto`, `Side by side`, `Always stacked`), next prayer display (`Time & remaining`, `Remaining only`, `Time only`), countdown window before prayer, current-prayer elapsed window (`+Xm` after start), weather icon (`Colour emoji` or `Monochrome`), compact labels (`C/G/M/D`), network arrow style (`↑ ↓`, `▲ ▼`, colour emoji `🔼 🔽`), speed units (Bytes/Bits), refresh rate (1–3 s), and adaptive label/value colours. Kept per PC. Click a block to open its card; right-click for a menu; hover for details. |
+| Tabs & Modules | Which tabs the dock shows and their order, FX currency pairs, pinned clipboard items, copied images and the focus timer's lengths. |
+| Mascot | Mascot (Auto is the theme's own: Mochi on Default, Hojicha Mochi on Hojicha, Matcha Mochi on Matcha, Kuro, the black electric cat, on Kuro Night and Pengu on Penguin; or choose gray Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro the white cat, Pengu, Usagi the bunny, Shiba or Kuma the bear with any theme; the same choice is the Mascot dropdown in the dock's quick settings, under Theme). Also the status badge style, mouths, the Desktop companion, expressions and your birthday. |
+| Taskbar | Readouts on the Windows taskbar, with a live preview. Choose the displays, the items (CPU, GPU, memory, disk, upload, download, next prayer, weather, AI usage, device batteries), the side and order of each block, and offsets. More options has the font, size, spacing, stable width, compact labels, arrow style, speed units, refresh rate and colors. Click a block on the taskbar to open its card, right-click it for a menu, and hover for details. |
+| **Alerts** | |
 | Notifications | Sounds and mutes, snooze, quiet hours, automatic quiet, the summary when quiet ends, and how pop-ups appear. |
 | WhatsApp | Enable WhatsApp, where the engine runs (this PC or a remote server), pairing, short names for linked accounts (for example JP and ID), muted and listed chats, ports and read sync. |
 | Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), ad filtering and which Outlook folders to watch (empty by default). |
 | Discord & Other Apps | Whether Windows lets MochiDock read notifications (one permission for every app), and which other apps (LINE, Telegram, Slack, Teams...) go to the Apps card. |
+| **Daily** | |
 | Weather & Prayer | City for weather and prayer, rain, sun and air alerts, calculation method, prayer sound and the pre-prayer reminder. |
-| Calendar | Calendar links (Work, Personal & more), colours, week start, holidays, and reminders for events and tasks with a time. |
+| Calendar | Calendar links (Work, Personal & more), colors, week start, a second clock, holidays, cleaning up finished tasks, and reminders for events and tasks with a time. |
 | Music & Lyrics | Lyrics, pronunciation, timing offset and which audio outputs the shortcut cycles. |
 | AI Usage | Which providers are tracked, and low-usage alerts. |
-| Gaming & Display | Resolution presets, click-through, gaming offset, Do not disturb while gaming and the chats let through, session summary, break reminder, ping host, match stats and per-game profiles. |
-| Hardware & Power | Alerts and temperatures (separate CPU and GPU Orange/Red colour limits unified with alerts and taskbar warnings), the low disk space notice (once a day for each drive below the limit you choose), charger and low-battery pop-ups, the optional PawnIO driver (real CPU temperature; shows whether it is installed and how to get it), wireless device batteries, power estimate. |
+| **PC** | |
+| Gaming | Click-through, gaming offset, do not disturb while gaming and the chats let through, session summary, break reminder, ping host, match stats, the Games tab, Riot accounts, per-game profiles, and programs that are not games. |
+| Display | Which monitor the dock is on, the resolutions its shortcut switches between, screen care for OLED displays, and custom resolutions on AMD cards. |
+| Hardware & Power | Alerts and temperatures (separate CPU and GPU Orange/Red limits unified with alerts and taskbar warnings), the low disk space notice (once a day for each drive below the limit you choose), charger and low-battery pop-ups, the optional PawnIO driver (real CPU temperature; shows whether it is installed and how to get it), wireless device batteries, power estimate. |
+| **Privacy** | |
+| Privacy | Hiding in full-screen apps, leaving MochiDock out of screenshots and recordings, and the [privacy screen](#privacy-screen): what it shows, its size, PIN and shortcut. |
+| **System** | |
+| Shortcuts | Every keyboard shortcut, each with an on/off tick and a box that records the keys you press: privacy screen (Ctrl+Alt+L), [command box](#command-box) (off by default; Ctrl+Alt+T; does nothing while a game is running), paste from history (off by default; Ctrl+Alt+V, needs the Clipboard tab), copy text from the screen (off by default; Ctrl+Alt+C, then drag a box), pick a color (off by default; Ctrl+Alt+P, then click), mute microphone (off by default; Ctrl+Alt+M, for every app, with a small red icon in the capsule while it is muted unless you turn that off here), cycle audio output (Ctrl+Alt+A), toggle resolution (Ctrl+Alt+R), and window sizes, off until you turn them on, that resize the window you are using and center it (defaults Ctrl+Alt+1 to 4 for 1920x1080, 2560x1440, 1080x1920 and 720x1280, Ctrl+Alt+F to flip width and height; editable). A key another app already uses is reported under its row. |
 | Health | Each integration's state with a button to the setting that fixes it, and a diagnostics report to copy. |
-| Updates & Data | Updates, export, import, reload, the settings file, the data folder and logs. Export saves your settings and tasks to a file, as a backup or for another PC. Monitors, positions, ports and folders only come back on the PC that made the file. Passwords, keys, calendar links and the privacy screen PIN are never in it: enter them again after importing on another PC. |
+| What's New | The changes of every version, with a search. |
+| Updates & Data | Updates, [export and import](#backup-and-moving-to-another-pc), daily copies, the settings file, the data folder, logs, and the local dashboard pipe. |
 
 ## Setting up WhatsApp
 
@@ -98,12 +173,12 @@ The Today tab shows your events from one or more calendar *links* (for example *
 
 **Set it in MochiDock**
 1. Open Settings > **Calendar** (or click "Connect Google Calendar in Settings" on the Today tab).
-2. Under **Add a calendar**, enter a name (e.g. `Work`), pick a colour, paste the secret link, and click **Add**. Repeat for additional calendars (e.g. `Personal`).
-3. Events from 35 days back to 70 days ahead appear merged in the Today tab with colour dots on the calendar grid and agenda rows. Use **Connected calendars** to change colours, click **Refresh all** to fetch right away, or click `×` to remove an individual calendar.
+2. Under **Add a calendar**, enter a name (e.g. `Work`), pick a color, paste the secret link, and click **Add**. Repeat for additional calendars (e.g. `Personal`).
+3. Events from 35 days back to 70 days ahead appear merged in the Today tab with color dots on the calendar grid and agenda rows. Use **Connected calendars** to change colors, click **Refresh all** to fetch right away, or click `×` to remove an individual calendar.
 
 **Good to know**
 - The links work like passwords: anyone who has one can read that calendar. MochiDock stores all links encrypted together in `gcal.dat` for your Windows user, never in `settings.json`, exports or logs, never shows them again, and only sends each link to its own host. If one leaks, open the same Google page and use **Reset secret address** (the old link stops working, so remove the old calendar and add the new link).
-- When 2 or more calendars are connected, the Today tab shows colour dots and calendar names next to each event, and capsule event reminders include the calendar name (e.g. `Work · Standup in 10 min`).
+- When 2 or more calendars are connected, the Today tab shows color dots and calendar names next to each event, and capsule event reminders include the calendar name (e.g. `Work · Standup in 10 min`).
 - Mascot status badges react to active timed events: meetings (conferencing link or meeting title), eating/lunch, gym/workout, and work schedules. Right-click any timed schedule in the Today tab to set its badge by title or choose a default badge for that entire calendar. During an active Working schedule, Mochi skips bored sighs and short dozes and shows a 5-minute Coffee break every 45 minutes of continuous work (resetting if you step away for 3+ minutes; real 10-minute away sleep still works normally).
 - Google updates this feed with a delay, so a new or changed event can take a while (sometimes hours) to appear. MochiDock rechecks every 5 minutes while the Today tab is open and every 15 minutes in the background.
 - The last downloaded events are kept on your PC per calendar, so they still show when you are offline.
@@ -122,7 +197,7 @@ How safe is it? MochiDock only reads sender, subject and a short preview, and st
 
 ## Real CPU temperature (optional PawnIO driver)
 
-Without extra software MochiDock shows an estimated CPU temperature (marked `~`). For a real reading install **PawnIO**, a small third-party kernel driver (freeware, its own licence, https://pawnio.eu). Two ways:
+Without extra software MochiDock shows an estimated CPU temperature (marked `~`). For a real reading install **PawnIO**, a small third-party kernel driver (freeware, its own license, https://pawnio.eu). Two ways:
 
 - Tick **Install the PawnIO driver** on the options page of the MochiDock setup. It runs `winget install --id namazso.PawnIO --exact --source winget` for you; winget verifies the download. If winget is missing the setup tells you where to download PawnIO.
 - Or later: Settings > Hardware & Power > **Sensors and logging** shows whether it is installed, and has **Get PawnIO** and **Copy winget command**.
@@ -180,7 +255,7 @@ Warnings (hot GPU, overdue task, low battery, overload), notifications, games an
 
 **Resting while you work.** Typing counts as being there. When you are busy at the PC but have not touched the dock for a minute and a half, Mochi rests instead of falling asleep: every 2 minutes he moves on through his idle thoughts, a coffee, a bored sigh and a short doze. During an active `Working` calendar schedule, he skips the bored sighs and short dozes and takes a 5-minute Coffee break every 45 minutes of continuous work instead. He only really sleeps once nobody has used the keyboard or mouse for 10 minutes, and he looks up as soon as you come to the dock.
 
-When his face changes, Mochi spins round three times in about 0.6 seconds inside a little anime whirlwind (glowing brush strokes, gold for grey Mochi, caramel for Hojicha Mochi, electric yellow for Kuro and green for Matcha Mochi) and comes round wearing the new face; he turns as a rounded body, not a flat card. He does not turn for the small blink between thoughts while idle, or for swaps between the gaming faces during a game, and not at all when Windows animations are off.
+When his face changes, Mochi spins round three times in about 0.6 seconds inside a little anime whirlwind (glowing brush strokes, gold for gray Mochi, caramel for Hojicha Mochi, electric yellow for Kuro and green for Matcha Mochi) and comes round wearing the new face; he turns as a rounded body, not a flat card. He does not turn for the small blink between thoughts while idle, or for swaps between the gaming faces during a game, and not at all when Windows animations are off.
 
 ## Updating and uninstalling
 
@@ -188,9 +263,18 @@ When his face changes, Mochi spins round three times in about 0.6 seconds inside
 - **Update:** MochiDock checks GitHub for a newer release at startup and every 4 hours (the version button in the top-right of the dock's quick settings, next to Reconnect: click it to check now; or Settings > Updates & Data, where the automatic check can be turned off). When the automatic check finds a new version, a capsule notice says so once (it waits while you game, during quiet hours or snooze, and while the PC is locked); tap it to open the quick settings. Until you dismiss that version, a small accent ↑ dot (tooltip "Update available") stays on the compact capsule, hidden while you game or a notification or notice holds the capsule, and the expanded dock shows a banner with **Update** (installs after the confirmation, or opens the release page on a portable copy), **Release notes** (opens Settings > What's New) and **Dismiss**; while the download runs the banner shows its progress and only **Cancel**. Dismiss hides the dot, banner and notice for that version only; a newer release shows them again. The quick settings button then turns accent and reads "Update to x", the tray menu shows "Update to x…", and Settings shows **Update now**. While the update downloads, the button shows the progress and is disabled; use **Cancel** in the update banner or Settings > Updates & Data to stop it. One click (and a confirmation) downloads the release's setup from GitHub, checks it against the SHA-256 checksum GitHub publishes for it, installs it silently and starts MochiDock again on the new version, keeping your settings; MochiDock is gone for about 20 seconds. If the download does not match, nothing is installed. Nothing is ever downloaded or installed without your click. A copy that was not installed with the setup (a portable or self-built copy) cannot update itself: use **View release** and run the new setup by hand.
 - **Uninstall:** it asks whether to delete your settings and data (`%AppData%\MochiDock`, `%LocalAppData%\MochiDock`, including the linked WhatsApp session). Saved passwords (mail app passwords, the WhatsApp server login and the calendar link) are always deleted, whatever you answer; if a mail app password was saved, it reminds you to revoke it at your provider.
 
+## Backup and moving to another PC
+
+Settings > Updates & Data > **Export** saves your settings and tasks to a file; **Import** brings them back at once, without a restart.
+
+- **Always in the file:** your settings, tasks, and the taskbar's items, order and look.
+- **Only restored on the PC that made the file:** monitors, positions, ports, folders and audio devices. Another PC keeps its own.
+- **Never in the file:** passwords, keys, calendar links and the privacy screen PIN. Enter them again on another PC.
+- A file made before 0.27.1 has no taskbar settings; export again to get a complete one.
+
 ## Troubleshooting
 
-- **Windows SmartScreen warns on first run:** the beta is not code-signed yet.
+- **Windows SmartScreen warns on first run:** the installer is not code-signed. Choose More info, then Run anyway.
 - **Settings were lost or overwritten:** MochiDock keeps a daily copy of the last three days. Settings > Updates & Data > **Restore a daily copy** brings back the settings or the tasks; what you had is kept as "before the last restore". If MochiDock does not start, do it by hand: the copies are in `%AppData%\MochiDock` (`settings.backup-yyyyMMdd.json`). Quit MochiDock from the tray, copy the backup over `settings.json`, then start it again. Tasks have the same daily copies: `tasks.backup-yyyyMMdd.json` goes over `tasks.json`.
 - **Downloads says "ffmpeg required":** install ffmpeg into one of the folders above, or put it on PATH.
 - **WhatsApp stays "Not linked yet":** open the QR dashboard again and rescan; use **Reconnect**.

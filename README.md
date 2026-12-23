@@ -16,14 +16,15 @@
 
 <p align="center">
   <a href="#feature-demos">Feature demos</a> ·
-  <a href="#themes-mascots-and-quick-settings">Themes &amp; mascots</a> ·
+  <a href="#themes-and-mascots">Themes &amp; mascots</a> ·
   <a href="#all-features">All features</a> ·
   <a href="#requirements">Requirements</a> ·
   <a href="#install">Install</a> ·
+  <a href="#data-and-privacy">Privacy</a> ·
   <a href="#build-from-source">Build</a>
 </p>
 
-> **Beta.** Many features have been built and unit-tested cleanly, though not every integration has been verified across a wide range of machines. See the [changelog and known limitations](CHANGELOG.md).
+> **Before 1.0.** The features have automated tests, but not all of them have been tried in daily use or on many different PCs. See [what has been verified](docs/README.md#feature-status).
 
 <p align="center">
   <img src="docs/media/mochidock-dock.webp" alt="The idle MochiDock capsule expanding smoothly into the Media card when hovered" width="660">
@@ -31,44 +32,107 @@
 
 ## What it is
 
-MochiDock sits quietly at the top of your monitor as a compact pill — notched or floating — and expands smoothly when hovered. Open it to control playback and synced lyrics, inspect live CPU/GPU/power telemetry, read messages without switching windows, check the weather or prayer schedule, and more.
+MochiDock is a small pill at the top of your screen, notched or floating. Hover over it and it opens into cards for music, PC stats, messages, weather and your day.
 
-- **Compact first:** Resting clock and weather pills, paced one-line capsule lyrics, and non-intrusive notification banners that expand only when you hover.
-- **Built for desktop & gaming:** Real-time ETW FPS, GPU/CPU temps with color limits, click-through overlay, taskbar system strips, and per-game resolution/window shortcuts.
-- **Quiet multi-source inbox:** WhatsApp, Email (IMAP, Outlook Classic, Mailspring), Discord, and Windows apps (all apps or selected), with per-source Mute, Snooze, Quiet hours, and Gaming DND.
-- **5 themes & 9 mascots:** Switch between `Default`, `Hojicha`, `Kuro Night`, `Matcha`, and `Penguin`, and pair them with grey Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba, or Kuma — in the dock or as an optional floating Desktop Companion.
+- **Small until you need it:** a clock and the weather at rest, one line of lyrics while music plays, and notices that open only when you hover.
+- **Made for desktops and games:** FPS, temperatures with your own color limits, readouts on the taskbar, and a click-through capsule while you play.
+- **One quiet inbox:** WhatsApp, email, Discord and other Windows apps, with mute, snooze, quiet hours and do not disturb while gaming.
+- **Yours to shape:** a new install shows three tabs. Everything else is a switch, and there are 5 themes and 9 mascots.
 
 ---
 
 ## Feature demos
 
-### Media & synced lyrics
+### Media and lyrics
 
-Controls for Spotify, YouTube Music, and browser playback via Windows GSMTC, a seekable timeline, and synced LRCLIB lyrics — with automatic Japanese, Korean, and Chinese readings/furigana and paced compact capsule scrolling.
+Controls for Spotify, YouTube Music and browsers, a seekable timeline, and synced lyrics with Japanese, Korean and Chinese readings. The card also has a volume mixer for each app and an audio output switch.
 
 <p align="center">
   <img src="docs/media/mochidock-japanese-lyrics.webp" alt="Compact MochiDock capsule displaying synced Japanese lyrics with romaji reading" width="660">
 </p>
 
-Open the per-app volume mixer from the Media card to adjust or mute apps individually.
-
 <p align="center">
   <img src="docs/media/mochidock-volume-mixer.webp" alt="MochiDock Media card showing per-app volume sliders and mute buttons" width="660">
 </p>
 
-<p align="center">
-  <img src="docs/media/mochidock-audio-switch.webp" alt="Switching audio output devices from the MochiDock Media card" width="660"><br>
-  <sub><b>Audio output switcher</b></sub>
-</p>
+### Live stats and power
 
-### Live stats, network & power
-
-Real-time **Stats** views for CPU (per-core bars, clocks, temps), GPU, Memory, Drives, Network (upload/download speed, usage trajectory, ping), Top Processes, 24-hour history, **Power & Batteries** (stacked desktop CPU/GPU/other wattage or laptop draw), and wireless mouse/keyboard/headset battery levels.
+CPU, GPU, memory, drives, network, top processes, power use, and the batteries of wireless mice, keyboards and headsets. Charts show the last two minutes or the last 24 hours.
 
 <p align="center">
-  <img src="docs/media/mochidock-live-stats.webp" alt="The Stats card cycling through CPU, GPU, Memory, Drives, Network, Power, and Games while live charts and top processes update" width="660"><br>
-  <sub><b>Live Stats (all 7 views)</b></sub>
+  <img src="docs/media/mochidock-live-stats.webp" alt="The Stats card cycling through CPU, GPU, Memory, Drives, Network, Power, and Games while live charts and top processes update" width="660">
 </p>
+
+### Gaming
+
+While a game runs, the capsule shows FPS, GPU and CPU without injecting anything into the game. Afterwards you get a summary with average FPS, 1% lows and stutters. Shortcuts switch the resolution and resize windows.
+
+<p align="center">
+  <img src="docs/media/mochidock-gaming.webp" alt="Compact MochiDock gaming overlay showing live FPS, GPU usage and temperature, CPU usage, and weather over gameplay" width="660">
+</p>
+
+### Taskbar readouts
+
+The same numbers directly on the Windows taskbar, on one display or all of them. Hover over a block for details, click it to open its card, or right-click it to move or hide it.
+
+<p align="center">
+  <img src="docs/media/mochidock-taskbar.webp" alt="Live Windows taskbar readout strips showing CPU, GPU, memory, disk, prayer countdown, mouse battery, network speeds, and weather" width="660">
+</p>
+
+### Messages
+
+Reply to WhatsApp, copy a sign-in code from an email with one click, or turn any message into a task with **Add as task**.
+
+<p align="center">
+  <img src="docs/images/email-card.png" alt="Email card with two sample messages, a sign-in code with a Copy Code button, and Mark Read and Add as task buttons" width="660">
+</p>
+
+### Your day
+
+A calendar with tasks you type as you would say them, countdowns, habits, prayer times, weather and exchange rates.
+
+<p align="center">
+  <img src="docs/images/today-tasks.png" alt="Today card showing the next 7 days with a repeating task, a checklist and a dentist appointment, while a new task is typed" width="660">
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-weather.webp" alt="Weather card showing current temperature, wind speed, hourly forecast, and three-day outlook" width="660">
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-prayer.webp" alt="Prayer card showing countdown, Imsak/Shuruq, active Dhuha window, Qibla bearing, schematic prayer curve, and moon phase" width="660">
+</p>
+
+### Command box and clipboard
+
+`Ctrl+Alt+T` opens a box over any app. Type a timer, a task, an amount, a calculation, a unit or a game's name, and press Enter. `Ctrl+Alt+V` pastes from your clipboard history.
+
+<p align="center">
+  <img src="docs/images/command-box.png" alt="The command box with three examples: a dentist appointment becomes a task, tea 4 min a timer, and 5000 yen is converted" width="660">
+</p>
+
+<p align="center">
+  <img src="docs/images/paste-box.png" alt="The paste box listing recent copied texts and two named pinned ones" width="660">
+</p>
+
+### Phone Drop
+
+Send files and text between your phone and your PC over your own Wi-Fi. Scan the code; nothing is installed on the phone.
+
+<p align="center">
+  <img src="docs/images/phone-drop.png" alt="File shelf card with a QR code for Phone Drop and two sample files, one marked for the phone" width="660">
+</p>
+
+### Privacy screen
+
+`Ctrl+Alt+L` turns every display black without locking Windows. The main one shows a dim clock, your music, the weather and your day.
+
+<p align="center">
+  <img src="docs/images/privacy-screen.png" alt="The privacy screen with sample data: album art and a lyric line, a dim clock with the weather, today's meetings and prayer times, and three notifications" width="660">
+</p>
+
+<details>
+<summary><strong>More demos: network, power, fasting, exchange rates, today, countdowns, week, room, games, AI usage, focus, audio output, header menu, auto-hide, settings</strong></summary>
 
 <p align="center">
   <img src="docs/media/mochidock-network.webp" alt="Network dashboard showing live upload and download rates, usage history, and latency ping" width="660"><br>
@@ -77,59 +141,18 @@ Real-time **Stats** views for CPU (per-core bars, clocks, temps), GPU, Memory, D
 
 <p align="center">
   <img src="docs/media/mochidock-power.webp" alt="Power &amp; Batteries view showing stacked PC power consumption and connected wireless mouse battery" width="660"><br>
-  <sub><b>Power &amp; Wireless Batteries</b></sub>
-</p>
-
-### Gaming overlay & window shortcuts
-
-While a game runs (or when pinned from **Stats > Games**), the capsule switches to a low-profile **FPS | GPU | CPU** HUD:
-
-- **Live telemetry & thermal limits:** Captures ETW FPS without injecting into games, shows GPU/CPU usage and measured temperatures (CPU temp via optional PawnIO), and lets you configure separate **Orange** and **Red** limits per component — unified with hardware alerts and taskbar warnings.
-- **Session tools:** Optional click-through, configurable Floating top offset, end-of-session summary (avg, 1% / 0.1% lows, stutters, optional League of Legends / PUBG match stats), Today/Week playtime, break reminders, and compact weather.
-- **Display & window hotkeys:** Toggle between native and gaming resolutions (`Ctrl+Alt+R`), or resize/center windows into preset sizes (`Ctrl+Alt+1–4`) and flip landscape/portrait (`Ctrl+Alt+F`).
-
-<p align="center">
-  <img src="docs/media/mochidock-gaming.webp" alt="Compact MochiDock gaming overlay showing live FPS, GPU usage and temperature, CPU usage, and weather over gameplay" width="660">
-</p>
-
-### Taskbar readouts
-
-Compact two-line blocks placed directly on the Windows taskbar (left edge, left of the tray, or after task buttons) across one or all displays:
-
-- **Customizable blocks & layout:** Toggle CPU/GPU load and temp, Memory, Disk, Upload/Download, Prayer time, Weather, and wireless batteries; assign items to **Left** or **Right** zones; choose fonts, arrow styles, compact labels, and Windhawk tall-taskbar scaling.
-- **Interactive controls:** Hover any block for a themed 1-second MochiDock hover card, click to open its dock tab, or right-click to move/hide blocks cleanly.
-
-<p align="center">
-  <img src="docs/media/mochidock-taskbar.webp" alt="Live Windows taskbar readout strips showing CPU, GPU, memory, disk, prayer countdown, mouse battery, network speeds, and weather" width="660">
-</p>
-
-### Weather & daily companions
-
-Optional daily modules you can switch on anytime from **Settings > Tabs & Modules**: **Weather** (with day/night capsule badges and rain-soon notices), **Prayer times** (Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders), **FX rates** (25 currencies with 7D/1M/1Y charts and no API key), **Today** (month calendar, `.ics` feeds, inline-editable & snoozable tasks & reminders), **Focus** (a Pomodoro-style timer), **AI usage**, **File shelf** (local Wi-Fi Phone Drop), **Clipboard**, **Script** teleprompter (`Alt+Shift+S`), and **Downloads** (`yt-dlp` + `ffmpeg`).
-
-<p align="center">
-  <img src="docs/media/mochidock-weather.webp" alt="Weather card showing current temperature, wind speed, hourly forecast, and three-day outlook" width="660"><br>
-  <sub><b>Weather</b></sub>
-</p>
-
-<p align="center">
-  <img src="docs/media/mochidock-prayer.webp" alt="Prayer card showing countdown, Imsak/Shuruq, active Dhuha window, Qibla bearing, schematic prayer curve, and moon phase" width="660"><br>
-  <sub><b>Prayer times &amp; moon phase</b></sub>
+  <sub><b>Power and wireless batteries</b></sub>
 </p>
 
 <p align="center">
   <img src="docs/media/mochidock-fasting.webp" alt="Ramadan and qadha fasting tracker inside the Prayer card" width="660"><br>
-  <sub><b>Ramadan &amp; qadha fasting tracker</b></sub>
+  <sub><b>Ramadan and qadha fasting tracker</b></sub>
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-fx-rates.webp" alt="FX Rates card showing USD/JPY, USD/IDR, and JPY/IDR quotes with a one-month trajectory chart" width="660"><br>
-  <sub><b>FX Rates</b></sub>
+  <img src="docs/media/mochidock-fx-rates.webp" alt="FX Rates card showing USD/JPY, USD/IDR, and JPY/IDR quotes with a one-year trajectory chart" width="660"><br>
+  <sub><b>Exchange rates</b></sub>
 </p>
-
-### Daily & more
-
-Track your agenda, upcoming countdowns and daily habits, weekly focus/playtime review, your mascot's room, game launcher, and AI coding plan limits:
 
 <p align="center">
   <img src="docs/media/mochidock-today.webp" alt="Today calendar and tasks card" width="660"><br>
@@ -138,7 +161,7 @@ Track your agenda, upcoming countdowns and daily habits, weekly focus/playtime r
 
 <p align="center">
   <img src="docs/media/mochidock-countdowns.webp" alt="Countdowns and daily habit chips" width="660"><br>
-  <sub><b>Countdowns &amp; habits</b></sub>
+  <sub><b>Countdowns and habits</b></sub>
 </p>
 
 <p align="center">
@@ -161,40 +184,14 @@ Track your agenda, upcoming countdowns and daily habits, weekly focus/playtime r
   <sub><b>AI usage</b></sub>
 </p>
 
-### Notifications & focus
-
-- **Multi-source inbox:** WhatsApp (multi-account with short aliases, quick replies & emoji reactions), Email (Gmail/IMAP app-password, Outlook Classic, Mailspring, one-click verification code copy), Discord, and all or selected Windows app notifications on the **Apps** card.
-- **Stay in control:** Color emoji support in the compact capsule, clear selection ring when multiple messages are queued, **Mute** per source (silences popups/sounds while keeping incoming messages stored in their tabs so you can review them later), 1h/8h **Snooze**, **Quiet hours**, and **Quiet while gaming** with allow-listed contacts.
-
-<p align="center">
-  <img src="docs/media/mochidock-notifications.webp" alt="Compact pill notification expanding on hover" width="660"><br>
-  <sub><b>Notifications</b></sub>
-</p>
-
 <p align="center">
   <img src="docs/media/mochidock-focus.webp" alt="Focus timer card" width="660"><br>
   <sub><b>Focus timer</b></sub>
 </p>
 
----
-
-## Themes, mascots and quick settings
-
-Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night` (storm-night indigo), `Matcha` (warm oat and green), and `Penguin` (deep arctic charcoal with amber accents) in the dock's **Quick Settings** or searchable 6-group **Settings** window. Pair any theme with **Auto**, grey **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro** (electric black cat), **Shiro** (white cat), **Pengu** (penguin), **Usagi** (bunny), **Shiba** (Shiba Inu), or **Kuma** (bear), toggle the mouth separately for Kuro, Shiro, Pengu, Usagi, Shiba, and Kuma, and pick your status badge style (**3D charm**, **Speech bubble**, **3D sticker**, or **Off**). Turn on the **Desktop companion** to keep a draggable mascot on the desktop with speech bubbles for reminders and alerts.
-
 <p align="center">
-  <img src="docs/media/mochidock-themes.webp" alt="Switching between Default, Hojicha, Matcha, Kuro Night, and Penguin themes in MochiDock Quick Settings" width="660"><br>
-  <sub><b>Theme switching in Quick Settings (5 themes)</b></sub>
-</p>
-
-<p align="center">
-  <img src="docs/media/mochidock-mascots.webp" alt="Switching between all nine mascots in Quick Settings with spin transition" width="660"><br>
-  <sub><b>Mascot switching &amp; spin (9 mascots)</b></sub>
-</p>
-
-<p align="center">
-  <img src="docs/media/mochidock-auto-hide.webp" alt="Auto-hide dock revealing from the top edge" width="660"><br>
-  <sub><b>Auto-hide</b></sub>
+  <img src="docs/media/mochidock-audio-switch.webp" alt="The audio output chip on the MochiDock Media card" width="660"><br>
+  <sub><b>Audio output</b></sub>
 </p>
 
 <p align="center">
@@ -203,13 +200,29 @@ Switch between `Default` (dark), `Hojicha` (warm roasted-tea brown), `Kuro Night
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-popup.webp" alt="Mochi-themed pop-up anchored below the dock" width="660"><br>
-  <sub><b>Themed pop-ups</b></sub>
+  <img src="docs/media/mochidock-auto-hide.webp" alt="Auto-hide dock revealing from the top edge" width="660"><br>
+  <sub><b>Auto-hide</b></sub>
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-settings.webp" alt="Searchable 6-group MochiDock Settings window" width="660"><br>
+  <img src="docs/media/mochidock-settings.webp" alt="The searchable MochiDock Settings window" width="660"><br>
   <sub><b>Settings window</b></sub>
+</p>
+
+</details>
+
+---
+
+## Themes and mascots
+
+Five themes: `Default` (dark), `Hojicha` (roasted-tea brown), `Kuro Night` (storm indigo), `Matcha` (oat and green) and `Penguin` (arctic charcoal with amber). Pair any of them with gray **Mochi**, **Matcha Mochi**, **Hojicha Mochi**, **Kuro** (electric black cat), **Shiro** (white cat), **Pengu** (penguin), **Usagi** (bunny), **Shiba** (Shiba Inu) or **Kuma** (bear). The optional **Desktop companion** is a mascot you can drag anywhere on the desktop.
+
+<p align="center">
+  <img src="docs/media/mochidock-themes.webp" alt="Switching between Default, Hojicha, Matcha, Kuro Night, and Penguin themes in MochiDock Quick Settings" width="660">
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-mascots.webp" alt="Switching between all nine mascots in Quick Settings with spin transition" width="660">
 </p>
 
 ![All nine mascots (Mochi, Matcha Mochi, Hojicha Mochi, Kuro, Shiro, Pengu, Usagi, Shiba and Kuma) on the five theme grounds (Default, Hojicha, Kuro Night, Penguin and Matcha), each with its Idle, Music and Angry faces](docs/images/mascots-on-themes.png)
@@ -261,36 +274,37 @@ The compact media capsule in `Default`, `Matcha`, and `Kuro Night`:
 
 ## All features
 
-A new install starts focused: **Media**, **Stats**, and **Weather** tabs, plus desktop notifications and gaming mode. Switch anything else on from the tray icon or the gear button (**Settings > Tabs & Modules**, or use the sidebar search box to jump straight to any setting).
+A new install starts with the **Media**, **Stats** and **Weather** tabs, desktop notifications and gaming mode. Turn on anything else in **Settings > Tabs & Modules**, opened from the tray icon or the gear button. The search box in Settings finds any setting.
 
-| Feature | What it does | New install | Where to switch it |
+| Feature | What it does | New install | Where in Settings |
 | --- | --- | --- | --- |
-| **Media & lyrics** | Playback controls (Spotify, YouTube Music, browsers), seekable timeline, per-app volume mixer, selectable audio output cycling (`Ctrl+Alt+A`), and LRCLIB synced lyrics with Japanese, Korean, and Chinese readings. | On | Always shown; lyrics & cycle devices in Music & Lyrics |
-| **Stats** | CPU (per-core bars), GPU, memory, drives, network, top processes, 24 h history, and Battery & Power page. | On | Tabs & Modules |
-| **Weather** | Current conditions, UV index and air quality, hourly and 3-day outlook, capsule badge, and rain-soon notices. | On | Tabs & Modules; city in Weather & Prayer |
-| **Gaming mode** | Compact FPS, GPU & CPU usage/temps with separate Orange/Red limits, optional click-through, Floating top offset, playtime/session summary, and `Ctrl+Alt+R` resolution toggle. | On | Gaming; resolutions in Display; temp limits in Hardware & Power |
-| **Notifications** | Compact pill notices that expand on hover; selection ring when several wait; per-source Mute keeps messages quietly stored in tabs; Apps card for all or selected Windows apps. | Email & Discord on, WhatsApp off, other apps none | Notifications, Email, WhatsApp |
-| **WhatsApp** | Multi-account messages, aliases, multi-line (`Shift+Enter`) & multi-reply flow, reactions, and read-sync via local or shared GOWA engine (starts nothing until enabled). | Off | WhatsApp |
-| **Email** | IMAP accounts (Gmail, Yahoo, iCloud with app password), Outlook Classic, Mailspring; verification code copy. | Ready, add an account | Email |
-| **Prayer times & fasting** | Location-aware Aladhan schedule, schematic timeline with active prayer & Dhuha period glow, qibla bearing, offline moon phase, Tone/Silent reminders, plus Ramadan & qadha fasting tracker with an iftar and imsak countdown and an optional prayer log. | Off | Tabs & Modules, or Weather & Prayer |
-| **Today & calendar** | Month calendar, up to 10 named, color-coded Google Calendar / `.ics` links (Work, Personal & more; [setup guide](docs/USER_GUIDE.md#connecting-google-calendar)), automatic & right-click mascot schedule badges (`Meeting`, `Eating`, `Gym`, `Working` with 45 min Coffee breaks), a next 7 days list, search, tasks with notes and checklists, inline edit, typed dates ("Dentist 28 Dec 10:00"), repeats ("Gym every Monday 19:00", "every 2 weeks", "until 30 June"), undo, snooze/reschedule & reminders, an optional second clock, **Done** and **+10 min** on task reminders, optional Japan/Indonesia holidays. | Off | Tabs & Modules; links & holidays in Calendar |
-| **Countdowns & habits** | Upcoming all-day event, holiday, and birthday countdowns paired with daily tickable habit chips, streaks and a month history, and an optional evening reminder. | Off | Tabs & Modules |
-| **Week in review** | Weekly summary of focus minutes, tasks, and game playtime compared against the previous week. | Off | Tabs & Modules |
-| **Mascot room** | Interactive mascot room with petting, care streaks, today's mood breakdown, and unlockable accessories. | Off | Tabs & Modules |
-| **Games tab** | Game launcher, playtime chart, and average FPS history. | Off | Tabs & Modules; Gaming |
-| **FX rates** | Three currency pairs from 25 currencies (defaults USD/JPY, USD/IDR, JPY/IDR) with trajectory chart a converter ("5000 yen"), and a notice at a rate you choose, no API key required. | Off | Tabs & Modules |
-| **AI usage** | Remaining quota tracking (with fractional % precision) for Claude, Codex, Antigravity, Cursor, Gemini, and GitHub Copilot, with a 30-day usage history chart and an optional low-usage alert. | Off | Tabs & Modules; providers in AI Usage |
-| **Taskbar readouts** | Custom Left/Right blocks beside the tray (CPU, GPU, memory, disk, network, prayer, weather, batteries) with themed hover cards & block menus. | Off | Taskbar |
-| **Wireless device batteries** | Mouse, keyboard, and headset levels on the Battery page and taskbar readout. | Off | Hardware & Power, Taskbar |
-| **Command box** | One shortcut (`Ctrl+Alt+T`) for a timer ("tea 4 min"), a task ("Dentist tomorrow 10:00"), an amount ("5000 yen"), a calculation, units ("5 miles in km"), dates, the microphone, keeping the PC awake ("awake 2h"), pausing the music later ("music off in 30 min"), a named pinned text, a game or a setting, from any app. | Off | Shortcuts |
-| **Microphone, screen text and color shortcuts** | Mute the microphone from any app (`Ctrl+Alt+M`), with a small capsule icon while it is muted; drag a box over anything on the screen to copy its text (`Ctrl+Alt+C`), read on this PC; pick the color of any pixel (`Ctrl+Alt+P`). | Off | Shortcuts |
-| **Window-size shortcuts** | Global hotkeys to resize/center the foreground window (`Ctrl+Alt+1–4`) or swap width/height (`Ctrl+Alt+F`). | Off | Gaming & Display |
-| **Focus, File shelf, Clipboard, Script, Downloads** | Focus timer with your own lengths, for a task if you like, and quick timers ("tea 4 min"); Wi-Fi Phone Drop shelf for files and text, in both directions, opened with a QR code; clipboard history with search, filters and a paste shortcut (`Ctrl+Alt+V`), and optionally copied images with **Copy text**, and text from anywhere on the screen; teleprompter (`Alt+Shift+S`); media downloader (`yt-dlp` + `ffmpeg`). Messages, emails and copied texts have **Add as task**. | Off | Tabs & Modules |
-| **Mascots & badges** | 9 characters, per-mascot mouth toggles, 4 status badge styles with live preview, an optional floating Desktop Companion, and mood triggers ([mood guide](docs/USER_GUIDE.md#mochis-faces)). | On (companion off) | Mascot |
-| **Dock visibility & Privacy Screen** | Visibility modes (`Always`, `Minimal dot`, `Auto-hide`, `Auto-hide when maximized`, `Mascot only` with companion speech bubbles), `Left / Center / Right` presets + header drag, and a privacy screen (`Ctrl+Alt+L`) that blacks out every monitor and shows a dim clock, music, weather and your day on the main one. | Always, hotkey on | Appearance & Dock, General, Quick settings |
-| **Updates** | Checks GitHub Releases (4-hour interval & manual check chip), persistent subtle `↑` dot + expandable banner with release highlights until dismissed, SHA-256 verified silent setup + relaunch, and a **What's New** banner after updating, and a searchable **What's New** page with the changes of every version. | Check on | Quick settings chip; Updates & Data |
+| **Media & lyrics** | Playback controls, seekable timeline, volume for each app, audio output switch (`Ctrl+Alt+A`), synced lyrics with readings. | On | Music & Lyrics |
+| **Stats** | CPU, GPU, memory, drives, network, processes, 24-hour history, power and batteries. | On | Tabs & Modules; Hardware & Power |
+| **Weather** | Current conditions, UV index and air quality, hourly and 3-day forecast, a notice before rain. | On | Weather & Prayer |
+| **Gaming mode** | FPS, GPU and CPU in the capsule, click-through, session summary, playtime, `Ctrl+Alt+R` to switch the resolution. | On | Gaming; Display; Hardware & Power for the temperature limits |
+| **Notifications** | Small notices that open on hover, from email, Discord, WhatsApp and the Windows apps you choose. Mute, snooze, quiet hours. | Email and Discord on, others off | Notifications; Discord & Other Apps |
+| **WhatsApp** | Several accounts, replies, reactions, read sync. Starts nothing until you turn it on. | Off | WhatsApp |
+| **Email** | Gmail, Yahoo, iCloud and other IMAP accounts, Outlook Classic, Mailspring. Copies sign-in codes. | Ready, add an account | Email |
+| **Today** | Month calendar, up to 10 calendar links ([setup](docs/USER_GUIDE.md#connecting-google-calendar)), tasks with dates, repeats, notes and checklists, reminders, search, a second clock, Japan and Indonesia holidays. | Off | Tabs & Modules; Calendar |
+| **Countdowns & habits** | Days left until events, holidays and birthdays; daily habits with streaks and a month history. | Off | Tabs & Modules |
+| **Prayer times & fasting** | Times for your city, qibla, moon phase, reminders, Ramadan and qadha tracker, optional prayer log. | Off | Weather & Prayer |
+| **Focus** | Focus timer with your own lengths, for a task if you like, and quick timers ("tea 4 min"). | Off | Tabs & Modules |
+| **Clipboard** | History with search, named pins and optional images, copying text out of pictures, a paste shortcut. | Off | Tabs & Modules; Shortcuts |
+| **File shelf & Phone Drop** | A temporary shelf for files, and files and text to and from your phone over Wi-Fi. | Off | Tabs & Modules |
+| **Controls** | Wi-Fi, Bluetooth, hotspot, microphone and dark mode switches, volume, display brightness with presets, keep awake, a music sleep timer. | Off | Tabs & Modules |
+| **FX rates** | Three pairs from 25 currencies, charts, a converter ("5000 yen"), a notice at a rate you choose. | Off | Tabs & Modules |
+| **AI usage** | What is left of your Claude, Codex, Antigravity, Cursor, Gemini and GitHub Copilot limits, with history. | Off | AI Usage |
+| **Games** | Launcher, playtime and average FPS history. | Off | Tabs & Modules; Gaming |
+| **Week & Room** | A weekly summary, and a room for your mascot with care streaks and accessories. | Off | Tabs & Modules |
+| **Script & Downloads** | A teleprompter (`Alt+Shift+S`) and a media downloader (`yt-dlp`). | Off | Tabs & Modules |
+| **Command box** | `Ctrl+Alt+T` from any app: timers, tasks, amounts, sums, units, dates, games, settings ([everything it reads](docs/USER_GUIDE.md#command-box)). | Off | Shortcuts |
+| **More shortcuts** | Mute the microphone (`Ctrl+Alt+M`), copy text from the screen (`Ctrl+Alt+C`), pick a color (`Ctrl+Alt+P`), window sizes (`Ctrl+Alt+1–4`, `F` to flip). | Off | Shortcuts |
+| **Taskbar readouts** | Blocks you choose, order and style beside the tray or on the left edge. | Off | Taskbar |
+| **Privacy screen** | `Ctrl+Alt+L`, in three sizes, with an optional PIN. | Shortcut on | Privacy |
+| **Dock** | Always visible, minimal dot, auto-hide, or mascot only; left, center or right. | Always visible | Theme & Dock |
+| **Updates & backup** | Checks GitHub every 4 hours and installs when you say so. Export and import of your settings and tasks, and daily copies. | Check on | Updates & Data; What's New |
 
-Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).
+Every tab and setting in detail: [User guide](docs/USER_GUIDE.md).
 
 ## Requirements
 
@@ -305,7 +319,7 @@ Full per-tab and per-setting reference: [User guide](docs/USER_GUIDE.md).
 ## Install
 
 1. Download `MochiDock-Setup-<version>.exe` from [GitHub Releases](https://github.com/sleepisfun17/MochiDock/releases) and run it (self-contained; no separate .NET runtime required).
-2. Because the installer is an **unsigned beta**, Windows SmartScreen may warn — choose **More info → Run anyway**.
+2. The installer is not code-signed, so Windows SmartScreen may warn: choose **More info → Run anyway**.
 3. MochiDock requires **Administrator privileges** for ETW FPS capture, so UAC prompts on manual launch; enabling **Start with Windows** uses an elevated interactive logon task to launch without a prompt.
 
 **Updating & uninstalling:** Installed copies update in-app via the version chip in Quick Settings, the tray menu, or **Settings > Updates & Data** (SHA-256 verified before running silently). Uninstalling via **Windows Settings > Apps** asks whether to keep settings/data, always deletes DPAPI-encrypted secrets, and reminds you to revoke any email app password at your provider. See [updating and uninstalling](docs/USER_GUIDE.md#updating-and-uninstalling).
@@ -329,9 +343,28 @@ Build the installer (Inno Setup 6 required; outputs `installer\Output\MochiDock-
 
 ## Data and privacy
 
-- **Storage:** Settings and tasks live in `%AppData%\MochiDock`. Caches, logs, and local WhatsApp (GOWA) session data live in `%LocalAppData%\MochiDock`. Phone drop and shared GOWA servers use unencrypted local-network HTTP.
-- **Updates:** Automatic/manual update checks only query this repository's GitHub Releases API and verify downloads against GitHub's SHA-256 digest before execution.
-- **Credentials:** Mail app passwords, shared GOWA server tokens, and Google Calendar links are encrypted for your Windows user with Windows DPAPI in `%LocalAppData%\MochiDock` — never in `settings.json`, exports, or logs (the shared GOWA read-sync webhook token lives in local `settings.json` and is excluded from exports). Removing an email account or uninstalling MochiDock verifies deletion of its saved credential; Clipboard collection is opt-in and only listens while its tab is enabled.
+MochiDock has no account of its own and sends no usage statistics.
+
+**On your PC**
+
+- Settings and tasks are plain files in `%AppData%\MochiDock`; caches, logs and the WhatsApp session are in `%LocalAppData%\MochiDock`. A message you turn into a task is saved with that task, unencrypted.
+- Mail app passwords, calendar links, the WhatsApp server login and saved pinned texts are encrypted for your Windows user (DPAPI). Passwords, keys, calendar links and the privacy screen PIN are never in an exported file.
+- Clipboard history is collected only while its tab is on. Text in pictures and on the screen is read on this PC.
+- Phone Drop, and a WhatsApp server you share between PCs over plain `http://`, are not encrypted on your network.
+
+**Online services, each used only while its feature is on**
+
+| Service | Gets | For |
+| --- | --- | --- |
+| Open-Meteo, OpenStreetMap, wttr.in as a fallback | Your city or its coordinates | Weather, finding a city |
+| Aladhan | Your city's coordinates | Prayer times |
+| LRCLIB | Song title, artist, album and length | Lyrics |
+| Yahoo Finance, ExchangeRate-API, currency-api | The currencies you chose | Exchange rates |
+| Anthropic, OpenAI, Google, Cursor, GitHub | The sign-in their own tools keep on this PC | AI usage |
+| Your mail servers, calendar links, WhatsApp | Your sign-in or link | Email, Today, WhatsApp |
+| PUBG | Your own API key and player name | Match stats |
+| GitHub | A plain download request | Updates, holiday dates, `yt-dlp`, the WhatsApp engine |
+| Microsoft's connection test, and the ping address you can change | A plain request | "Internet connection lost" and ping |
 
 ## Issues and ideas
 
@@ -343,10 +376,10 @@ The idea for MochiDock came from [coucou](https://github.com/Louis-CFM/coucou), 
 
 MochiDock is an independent project and is not affiliated with or endorsed by any third-party service or product trademarked above.
 
-## Documentation and licence
+## Documentation and license
 
 - [User guide](docs/USER_GUIDE.md): every tab, notification rule, and WhatsApp/Email/Calendar setup.
 - [Developer documentation](docs/README.md): project layout, render harnesses, feature verification status, and human checklist.
 - [Changelog](CHANGELOG.md) and known limitations.
-- [MIT licence](LICENSE).
+- [MIT license](LICENSE).
 - [Third-party notices](THIRD-PARTY-NOTICES.txt).
