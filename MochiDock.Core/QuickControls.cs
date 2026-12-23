@@ -56,6 +56,10 @@ public static class DdcPolicy
     /// <summary>VCP feature codes (MCCS): luminance and contrast.</summary>
     public const byte BrightnessCode = 0x10;
     public const byte ContrastCode = 0x12;
+    /// <summary>VCP power mode (MCCS) with its values for on and off. Off (4) is the state the monitor can leave on a command; 5 is not.</summary>
+    public const byte PowerCode = 0xD6;
+    public const uint PowerOn = 1;
+    public const uint PowerOff = 4;
 
     /// <summary>The raw value as a whole percent of the monitor's maximum. A monitor reporting no range (max 0) is not usable: null.</summary>
     public static int? ToPercent(uint current, uint max)

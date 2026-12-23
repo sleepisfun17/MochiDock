@@ -426,6 +426,8 @@ public partial class MainWindow : Window
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
 
         _viewModel.PrivacyScreenRequested += () => _privacyScreen.Activate(_viewModel);
+        _viewModel.OtherDisplaysTest = _privacyScreen.TestOtherDisplaysAsync;
+        _privacyScreen.RestoreDisplaysLeftOver();
         _privacyScreen.ActiveChanged += _ => PolicyTick(this, EventArgs.Empty);
 
         try

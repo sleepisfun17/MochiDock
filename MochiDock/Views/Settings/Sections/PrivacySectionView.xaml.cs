@@ -46,7 +46,45 @@ public partial class PrivacySectionView : SettingsSectionBase
             PrivacyRow.Validation = ViewModel.PrivacyScreenHotkeyProblem;
 
             UpdatePinStatus();
+
+            var others = OtherDisplays.ParseMode(s.PrivacyScreenOtherDisplays);
+            if (_shownOthers != others) ShowOtherDisplays(others);
         }
+    }
+
+    private OtherDisplaysMode? _shownOthers;
+
+    internal void ShowOtherDisplays(OtherDisplaysMode mode)
+    {
+        _shownOthers = mode;
+        OtherDisplaysCombo.SelectedItem = OtherDisplaysCombo.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == mode.ToString());
+        OtherDisplaysTestButton.Visibility = mode == OtherDisplaysMode.Black ? Visibility.Collapsed : Visibility.Visible;
+        OtherDisplaysStatusText.Visibility = OtherDisplaysTestButton.Visibility;
+        OtherDisplaysStatusText.Text = mode == OtherDisplaysMode.Off
+            ? "Test this first. Some monitors move your windows when they switch off, or need their power button to come back."
+            : "Lowers the monitor's own brightness and puts it back when you unlock.";
+    }
+
+    private void OtherDisplays_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (OtherDisplaysCombo.SelectedItem is not ComboBoxItem { Tag: string mode }) return;
+        ViewModel.UpdateSettings(x => x.PrivacyScreenOtherDisplays = mode);
+        ShowOtherDisplays(OtherDisplays.ParseMode(mode));
+    }
+
+    private async void OtherDisplaysTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.OtherDisplaysTest is not { } test || _shownOthers is not { } mode) return;
+        OtherDisplaysTestButton.IsEnabled = OtherDisplaysCombo.IsEnabled = false;
+        OtherDisplaysStatusText.Text = "Testing…";
+        try { OtherDisplaysStatusText.Text = await test(mode); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("PrivacyScreen", ex);
+            OtherDisplaysStatusText.Text = "The test did not work. Details are in the log.";
+        }
+        finally { OtherDisplaysTestButton.IsEnabled = OtherDisplaysCombo.IsEnabled = true; }
     }
 
     private void UpdatePinStatus()

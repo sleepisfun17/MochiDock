@@ -38,6 +38,19 @@
                         <TextBlock x:Name="PrivacyPinStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Margin="0,5,0,0"/>
                     </StackPanel>
                 </s:SettingRow>
+                <s:SettingRow x:Name="OtherDisplaysRow" Label="Other displays" Description="What the displays besides the main one do while the privacy screen is up. They are always covered in black.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="OtherDisplaysTestButton" Style="{StaticResource ActionButton}" Content="Test for 5 seconds" Click="OtherDisplaysTest_Click" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="OtherDisplaysCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" SelectionChanged="OtherDisplays_Changed" AutomationProperties.Name="Other displays while the privacy screen is up">
+                                <ComboBoxItem Content="Black" Tag="Black"/>
+                                <ComboBoxItem Content="Black and dimmed" Tag="Dim"/>
+                                <ComboBoxItem Content="Turn off" Tag="Off"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock x:Name="OtherDisplaysStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" TextAlignment="Right" MaxWidth="330" HorizontalAlignment="Right" Margin="0,5,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow Label="Try the privacy screen" Description="Cover all monitors with the privacy screen right away.">
                     <Button Style="{StaticResource ActionButton}" Content="Activate now" Click="ActivatePrivacy_Click" Margin="0"/>
                 </s:SettingRow>

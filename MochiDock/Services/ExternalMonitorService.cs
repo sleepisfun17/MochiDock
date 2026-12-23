@@ -150,7 +150,7 @@ public sealed class ExternalMonitorService : IDisposable
         }
     }
 
-    private static class NativeMethods
+    internal static class NativeMethods
     {
         [StructLayout(LayoutKind.Sequential)]
         public struct Rect { public int Left, Top, Right, Bottom; }

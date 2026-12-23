@@ -4,6 +4,17 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-24
+
+### Added
+
+- **The other displays can go dark for real while the privacy screen is up.** Settings > Privacy > Other displays: Black (as before), Black and dimmed, which also lowers the monitor's own brightness, or Turn off. Everything comes back when you unlock, and after a crash at the next start. A Test button tries it for five seconds and says what your monitors did. The monitor needs DDC/CI, like the brightness slider in Controls; one that cannot do it just stays black.
+
+### Fixed
+
+- A display that is plugged in, or comes back, while the privacy screen is up is covered too.
+- The button on the Email card says "Open in Gmail" again instead of only "Gmail".
+
 ## [0.27.1] - 2026-12-23
 
 ### Fixed

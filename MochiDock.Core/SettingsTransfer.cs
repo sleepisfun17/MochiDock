@@ -33,7 +33,7 @@ public static class SettingsTransfer
         "TargetMonitor", "TopMargin", "GamingTopOffset", "IslandHorizontalRatio", "PreferredGamingResolution",
         "PrayerAudioWavPath", "DownloadDirectory", "GowaPort", "WebhookPort", "EnableDashboardPipe",
         "PowerComponents", "HiddenDeviceBatteryKeys", "AudioCycleDeviceIds", "CompanionLeft", "CompanionTop",
-        "TaskbarMonitor", "TaskbarOffsetPx", "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
+        "PrivacyScreenOtherDisplays", "TaskbarMonitor", "TaskbarOffsetPx", "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
     ];
 
     /// <summary>Everything another PC's export never changes here.</summary>

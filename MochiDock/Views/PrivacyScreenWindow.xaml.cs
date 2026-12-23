@@ -32,7 +32,7 @@ public partial class PrivacyScreenWindow : Window
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-    private readonly MonitorRect _bounds;
+    private MonitorRect _bounds;
     private readonly bool _hasPin;
     private readonly Action _onWakeRequested;
     private readonly Func<string, bool> _verifyPin;
@@ -111,12 +111,19 @@ public partial class PrivacyScreenWindow : Window
         SetWindowPos(hwnd, HWND_TOPMOST, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height, SWP_SHOWWINDOW);
     }
 
+    /// <summary>Covers <paramref name="bounds"/>, also when Windows has moved the window because a display went away or came back.</summary>
+    public void Cover(MonitorRect bounds)
+    {
+        _bounds = bounds;
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+            SetWindowPos(hwnd, HWND_TOPMOST, bounds.Left, bounds.Top, bounds.Width, bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
-        IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero)
-            SetWindowPos(hwnd, HWND_TOPMOST, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        Cover(_bounds);
     }
 
     private void ApplyPinDrift()

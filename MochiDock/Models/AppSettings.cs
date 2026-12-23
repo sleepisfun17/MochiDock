@@ -199,6 +199,8 @@ public class AppSettings
     public bool PrivacyScreenPureBlack { get; set; } = false;
     public string PrivacyScreenPinHash { get; set; } = "";
     public string PrivacyScreenSize { get; set; } = "Medium";
+    /// <summary>What the displays other than the main one do while the privacy screen is up: Black, Dim or Off.</summary>
+    public string PrivacyScreenOtherDisplays { get; set; } = "Black";
     public string PrivacyScreenNotificationDetail { get; set; } = "CountsOnly";
     public bool PrivacyScreenShowWhatsApp { get; set; } = true;
     public bool PrivacyScreenShowEmail { get; set; } = true;
@@ -622,6 +624,7 @@ public class AppSettings
         PrivacyScreenHotkey = string.IsNullOrWhiteSpace(PrivacyScreenHotkey) ? MochiDock.Core.PrivacyScreenPolicy.DefaultHotkey : PrivacyScreenHotkey;
         PrivacyScreenPinHash ??= "";
         PrivacyScreenSize = MochiDock.Core.PrivacyScreenPolicy.NormalizeSize(PrivacyScreenSize);
+        PrivacyScreenOtherDisplays = MochiDock.Core.OtherDisplays.NormalizeMode(PrivacyScreenOtherDisplays);
         PrivacyScreenNotificationDetail = MochiDock.Core.PrivacyScreenPolicy.NormalizeNotificationDetail(PrivacyScreenNotificationDetail);
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
         QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.CommandInput.DefaultHotkey : QuickAddTaskHotkey;

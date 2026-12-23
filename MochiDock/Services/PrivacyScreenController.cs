@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using MochiDock.Core;
 using MochiDock.ViewModels;
 using MochiDock.Views;
@@ -12,6 +13,8 @@ public sealed class PrivacyScreenController : IDisposable
     private readonly List<PrivacyScreenWindow> _windows = new();
     private PrivacyScreenWindow? _primaryWindow;
     private bool _hasPin;
+    private Func<MonitorRect, bool, PrivacyScreenWindow>? _newWindow;
+    private readonly OtherDisplaysService _otherDisplays = new();
 
     public bool IsActive => _windows.Count > 0;
     public event Action<bool>? ActiveChanged;
@@ -40,16 +43,10 @@ public sealed class PrivacyScreenController : IDisposable
         var monitors = MultiMonitorHelper.GetAllMonitors();
         if (monitors.Count == 0) return;
 
-        bool anyPrimary = monitors.Any(m => m.IsPrimary);
         var attempts = new PinAttempts();
 
-        for (int i = 0; i < monitors.Count; i++)
-        {
-            var m = monitors[i];
-            bool isPrimary = m.IsPrimary || (!anyPrimary && i == 0);
-
-            var win = new PrivacyScreenWindow(
-                bounds: m.Screen.Bounds,
+        _newWindow = (bounds, isPrimary) => new PrivacyScreenWindow(
+                bounds: bounds,
                 isPrimary: isPrimary,
                 pureBlack: settings.PrivacyScreenPureBlack,
                 hasPin: _hasPin,
@@ -66,18 +63,64 @@ public sealed class PrivacyScreenController : IDisposable
                 snapshotProvider: isPrimary && !settings.PrivacyScreenPureBlack ? () => BuildSnapshot(viewModel) : null,
                 pinAttempts: attempts);
 
-            _windows.Add(win);
-            if (isPrimary) _primaryWindow = win;
-        }
-
-        foreach (var win in _windows) win.Show();
+        CoverDisplays(monitors);
+        SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
         _primaryWindow?.Activate();
         ActiveChanged?.Invoke(true);
+        _otherDisplays.Lock(OtherDisplays.ParseMode(settings.PrivacyScreenOtherDisplays));
     }
+
+    /// <summary>One window per display. A display that went away takes its window with it, one that came back or was plugged in gets one.</summary>
+    private void CoverDisplays(IReadOnlyList<MonitorOption> monitors)
+    {
+        if (_newWindow == null || monitors.Count == 0) return;
+        var main = monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors[0];
+        var others = monitors.Where(m => m != main).ToList();
+
+        if (_primaryWindow == null)
+        {
+            _primaryWindow = _newWindow(main.Screen.Bounds, true);
+            _windows.Add(_primaryWindow);
+            _primaryWindow.Show();
+        }
+        else _primaryWindow.Cover(main.Screen.Bounds);
+
+        var black = _windows.Where(w => w != _primaryWindow).ToList();
+        for (int i = 0; i < others.Count; i++)
+        {
+            if (i < black.Count) { black[i].Cover(others[i].Screen.Bounds); continue; }
+            var win = _newWindow(others[i].Screen.Bounds, false);
+            win.ShowActivated = false;   // a display that comes back must not take the keyboard from the PIN box
+            _windows.Add(win);
+            win.Show();
+        }
+        foreach (var extra in black.Skip(others.Count))
+        {
+            _windows.Remove(extra);
+            extra.Close();
+        }
+    }
+
+    private void OnDisplaysChanged(object? sender, EventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!IsActive) return;
+            try { CoverDisplays(MultiMonitorHelper.GetAllMonitors()); }
+            catch (Exception ex) { AppLog.Warn("PrivacyScreen", ex); }
+        });
+
+    /// <summary>For the Test button in Settings.</summary>
+    public Task<string> TestOtherDisplaysAsync(OtherDisplaysMode mode) => _otherDisplays.TestAsync(mode);
+
+    /// <summary>Puts back displays a crash left dimmed or off.</summary>
+    public void RestoreDisplaysLeftOver() => _otherDisplays.RestoreLeftOver();
 
     public void Dismiss()
     {
         if (_windows.Count == 0) return;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
+        _otherDisplays.Unlock();
+        _newWindow = null;
         var copy = _windows.ToArray();
         _windows.Clear();
         _primaryWindow = null;
@@ -90,7 +133,11 @@ public sealed class PrivacyScreenController : IDisposable
         ActiveChanged?.Invoke(false);
     }
 
-    public void Dispose() => Dismiss();
+    public void Dispose()
+    {
+        Dismiss();
+        _otherDisplays.Dispose();
+    }
 
     private static PrivacyScreenSnapshot BuildSnapshot(MainViewModel vm)
     {

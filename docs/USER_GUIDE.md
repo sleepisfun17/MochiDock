@@ -215,6 +215,16 @@ Ctrl+Alt+L turns every display black without locking Windows. The main one shows
 
 Portrait and squarer displays keep one column with the short version. Settings > Privacy > Privacy screen look decides what is shown, and Pure black shows nothing at all. The parts move now and then to protect OLED displays.
 
+The other displays are plain black. An LCD still glows a little then, so Settings > Privacy > Other displays can do more:
+
+| Choice | What the other displays do |
+|---|---|
+| Black | Show black and stay on. |
+| Black and dimmed | Also go to their lowest brightness, and back to yours when you unlock. |
+| Turn off | Switch off, and on again when you unlock. |
+
+Press **Test for 5 seconds** before you use Turn off. With some monitors Windows acts as if the cable was pulled and moves your windows to the main display, and some need their power button to come back; use Black and dimmed there. Both need DDC/CI, a setting in the monitor's own menu, the same as the brightness slider in the Controls tab. A display that cannot switch off is dimmed, and one that cannot do either, such as a laptop's own screen, stays black.
+
 With a PIN, five wrong tries start a wait of 30 seconds, which doubles with every further wrong one. The privacy screen keeps people from reading your screen; to protect the PC itself, lock Windows with Win+L.
 
 ## Gaming mode

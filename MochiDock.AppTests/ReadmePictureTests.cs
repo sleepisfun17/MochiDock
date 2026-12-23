@@ -141,6 +141,7 @@ public sealed class ReadmePictureTests(WpfFixture wpf)
         var lunch = new EmailNotification { Sender = "Ana", Subject = "Lunch on Friday?", BodyPreview = "The new place near the station has a table at 12:30. Shall I book it?", ClientSource = "Gmail", ReceivedTime = DateTime.Today.AddHours(9.2) };
         var card = new EmailCardView { DataContext = new { ShowTodayTab = true, Email = new { Current = code, CanMarkCurrentRead = true, Messages = new[] { code, lunch } } } };
         SaveCard(card, 370, "email");
+        Assert.Contains(CardPicture.Descendants(card).OfType<TextBlock>(), t => t.Text == "Open in Gmail");
     });
 
     [Fact]

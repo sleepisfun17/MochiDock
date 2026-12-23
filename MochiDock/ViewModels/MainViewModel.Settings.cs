@@ -129,6 +129,9 @@ public partial class MainViewModel
     public event Action? PrivacyScreenRequested;
     public void RequestPrivacyScreen() => PrivacyScreenRequested?.Invoke();
 
+    /// <summary>Set by the main window: dims or switches off the other displays for a few seconds and says what happened.</summary>
+    public Func<OtherDisplaysMode, Task<string>>? OtherDisplaysTest { get; set; }
+
     public Func<((int Width, int Height)? Current, (int Width, int Height)? Native, (int Width, int Height)? Gaming)>? ResolutionTargetsProvider { get; set; }
     public event Action? ResolutionChanged;
     public void NotifyResolutionChanged() => ResolutionChanged?.Invoke();
