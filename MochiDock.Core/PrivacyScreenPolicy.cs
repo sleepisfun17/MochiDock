@@ -87,12 +87,8 @@ public static class PrivacyScreenPolicy
 
     public static string NormalizeSize(string? value) => ParseSize(value).ToString();
 
-    public static PrivacyScreenScaleMetrics MetricsFor(PrivacyScreenSize size) => size switch
-    {
-        PrivacyScreenSize.Small => new(48, 41, 34, 12, 11.5, 280, 11.5, 10, 11),
-        PrivacyScreenSize.Large => new(82, 70, 58, 15.5, 14, 410, 13.5, 12, 12.5),
-        _ => new(64, 55, 44, 13.5, 12.5, 340, 12.5, 11, 11.5),
-    };
+    /// <summary>Sizes on the privacy screen's stage. The size setting enlarges the whole stage (<see cref="PrivacyScreenLayout.Factor"/>), not single parts.</summary>
+    public static PrivacyScreenScaleMetrics Metrics { get; } = new(64, 55, 44, 13.5, 12.5, 340, 12.5, 11, 11.5);
 
     public static PrivacyScreenNotificationDetail ParseNotificationDetail(string? value)
     {

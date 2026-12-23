@@ -70,6 +70,53 @@ public class SettingsTransferTests
         Assert.Equal("Milk", (string?)parsedTasks![0]!["Title"]);
     }
 
+    static JsonObject Json(AppSettings settings) => JsonSerializer.SerializeToNode(settings)!.AsObject();
+
+    static AppSettings Imported(string file, AppSettings current, string pcId) =>
+        SettingsTransfer.Merge(SettingsTransfer.Parse(file).Settings, Json(current), SettingsTransfer.ReadThisPc(file, pcId)).Deserialize<AppSettings>()!;
+
+    [Fact]
+    public void TheTaskbarMovesWithAnExportButItsPositionStaysPerPc()
+    {
+        var mine = new AppSettings { TaskbarItemsMigrated = true, TaskbarShowUpload = true, TaskbarFontFamily = "Consolas", TaskbarBlockSpacing = 9,
+            TaskbarBlockOrder = ["Weather", "Network"], TaskbarOffsetPx = 40, TaskbarMonitor = "A", CompanionLeft = 12, RemoteWebhookToken = "secret", PrivacyScreenPinHash = "pin" };
+        string file = SettingsTransfer.BuildExport(Json(mine), new JsonArray(), "pc-1").ToJsonString();
+        Assert.DoesNotContain("secret", file);
+        Assert.DoesNotContain("PrivacyScreenPinHash", file);
+
+        var other = Imported(file, new AppSettings { TaskbarOffsetPx = 7, TaskbarMonitor = "B", PrivacyScreenPinHash = "theirs" }, "pc-2");
+        Assert.True(other.TaskbarShowUpload);
+        Assert.Equal(("Consolas", 9, "Weather"), (other.TaskbarFontFamily, other.TaskbarBlockSpacing, other.TaskbarBlockOrder[0]));
+        Assert.Equal((7, "B", null, "theirs"), (other.TaskbarOffsetPx, other.TaskbarMonitor, other.CompanionLeft, other.PrivacyScreenPinHash));
+
+        // Back on the PC that wrote it, for example after a reset, everything returns but the secrets.
+        var again = Imported(file, new AppSettings(), "pc-1");
+        Assert.Equal((40, "A", (double?)12, ""), (again.TaskbarOffsetPx, again.TaskbarMonitor, again.CompanionLeft, again.PrivacyScreenPinHash));
+        Assert.Null(SettingsTransfer.ReadThisPc(file, ""));
+    }
+
+    /// <summary>A new setting must be exported, or be named as one that is not.</summary>
+    [Fact]
+    public void EverySettingIsExportedUnlessItIsListed()
+    {
+        var settings = Json(new AppSettings());
+        var export = SettingsTransfer.BuildExport(settings, new JsonArray(), "pc");
+        var found = export["settings"]!.AsObject().Concat(export["thisPc"]!["settings"]!.AsObject()).Select(p => p.Key).ToHashSet();
+        Assert.Equal(SettingsTransfer.NeverKeys.Order(), settings.Select(p => p.Key).Where(k => !found.Contains(k)).Order());
+        Assert.All(SettingsTransfer.TaskbarKeys, k => Assert.Contains(k, found));
+    }
+
+    [Fact]
+    public void AnExportWithoutTheTaskbarKeepsTheCurrentOne()
+    {
+        var current = Json(new AppSettings { TaskbarItemsMigrated = true, TaskbarShowDownload = true, TaskbarFontSize = 14 });
+        var merged = SettingsTransfer.Merge(Obj("""{"WeatherCity":"Osaka","TaskbarShowSystem":true}"""), current);
+        Assert.False(merged.ContainsKey("TaskbarShowSystem"));
+        var settings = merged.Deserialize<AppSettings>()!;
+        Assert.True(settings.TaskbarShowDownload && settings.TaskbarItemsMigrated);
+        Assert.Equal(14, settings.TaskbarFontSize);
+    }
+
     [Fact]
     public void PlainSettingsFileIsReadAsSettingsWithoutTasks()
     {

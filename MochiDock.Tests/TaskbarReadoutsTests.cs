@@ -678,46 +678,6 @@ public class TaskbarReadoutsTests
     // ---- settings, migration & local-only keys ----
 
     [Fact]
-    public void TheTaskbarKeysAreLocalOnly()
-    {
-        foreach (var key in new[]
-        {
-            "TaskbarShowCpuLoad", "TaskbarShowCpuTemp", "TaskbarShowGpuLoad", "TaskbarShowGpuTemp",
-            "TaskbarShowMemory", "TaskbarShowDisk", "TaskbarShowUpload", "TaskbarShowDownload",
-            "TaskbarShowPrayer", "TaskbarShowWeatherTemp", "TaskbarShowWeatherWind",
-            "TaskbarBlockOrder", "TaskbarBlockZones", "TaskbarMonitor", "TaskbarPlacement", "TaskbarOffsetPx",
-            "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
-            "TaskbarFontFamily", "TaskbarFontSize", "TaskbarFontBold", "TaskbarBlockSpacing", "TaskbarStableWidth",
-            "TaskbarLabelColor", "TaskbarValueColor", "TaskbarNetworkArrows", "TaskbarNetworkUnit",
-            "TaskbarCompactLabels", "TaskbarRefreshSeconds", "TaskbarBatteryLayout",
-            "TaskbarPrayerDisplay", "TaskbarPrayerApproachMinutes", "TaskbarPrayerElapsedMinutes", "TaskbarWeatherIcon",
-            "ShowDeviceBatteriesOnTaskbar", "ShowDeviceBatteryBackground",
-        })
-            Assert.Contains(key, SettingsTransfer.LocalOnlyKeys);
-
-        var settings = new JsonObject
-        {
-            ["TaskbarShowUpload"] = true,
-            ["TaskbarShowNetwork"] = true,
-            ["TaskbarFontFamily"] = "Consolas",
-            ["CapsuleTheme"] = "Matcha",
-        };
-        var exported = SettingsTransfer.BuildExport(settings, new JsonArray())["settings"] as JsonObject;
-        Assert.False(exported!.ContainsKey("TaskbarShowUpload"));
-        Assert.False(exported.ContainsKey("TaskbarShowNetwork"));
-        Assert.False(exported.ContainsKey("TaskbarFontFamily"));
-        Assert.True(exported.ContainsKey("CapsuleTheme"));
-
-        // An import never switches the readouts on a PC that has them off (and strips legacy keys).
-        var merged = SettingsTransfer.Merge(
-            new JsonObject { ["TaskbarShowUpload"] = true, ["TaskbarShowSystem"] = true },
-            new JsonObject { ["TaskbarShowUpload"] = false, ["TaskbarItemsMigrated"] = true });
-        Assert.False(merged["TaskbarShowUpload"]!.GetValue<bool>());
-        Assert.False(merged.ContainsKey("TaskbarShowSystem"));
-        Assert.False(SettingsTransfer.Merge(new JsonObject { ["TaskbarShowUpload"] = true }, new JsonObject()).ContainsKey("TaskbarShowUpload"));
-    }
-
-    [Fact]
     public void OldSettingsMigrateCoarseTaskbarSwitchesAndDropLegacyKeys()
     {
         var oldJson = """

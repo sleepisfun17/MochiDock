@@ -132,7 +132,10 @@ public partial class DataSectionView : SettingsSectionBase
             string what = tasks == null ? "Settings imported" : $"Settings and {tasks.Count} {(tasks.Count == 1 ? "task" : "tasks")} imported";
             // A success, so a normal note, not the red error line. Passwords live in Windows-protected stores that only open on the
             // PC that saved them, so an export never carries them.
-            ImportRow.Note = what + ". Passwords and the WhatsApp server login stay on the PC that exported them: enter them again in Email and WhatsApp.";
+            ImportRow.Note = what + "."
+                + (import.HasTaskbar ? "" : " This file was made before 0.27.1 and has no taskbar settings, so your taskbar stays as it is.")
+                + (import.FromThisPc ? "" : " This PC keeps its own monitors, positions, ports and folders.")
+                + " Passwords, calendar links and the privacy screen PIN are never in the file: if they are missing here, enter them again.";
         }
         catch (Exception ex)
         {

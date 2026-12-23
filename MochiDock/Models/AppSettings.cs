@@ -14,7 +14,7 @@ public class AppSettings
     public List<MochiDock.Core.PowerComponent> PowerComponents { get; set; } = new();
     public List<string> HiddenDeviceBatteryKeys { get; set; } = new();
     public bool ShowDeviceBatteriesOnTaskbar { get; set; } = true;
-    // The taskbar readout items, order, placement and styling (Settings > Taskbar), off until chosen and kept per PC (SettingsTransfer.LocalOnlyKeys).
+    // The taskbar readout items, order, placement and styling (Settings > Taskbar), off until chosen. Monitor and offsets are kept per PC (SettingsTransfer.ThisPcKeys).
     public bool TaskbarItemsMigrated { get; set; }
     public bool TaskbarShowCpuLoad { get; set; }
     public bool TaskbarShowCpuTemp { get; set; }

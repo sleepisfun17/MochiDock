@@ -157,8 +157,7 @@ public partial class MainViewModel
 
         if (effects.HasFlag(SettingsApply.Theme)) ApplyCapsuleTheme(_settings.CapsuleTheme);
         if (effects.HasFlag(SettingsApply.OutlookFolders)) ApplyOutlookFolders(_settings.OutlookTrackedFolders ?? new());
-        if (effects.HasFlag(SettingsApply.MailFilter) && (_mailService as CompositeMailService)?.Find<OutlookMailService>() is { } outlook) outlook.FilterAds = _settings.FilterAds;
-        if (effects.HasFlag(SettingsApply.MailFilter) && ImapMail is { } imapFilter) imapFilter.FilterAds = _settings.FilterAds;
+        if (effects.HasFlag(SettingsApply.MailFilter)) ApplyMailFilter();
         if (effects.HasFlag(SettingsApply.MailAccounts)) ImapMail?.Configure(_settings.ImapAccounts);
         if (effects.HasFlag(SettingsApply.Reminders)) ApplyReminderSettings();
         ApplyAutoQuietSettings();
@@ -192,6 +191,12 @@ public partial class MainViewModel
     public void RecordStartWithWindows(bool registered)
     {
         if (_settings.StartWithWindows != registered) UpdateSettings(x => x.StartWithWindows = registered);
+    }
+
+    private void ApplyMailFilter()
+    {
+        if ((_mailService as CompositeMailService)?.Find<OutlookMailService>() is { } outlook) outlook.FilterAds = _settings.FilterAds;
+        if (ImapMail is { } imap) imap.FilterAds = _settings.FilterAds;
     }
 
     /// <summary>Applies the saved date format app-wide; views that show dates redraw through <see cref="MochiDock.Core.DateDisplay.Changed"/>.</summary>

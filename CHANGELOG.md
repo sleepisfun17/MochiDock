@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-23
+
+### Fixed
+
+- **Export and import bring back everything they can.** The taskbar's items, order and look are now in the file. Monitors, positions, ports, folders and devices are in it too, and come back when you import on the PC that made it; another PC keeps its own. Export again to get a complete file: importing an older one leaves your taskbar as it is.
+- **The privacy screen's size setting changes everything on it**, also the album art, lists and hours, and all three sizes are smaller. Before, only the clock, Mochi and the cards changed.
+- Imported settings take effect right away, without a restart: the dock's position and size, mail filters and folders, the connection check, and more.
+
 ## [0.27.0] - 2026-12-23
 
 ### Changed

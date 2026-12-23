@@ -55,30 +55,56 @@ public static class SettingsService
 
     public static Task FlushAsync() => Writer.FlushAsync();
     /// <summary>
-    /// Writes a portable export (<see cref="MochiDock.Core.SettingsTransfer.Format"/>): the saved settings without secrets or
-    /// this PC's own values, plus <paramref name="tasks"/>. Mail and WhatsApp passwords live in DPAPI stores and never leave the PC.
+    /// Writes a portable export (<see cref="MochiDock.Core.SettingsTransfer.Format"/>): the saved settings without secrets,
+    /// <paramref name="tasks"/>, and this PC's own values in a part that only this PC reads back. Mail and WhatsApp passwords live in DPAPI stores and never leave the PC.
     /// </summary>
     public static void Export(string path, JsonArray tasks)
     {
         FlushAsync().GetAwaiter().GetResult();
         var settings = JsonNode.Parse(File.ReadAllText(SettingsPath)) as JsonObject ?? throw new JsonException("Settings must be an object.");
-        var export = MochiDock.Core.SettingsTransfer.BuildExport(settings, tasks);
+        var export = MochiDock.Core.SettingsTransfer.BuildExport(settings, tasks, PcId);
         File.WriteAllText(path, export.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    /// <summary>A validated import that has not been saved yet. <see cref="Tasks"/> is null for a plain settings.json.</summary>
-    public sealed record ImportedSettings(AppSettings Settings, JsonArray? Tasks);
+    /// <summary>
+    /// Recognizes this PC in an export: a one-way code made from Windows' own id for the installation, so the file does not say which
+    /// PC wrote it. Empty when it cannot be read; the export then has no part for this PC.
+    /// </summary>
+    internal static string PcId { get; } = ReadPcId();
+
+    private static string ReadPcId()
+    {
+        if (!OperatingSystem.IsWindows()) return "";
+        try
+        {
+            using var key = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64)
+                .OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            return key?.GetValue("MachineGuid") is string { Length: > 0 } id
+                ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("MochiDock-export|" + id)))[..32]
+                : "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { AppLog.Warn("Settings", ex); return ""; }
+    }
 
     /// <summary>
-    /// Reads an export file or an older plain settings.json, keeps this PC's values for the local-only keys, then validates
+    /// A validated import that has not been saved yet. <see cref="Tasks"/> is null for a plain settings.json. <see cref="FromThisPc"/>:
+    /// the PC's own values came from the file too. <see cref="HasTaskbar"/>: the file holds the taskbar's items and look.
+    /// </summary>
+    public sealed record ImportedSettings(AppSettings Settings, JsonArray? Tasks, bool FromThisPc = false, bool HasTaskbar = true);
+
+    /// <summary>
+    /// Reads an export file or an older plain settings.json, keeps this PC's values for the local-only keys (or takes them from the file when this PC wrote it), then validates
     /// and migrates the result. Nothing is written; call <see cref="CommitImport"/> once everything in the file is accepted.
     /// </summary>
     public static ImportedSettings ReadImport(string path)
     {
-        var (imported, tasks) = MochiDock.Core.SettingsTransfer.Parse(File.ReadAllText(path));
+        string json = File.ReadAllText(path);
+        var (imported, tasks) = MochiDock.Core.SettingsTransfer.Parse(json);
+        var thisPc = MochiDock.Core.SettingsTransfer.ReadThisPc(json, PcId);
+        bool hasTaskbar = MochiDock.Core.SettingsTransfer.HasTaskbar(imported);
         FlushAsync().GetAwaiter().GetResult();
-        MochiDock.Core.SettingsTransfer.Merge(imported, ReadCurrentJson());
-        return new ImportedSettings(ReadChecked(imported), tasks);
+        MochiDock.Core.SettingsTransfer.Merge(imported, ReadCurrentJson(), thisPc);
+        return new ImportedSettings(ReadChecked(imported), tasks, thisPc != null, hasTaskbar);
     }
 
     /// <summary>Reads one of this PC's own copies of settings.json with every value it holds. Nothing is written.</summary>

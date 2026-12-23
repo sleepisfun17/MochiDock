@@ -32,10 +32,10 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Backup" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Export settings" Description="Save your settings and tasks to a file for another PC. Passwords, keys and values that belong to this PC (monitor, positions, ports, startup) stay here.">
+                <s:SettingRow Label="Export settings" Description="Save your settings and tasks to a file, as a backup or for another PC. Passwords, keys, calendar links and the privacy screen PIN are left out.">
                     <Button Style="{StaticResource ActionButton}" Content="Export…" Click="Export_Click" Margin="0"/>
                 </s:SettingRow>
-                <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. This PC keeps its own monitor, position, port and startup values; tasks are added or updated, and your other tasks stay.">
+                <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. Monitors, positions, ports and folders are only restored on the PC that made the file; tasks are added or updated, and your other tasks stay.">
                     <Button Style="{StaticResource ActionButton}" Content="Import…" Click="Import_Click" Margin="0"/>
                 </s:SettingRow>
                 <s:SettingRow x:Name="RestoreRow" Label="Restore a daily copy" Description="MochiDock keeps the last three days of your settings and tasks. Restoring replaces what you have now; that is kept too, as &quot;before the last restore&quot;.">

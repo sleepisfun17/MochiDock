@@ -76,7 +76,7 @@ Type in the search box at the top of the sidebar to find a setting: it narrows t
 | Gaming & Display | Resolution presets, click-through, gaming offset, Do not disturb while gaming and the chats let through, session summary, break reminder, ping host, match stats and per-game profiles. |
 | Hardware & Power | Alerts and temperatures (separate CPU and GPU Orange/Red colour limits unified with alerts and taskbar warnings), the low disk space notice (once a day for each drive below the limit you choose), charger and low-battery pop-ups, the optional PawnIO driver (real CPU temperature; shows whether it is installed and how to get it), wireless device batteries, power estimate. |
 | Health | Each integration's state with a button to the setting that fixes it, and a diagnostics report to copy. |
-| Updates & Data | Updates, export, import, reload, the settings file, the data folder and logs. Export saves your settings and tasks for another PC; passwords, keys and this PC's own values (monitor, positions, ports, startup) stay behind, and import keeps the other PC's own values. Enter mail passwords and the WhatsApp server login again after an import. |
+| Updates & Data | Updates, export, import, reload, the settings file, the data folder and logs. Export saves your settings and tasks to a file, as a backup or for another PC. Monitors, positions, ports and folders only come back on the PC that made the file. Passwords, keys, calendar links and the privacy screen PIN are never in it: enter them again after importing on another PC. |
 
 ## Setting up WhatsApp
 

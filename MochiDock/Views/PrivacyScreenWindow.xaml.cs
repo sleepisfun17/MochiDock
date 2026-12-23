@@ -89,7 +89,7 @@ public partial class PrivacyScreenWindow : Window
         if (isPrimary && !pureBlack)
         {
             Overlay.Visibility = Visibility.Visible;
-            Overlay.Start(theme, mascotChoice, PrivacyScreenPolicy.MetricsFor(size),
+            Overlay.Start(theme, mascotChoice, size,
                 hasPin ? "Click or press any key to enter PIN" : "Click or press Esc to wake", snapshotProvider);
         }
 

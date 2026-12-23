@@ -40,7 +40,7 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
         AppResources.Load();
         ThemeService.ApplyTheme(new Window(), "Default");
         var view = new PrivacyScreenView();
-        view.Start("Default", "Auto", PrivacyScreenPolicy.MetricsFor(size), "Click or press Esc to wake", () => snapshot);
+        view.Start("Default", "Auto", size, "Click or press Esc to wake", () => snapshot);
         view.Stop();
         var frame = new Border { Background = Brushes.Black, Child = view, Width = width, Height = height };
         for (int i = 0; i < 2; i++)
@@ -65,7 +65,7 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
 
     [Theory]
     [InlineData(1920, 1080, "Medium", "FullPreview")]
-    [InlineData(2560, 1440, "Medium", "CountsOnly")]
+    [InlineData(2560, 1440, "Small", "CountsOnly")]
     [InlineData(3840, 2160, "Small", "SenderAndTitle")]
     [InlineData(3440, 1440, "Medium", "CountsOnly")]
     [InlineData(1920, 1200, "Large", "FullPreview")]
@@ -104,6 +104,16 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
         var view = Render(1920, 1080, Snapshot(PrivacyScreenNotificationDetail.CountsOnly, full: false), "privacy-quiet");
         var clock = Place(view, "CenterArea");
         Assert.Equal(960, clock.Left + clock.Width / 2, 0);
+    });
+
+    [Fact]
+    public void TheSizeSettingChangesEveryPart() => wpf.Run(() =>
+    {
+        var snapshot = Snapshot(PrivacyScreenNotificationDetail.SenderAndTitle);
+        var small = Render(1920, 1080, snapshot, "privacy-small", PrivacyScreenSize.Small);
+        var large = Render(1920, 1080, snapshot, "privacy-large", PrivacyScreenSize.Large);
+        foreach (string part in new[] { "SleepingMascot", "ClockText", "AlbumArtFrame", "HoursList", "MeetingsList", "PrayersList", "NotificationCardsList", "HintText" })
+            Assert.InRange(Place(small, part).Height / Place(large, part).Height, 0.55, 0.69);
     });
 
     [Fact]

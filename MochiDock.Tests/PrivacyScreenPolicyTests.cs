@@ -61,17 +61,14 @@ public sealed class PrivacyScreenPolicyTests
     }
 
     [Fact]
-    public void ParseSize_AndMetricsFor_ScaleMonotonically()
+    public void ParseSize_AndFactor_ScaleMonotonically()
     {
         Assert.Equal(PrivacyScreenSize.Small, PrivacyScreenPolicy.ParseSize("small"));
         Assert.Equal(PrivacyScreenSize.Large, PrivacyScreenPolicy.ParseSize("LARGE"));
         Assert.Equal(PrivacyScreenSize.Medium, PrivacyScreenPolicy.ParseSize("invalid"));
 
-        var sm = PrivacyScreenPolicy.MetricsFor(PrivacyScreenSize.Small);
-        var md = PrivacyScreenPolicy.MetricsFor(PrivacyScreenSize.Medium);
-        var lg = PrivacyScreenPolicy.MetricsFor(PrivacyScreenSize.Large);
-        Assert.True(sm.ClockFontSize < md.ClockFontSize && md.ClockFontSize < lg.ClockFontSize);
-        Assert.True(sm.CardWidth < md.CardWidth && md.CardWidth < lg.CardWidth);
+        double Scale(PrivacyScreenSize size) => PrivacyScreenLayout.For(1920, 1080, size).Scale;
+        Assert.True(Scale(PrivacyScreenSize.Small) < Scale(PrivacyScreenSize.Medium) && Scale(PrivacyScreenSize.Medium) < Scale(PrivacyScreenSize.Large));
     }
 
     [Fact]

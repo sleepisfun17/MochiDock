@@ -32,6 +32,15 @@ public partial class MainViewModel
 
     private string _currentWeatherCity = "";
 
+    private static readonly string[] SettingsWithoutOtherNotice =
+    [
+        nameof(NetworkStatusAlerts), nameof(CountdownNextHoliday), nameof(CountdownBirthday), nameof(WeekReviewNotice), nameof(Habits),
+        nameof(LowDiskLimitGb), nameof(RecordStatsHistory), nameof(EnableFastingReminder), nameof(EnablePrayerPreNotification),
+        nameof(PrayerSoundMode), nameof(PrayerAudioPath), nameof(InterfaceScalePercent), nameof(ShowJapanHolidays), nameof(ShowIndonesiaHolidays),
+        nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(SecondClockCity), nameof(WeekStartsOnMonday),
+        nameof(DownloadAudioFormat), nameof(AiUsageAlertsEnabled), nameof(ScriptWpm), nameof(AutoSettleNotifications), nameof(DockVisibilityMode),
+    ];
+
     public async Task ApplyImportedSettings(AppSettings settings)
     {
         bool gowaChanged = _gowaService.Enabled != settings.EnableWhatsApp ||
@@ -47,6 +56,11 @@ public partial class MainViewModel
         _settings = settings;
         SyncWatchedApps();
         _hardwareService.NetworkUnit = MochiDock.Core.TaskbarStyle.ParseNetworkUnit(_settings.TaskbarNetworkUnit);
+        _hardwareService.PingHosts = MochiDock.Core.PingHosts.Build(_settings.PingHost, _settings.PingBackupHosts);
+        ApplyConnectionMonitor();
+        _hardwareAlerts.ResetContinuity();
+        ApplyMailFilter();
+        ApplyOutlookFolders(_settings.OutlookTrackedFolders ?? new());
         ImapMail?.Configure(_settings.ImapAccounts);
         _aiUsageService.HiddenProviders = _settings.HiddenAiProviders ??= new();
         _aiUsageService.AlertsEnabled = _settings.EnableAiUsageAlerts;
@@ -75,7 +89,10 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
-        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion | SettingsApply.OledCare);
+        // Settings that show themselves only through their own property.
+        foreach (string name in SettingsWithoutOtherNotice) OnPropertyChanged(name);
+        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion | SettingsApply.OledCare | SettingsApply.Theme |
+                                SettingsApply.Scale | SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
         ApplyReminderSettings();
         ApplyAutoQuietSettings();
         OnPropertyChanged(nameof(HeaderTabOrder));

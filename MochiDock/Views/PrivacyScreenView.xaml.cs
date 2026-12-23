@@ -48,7 +48,8 @@ public partial class PrivacyScreenView : UserControl
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _songTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly FrameworkElement[] _areas;
-    private PrivacyScreenScaleMetrics _metrics = PrivacyScreenPolicy.MetricsFor(PrivacyScreenSize.Medium);
+    private readonly PrivacyScreenScaleMetrics _metrics = PrivacyScreenPolicy.Metrics;
+    private PrivacyScreenSize _size = PrivacyScreenSize.Medium;
     private PrivacyScreenLayout _layout = PrivacyScreenLayout.For(1280, 720);
     private Func<PrivacyScreenSnapshot>? _snapshotProvider;
     private PrivacyScreenSnapshot? _shown;
@@ -69,9 +70,9 @@ public partial class PrivacyScreenView : UserControl
         _songTimer.Tick += (_, _) => RefreshSong();
     }
 
-    public void Start(string theme, string mascotChoice, PrivacyScreenScaleMetrics metrics, string hint, Func<PrivacyScreenSnapshot>? snapshotProvider)
+    public void Start(string theme, string mascotChoice, PrivacyScreenSize size, string hint, Func<PrivacyScreenSnapshot>? snapshotProvider)
     {
-        _metrics = metrics;
+        _size = size;
         _snapshotProvider = snapshotProvider;
         SleepingMascot.ApplyTheme(MascotControl.ToMascotTheme(theme), MascotChoice.Resolve(mascotChoice, theme));
         HintText.Text = hint;
@@ -122,7 +123,7 @@ public partial class PrivacyScreenView : UserControl
 
     private void ApplyLayout(Size size)
     {
-        var layout = PrivacyScreenLayout.For(size.Width, size.Height);
+        var layout = PrivacyScreenLayout.For(size.Width, size.Height, _size);
         if (layout == _layout) return;
         _layout = layout;
         ApplyMetrics();

@@ -10,12 +10,20 @@ public readonly record struct PrivacyScreenLayout(double Scale, bool IsWide, dou
     public const double TopMargin = 40;
     public const double MaxStageWidth = 1360;
 
+    /// <summary>How much of the full size each choice in Settings uses. It applies to everything on the stage.</summary>
+    public static double Factor(PrivacyScreenSize size) => size switch
+    {
+        PrivacyScreenSize.Small => 0.62,
+        PrivacyScreenSize.Large => 1,
+        _ => 0.8,
+    };
+
     /// <summary>The layout for a display of this size in device-independent pixels.</summary>
-    public static PrivacyScreenLayout For(double width, double height)
+    public static PrivacyScreenLayout For(double width, double height, PrivacyScreenSize size = PrivacyScreenSize.Large)
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width < 1 || height < 1) return new(1, false, 1, 1);
         bool wide = width >= height * 1.5;
-        double scale = Math.Clamp(width >= height ? height / 720 : Math.Min(width / 520, height / 720), 0.5, 6);
+        double scale = Math.Clamp(width >= height ? height / 720 : Math.Min(width / 520, height / 720), 0.5, 6) * Factor(size);
         return new(scale, wide,
             Math.Max(1, Math.Min(width / scale, MaxStageWidth) - 2 * SideMargin),
             Math.Max(1, height / scale - 2 * TopMargin));
