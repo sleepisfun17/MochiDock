@@ -1,24 +1,12 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
-using MochiDock.Controls;
 using MochiDock.Core;
 using MochiDock.Services;
 
 namespace MochiDock.Views;
-
-public sealed record PrivacyScreenSnapshot(
-    MochiDock.Models.WeatherInfo? WeatherInfo,
-    string WeatherText,
-    string PrayerText,
-    string MeetingText,
-    string MediaText,
-    PrivacyScreenNotificationProjection Notifications,
-    PrivacyScreenNotificationDetail Detail);
 
 /// <summary>
 /// Full-screen black privacy overlay for a single monitor. Covers the screen without triggering
@@ -49,16 +37,11 @@ public partial class PrivacyScreenWindow : Window
     private readonly Action _onWakeRequested;
     private readonly Func<string, bool> _verifyPin;
     private readonly Action _onUnlocked;
-    private readonly Func<PrivacyScreenSnapshot>? _snapshotProvider;
-    private readonly PrivacyScreenScaleMetrics _metrics;
-    private readonly DispatcherTimer? _clockTimer;
+    private readonly PinAttempts _pinAttempts;
     private readonly DispatcherTimer _pinTimer;
     private DateTimeOffset _lastPinActivityUtc;
     private int _pinTickCount;
     private int _pinDriftStep;
-    private string? _lastSnapshotFingerprint;
-    private int _tickCount;
-    private int _driftStep;
 
     public PrivacyScreenWindow(
         MonitorRect bounds,
@@ -71,15 +54,15 @@ public partial class PrivacyScreenWindow : Window
         Func<string, bool> verifyPin,
         Action onUnlocked,
         PrivacyScreenSize size = PrivacyScreenSize.Medium,
-        Func<PrivacyScreenSnapshot>? snapshotProvider = null)
+        Func<PrivacyScreenSnapshot>? snapshotProvider = null,
+        PinAttempts? pinAttempts = null)
     {
         _bounds = bounds;
         _hasPin = hasPin;
         _onWakeRequested = onWakeRequested;
         _verifyPin = verifyPin;
         _onUnlocked = onUnlocked;
-        _snapshotProvider = snapshotProvider;
-        _metrics = PrivacyScreenPolicy.MetricsFor(size);
+        _pinAttempts = pinAttempts ?? new PinAttempts();
 
         InitializeComponent();
 
@@ -96,6 +79,7 @@ public partial class PrivacyScreenWindow : Window
                 HidePinPrompt();
                 return;
             }
+            ShowPinWait();
             if (++_pinTickCount % 45 == 0)
             {
                 ApplyPinDrift();
@@ -104,205 +88,17 @@ public partial class PrivacyScreenWindow : Window
 
         if (isPrimary && !pureBlack)
         {
-            ScreensaverStack.Visibility = Visibility.Visible;
-            SleepingMascot.ApplyTheme(MascotControl.ToMascotTheme(theme), MascotChoice.Resolve(mascotChoice, theme));
-            ApplyScaleMetrics();
-            HintText.Text = hasPin ? "Click or press any key to enter PIN" : "Click or press Esc to wake";
-            UpdateClock();
-            RefreshSnapshot();
-
-            _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            _clockTimer.Tick += (_, _) =>
-            {
-                UpdateClock();
-                RefreshSnapshot();
-                if (++_tickCount % 45 == 0)
-                {
-                    var (dx, dy) = PrivacyScreenPolicy.NextDriftOffset(++_driftStep, 90, 55);
-                    DriftTransform.X = dx;
-                    DriftTransform.Y = dy;
-                }
-            };
-            _clockTimer.Start();
+            Overlay.Visibility = Visibility.Visible;
+            Overlay.Start(theme, mascotChoice, PrivacyScreenPolicy.MetricsFor(size),
+                hasPin ? "Click or press any key to enter PIN" : "Click or press Esc to wake", snapshotProvider);
         }
 
         Closed += (_, _) =>
         {
-            _clockTimer?.Stop();
+            Overlay.Stop();
             _pinTimer.Stop();
         };
     }
-
-    private void ApplyScaleMetrics()
-    {
-        SleepingMascot.Width = _metrics.MascotWidth;
-        SleepingMascot.Height = _metrics.MascotHeight;
-        ClockText.FontSize = _metrics.ClockFontSize;
-        DateText.FontSize = _metrics.DateFontSize;
-        WeatherSummaryText.FontSize = _metrics.InfoFontSize;
-        PrayerSummaryText.FontSize = _metrics.InfoFontSize;
-        MeetingSummaryText.FontSize = _metrics.InfoFontSize;
-        SummarySep1.FontSize = _metrics.InfoFontSize;
-        SummarySep2.FontSize = _metrics.InfoFontSize;
-        SummaryRow.MaxWidth = _metrics.CardWidth + 60;
-        double iconSm = _metrics.InfoFontSize + 1;
-        WeatherIconHost.Width = iconSm + 3;
-        WeatherIconHost.Height = iconSm + 3;
-        PrayerIconHost.Width = iconSm;
-        PrayerIconHost.Height = iconSm;
-        MeetingIconHost.Width = iconSm;
-        MeetingIconHost.Height = iconSm;
-        MediaIconHost.Width = iconSm;
-        MediaIconHost.Height = iconSm;
-        MediaTextBlock.FontSize = _metrics.InfoFontSize;
-        MediaTextBlock.MaxWidth = _metrics.CardWidth - 28;
-        OverflowCountText.FontSize = _metrics.CardMetaFontSize;
-        HintText.FontSize = _metrics.CardMetaFontSize;
-    }
-
-    private void RefreshSnapshot()
-    {
-        if (_snapshotProvider == null) return;
-        var snap = _snapshotProvider();
-        string fp = BuildFingerprint(snap);
-        if (string.Equals(fp, _lastSnapshotFingerprint, StringComparison.Ordinal)) return;
-        _lastSnapshotFingerprint = fp;
-
-        bool hasWeather = !string.IsNullOrWhiteSpace(snap.WeatherText);
-        bool hasPrayer = !string.IsNullOrWhiteSpace(snap.PrayerText);
-        bool hasMeeting = !string.IsNullOrWhiteSpace(snap.MeetingText);
-
-        WeatherIconHost.Content = snap.WeatherInfo;
-        WeatherIconHost.Visibility = snap.WeatherInfo != null ? Visibility.Visible : Visibility.Collapsed;
-        WeatherSummaryText.Text = snap.WeatherText;
-        WeatherSummaryItem.Visibility = hasWeather ? Visibility.Visible : Visibility.Collapsed;
-
-        PrayerSummaryText.Text = snap.PrayerText;
-        PrayerSummaryItem.Visibility = hasPrayer ? Visibility.Visible : Visibility.Collapsed;
-
-        MeetingSummaryText.Text = snap.MeetingText;
-        MeetingSummaryItem.Visibility = hasMeeting ? Visibility.Visible : Visibility.Collapsed;
-
-        SummarySep1.Visibility = hasWeather && (hasPrayer || hasMeeting) ? Visibility.Visible : Visibility.Collapsed;
-        SummarySep2.Visibility = hasPrayer && hasMeeting ? Visibility.Visible : Visibility.Collapsed;
-        SummaryRow.Visibility = hasWeather || hasPrayer || hasMeeting ? Visibility.Visible : Visibility.Collapsed;
-
-        MediaTextBlock.Text = snap.MediaText;
-        MediaPill.Visibility = string.IsNullOrWhiteSpace(snap.MediaText) ? Visibility.Collapsed : Visibility.Visible;
-
-        var notifs = snap.Notifications;
-        if (!notifs.HasAny)
-        {
-            NotificationsPanel.Visibility = Visibility.Collapsed;
-            NotificationBadgesList.ItemsSource = null;
-            NotificationCardsList.ItemsSource = null;
-            OverflowCountText.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        NotificationsPanel.Visibility = Visibility.Visible;
-        if (snap.Detail == PrivacyScreenNotificationDetail.CountsOnly)
-        {
-            double badgeIconSize = _metrics.BadgeFontSize + 1.5;
-            NotificationBadgesList.ItemsSource = notifs.Badges
-                .Select(b => new PrivacyBadgeVm(b.DisplayText, CreateTintedNavIcon(b.Source, b.AccentHex), badgeIconSize, _metrics.BadgeFontSize))
-                .ToList();
-            NotificationBadgesList.Visibility = Visibility.Visible;
-            NotificationCardsList.ItemsSource = null;
-            NotificationCardsList.Visibility = Visibility.Collapsed;
-            OverflowCountText.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            double cardIconSize = _metrics.CardMetaFontSize + 1.5;
-            NotificationBadgesList.ItemsSource = null;
-            NotificationBadgesList.Visibility = Visibility.Collapsed;
-            NotificationCardsList.ItemsSource = notifs.Cards
-                .Select(c => new PrivacyCardVm(
-                    c.AppLabel,
-                    c.SenderOrTitle,
-                    c.Preview,
-                    c.TimeText,
-                    CreateTintedNavIcon(c.Source, c.AccentHex),
-                    cardIconSize,
-                    _metrics.CardWidth,
-                    _metrics.CardFontSize,
-                    _metrics.CardMetaFontSize,
-                    c.HasPreview ? Visibility.Visible : Visibility.Collapsed))
-                .ToList();
-            NotificationCardsList.Visibility = notifs.Cards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            OverflowCountText.Text = notifs.OverflowText;
-            OverflowCountText.Visibility = notifs.OverflowCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-    }
-
-    private UIElement? CreateTintedNavIcon(string source, string accentHex)
-    {
-        string key = source switch
-        {
-            "WhatsApp" or "Discord" => "NavMessage",
-            "Email" => "NavMail",
-            _ => "NavBell",
-        };
-        if (TryFindResource(key) is not System.Windows.Controls.Viewbox vb) return null;
-
-        var brush = BrushFor(accentHex);
-        if (vb.Child is System.Windows.Controls.Canvas canvas)
-        {
-            foreach (var path in canvas.Children.OfType<System.Windows.Shapes.Path>())
-            {
-                if (path.Stroke != null) path.Stroke = brush;
-                if (path.Fill != null) path.Fill = brush;
-            }
-        }
-        return vb;
-    }
-
-    private static string BuildFingerprint(PrivacyScreenSnapshot snap)
-    {
-        var sb = new StringBuilder();
-        sb.Append(snap.WeatherInfo?.IconKind).Append('|')
-          .Append(snap.WeatherText).Append('|')
-          .Append(snap.PrayerText).Append('|')
-          .Append(snap.MeetingText).Append('|')
-          .Append(snap.MediaText).Append('|')
-          .Append((int)snap.Detail).Append('|')
-          .Append(snap.Notifications.OverflowCount);
-        foreach (var b in snap.Notifications.Badges)
-            sb.Append('|').Append(b.Source).Append(':').Append(b.Count);
-        foreach (var c in snap.Notifications.Cards)
-            sb.Append('|').Append(c.Source).Append(':').Append(c.SenderOrTitle).Append(':').Append(c.Preview).Append(':').Append(c.TimeText);
-        return sb.ToString();
-    }
-
-    private static SolidColorBrush BrushFor(string hex)
-    {
-        try
-        {
-            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return brush;
-        }
-        catch
-        {
-            return System.Windows.Media.Brushes.LightGray;
-        }
-    }
-
-    private sealed record PrivacyBadgeVm(string DisplayText, UIElement? Icon, double IconSize, double FontSize);
-
-    private sealed record PrivacyCardVm(
-        string AppLabel,
-        string SenderOrTitle,
-        string Preview,
-        string TimeText,
-        UIElement? Icon,
-        double IconSize,
-        double CardWidth,
-        double FontSize,
-        double MetaFontSize,
-        Visibility PreviewVisibility);
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -321,13 +117,6 @@ public partial class PrivacyScreenWindow : Window
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
             SetWindowPos(hwnd, HWND_TOPMOST, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    }
-
-    private void UpdateClock()
-    {
-        var now = DateTime.Now;
-        ClockText.Text = now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        DateText.Text = DateDisplay.Full(now);
     }
 
     private void ApplyPinDrift()
@@ -355,6 +144,7 @@ public partial class PrivacyScreenWindow : Window
         PinPanel.Visibility = Visibility.Visible;
         PinErrorText.Visibility = Visibility.Collapsed;
         PinBox.Clear();
+        ShowPinWait();
         _pinTimer.Start();
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -425,7 +215,7 @@ public partial class PrivacyScreenWindow : Window
     private void PinBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
         TouchPinActivity();
-        if (PinErrorText.Visibility == Visibility.Visible)
+        if (PinErrorText.Visibility == Visibility.Visible && PinBox.Password.Length > 0)
             PinErrorText.Visibility = Visibility.Collapsed;
     }
 
@@ -435,14 +225,40 @@ public partial class PrivacyScreenWindow : Window
 
     private void TryUnlock()
     {
+        if (_pinAttempts.Wait(SinceStart) > TimeSpan.Zero) return;
         if (_verifyPin(PinBox.Password))
         {
             _onUnlocked();
             return;
         }
 
+        _pinAttempts.Wrong(SinceStart);
+        PinErrorText.Text = "Incorrect PIN";
         PinErrorText.Visibility = Visibility.Visible;
         PinBox.Clear();
-        PinBox.Focus();
+        ShowPinWait();
+        if (PinBox.IsEnabled) PinBox.Focus();
+    }
+
+    /// <summary>Only runs forward, so a changed date does not end a wait.</summary>
+    private static TimeSpan SinceStart => TimeSpan.FromMilliseconds(Environment.TickCount64);
+
+    /// <summary>After too many wrong PINs the box is off and a line counts down until the next try.</summary>
+    private void ShowPinWait()
+    {
+        string wait = _pinAttempts.WaitText(SinceStart);
+        bool waited = !PinBox.IsEnabled;
+        PinBox.IsEnabled = UnlockButton.IsEnabled = wait.Length == 0;
+        if (wait.Length > 0)
+        {
+            PinErrorText.Text = wait;
+            PinErrorText.Visibility = Visibility.Visible;
+            if (!waited) Focus();
+        }
+        else if (waited)
+        {
+            PinErrorText.Visibility = Visibility.Collapsed;
+            PinBox.Focus();
+        }
     }
 }

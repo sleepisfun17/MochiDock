@@ -1,0 +1,131 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using MochiDock.Core;
+using MochiDock.Models;
+using MochiDock.Services;
+using MochiDock.Views;
+
+namespace MochiDock.AppTests;
+
+/// <summary>The privacy screen's overlay on displays of several shapes, and its PIN box after too many wrong tries.</summary>
+[Collection(WpfCollection.Name)]
+public sealed class PrivacyScreenViewTests(WpfFixture wpf)
+{
+    private static PrivacyScreenSnapshot Snapshot(PrivacyScreenNotificationDetail detail, bool full = true)
+    {
+        var now = new DateTime(2026, 12, 23, 13, 0, 0);
+        string[] sources = ["WhatsApp", "Email", "Email", "Discord", "Email", "WhatsApp", "Apps", "Email"];
+        var notifications = PrivacyScreenPolicy.BuildNotifications(
+            sources.Select((s, i) => new PrivacyNotificationInput(s, s, "Sender " + i, "A made-up message that is long enough to need a second line on its card.", now.AddMinutes(-i), i % 2 == 0 ? "#25D366" : "#4DA3FF")),
+            detail, 6);
+        var weather = new WeatherInfo { Temperature = 28, IconKind = "PartlyCloudy" };
+        if (!full) return new(weather, "28°C · Partly cloudy", "", "", "", PrivacyScreenPolicy.BuildNotifications([], detail), detail);
+        return new(weather, "28°C · Partly cloudy", "Asr 2h 5m", "Standup · in 8 min", "A Long Walk Home — The Paper Boats", notifications, detail)
+        {
+            SongTitle = "A Long Walk Home",
+            SongArtist = "The Paper Boats",
+            AlbumArt = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgr32, null, new byte[] { 90, 60, 200, 0, 200, 120, 60, 0, 60, 160, 220, 0, 120, 60, 90, 0 }, 8),
+            Song = () => (0.4, "And the lights along the river lead me on, lead me on"),
+            Hours = Enumerable.Range(0, 5).Select(i => new HourlyForecast { Time = now.AddHours(i), Temp = 28 - i, IconKind = i < 3 ? "PartlyCloudy" : "Rain" }).ToList(),
+            Meetings = [new("12:40", "Busy now", false), new("13:08", "Standup · in 8 min", true), new("16:00", "Busy", false)],
+            MoreMeetings = 2,
+            Prayers = [new("Fajr", "04:10", "", true, false), new("Dhuhr", "11:50", "", true, false), new("Asr", "15:05", "2h 5m", false, true), new("Maghrib", "18:10", "", false, false), new("Isha", "19:20", "", false, false)],
+        };
+    }
+
+    private static PrivacyScreenView Render(double width, double height, PrivacyScreenSnapshot snapshot, string name, PrivacyScreenSize size = PrivacyScreenSize.Medium)
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), "Default");
+        var view = new PrivacyScreenView();
+        view.Start("Default", "Auto", PrivacyScreenPolicy.MetricsFor(size), "Click or press Esc to wake", () => snapshot);
+        view.Stop();
+        var frame = new Border { Background = Brushes.Black, Child = view, Width = width, Height = height };
+        for (int i = 0; i < 2; i++)
+        {
+            frame.Measure(new Size(width, height));
+            frame.Arrange(new Rect(0, 0, width, height));
+            view.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+            frame.UpdateLayout();
+        }
+        view.Stop();
+        CardPicture.Save(frame, width, height, name);
+        return view;
+    }
+
+    private static T Part<T>(PrivacyScreenView view, string name) where T : FrameworkElement => (T)view.FindName(name);
+
+    private static Rect Place(PrivacyScreenView view, string name)
+    {
+        var part = Part<FrameworkElement>(view, name);
+        return part.TransformToAncestor(view).TransformBounds(new Rect(part.RenderSize));
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, "Medium", "FullPreview")]
+    [InlineData(2560, 1440, "Medium", "CountsOnly")]
+    [InlineData(3840, 2160, "Small", "SenderAndTitle")]
+    [InlineData(3440, 1440, "Medium", "CountsOnly")]
+    [InlineData(1920, 1200, "Large", "FullPreview")]
+    [InlineData(1366, 768, "Large", "FullPreview")]
+    public void AWideDisplayUsesBothSides(double width, double height, string size, string detail) => wpf.Run(() =>
+    {
+        var view = Render(width, height, Snapshot(Enum.Parse<PrivacyScreenNotificationDetail>(detail)), $"privacy-{width}x{height}", Enum.Parse<PrivacyScreenSize>(size));
+        Rect music = Place(view, "MusicArea"), clock = Place(view, "CenterArea"), day = Place(view, "DayArea"), bottom = Place(view, "BottomArea");
+        Assert.True(music.Right < clock.Left && clock.Right < day.Left, $"{music} {clock} {day}");
+        Assert.True(Math.Max(Math.Max(music.Bottom, day.Bottom), clock.Bottom) <= bottom.Top + 1, $"{music} {clock} {day} {bottom}");
+        foreach (var area in new[] { music, clock, day, bottom })
+            Assert.True(area.Left > 20 && area.Top > 20 && area.Right < width - 20 && area.Bottom < height - 20, area.ToString());
+        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(view, "MediaPill").Visibility);
+        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(view, "MeetingSummaryItem").Visibility);
+    });
+
+    [Theory]
+    [InlineData(1080, 1920)]
+    [InlineData(1280, 1024)]
+    [InlineData(1024, 1280)]
+    public void OtherShapesKeepOneColumn(double width, double height) => wpf.Run(() =>
+    {
+        var view = Render(width, height, Snapshot(PrivacyScreenNotificationDetail.FullPreview), $"privacy-{width}x{height}");
+        foreach (string side in new[] { "MusicArea", "DayArea", "HoursList" })
+            Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(view, side).Visibility);
+        Assert.Equal(Visibility.Visible, Part<FrameworkElement>(view, "MediaPill").Visibility);
+        Assert.Equal(4, Part<ItemsControl>(view, "NotificationCardsList").Items.Count);
+        Assert.Equal("+4 more", Part<TextBlock>(view, "OverflowCountText").Text);
+        Rect clock = Place(view, "CenterArea"), bottom = Place(view, "BottomArea");
+        Assert.True(clock.Top > 20 && bottom.Bottom < height - 20 && bottom.Right < width, $"{clock} {bottom}");
+    });
+
+    [Fact]
+    public void WithoutMusicAndMeetingsTheClockIsInTheMiddle() => wpf.Run(() =>
+    {
+        var view = Render(1920, 1080, Snapshot(PrivacyScreenNotificationDetail.CountsOnly, full: false), "privacy-quiet");
+        var clock = Place(view, "CenterArea");
+        Assert.Equal(960, clock.Left + clock.Width / 2, 0);
+    });
+
+    [Fact]
+    public void AfterFiveWrongPinsTheBoxWaits() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), "Default");
+        int asked = 0;
+        var window = new PrivacyScreenWindow(new MonitorRect(0, 0, 800, 600), false, true, true, "Default", "Auto", () => { }, _ => { asked++; return false; }, () => { });
+        var unlock = (Button)window.FindName("UnlockButton");
+        var box = (PasswordBox)window.FindName("PinBox");
+        var error = (TextBlock)window.FindName("PinErrorText");
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.True(box.IsEnabled);
+            box.Password = "0000";
+            unlock.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        Assert.StartsWith("Too many tries", error.Text);
+        Assert.False(box.IsEnabled || unlock.IsEnabled);
+        unlock.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(5, asked);
+        window.Close();
+    });
+}

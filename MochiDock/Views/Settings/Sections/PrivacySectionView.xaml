@@ -58,7 +58,7 @@
                     </WrapPanel>
                 </s:SettingRow>
                 <StackPanel x:Name="PrivacyOverlayOptionsPanel">
-                    <s:SettingRow Label="Overlay size" Description="Scale the sleeping mascot, clock, and notification cards on the privacy screen.">
+                    <s:SettingRow Label="Overlay size" Description="How large the mascot, clock and texts are. They also grow with the size of the display.">
                         <WrapPanel Orientation="Horizontal">
                             <RadioButton x:Name="PrivacySizeSmallRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Small" Tag="Small" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
                             <RadioButton x:Name="PrivacySizeMediumRadio" Style="{StaticResource ModernDarkRadioButton}" Content="Medium" Tag="Medium" GroupName="PrivacyScreenSizeGroup" Checked="PrivacySize_Checked" Margin="0,0,14,0"/>
@@ -80,7 +80,7 @@
                             <CheckBox x:Name="PrivacyShowAppsCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Other apps" Margin="0,2,0,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
                         </WrapPanel>
                     </s:SettingRow>
-                    <s:SettingRow Label="Show on privacy screen" Description="Extra glanceable info shown under the clock when available.">
+                    <s:SettingRow Label="Show on privacy screen" Description="A wide display also shows the album art and lyrics, the next hours of weather, all prayer times, and when you are busy today. Only a meeting about to start shows its name.">
                         <WrapPanel Orientation="Horizontal">
                             <CheckBox x:Name="PrivacyShowMediaCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Now playing" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>
                             <CheckBox x:Name="PrivacyShowWeatherCheck" Style="{StaticResource ModernDarkCheckBox}" Content="Weather" Margin="0,2,14,2" Checked="PrivacyContent_Changed" Unchecked="PrivacyContent_Changed"/>

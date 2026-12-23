@@ -50,6 +50,11 @@ public sealed record PrivacyScreenNotificationProjection(
 {
     public bool HasAny => Badges.Count > 0;
     public string OverflowText => OverflowCount > 0 ? $"+{OverflowCount} more" : "";
+
+    /// <summary>The same with no more than this many cards; the rest is counted.</summary>
+    public PrivacyScreenNotificationProjection AtMost(int cards) => Cards.Count <= cards
+        ? this
+        : this with { Cards = Cards.Take(cards).ToList(), OverflowCount = OverflowCount + Cards.Count - cards };
 }
 
 /// <summary>

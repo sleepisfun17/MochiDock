@@ -129,6 +129,19 @@ Without extra software MochiDock shows an estimated CPU temperature (marked `~`)
 
 Restart MochiDock afterwards. PawnIO is never required: the power total on the Battery page works without it (it uses Windows' own Energy Meter counters), and MochiDock never installs it by itself.
 
+## Privacy screen
+
+Ctrl+Alt+L turns every display black without locking Windows. The main one shows a dim clock with a sleeping Mochi, sized to the display. On a wide display you also see:
+
+- **Left:** the album art, progress and current lyric line of the music that is playing.
+- **Middle:** the weather, with the next five hours.
+- **Right:** the rest of today's meetings and today's prayer times. Only a meeting that starts within ten minutes shows its name; the others say "Busy".
+- **Bottom:** notifications, as counts only unless you choose more.
+
+Portrait and squarer displays keep one column with the short version. Settings > Privacy > Privacy screen look decides what is shown, and Pure black shows nothing at all. The parts move now and then to protect OLED displays.
+
+With a PIN, five wrong tries start a wait of 30 seconds, which doubles with every further wrong one. The privacy screen keeps people from reading your screen; to protect the PC itself, lock Windows with Win+L.
+
 ## Gaming mode
 
 While a game runs, the dock applies its gaming top offset in floating mode (staying at the top edge in notch mode), becomes click-through and shows FPS, GPU and CPU. A summary appears afterwards. FPS capture needs the app to run as Administrator, which it always does.

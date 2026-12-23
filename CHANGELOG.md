@@ -4,6 +4,18 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-23
+
+### Changed
+
+- **The privacy screen fills large displays.** The clock, Mochi and the texts grow with the display. On a wide one, the album art, progress and current lyric line are on the left; today's meetings and prayer times are on the right; the next five hours of weather are under the clock; and up to six notification cards fit at the bottom.
+- Later meetings only show their time and "Busy" on the privacy screen. A meeting shows its name from ten minutes before it starts, as before. The same checkboxes in Settings > Privacy decide what is shown.
+- The parts of the privacy screen move separately and fade while they do, against burn-in.
+
+### Security
+
+- After five wrong PINs the privacy screen waits 30 seconds, and twice as long after each further wrong one, up to 15 minutes.
+
 ## [0.26.1] - 2026-12-23
 
 ### Fixed

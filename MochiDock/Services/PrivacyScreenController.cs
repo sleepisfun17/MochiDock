@@ -41,6 +41,7 @@ public sealed class PrivacyScreenController : IDisposable
         if (monitors.Count == 0) return;
 
         bool anyPrimary = monitors.Any(m => m.IsPrimary);
+        var attempts = new PinAttempts();
 
         for (int i = 0; i < monitors.Count; i++)
         {
@@ -62,7 +63,8 @@ public sealed class PrivacyScreenController : IDisposable
                 verifyPin: candidate => PrivacyScreenPolicy.VerifyPin(candidate, storedHash),
                 onUnlocked: Dismiss,
                 size: overlaySize,
-                snapshotProvider: isPrimary && !settings.PrivacyScreenPureBlack ? () => BuildSnapshot(viewModel) : null);
+                snapshotProvider: isPrimary && !settings.PrivacyScreenPureBlack ? () => BuildSnapshot(viewModel) : null,
+                pinAttempts: attempts);
 
             _windows.Add(win);
             if (isPrimary) _primaryWindow = win;
@@ -114,8 +116,12 @@ public sealed class PrivacyScreenController : IDisposable
             : "";
 
         string mediaText = "";
+        MochiDock.Models.MediaInfo? song = null;
         if (s.PrivacyScreenShowMedia && vm.CurrentMedia is { IsPlaying: true } media && !string.IsNullOrWhiteSpace(media.Title))
+        {
+            song = media;
             mediaText = string.IsNullOrWhiteSpace(media.Artist) ? media.Title : $"{media.Title} — {media.Artist}";
+        }
 
         var inputs = new List<PrivacyNotificationInput>();
         if (s.PrivacyScreenShowWhatsApp)
@@ -151,7 +157,34 @@ public sealed class PrivacyScreenController : IDisposable
         }
 
         var detail = PrivacyScreenPolicy.ParseNotificationDetail(s.PrivacyScreenNotificationDetail);
-        var projection = PrivacyScreenPolicy.BuildNotifications(inputs, detail, maxCards: 4);
-        return new PrivacyScreenSnapshot(weatherInfo, weatherText, prayerText, meetingText, mediaText, projection, detail);
+        var projection = PrivacyScreenPolicy.BuildNotifications(inputs, detail, maxCards: 6);
+
+        var (meetings, moreMeetings) = s.PrivacyScreenShowNextMeeting && vm.CalendarFeed?.Events is { Count: > 0 } events
+            ? PrivacyDay.Meetings(events, DateTime.Now, s.ShowMeetingCountdown)
+            : ([], 0);
+        var (prayers, prayerHeading) = prayerText.Length > 0 && vm.CurrentPrayerSchedule is { } schedule ? BuildPrayers(schedule, prayerText) : ([], "");
+
+        return new PrivacyScreenSnapshot(weatherInfo, weatherText, prayerText, meetingText, mediaText, projection, detail)
+        {
+            SongTitle = song?.Title ?? "",
+            SongArtist = song?.Artist ?? "",
+            AlbumArt = song?.AlbumArt,
+            Song = song == null ? null : () => (song.Duration > TimeSpan.Zero ? song.PositionSeconds / song.DurationSeconds : null, vm.CurrentLyricLine),
+            Hours = weatherInfo?.HourlyList.Take(5).ToList() ?? [],
+            Meetings = meetings,
+            MoreMeetings = moreMeetings,
+            Prayers = prayers,
+            PrayerHeading = prayerHeading,
+        };
+    }
+
+    private static (IReadOnlyList<PrivacyPrayerRow> Rows, string Heading) BuildPrayers(MochiDock.Models.PrayerSchedule schedule, string badge)
+    {
+        string remaining = schedule.NextPrayerInstant is { } at ? TaskbarReadouts.FormatPrayerCountdown(at - schedule.NowUtc) : "";
+        var today = new[] { schedule.Fajr, schedule.Dhuhr, schedule.Asr, schedule.Maghrib, schedule.Isha };
+        var rows = PrivacyDay.Prayers(today.Select(p => (p.Name, p.Time, p.IsPassed, p.IsNext)),
+            schedule.NextPrayer is { } next ? (next.Name, next.Time) : null, remaining);
+        // Shortly before iftar or imsak the badge says that instead of the next prayer.
+        return (rows, badge == $"{schedule.NextPrayer?.Name} {remaining}" ? "Prayer" : $"Prayer · {badge}");
     }
 }
