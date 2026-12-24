@@ -12,9 +12,16 @@ if (-not $SkipClips) {
 }
 if ($CheckOnly) { return }
 $problems = @()
+[void][IO.Directory]::CreateDirectory($OutDir)
+$log = Join-Path $OutDir 'recording.log'   # everything printed, so a problem can be read afterwards
+Start-Transcript -Path $log -Force | Out-Null
+try {
 if (-not $SkipClips) {
   Write-Host 'Recording. Please leave the mouse and keyboard alone until it says Done.'
-  try { & $promo -Demos -OutDir $clips } catch { $problems += $_.Exception.Message }
+  try { & $promo -Demos -OutDir $clips } catch {
+    $problems += $_.Exception.Message
+    Write-Warning "Clips: $($_.Exception.Message) ($($_.InvocationInfo.ScriptName | Split-Path -Leaf):$($_.InvocationInfo.ScriptLineNumber))"
+  }
 }
 if (-not $SkipStills) {
   . (Join-Path $PSScriptRoot 'capture-lib.ps1')
@@ -34,4 +41,6 @@ if (-not $SkipStills) {
   } finally { Stop-Backdrop $backdrop }
 }
 if ($problems.Count) { $problems | ForEach-Object { Write-Warning $_ } }
-Write-Host "Done. The files are in $((Resolve-Path $OutDir).Path)"
+$made = @(Get-ChildItem -LiteralPath $clips -Filter 'promo-*.mp4' -ErrorAction SilentlyContinue).Count
+Write-Host "Done. $made clips are in $((Resolve-Path $OutDir).Path)"
+} finally { Stop-Transcript | Out-Null }

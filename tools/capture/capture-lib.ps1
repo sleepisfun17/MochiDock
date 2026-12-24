@@ -134,11 +134,17 @@ function Stop-Backdrop($proc) {
 
 # Captures the dock window, then crops to what the dock actually draws. The backdrop is a smooth gradient, so a plane fitted to the
 # four corners of the capture predicts it; any pixel further than $Tolerance from that plane belongs to the dock.
-function Save-Dock([string]$path, [int]$pad = 18, [int]$Tolerance = 14, [string[]]$Redact = @()) {
+function Save-Dock([string]$path, [int]$pad = 18, [int]$Tolerance = 14, [string[]]$Redact = @(), $Cover = $null) {
   $d = Get-MainDock
   $w = $d.R - $d.L; $h = $d.B - $d.T
   $bmp = [Drawing.Bitmap]::new($w, $h)
   $g = [Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($d.L, $d.T, 0, 0, [Drawing.Size]::new($w, $h)); $g.Dispose()
+  # $Cover: one rectangle on the screen, painted over with the color just left of it.
+  if ($Cover) {
+    $cx = [int]($Cover.X - $d.L); $cy = [int]($Cover.Y - $d.T)
+    $g3 = [Drawing.Graphics]::FromImage($bmp); $fill = [Drawing.SolidBrush]::new($bmp.GetPixel($cx - 2, $cy + 2))
+    $g3.FillRectangle($fill, $cx, $cy, [int]$Cover.Width, [int]$Cover.Height); $fill.Dispose(); $g3.Dispose()
+  }
   # Redaction: any Text element whose name matches one of the patterns is painted over with the colour just left of it.
   if ($Redact.Count -gt 0) {
     $root = [Windows.Automation.AutomationElement]::FromHandle($d.H)
@@ -154,7 +160,7 @@ function Save-Dock([string]$path, [int]$pad = 18, [int]$Tolerance = 14, [string[
       $sx = [Math]::Max(0, $rx - 3); $sy = [Math]::Min($h - 1, [Math]::Max(0, $ry + [int]($rh / 2)))
       $brush = [Drawing.SolidBrush]::new($bmp.GetPixel($sx, $sy))
       $g2.FillRectangle($brush, $rx, $ry, $rw, $rh); $brush.Dispose()
-      Write-Host "redacted: $($name.Substring(0, [Math]::Min(6, $name.Length)))... ($rw x $rh)"
+      Write-Host "redacted a text ($rw x $rh)"
     }
     $g2.Dispose()
   }
@@ -207,9 +213,10 @@ function Resolve-TabName([string]$name) {
 }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-function Get-Header {
+function Read-Header {
   # Header buttons of the expanded dock in left-to-right order: visible tab buttons, optional More button, Pin, and Settings.
   $d = Get-MainDock
+  if (-not $d) { throw 'MochiDock has no visible dock window.' }
   $root = [Windows.Automation.AutomationElement]::FromHandle($d.H)
   $btn = [Windows.Automation.Condition]::TrueCondition
   $headerBottom = $d.T + [Math]::Max(44, 35 * ($d.R - $d.L) / 680)
@@ -233,6 +240,13 @@ function Get-Header {
     More = $(if ($moreBtn) { $moreBtn.Current.BoundingRectangle } else { $null })
     Pin = $pinBtn.Current.BoundingRectangle
     Gear = $gearBtn.Current.BoundingRectangle
+  }
+}
+# The buttons can be missing for a moment while the dock redraws, so one miss is not a failure.
+function Get-Header([int]$attempts = 6) {
+  for ($attempt = 1; ; $attempt++) {
+    try { return Read-Header } catch { if ($attempt -ge $attempts) { throw } }
+    Start-Sleep -Milliseconds 200
   }
 }
 function Click-Rect($r) { Click-At ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2)) }
@@ -426,8 +440,9 @@ function Set-Mascot([string]$key, [int]$settleMs = 2200) {
 function Select-StatsChip([string]$label, [switch]$NoSettle) {
   $labels = @($label)
   if ($label -eq 'Power') { $labels += 'Battery' }
+  $d = Get-MainDock; $belowTabs = $d.T + 42 * ($d.R - $d.L) / 680   # "Games" is also a tab
   $chip = Find-Controls 'ControlType.Text' | Where-Object {
-    $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and
+    $_.Current.BoundingRectangle.Top -gt $belowTabs -and $_.Current.Name -in $labels -and -not $_.Current.IsOffscreen -and
     -not $_.Current.BoundingRectangle.IsEmpty
   } | Select-Object -First 1
   if (-not $chip) { throw "The Stats '$label' chip is unavailable." }

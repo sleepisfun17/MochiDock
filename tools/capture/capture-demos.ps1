@@ -1,10 +1,11 @@
 # The clips that act on their own: they type, click and press shortcuts in the running dock, check that the right thing is on screen,
 # and undo what they added. Dot-sourced by capture-promo.ps1, which owns Open-Card, Start-Clip, Start-RegionClip, Finish-Clip and Away.
 # Text goes into a box through UI Automation, never through the keyboard, so nothing can land in another program.
-$script:Toast = @{ App = 'Windows PowerShell'; Aumid = '{1AC14E77-02E7-4E5D-B744-2EB1AD5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+$script:Toast = @{ App = 'Windows PowerShell'; Aumid = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
                    Title = 'Lunch on Friday?'; Text = 'The new place near the station has a table at 12:30.' }
 $script:ClipboardSamples = @('Meeting notes: https://example.com/notes', '481 Garden Street, Springfield', 'Thanks, see you on Friday!',
-  '#A6D189', 'npm run build', 'Order 20418', 'Milk, eggs, bread', 'hello@example.com', 'The quick brown fox jumps over the lazy dog')
+  '#A6D189', 'npm run build', 'Order 20418', 'Milk, eggs, bread', 'hello@example.com', 'The quick brown fox jumps over the lazy dog',
+  'Parking level B2, row 14', 'https://example.org/recipes/pancakes', 'Call the library about the book')
 
 function Get-DemoWindow([string]$title, [int]$waitMs = 4000) {
   for ($waited = 0; ; $waited += 200) {
@@ -211,9 +212,16 @@ function Record-Controls {
     Finish-Clip $take
   } finally {
     foreach ($level in $levels) {
-      $slider = Find-Control $level.Name 'ControlType.Slider'
-      if ($slider) { $slider.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).SetValue($level.Value) }
-      else { Write-Warning "Set '$($level.Name)' back to $($level.Value)." }
+      # A slider that moves by itself can make one reading fail, so it is tried again: the brightness must go back.
+      $done = $false
+      for ($try = 0; $try -lt 6 -and -not $done; $try++) {
+        try {
+          $slider = Find-Control $level.Name 'ControlType.Slider'
+          if ($slider) { $slider.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).SetValue($level.Value); $done = $true }
+        } catch { }
+        if (-not $done) { Start-Sleep -Milliseconds 500 }
+      }
+      if (-not $done) { Write-Warning "Set '$($level.Name)' back to $($level.Value)." }
     }
     Start-Sleep -Seconds 1
   }
@@ -256,15 +264,24 @@ function Record-PasteBox {
   Away
   try {
     $samples = @($script:ClipboardSamples); [Array]::Reverse($samples)
-    foreach ($text in $samples) { Set-Clipboard -Value $text; Start-Sleep -Milliseconds 450 }
-    Start-Sleep -Seconds 1
-    $box = Open-Box $hotkey $title
-    # Nothing the user copied may be in the picture: every row on screen must be one of the samples.
-    $rows = @(Find-InWindow $box { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem' -and -not $_.Current.IsOffscreen })
-    foreach ($row in $rows) {
-      if (-not ($script:ClipboardSamples | Where-Object { $row.Current.Name.Contains($_) })) { throw 'The paste box also shows your own texts. Unpin them in the Clipboard tab for this take.' }
+    # Nothing the user copied may be in the picture: every row on screen must be one of the samples. MochiDock can miss a copy while
+    # another program holds the clipboard, so all of them are copied again, more slowly, before giving up.
+    foreach ($pause in 700, 1100, 1600) {
+      foreach ($text in $samples) { Set-Clipboard -Value $text; Start-Sleep -Milliseconds $pause }
+      Start-Sleep -Seconds 1
+      $box = Open-Box $hotkey $title
+      Start-Sleep -Milliseconds 500
+      $names = @(Find-InWindow $box { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem' -and -not $_.Current.IsOffscreen } | ForEach-Object { $_.Current.Name })
+      $own = @($names | Where-Object { $name = $_; -not ($samples | Where-Object { $name.Contains($_) }) })
+      if (($own -match ', Pinned$').Count) { throw 'The paste box also shows your own pinned texts. Unpin them in the Clipboard tab for this take.' }
+      if ($names.Count -ge 4 -and -not $own.Count) { break }
+      Close-Box $hotkey $title
     }
-    if ($rows.Count -lt 4) { throw 'The paste box does not show the sample texts.' }
+    if ($own.Count -or $names.Count -lt 4) {
+      # Says how many, never what they are.
+      $seen = @($samples | Where-Object { $text = $_; $names | Where-Object { $_.Contains($text) } }).Count
+      throw "The paste box shows $($names.Count) rows: $seen sample texts and $($own.Count) of your own. MochiDock did not keep all the sample texts."
+    }
     $unit = ($box.R - $box.L) / 588.0
     $region = Get-Region ($box.L - 30 * $unit) ($box.T - 30 * $unit) ($box.R + 30 * $unit) ($box.B + 30 * $unit)
     Close-Box $hotkey $title

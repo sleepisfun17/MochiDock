@@ -11,7 +11,27 @@
 $null = New-Item -ItemType Directory -Force $OutDir
 $OutDir = (Resolve-Path $OutDir).Path
 $suffix = if ($Mascot -and $Mascot -ne 'auto') { "$Theme-$Mascot" } else { $Theme }
-function Shot([string]$name, [string[]]$redact = @()) { Save-Dock (Join-Path $OutDir "$name-$suffix.png") -Redact $redact; Write-Host "saved $name-$suffix" }
+function Shot([string]$name, [string[]]$redact = @(), $cover = $null) { Save-Dock (Join-Path $OutDir "$name-$suffix.png") -Redact $redact -Cover $cover; Write-Host "saved $name-$suffix" }
+
+# The city beside "Change city" in Weather, as a pattern for -Redact.
+function Get-CityPattern {
+  $change = Find-Control 'Change city' 'ControlType.Button'
+  if (-not $change) { throw 'The city in Weather could not be located, so no picture was taken.' }
+  $a = $change.Current.BoundingRectangle
+  $names = @(Find-Controls 'ControlType.Text' | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.Name.Trim() } | Where-Object {
+    $r = $_.Current.BoundingRectangle; $middle = $r.Y + $r.Height / 2
+    $r.Right -le $a.Left + 2 -and $middle -gt $a.Top -and $middle -lt $a.Bottom
+  } | ForEach-Object { '^' + [regex]::Escape($_.Current.Name) + '$' })
+  if (-not $names.Count) { throw 'The city in Weather could not be located, so no picture was taken.' }
+  $names
+}
+# The place line right under the countdown in Prayer; the same box as in capture-promo.ps1.
+function Get-PlaceBox {
+  $countdown = Find-ControlById 'CountdownTextBlock'
+  if (-not $countdown -or $countdown.Current.IsOffscreen) { throw 'The place in Prayer could not be located, so no picture was taken.' }
+  $r = $countdown.Current.BoundingRectangle; $d = Get-MainDock; $unit = ($d.R - $d.L) / 680.0
+  [Drawing.RectangleF]::new($r.Left - 2 * $unit, $r.Bottom + $unit, 226 * $unit, 18 * $unit)
+}
 
 $before = $null
 if ($Apply -or $Mascot) {
@@ -39,7 +59,9 @@ try {
     if ($key -eq 'stats') { Select-StatsChip 'CPU' }   # the CPU chip, so Stats shows the live hardware page
     if ($key -in 'fx', 'weather', 'ai-usage') { Start-Sleep -Milliseconds 1200 }
     if ($key -eq 'today') { Select-EmptyDay; Rest-Mouse }   # never the user's own day
-    Shot $key $(if ($redactions.ContainsKey($key)) { $redactions[$key] } else { @() })
+    try { $hide = if ($redactions.ContainsKey($key)) { $redactions[$key] } elseif ($key -eq 'weather') { @(Get-CityPattern) } else { @() }; $cover = if ($key -eq 'prayer') { Get-PlaceBox } }
+    catch { Write-Warning $_.Exception.Message; continue }
+    Shot $key $hide $cover
     if ($key -eq 'today') { Select-Today }
   }
 }

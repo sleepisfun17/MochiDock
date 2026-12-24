@@ -108,7 +108,7 @@ A calendar with tasks you type as you would say them, countdowns, habits, prayer
 `Ctrl+Alt+T` opens a box over any app. Type a timer, a task, an amount, a calculation, a unit or a game's name, and press Enter. `Ctrl+Alt+V` pastes from your clipboard history.
 
 <p align="center">
-  <img src="docs/images/command-box.png" alt="The command box with three examples: a dentist appointment becomes a task, tea 4 min a timer, and 5000 yen is converted" width="660">
+  <img src="docs/media/mochidock-command-box.webp" alt="Typing in the command box: 5000 yen is converted, 18% of 240 is calculated, and tea 4 min becomes a timer" width="660">
 </p>
 
 <p align="center">
@@ -132,7 +132,7 @@ Send files and text between your phone and your PC over your own Wi-Fi. Scan the
 </p>
 
 <details>
-<summary><strong>More demos: network, power, fasting, exchange rates, today, countdowns, week, room, games, AI usage, focus, audio output, header menu, auto-hide, settings</strong></summary>
+<summary><strong>More demos: network, power, fasting, exchange rates, today, countdowns, week, room, games, AI usage, focus, controls, audio output, header menu, auto-hide, settings</strong></summary>
 
 <p align="center">
   <img src="docs/media/mochidock-network.webp" alt="Network dashboard showing live upload and download rates, usage history, and latency ping" width="660"><br>
@@ -150,12 +150,12 @@ Send files and text between your phone and your PC over your own Wi-Fi. Scan the
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-fx-rates.webp" alt="FX Rates card showing USD/JPY, USD/IDR, and JPY/IDR quotes with a one-year trajectory chart" width="660"><br>
+  <img src="docs/media/mochidock-fx-rates.webp" alt="FX Rates card showing USD/JPY, USD/IDR, and JPY/IDR quotes with a one-month chart" width="660"><br>
   <sub><b>Exchange rates</b></sub>
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-today.webp" alt="Today calendar and tasks card" width="660"><br>
+  <img src="docs/media/mochidock-today.webp" alt="Typing Dentist 10:00 in the Today card, which adds a task to the chosen day" width="660"><br>
   <sub><b>Today</b></sub>
 </p>
 
@@ -185,8 +185,18 @@ Send files and text between your phone and your PC over your own Wi-Fi. Scan the
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-focus.webp" alt="Focus timer card" width="660"><br>
+  <img src="docs/media/mochidock-focus.webp" alt="Starting the focus timer and a one-minute tea timer on the Focus card" width="660"><br>
   <sub><b>Focus timer</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-notifications.webp" alt="A Windows notification shown in the capsule, then opened and dismissed in the Apps card" width="660"><br>
+  <sub><b>App notifications</b></sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/mochidock-controls.webp" alt="Controls card with Windows switches and monitor sliders, while two brightness presets are clicked" width="660"><br>
+  <sub><b>Controls and brightness presets</b></sub>
 </p>
 
 <p align="center">
@@ -205,7 +215,7 @@ Send files and text between your phone and your PC over your own Wi-Fi. Scan the
 </p>
 
 <p align="center">
-  <img src="docs/media/mochidock-settings.webp" alt="The searchable MochiDock Settings window" width="660"><br>
+  <img src="docs/media/mochidock-settings.webp" alt="Searching the MochiDock Settings window and opening a result" width="660"><br>
   <sub><b>Settings window</b></sub>
 </p>
 

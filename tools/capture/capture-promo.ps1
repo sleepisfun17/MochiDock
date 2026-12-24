@@ -97,7 +97,7 @@ function Assert-NoDockBanner {
 function Wait-ExpandedHeader([int]$attempts = 12) {
   for ($attempt = 0; $attempt -lt $attempts; $attempt++) {
     try {
-      Get-Header | Out-Null
+      Read-Header | Out-Null
       return
     } catch {
       Start-Sleep -Milliseconds 200
@@ -106,20 +106,22 @@ function Wait-ExpandedHeader([int]$attempts = 12) {
   throw 'The expanded dock header is not visible.'
 }
 function Open-Card([string]$tab) {
-  Raise-Dock
-  Move-Mouse $center $hoverY 15
-  try {
-    Wait-ExpandedHeader
-  } catch {
-    Away
-    Start-Sleep -Milliseconds 1300
-    Raise-Dock
-    Move-Mouse $center $hoverY 15
-    Wait-ExpandedHeader
+  for ($try = 1; ; $try++) {
+    try {
+      Raise-Dock
+      Move-Mouse $center $hoverY 15
+      Wait-ExpandedHeader
+      Click-TabNamed $tab
+      Rest-Mouse
+      Wait-ExpandedHeader
+      break
+    } catch {
+      # A tab that is switched off stays off; a dock that closed is opened again.
+      if ($try -ge 3 -or $_.Exception.Message -like "No '*' tab in the header*") { throw }
+      Away
+      Start-Sleep -Milliseconds 1300
+    }
   }
-  Click-TabNamed $tab
-  Rest-Mouse
-  Wait-ExpandedHeader
   Assert-NoDockBanner
 }
 function Away { Move-Mouse $awayX ($y + 3) 15; Move-Mouse $awayX $awayY 15 }
@@ -520,6 +522,7 @@ try {
       Report-Check 'No blocking welcome/update banner' $false $_.Exception.Message
     }
     foreach ($name in $selected) {
+      try {
       if ($cards.Contains($name)) {
         $card = $cards[$name]
         $tab = $card[0]
@@ -656,6 +659,7 @@ try {
           Report-Check "$name quick settings" $false $_.Exception.Message
         }
       }
+      } catch { Report-Check $name $false $_.Exception.Message }   # the other items are still checked
     }
     try { Open-Card 'Media'; Away } catch {}
     if ($missing.Count) { throw "Preflight failed: $($missing.Count) item(s) missing." }
@@ -709,6 +713,7 @@ try {
   }
 
   if ($selected.Count -and $saved.SnoozeUntilTicks -le [DateTime]::Now.Ticks) {
+    Open-QuickSettings   # the notification take before this leaves the dock closed
     Invoke-DockButton (Find-Control 'Snooze 1h' 'ControlType.Button')
     $enabledSnooze = $true
     for ($attempt = 0; $attempt -lt 12 -and (Read-DockSettings).SnoozeUntilTicks -le [DateTime]::Now.Ticks; $attempt++) {
@@ -718,12 +723,14 @@ try {
   }
 
   if (@($selected | Where-Object { $_ -in 'promo-hover', 'promo-idle-media', 'promo-media' }).Count) {
-    Open-Card 'Media'
-    $back = Find-Control 'Lyrics' 'ControlType.Button'
-    if ($back -and -not $back.Current.IsOffscreen) {
-      Invoke-DockButton $back
-      $restoreMixer = $true
-    }
+    try {
+      Open-Card 'Media'
+      $back = Find-Control 'Lyrics' 'ControlType.Button'
+      if ($back -and -not $back.Current.IsOffscreen) {
+        Invoke-DockButton $back
+        $restoreMixer = $true
+      }
+    } catch { Write-Warning "The mixer could not be closed. $($_.Exception.Message)" }   # the clips are still tried
   }
 
   foreach ($name in $selected) {
