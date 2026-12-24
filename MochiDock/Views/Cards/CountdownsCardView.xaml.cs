@@ -157,7 +157,7 @@ public partial class CountdownsCardView : UserControl
         return Divided(row, last);
     }
 
-    /// <summary>A cake for the birthday, the country's flag for a holiday, or a dot in the calendar's colour for a calendar event;
+    /// <summary>A cake for the birthday, the country's flag for a holiday, a dot in the calendar's colour for a calendar event, a red one for the user's own days off;
     /// otherwise nothing.</summary>
     private FrameworkElement? Marker(UpcomingCountdown c)
     {
@@ -169,7 +169,8 @@ public partial class CountdownsCardView : UserControl
             flag.VerticalAlignment = VerticalAlignment.Center;
             return flag;
         }
-        if (string.IsNullOrEmpty(c.CalendarColor)) return null;
+        bool own = c.Id.StartsWith("myday-", StringComparison.Ordinal);
+        if (!own && string.IsNullOrEmpty(c.CalendarColor)) return null;
         return new Ellipse
         {
             Width = 8,
@@ -177,7 +178,7 @@ public partial class CountdownsCardView : UserControl
             // Centred in a flag's width (17) plus its 6 gap, so calendar and holiday titles start at the same x.
             Margin = new Thickness(4.5, 0, 10.5, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Fill = (Brush)FindResource(CalendarFeedPolicy.BrushKey(c.CalendarColor)),
+            Fill = (Brush)FindResource(own ? "IslandNegativeBrush" : CalendarFeedPolicy.BrushKey(c.CalendarColor)),
         };
     }
 

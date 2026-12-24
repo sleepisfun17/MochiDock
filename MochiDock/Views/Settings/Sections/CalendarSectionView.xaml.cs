@@ -27,7 +27,7 @@ public partial class CalendarSectionView : SettingsSectionBase
         InitializeComponent();
         PopulateColorCombo(ColorCombo);
         SecondClockCombo.ItemsSource = SecondClock.Cities.Prepend("Off").ToList();
-        Unloaded += (s, e) => Detach();
+        Unloaded += (s, e) => { Detach(); DetachMyDays(); };
     }
 
     private static void PopulateColorCombo(ComboBox combo)
@@ -56,6 +56,7 @@ public partial class CalendarSectionView : SettingsSectionBase
             if (_holidays != null) _holidays.Changed += OnHolidaysChanged;
         }
         RefreshHolidayStatus();
+        LoadMyDays();
         if (ViewModel != null)
         {
             LoadReminders(ViewModel.Settings);

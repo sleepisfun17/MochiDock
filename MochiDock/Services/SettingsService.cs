@@ -72,6 +72,10 @@ public static class SettingsService
     /// </summary>
     internal static string PcId { get; } = ReadPcId();
 
+    /// <summary>The same kind of code, short, to name this PC's file in a shared folder.</summary>
+    internal static string LinkId { get; } = (PcId.Length > 0 ? PcId
+        : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("MochiDock-link|" + Environment.MachineName))))[..12];
+
     private static string ReadPcId()
     {
         if (!OperatingSystem.IsWindows()) return "";
@@ -103,8 +107,12 @@ public static class SettingsService
         var thisPc = MochiDock.Core.SettingsTransfer.ReadThisPc(json, PcId);
         bool hasTaskbar = MochiDock.Core.SettingsTransfer.HasTaskbar(imported);
         FlushAsync().GetAwaiter().GetResult();
-        MochiDock.Core.SettingsTransfer.Merge(imported, ReadCurrentJson(), thisPc);
-        return new ImportedSettings(ReadChecked(imported), tasks, thisPc != null, hasTaskbar);
+        var current = ReadCurrentJson();
+        MochiDock.Core.SettingsTransfer.Merge(imported, current, thisPc);
+        var settings = ReadChecked(imported);
+        // The user's own days are joined with the ones here, so an older file (or one without any) loses none.
+        settings.MyDays = MochiDock.Core.MyDays.Add(DaysOf(current), settings.MyDays, DateTimeOffset.UtcNow).Days;
+        return new ImportedSettings(settings, tasks, thisPc != null, hasTaskbar);
     }
 
     /// <summary>Reads one of this PC's own copies of settings.json with every value it holds. Nothing is written.</summary>
@@ -112,7 +120,14 @@ public static class SettingsService
     {
         var settings = ReadChecked(MochiDock.Core.SettingsTransfer.Parse(File.ReadAllText(path)).Settings);
         FlushAsync().GetAwaiter().GetResult();
+        settings.MyDays = MochiDock.Core.MyDays.Restore(DaysOf(ReadCurrentJson()), settings.MyDays, DateTimeOffset.UtcNow);
         return settings;
+    }
+
+    private static List<MochiDock.Core.MyDay> DaysOf(JsonObject? settings)
+    {
+        try { return MochiDock.Core.MyDays.Clean(settings?[nameof(AppSettings.MyDays)]?.Deserialize<List<MochiDock.Core.MyDay?>>(), DateTimeOffset.UtcNow); }
+        catch (JsonException) { return new(); }
     }
 
     private static AppSettings ReadChecked(JsonObject imported)

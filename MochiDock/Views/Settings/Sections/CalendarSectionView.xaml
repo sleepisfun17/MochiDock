@@ -77,6 +77,59 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Expander>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="My days" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Your own days" Description="Company breaks and work days. They come before the weekend and the holiday lists, in the calendar and for fasting suggestions.">
+                    <StackPanel Width="330">
+                        <StackPanel x:Name="MyDaysPanel"/>
+                        <TextBlock x:Name="MyDaysEmptyText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Add days" Description="Leave recommended (有給推奨日) counts as a work day. If you take the leave, right-click the day in the Today calendar and choose Taking leave.">
+                    <StackPanel Width="330">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBox x:Name="DayNameBox" Style="{StaticResource ModernDarkTextBox}" Width="152" MaxLength="40" controls:TextBoxHint.Text="Name (年末年始)" AutomationProperties.Name="Name of the day"/>
+                            <ComboBox x:Name="DayKindCombo" Style="{StaticResource ModernDarkComboBox}" Width="170" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Kind of day">
+                                <ComboBoxItem Content="Day off" Tag="off"/>
+                                <ComboBoxItem Content="Leave recommended" Tag="leave"/>
+                                <ComboBoxItem Content="Work day" Tag="work"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                            <TextBox x:Name="DayDatesBox" Style="{StaticResource ModernDarkTextBox}" Width="330" controls:TextBoxHint.Text="12/29 - 1/3" TextChanged="DayDates_Changed" AutomationProperties.Name="Dates"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DayDatesHint" Text="Month first: 12/29 - 1/3, or several: 2027/1/16, 2027/2/20" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <CheckBox x:Name="DayYearlyCheck" Content="Every year" Style="{StaticResource ModernDarkCheckBox}" Margin="0" VerticalAlignment="Center" Checked="DayDates_Changed" Unchecked="DayDates_Changed"/>
+                            <Button x:Name="CancelDayBtn" Style="{StaticResource ActionButton}" Content="Cancel" Click="CancelDay_Click" Margin="12,0,0,0" Visibility="Collapsed"/>
+                            <Button x:Name="AddDayBtn" Style="{StaticResource ActionButton}" Content="Add" Click="AddDay_Click" Margin="12,0,0,0" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Weekday tasks follow my days" Description="A task that repeats every weekday skips your days off and comes on a Saturday you work.">
+                    <CheckBox IsChecked="{Binding WeekdayTasksFollowMyDays, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Weekday tasks follow my days"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Copy to another PC" Description="Copy your days as a code, send it to the other PC any way you like, and paste it there.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="CopyDaysBtn" Style="{StaticResource ActionButton}" Content="Copy code" Click="CopyDays_Click" Margin="0"/>
+                            <Button Style="{StaticResource ActionButton}" Content="Paste code" Click="PasteDays_Click" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DaysCodeText" Visibility="Collapsed" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="280" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Link your PCs" Description="Choose the same shared folder on each PC (OneDrive, Syncthing, a network folder). A change on one then reaches the others by itself.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="LinkDaysBtn" Style="{StaticResource ActionButton}" Content="Choose folder…" Click="LinkDays_Click" Margin="0"/>
+                            <Button x:Name="UnlinkDaysBtn" Style="{StaticResource ActionButton}" Content="Unlink" Click="UnlinkDays_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DaysLinkText" Text="Not linked." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="280" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Birthday" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

@@ -88,7 +88,7 @@
                 <s:SettingRow Label="Fasting reminder" Description="A capsule notice after Isha when a fast is planned for tomorrow.">
                     <CheckBox IsChecked="{Binding EnableFastingReminder, Mode=TwoWay}" IsEnabled="{Binding EnableFastingTracker}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Imsak reminder" Description="On Ramadan mornings, show a notice and play the prayer tone before imsak, even in quiet hours. Prayer sound Silent keeps it silent.">
+                <s:SettingRow Label="Imsak reminder" Description="On Ramadan and planned qadha mornings, show a notice and play the prayer tone before imsak, even in quiet hours. Prayer sound Silent keeps it silent.">
                     <ComboBox x:Name="ImsakReminderCombo" Style="{StaticResource ModernDarkComboBox}" Width="160" IsEnabled="{Binding EnableFastingTracker}" SelectionChanged="ImsakReminder_Changed" AutomationProperties.Name="Imsak reminder"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Ramadan start" Description="Move the calculated first day if your community starts earlier or later.">

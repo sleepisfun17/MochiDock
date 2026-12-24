@@ -46,6 +46,34 @@ public sealed class SettingsLayoutTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void ACheckboxAtTheEndOfARowReachesTheEdgeAndIsInTheMiddle() => wpf.Run(() =>
+    {
+        Load();
+        var problems = new List<string>();
+        int rows = 0;
+        foreach (var type in typeof(SettingRow).Assembly.GetTypes().Where(t => t.Namespace == "MochiDock.Views.Settings.Sections" && typeof(FrameworkElement).IsAssignableFrom(t) && !t.IsAbstract))
+        {
+            var view = (FrameworkElement)Activator.CreateInstance(type)!;
+            Layout(view, 1200);
+            foreach (var expander in Descendants(view).OfType<Expander>().ToList()) expander.IsExpanded = true;
+            Layout(view, 1200);
+            foreach (var panel in Descendants(view).OfType<SettingRowPanel>().Where(p => p.ActualWidth > 0))
+            {
+                var row = (SettingRow)panel.TemplatedParent;
+                var last = row.Content as System.Windows.Controls.CheckBox ?? (row.Content as Panel)?.Children.OfType<FrameworkElement>().LastOrDefault(e => e.ActualWidth > 0) as System.Windows.Controls.CheckBox;
+                if (last is not { ActualWidth: > 0 }) continue;
+                rows++;
+                double right = panel.ActualWidth - last.TranslatePoint(new Point(last.ActualWidth, 0), panel).X;
+                if (Math.Abs(right) > 0.6) problems.Add($"{type.Name} '{row.Label}': {right:0.#} short of the edge");
+                double off = last.TranslatePoint(new Point(0, last.ActualHeight / 2), panel).Y - panel.ActualHeight / 2;
+                if (ReferenceEquals(last, row.Content) && Math.Abs(off) > 0.6) problems.Add($"{type.Name} '{row.Label}': {off:0.#} off the middle");
+            }
+        }
+        Assert.True(rows > 50, $"only {rows} rows were checked");
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    });
+
+    [Fact]
     public void ACheckboxBesideAnotherControlIsLevelWithIt() => wpf.Run(() =>
     {
         Load();

@@ -233,7 +233,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
     private void OwnerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.CountJointLeaveAsDayOff) or nameof(MainViewModel.HolidayListDate) or nameof(MainViewModel.WeekStartsOnMonday))
+        if (e.PropertyName is nameof(MainViewModel.ShowJapanHolidays) or nameof(MainViewModel.ShowIndonesiaHolidays) or nameof(MainViewModel.PrimaryHolidayCountry) or nameof(MainViewModel.CountJointLeaveAsDayOff) or nameof(MainViewModel.OwnDays) or nameof(MainViewModel.HolidayListDate) or nameof(MainViewModel.WeekStartsOnMonday))
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.SecondClockCity))
             UpdateSecondClock();
@@ -466,10 +466,12 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         var selectedHolidays = HolidayEngine.OrderByPrimary(
             HolidayEngine.GetHolidays(_selected, enableJp, enableId),
             enableJp, enableId, primaryCountry);
-        if (selectedHolidays.Count > 0)
+        var selectedMine = MyDays.On(_selected);
+        if (selectedHolidays.Count > 0 || selectedMine != null)
         {
             HolidayBanner.Opacity = 1.0;
             HolidayLabel.Fill(HolidayBannerText, selectedHolidays, onePerLine: false);
+            if (selectedMine is { } selectedDay) HolidayLabel.Prepend(HolidayBannerText, selectedDay.Text);
         }
         else if (HolidayEngine.MissingText(_selected.Year, enableJp, enableId) is { Length: > 0 } missing)
         {
@@ -550,6 +552,15 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             bool isJointLeave = !countJointLeave && holidays.Any(h => h.IsJointLeave && HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
             bool isPrimaryHoliday = holidays.Any(h => (countJointLeave || !h.IsJointLeave) && HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
             bool isSecondaryHoliday = holidays.Any(h => !HolidayEngine.IsPrimaryHoliday(h, enableJp, enableId, primaryCountry));
+            // The user's own day decides over the lists and the weekend. A public holiday worked keeps the dot of a holiday elsewhere.
+            var mine = MyDays.On(day);
+            if (mine is { } own)
+            {
+                isSecondaryHoliday |= !own.IsOff && isPrimaryHoliday;
+                isPrimaryHoliday = own.IsOff;
+                isJointLeave = own.Status == MyDayStatus.LeaveRecommended;
+            }
+            bool isOwnWorkday = mine is { IsOff: false };
             bool isSunday = day.DayOfWeek == DayOfWeek.Sunday;
             bool isSaturday = day.DayOfWeek == DayOfWeek.Saturday;
             bool isCurrentMonth = day.Month == _month.Month;
@@ -605,7 +616,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
 
             // Color: Red for Sunday & primary (local day-off) Holidays, Blue for Saturday, else InkBrush.
             // Secondary (reference) holidays keep the normal weekday color so they aren't confused with days off.
-            if (isSunday || isPrimaryHoliday)
+            if ((isSunday && !isOwnWorkday) || isPrimaryHoliday)
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandNegativeBrush");
             }
@@ -613,7 +624,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandOrangeBrush");
             }
-            else if (isSaturday)
+            else if (isSaturday && !isOwnWorkday)
             {
                 dayText.SetResourceReference(TextBlock.ForegroundProperty, "IslandSaturdayBrush");
             }
@@ -624,7 +635,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             dayGrid.Children.Add(dayText);
 
             var qadhaStatus = _owner?.GetQadhaStatus(day);
-            if ((isHoliday && isCurrentMonth) || hasEvent || hasTask || hasUpcoming)
+            if (((isHoliday || mine != null) && isCurrentMonth) || hasEvent || hasTask || hasUpcoming)
             {
                 var dotsPanel = new StackPanel
                 {
@@ -653,6 +664,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 if ((isSecondaryHoliday || isJointLeave) && isCurrentMonth)
                     AddDot("IslandOrangeBrush", 0.85);
 
+                if (mine?.Status == MyDayStatus.Work && isCurrentMonth)
+                    AddDot("IslandSecondaryInkBrush");
+
                 if (eventDotColors != null)
                 {
                     foreach (string colorKey in eventDotColors)
@@ -678,35 +692,32 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 Style = (Style)FindResource("DayCellButtonStyle"),
                 Content = dayGrid
             };
+            var dayNotes = new List<string>();
+            if (mine is { } mineNote) dayNotes.Add(mineNote.Text);
+            dayNotes.AddRange(holidays.Select(HolidayLabel.Name));
             if (fastingOffset is { } eidOffset)
             {
                 var note = MochiDock.Core.FastingPolicy.EidName(day, eidOffset)
                     ?? (isRamadan ? (dayStatus != null ? $"Ramadan · {dayStatus}" : "Ramadan") : null);
                 if (note != null)
                 {
-                    btn.ToolTip = btn.ToolTip is string tip ? tip + "\n" + note : note;
+                    dayNotes.Add(note);
                     System.Windows.Automation.AutomationProperties.SetHelpText(btn, note);
                 }
             }
             System.Windows.Automation.AutomationProperties.SetName(btn,
-                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave), hasUpcoming));
+                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave), hasUpcoming) + (mine is { } said ? ", " + said.Text : ""));
             if (isSelected) selectedBtn = btn;
 
-            // Holiday tooltip
-            if (isHoliday)
-            {
-                btn.ToolTip = HolidayLabel.ToolTip(holidays);
-            }
             if (qadhaStatus != null && _owner != null)
             {
                 string byHand = _owner.IsFastPlannedByHand(day) ? " by you" : "";
                 string fasting = $"Qadha fast · {qadhaStatus}{byHand}{FastLengthSuffix(day)}";
-                btn.ToolTip = btn.ToolTip is string holidayTip ? holidayTip + "\n" + fasting : fasting;
+                dayNotes.Add(fasting);
                 System.Windows.Automation.AutomationProperties.SetHelpText(btn, fasting);
             }
 
-            // Hover card: the day's notes (holiday, fasting) plus its schedule, so another day can be checked without selecting it.
-            var dayNotes = (btn.ToolTip as string)?.Split('\n') ?? Array.Empty<string>();
+            // Hover card: the day's notes (own day, holiday, fasting) plus its schedule, so another day can be checked without selecting it.
             var dayCard = ScheduleCards.ForDay(day, allEvents, cardTasks, DateTime.Now, dayNotes);
             btn.ToolTip = dayCard.IsEmpty ? null : ScheduleCardViews.BuildDay(dayCard);
 
@@ -720,14 +731,14 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             };
             btn.MouseRightButtonUp += (sender, args) =>
             {
-                if (_owner is not { EnableFastingTracker: true }) return;
+                if (_owner == null) return;
                 CloseSearch(rerender: false);
                 _week = false;
                 _selected = capturedDay;
                 var owner = _owner;
                 Render();
                 var cell = DaysPanel.Children.OfType<System.Windows.Controls.Button>().FirstOrDefault(c => Equals(c.Tag, capturedDay));
-                if (cell != null) args.Handled = FastingMenu.Open(cell, owner, capturedDay);
+                if (cell != null) args.Handled = FastingMenu.Open(cell, owner, capturedDay, menu => AddMyDayItems(menu, owner, capturedDay));
             };
             btn.Tag = capturedDay;
 
@@ -931,7 +942,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         System.Windows.Media.Brush Brush(string key) => (System.Windows.Media.Brush)FindResource(key);
         bool done = status == MochiDock.Core.FastingPolicy.StatusDone;
         string detail = suggestion != null ? suggestion.Tags + FastLengthSuffix(shown)
-            : (done ? "Done" : "Planned") + FastLengthSuffix(shown);
+            : owner.GetQadhaFastText(shown) ?? (done ? "Done" : "Planned") + FastLengthSuffix(shown);
         return new AgendaRow
         {
             TimeText = "Fasting",
@@ -940,7 +951,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             Title = suggestion != null ? "Good day for qadha" : "Qadha fast",
             Detail = detail,
             RowToolTip = suggestion != null ? "Right-click to plan"
-                : (owner.IsFastPlannedByHand(shown) ? "Planned by you · " : "") + "Tick when you have fasted · Right-click for options",
+                : (owner.IsFastPlannedByHand(shown) ? "Planned by you" : "Planned") + FastLengthSuffix(shown) + " · Tick when you have fasted · Right-click for options",
             TitleBrush = Brush(suggestion != null || done ? "IslandMutedInkBrush" : "IslandInkBrush"),
             DetailBrush = Brush("IslandMutedInkBrush"),
             TitleWeight = (FontWeight)FindResource("IslandSmallLabelWeight")

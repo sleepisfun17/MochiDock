@@ -2,7 +2,7 @@
 
 A plain-language tour of the tabs and settings. The status column in [docs/README.md](README.md#feature-status) says what has and has not been checked on real PCs.
 
-**Contents:** [First run](#first-run) · [Tabs](#tabs) · [Today and tasks](#today-and-tasks) · [Focus and quick timers](#focus-and-quick-timers) · [Clipboard, screen text and colors](#clipboard-screen-text-and-colors) · [File shelf and Phone Drop](#file-shelf-and-phone-drop) · [Exchange rates](#exchange-rates) · [Controls](#controls) · [Command box](#command-box) · [Settings](#settings-sections) · [WhatsApp](#setting-up-whatsapp) · [Google Calendar](#connecting-google-calendar) · [Email](#setting-up-email-gmail-and-other-imap-accounts) · [CPU temperature](#real-cpu-temperature-optional-pawnio-driver) · [Privacy screen](#privacy-screen) · [Gaming mode](#gaming-mode) · [Mochi's faces](#mochis-faces) · [Updating](#updating-and-uninstalling) · [Backup and moving to another PC](#backup-and-moving-to-another-pc) · [Troubleshooting](#troubleshooting)
+**Contents:** [First run](#first-run) · [Tabs](#tabs) · [Today and tasks](#today-and-tasks) · [Focus and quick timers](#focus-and-quick-timers) · [Clipboard, screen text and colors](#clipboard-screen-text-and-colors) · [File shelf and Phone Drop](#file-shelf-and-phone-drop) · [Your own days](#your-own-days-off-and-work-days) · [Exchange rates](#exchange-rates) · [Controls](#controls) · [Command box](#command-box) · [Settings](#settings-sections) · [WhatsApp](#setting-up-whatsapp) · [Google Calendar](#connecting-google-calendar) · [Email](#setting-up-email-gmail-and-other-imap-accounts) · [CPU temperature](#real-cpu-temperature-optional-pawnio-driver) · [Privacy screen](#privacy-screen) · [Gaming mode](#gaming-mode) · [Mochi's faces](#mochis-faces) · [Updating](#updating-and-uninstalling) · [Backup and moving to another PC](#backup-and-moving-to-another-pc) · [Troubleshooting](#troubleshooting)
 
 ## First run
 
@@ -19,7 +19,7 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 | Media | Controls for whatever is playing, a seekable timeline and synced lyrics. | Any Windows media player. Lyrics come from LRCLIB. |
 | Stats | CPU, GPU, memory, drives, network and the top 10 processes, a Battery page and the games readout. On a hybrid Intel CPU the P-cores (purple) and E-cores (light blue) have rows of their own. The **2 MIN / 24 H** switch shows the last 24 hours instead, with the measured temperature in orange and gaps where the PC slept. On a desktop the Power chip shows the PC's total power. | Works with any GPU. NVIDIA adds temperature, memory, clock and power; on AMD and Intel those show `-` unless a sensor provides them. CPU temperature is an estimate (marked `~`) without [PawnIO](#real-cpu-temperature-optional-pawnio-driver). |
 | Weather | Current conditions with the UV index and air quality in a color for their level (green is good, then yellow, orange, red and purple), hourly and three-day forecast; a "Rain in about 20 min" capsule notice when rain, snow or a thunderstorm is due within the hour (Settings > Weather & Prayer > Rain soon), and an optional one for strong sun or poor air. | A city (Settings > Weather & Prayer). |
-| Prayer | Prayer times, countdown, current moon phase, qibla bearing and reminders. With the fasting tracker on, Ramadan days count down to imsak and iftar. An optional **Prayer log** (Settings > Weather & Prayer) adds a Log tab: click a prayer once for prayed, twice for missed, and it counts the missed ones to make up. | A city and a calculation method. |
+| Prayer | Prayer times, countdown, current moon phase, qibla bearing and reminders. With the fasting tracker on, Ramadan and planned qadha days count down to imsak and iftar, and so does the fasting line in Today. An optional **Prayer log** (Settings > Weather & Prayer) adds a Log tab: click a prayer once for prayed, twice for missed, and it counts the missed ones to make up. | A city and a calculation method. |
 | WhatsApp | Recent messages, quick replies and reactions. Appears when WhatsApp is enabled. | A linked phone. |
 | Email | New-mail notifications with sender, subject and a short preview; verification codes can be copied. **Mark Read** appears for Outlook mail and for accounts with "Mark as read on the server"; Mailspring mail and read-only accounts are only dismissed. | A Gmail, Yahoo, iCloud or other IMAP account (app password), or Outlook Classic or Mailspring installed. |
 | Discord | Discord toast notifications. | Experimental for unpackaged installs. |
@@ -83,6 +83,21 @@ Put files on the shelf in three ways: drag them onto the capsule and wait a mome
 3. **To the phone:** press **Send to phone** on a file here, or on a text in the Clipboard card, and download it from the same page. New ones appear there by themselves.
 
 Only what you mark is offered. The page uses the dock's theme and mascot. If it says that the link has ended, scan the new code. ✕, Clear and Stop take it back, and locking the PC stops Phone Drop. The connection is plain HTTP, so use it on a network you trust.
+
+## Your own days off and work days
+
+Settings > Calendar > **My days** holds the days your company decides. You can also right-click a day in the Today calendar.
+
+- **Day off:** a break or a single day, such as 年末年始 or お盆休み. Shown in red. Tick **Every year** for one with fixed dates.
+- **Leave recommended (有給推奨日):** shown in orange, and counts as a work day. If you take the leave, right-click the day and choose **Taking leave**: it turns red and counts as a day off. MochiDock does not count your remaining leave.
+- **Work day:** a Saturday or a holiday you work. It has the color of a weekday and a gray dot.
+
+Type the dates month first: `12/29 - 1/3`, or several at once: `2027/1/16, 2027/2/20`. Your days come before the weekend and the holiday lists, also for fasting suggestions. The next break is in Countdowns. **Weekday tasks follow my days** makes tasks that repeat every weekday skip your days off and come on a Saturday you work.
+
+To have the same days on another PC:
+
+- **Copy code**, send it to the other PC, and press **Paste code** there. It shows what it will add first.
+- Or **link your PCs:** press **Choose folder…** on each PC and pick the same shared folder. Any tool that keeps a folder the same on your PCs works: OneDrive, Syncthing, Dropbox, or a network folder. Two different OneDrive accounts need a folder shared between them. A change arrives when the tool has synced the folder, and MochiDock looks every 20 seconds. MochiDock runs as administrator and may not see a drive letter that Google Drive or Windows made for a network folder; for a network folder, use its `\\server\folder` address.
 
 ## Exchange rates
 
@@ -281,6 +296,7 @@ Settings > Updates & Data > **Export** saves your settings and tasks to a file; 
 
 - **Always in the file:** your settings, tasks, and the taskbar's items, order and look.
 - **Only restored on the PC that made the file:** monitors, positions, ports, folders and audio devices. Another PC keeps its own.
+- **Joined, not replaced:** your own days off and work days. The ones you already have stay.
 - **Never in the file:** passwords, keys, calendar links and the privacy screen PIN. Enter them again on another PC.
 - A file made before 0.27.1 has no taskbar settings; export again to get a complete one.
 

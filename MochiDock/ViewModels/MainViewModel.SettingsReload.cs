@@ -37,7 +37,7 @@ public partial class MainViewModel
         nameof(NetworkStatusAlerts), nameof(CountdownNextHoliday), nameof(CountdownBirthday), nameof(WeekReviewNotice), nameof(Habits),
         nameof(LowDiskLimitGb), nameof(RecordStatsHistory), nameof(EnableFastingReminder), nameof(EnablePrayerPreNotification),
         nameof(PrayerSoundMode), nameof(PrayerAudioPath), nameof(InterfaceScalePercent), nameof(ShowJapanHolidays), nameof(ShowIndonesiaHolidays),
-        nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(SecondClockCity), nameof(WeekStartsOnMonday),
+        nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(WeekdayTasksFollowMyDays), nameof(SecondClockCity), nameof(WeekStartsOnMonday),
         nameof(DownloadAudioFormat), nameof(AiUsageAlertsEnabled), nameof(ScriptWpm), nameof(AutoSettleNotifications), nameof(DockVisibilityMode),
     ];
 
@@ -86,6 +86,8 @@ public partial class MainViewModel
             _ = UpdatePrayerScheduleAsync();
         }
         ApplyDateFormat();
+        ShowMyDays();
+        LinkMyDaysNow();
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();

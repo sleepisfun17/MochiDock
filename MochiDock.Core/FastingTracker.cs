@@ -242,6 +242,8 @@ public static class FastingPolicy
 
     public static bool IsDayOff(DateTime date, bool includeJpHolidays, bool includeIdHolidays, bool countJointLeave = false)
     {
+        // The user's own days come before the weekend and the holiday lists.
+        if (MyDays.On(date) is { } mine) return mine.IsOff;
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return true;
         return HolidayEngine.IsHoliday(date, includeJpHolidays, includeIdHolidays, countJointLeave);
     }

@@ -189,7 +189,7 @@ public partial class App : System.Windows.Application
             // A suspend leaves a gap the log ignores; save what we have first in case the PC never comes back (battery runs out).
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
             _calendarFeed = new CalendarFeedService(new DpapiProtector());viewModel.ConfigureCalendar(_calendarFeed);
-            _holidays = new HolidayUpdateService();viewModel.ConfigureHolidays(_holidays);
+            _holidays = new HolidayUpdateService();viewModel.ConfigureHolidays(_holidays);viewModel.ConfigureMyDays(new MyDaysLink(SettingsService.LinkId));
             _mainWindow = new MainWindow(viewModel);
             _settingsWindows = new SettingsWindowService(_mainWindow, viewModel);
             _mainWindow.Show();

@@ -215,7 +215,7 @@ public class PrayerSchedule : INotifyPropertyChanged
         foreach(var item in new[]{Fajr,Dhuhr,Asr,Maghrib,Isha})yield return(item.Name,MochiDock.Core.PrayerTime.At(Date.Date.Add(item.Time),zone));
         if(TomorrowFajr.HasValue)yield return("Fajr",TomorrowFajr.Value);
     }
-    /// <summary>The countdown to imsak or iftar at the prayer place. <paramref name="isFasted"/> says whether a date is a fasted Ramadan day.</summary>
+    /// <summary>The countdown to imsak or iftar at the prayer place. <paramref name="isFasted"/> says whether a date is fasted.</summary>
     public MochiDock.Core.RamadanCountdown? RamadanCountdown(Func<DateTime, bool> isFasted)
     {
         if (string.IsNullOrWhiteSpace(TimeZoneId) || Maghrib.Time <= Fajr.Time) return null;
@@ -226,6 +226,12 @@ public class PrayerSchedule : INotifyPropertyChanged
         if (lead < TimeSpan.Zero) lead += TimeSpan.FromDays(1);
         return MochiDock.Core.RamadanClock.Next(NowUtc, isFasted(Date.Date), isFasted(Date.Date.AddDays(1)),
             At(Fajr.Time) - lead, At(Maghrib.Time), TomorrowFajr - lead);
+    }
+    /// <summary>What a planned fast on <paramref name="date"/> is waiting for: imsak, iftar, or its tick. Null when this is not that day's schedule.</summary>
+    public string? FastText(DateTime date)
+    {
+        if (Date.Date != date.Date || string.IsNullOrWhiteSpace(TimeZoneId) || Maghrib.Time <= Fajr.Time) return null;
+        return RamadanCountdown(d => d == date.Date)?.Line(TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)) ?? "Fast complete · tick when done";
     }
     public void UpdateCountdown()
     {

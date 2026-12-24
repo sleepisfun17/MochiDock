@@ -39,6 +39,13 @@ public static class HolidayLabel
         }
     }
 
+    /// <summary>Puts the user's own day in front of the holidays.</summary>
+    public static void Prepend(TextBlock target, string text)
+    {
+        if (target.Inlines.FirstInline is { } first) target.Inlines.InsertBefore(first, new Run(text + " · "));
+        else target.Inlines.Add(new Run(text));
+    }
+
     /// <summary>A tooltip listing the holidays, one per line, each with its flag.</summary>
     public static TextBlock ToolTip(IEnumerable<HolidayItem> holidays)
     {

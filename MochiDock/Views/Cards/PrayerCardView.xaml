@@ -43,7 +43,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Ramadan: "Iftar in 2h 14m · 17:32", in the free left half of this row so the card keeps its height -->
+        <!-- A fasting day: "Iftar in 2h 14m · 17:32", in the free left half of this row so the card keeps its height -->
         <TextBlock x:Name="RamadanCountdownText" Grid.Row="0" Text="{Binding RamadanText, Mode=OneWay}" Style="{StaticResource CardBodyText}" Foreground="{DynamicResource IslandAccentBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,6"/>
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,6">
             <StackPanel x:Name="FastingSwitch" Orientation="Horizontal" Visibility="Collapsed">

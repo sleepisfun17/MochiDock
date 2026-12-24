@@ -4,17 +4,28 @@ Status as of 2026-12-24. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.30.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.30.0. The list is under [New features to try](#new-features-to-try-0150-to-0300).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.30.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.31.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.31.0. The list is under [New features to try](#new-features-to-try-0150-to-0310).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.31.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.30.0)
+### New features to try (0.15.0 to 0.31.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**My days (0.31.0)**
+
+- [ ] Add 年末年始 (12/29 - 1/3, every year) and a few 有給推奨日 in Settings > Calendar > My days: the Today calendar shows them red and orange, with the name in the line above the list and on hover.
+- [ ] Right-click a 有給推奨日 and choose Taking leave: it turns red. The same again takes it back. Mark a holiday as a work day.
+- [ ] Copy the code to another PC and paste it there.
+- [ ] Choose the same OneDrive (or Syncthing) folder on two PCs: a day added or removed on one shows on the other once the folder has synced.
+
+**Fasting time left (0.31.0)**
+
+- [ ] On a planned qadha day the fasting line in Today and the top of the Prayer card count down to iftar; after Maghrib the line says the fast can be ticked. The capsule keeps the next prayer.
 
 **Backup (0.19.0, 0.27.1)**
 

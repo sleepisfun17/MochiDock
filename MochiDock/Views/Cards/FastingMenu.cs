@@ -9,13 +9,13 @@ namespace MochiDock.Views.Cards;
 /// <summary>The right-click menu for one day's qadha fast, shared by the Today calendar and the Prayer card's list.</summary>
 internal static class FastingMenu
 {
-    /// <summary>Opens the menu at the pointer. False when the day offers nothing (Eid, Tashriq, Ramadan).</summary>
-    public static bool Open(FrameworkElement target, MainViewModel owner, DateTime date)
+    /// <summary>Opens the menu at the pointer, with the items <paramref name="more"/> adds below. False when the day offers nothing (Eid, Tashriq, Ramadan).</summary>
+    public static bool Open(FrameworkElement target, MainViewModel owner, DateTime date, Action<ContextMenu>? more = null)
     {
         int offset = owner.Fasting.Data.RamadanStartOffsetDays;
         string? status = FastingPolicy.IsRamadan(date, offset) ? owner.GetRamadanStatus(date) : owner.GetQadhaStatus(date);
-        var actions = FastingPolicy.ActionsFor(date, status, DateTime.Today, offset);
-        if (actions.Count == 0) return false;
+        var actions = owner.EnableFastingTracker ? FastingPolicy.ActionsFor(date, status, DateTime.Today, offset) : [];
+        if (actions.Count == 0 && more == null) return false;
 
         var itemStyle = (Style)target.FindResource("ModernTrayMenuItemStyle");
         var menu = new ContextMenu
@@ -43,6 +43,11 @@ internal static class FastingMenu
                         ConfirmText: "OK", CancelText: ""), Window.GetWindow(target));
             };
             menu.Items.Add(item);
+        }
+        if (more != null)
+        {
+            if (actions.Count > 0) menu.Items.Add(new Separator { Style = (Style)target.FindResource("ModernTraySeparatorStyle") });
+            more(menu);
         }
         menu.IsOpen = true;
         return true;

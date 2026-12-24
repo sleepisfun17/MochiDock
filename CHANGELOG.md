@@ -4,6 +4,19 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-24
+
+### Added
+
+- **Your own days off and work days** (Settings > Calendar > My days, or right-click a day in the Today calendar): breaks such as 年末年始 or お盆休み, once or every year; recommended leave days (有給推奨日), which count as work days until you choose "Taking leave"; and work days, for a Saturday or a holiday you work. They come before the weekend and the holiday lists in the calendar and for fasting suggestions, and the next break is in Countdowns. Tasks that repeat on weekdays can follow them (off by default).
+- **The same days on every PC.** Copy them as a code and paste it on the other PC, or choose one shared folder on each PC (OneDrive, Syncthing, a network folder) and a change on one reaches the others.
+- **Time left on a qadha day.** The fasting line in Today counts down to imsak and then iftar ("Iftar in 2h 31m · 16:32"), and says when the fast can be ticked. The Prayer card counts down too, and the imsak reminder, when it is on, also comes on these days.
+
+### Fixed
+
+- Hovering a holiday in the Today calendar shows its name again.
+- Checkboxes in Settings line up with the buttons and boxes of the other rows.
+
 ## [0.30.0] - 2026-12-24
 
 ### Added

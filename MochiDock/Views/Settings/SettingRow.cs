@@ -21,6 +21,13 @@ public class SettingRow : ContentControl
     static SettingRow() =>
         DefaultStyleKeyProperty.OverrideMetadata(typeof(SettingRow), new FrameworkPropertyMetadata(typeof(SettingRow)));
 
+    /// <summary>A checkbox alone in a row ends where the buttons and boxes of other rows end, and is level with the label.</summary>
+    protected override void OnContentChanged(object oldContent, object newContent)
+    {
+        base.OnContentChanged(oldContent, newContent);
+        if (newContent is System.Windows.Controls.CheckBox check && check.ReadLocalValue(MarginProperty) == DependencyProperty.UnsetValue) check.Margin = new Thickness(0);
+    }
+
     /// <summary>Set by <see cref="SettingsGroup"/> on the last row of a panel, which draws no divider.</summary>
     public bool IsLast { get => (bool)GetValue(IsLastProperty); set => SetValue(IsLastProperty, value); }
     public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }

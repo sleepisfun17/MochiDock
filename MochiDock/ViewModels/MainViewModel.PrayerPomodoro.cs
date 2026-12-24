@@ -219,8 +219,18 @@ public partial class MainViewModel
     private MochiDock.Core.RamadanCountdown? Ramadan =>
         EnableFastingTracker && _settings.EnablePrayerTimes ? _currentPrayerSchedule?.RamadanCountdown(IsFastedRamadanDay) : null;
 
-    /// <summary>"Iftar in 2h 14m · 17:32" at the top of the Prayer card on Ramadan days while the fasting tracker is on; otherwise empty.</summary>
-    public string RamadanText => Ramadan is { } next ? next.Line(TimeZoneInfo.FindSystemTimeZoneById(_currentPrayerSchedule!.TimeZoneId)) : "";
+    private bool IsPlannedQadhaDay(DateTime date) => GetQadhaStatus(date) == MochiDock.Core.FastingPolicy.StatusPlanned;
+
+    // Ramadan or a planned qadha fast. The capsule's badge and the prayer names stay with Ramadan.
+    private MochiDock.Core.RamadanCountdown? Fast =>
+        EnableFastingTracker && _settings.EnablePrayerTimes ? _currentPrayerSchedule?.RamadanCountdown(d => IsFastedRamadanDay(d) || IsPlannedQadhaDay(d)) : null;
+
+    /// <summary>For a planned qadha fast of today: "Iftar in 2h 14m · 17:32", or that it can be ticked. Null on other days and without prayer times.</summary>
+    public string? GetQadhaFastText(DateTime date) =>
+        _settings.EnablePrayerTimes && date.Date == DateTime.Today && IsPlannedQadhaDay(date) ? _currentPrayerSchedule?.FastText(date) : null;
+
+    /// <summary>"Iftar in 2h 14m · 17:32" at the top of the Prayer card on fasting days while the fasting tracker is on; otherwise empty.</summary>
+    public string RamadanText => Fast is { } next ? next.Line(TimeZoneInfo.FindSystemTimeZoneById(_currentPrayerSchedule!.TimeZoneId)) : "";
 
     /// <summary>The next prayer's name, or "Iftar" while a fasted Ramadan day waits for its Maghrib. Empty without prayer times.</summary>
     public string NextPrayerLabel =>
@@ -240,7 +250,7 @@ public partial class MainViewModel
     private void CheckImsakReminder()
     {
         if (_settings.ImsakReminderMinutes <= 0 || _isWorkstationLocked || DateTime.Now < _snoozedUntil) return;
-        if (Ramadan is not { } next || !MochiDock.Core.RamadanClock.ReminderDue(next, _settings.ImsakReminderMinutes, _lastImsakReminder)) return;
+        if (Fast is not { } next || !MochiDock.Core.RamadanClock.ReminderDue(next, _settings.ImsakReminderMinutes, _lastImsakReminder)) return;
         _lastImsakReminder = next.At;
         if (!IsPrayerSoundSilent) _ = PlayImsakToneAsync();
         ShowCapsuleNotice(MochiDock.Core.CapsuleNoticeKind.Fasting, RamadanText, 60);

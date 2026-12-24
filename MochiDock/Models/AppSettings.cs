@@ -425,6 +425,12 @@ public class AppSettings
     public string PrimaryHolidayCountry { get; set; } = "both";
     /// <summary>Indonesia's joint leave (cuti bersama) counts as a day off; off because employers may choose not to give it.</summary>
     public bool CountJointLeaveAsDayOff { get; set; } = false;
+    /// <summary>The user's own days off, recommended leave days and work days. The list is replaced on a change, never edited in place.</summary>
+    public List<MochiDock.Core.MyDay> MyDays { get; set; } = new();
+    /// <summary>Tasks that repeat on weekdays skip the user's own days off and come on own work days.</summary>
+    public bool WeekdayTasksFollowMyDays { get; set; } = false;
+    /// <summary>The shared folder that links MyDays with other PCs; empty is off.</summary>
+    public string MyDaysFolder { get; set; } = "";
     /// <summary>The city of the second clock in the Today card, one of SecondClock.Cities; empty is off.</summary>
     public string SecondClockCity { get; set; } = "";
     /// <summary>Days after which finished tasks are removed; 0 keeps them.</summary>
@@ -655,6 +661,8 @@ public class AppSettings
         SecondClockCity = MochiDock.Core.SecondClock.Normalize(SecondClockCity);
         RemoveFinishedTasksAfterDays = MochiDock.Core.FinishedTasks.NormalizeDays(RemoveFinishedTasksAfterDays);
         PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
+        MyDays = MochiDock.Core.MyDays.Clean(MyDays, DateTimeOffset.UtcNow);
+        MyDaysFolder ??= "";
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);
         OledDimAfterMinutes = MochiDock.Core.OledCarePolicy.NormalizeDimAfterMinutes(OledDimAfterMinutes);

@@ -126,7 +126,7 @@ public sealed class TaskRepeatRule : IEquatable<TaskRepeatRule>
     bool Matches(DateTime date, DateTime from) => Kind switch
     {
         TaskRepeatKind.Daily => (date.Date - from.Date).Days % Interval == 0,
-        TaskRepeatKind.Weekdays => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday),
+        TaskRepeatKind.Weekdays => MyDays.IsTaskWeekday(date),
         TaskRepeatKind.Weekly => Days.Contains(date.DayOfWeek) && (Week(date) - Week(from)) % Interval == 0,
         _ => (Kind == TaskRepeatKind.Monthly || date.Month == Month) && date.Day == Math.Min(MonthDay, DateTime.DaysInMonth(date.Year, date.Month))
     };
@@ -137,9 +137,12 @@ public sealed class TaskRepeatRule : IEquatable<TaskRepeatRule>
     public DateTime FirstOnOrAfter(DateTime date)
     {
         var day = date.Date;
-        while (!(Kind == TaskRepeatKind.Weekly ? Days.Contains(day.DayOfWeek) : Matches(day, date))) day = day.AddDays(1);
+        while (!(Kind == TaskRepeatKind.Weekly ? Days.Contains(day.DayOfWeek) : Matches(day, date)) && !GaveUp(date, day)) day = day.AddDays(1);
         return day;
     }
+
+    // A whole year marked as days off would leave no weekday to find.
+    bool GaveUp(DateTime start, DateTime day) => Kind == TaskRepeatKind.Weekdays && (day - start).TotalDays > 366;
 
     /// <summary>
     /// The occurrence after <paramref name="scheduled"/> that is still ahead of <paramref name="now"/>, or null past the end date:
@@ -152,7 +155,8 @@ public sealed class TaskRepeatRule : IEquatable<TaskRepeatRule>
         var day = scheduled.Date.AddDays(1);
         var earliest = allDay ? now.Date.AddDays(1) : now.TimeOfDay < time ? now.Date : now.Date.AddDays(1);
         if (day < earliest) day = earliest;
-        while (!Matches(day, scheduled)) day = day.AddDays(1);
+        var start = day;
+        while (!Matches(day, scheduled) && !GaveUp(start, day)) day = day.AddDays(1);
         return day > Until ? null : day.Add(time);
     }
 
