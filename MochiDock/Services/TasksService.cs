@@ -11,6 +11,9 @@ namespace MochiDock.Services;
 public class TasksService
 {
     private readonly string _path;
+    public string FilePath => _path;
+    /// <summary>How the file was found at the start. Only one that was read whole says what the user did.</summary>
+    public JsonLoadStatus LoadStatus { get; private set; }
 
     private readonly DispatcherTimer _countdownTimer;
 
@@ -47,6 +50,7 @@ public class TasksService
     public void LoadTasks()
     {
         var result = AtomicJsonStore.Load(_path, () => new List<TodoTaskItem>());
+        LoadStatus = result.Status;
         Tasks.Clear();
         foreach (var item in result.Value) Tasks.Add(item);
         // An empty list is not worth a copy, and would push out the ones that still hold tasks.
@@ -58,6 +62,7 @@ public class TasksService
         TasksChanged?.Invoke();
     }
     public Task FlushAsync() => _writer.FlushAsync();
+    public Task<bool> SavedAsync() => _writer.SavedAsync();
 
     /// <summary>The app's task list for settings export and import. Read and changed on the UI thread only.</summary>
     public static TasksService? Current { get; private set; }
@@ -142,8 +147,10 @@ public class TasksService
     private void AddNextOccurrence(TodoTaskItem task)
     {
         if (task.Repeat?.Next(DateTime.Now) is not { } repeat) return;
-        var next = new TodoTaskItem { Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat, Note = task.Note, Steps = MochiDock.Core.TaskSteps.Fresh(task.Steps) };
-        task.NextId = next.Id;
+        string id = MochiDock.Core.LinkRecords.NextTaskId(task.Id);
+        task.NextId = id;
+        if (Tasks.Any(t => t.Id == id)) return;   // it came from a linked PC
+        var next = new TodoTaskItem { Id = id, Title = task.Title, DueTime = repeat.Scheduled, AllDay = repeat.AllDay, Repeat = repeat, Note = task.Note, Steps = MochiDock.Core.TaskSteps.Fresh(task.Steps) };
         Tasks.Insert(0, next);
     }
 
@@ -298,6 +305,30 @@ public class TasksService
         for (int i = removed.Count - 1; i >= 0; i--) Tasks.RemoveAt(removed[i].index);
         if (removed.Count > 0) SaveTasks();
         return removed;
+    }
+
+    /// <summary>Takes over changes of a linked PC (<see cref="TaskLink"/>). The tasks here are changed in place, so an open menu or note keeps its task.</summary>
+    public void ApplyLinked(IReadOnlyDictionary<string, string?> changes)
+    {
+        foreach (var parts in changes.Select(c => (Key: MochiDock.Core.LinkRecords.Task(c.Key), c.Value)).Where(c => c.Key != null).GroupBy(c => c.Key!.Value.Id))
+        {
+            var task = Tasks.FirstOrDefault(t => t.Id == parts.Key);
+            foreach (var (key, value) in parts.OrderBy(p => p.Key!.Value.Part != MochiDock.Core.LinkRecords.What))
+            {
+                string part = key!.Value.Part;
+                if (part == MochiDock.Core.LinkRecords.What)
+                {
+                    if (value == null) { if (task != null) Tasks.Remove(task); task = null; break; }
+                    bool isNew = task == null;
+                    task ??= new TodoTaskItem { Id = parts.Key };
+                    TaskLink.Set(task, part, value);
+                    // The newest are at the top, as when they are added here.
+                    if (isNew) Tasks.Insert(Tasks.TakeWhile(t => t.CreatedAt > task.CreatedAt).Count(), task);
+                }
+                else if (task != null) TaskLink.Set(task, part, value);
+            }
+        }
+        SaveTasks();
     }
 
     public TodoTaskItem? GetNextUpcomingTask()

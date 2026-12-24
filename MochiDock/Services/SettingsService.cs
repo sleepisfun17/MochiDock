@@ -54,6 +54,7 @@ public static class SettingsService
         Writer.Enqueue(SettingsPath, settings, msg => PersistenceError?.Invoke(msg));
 
     public static Task FlushAsync() => Writer.FlushAsync();
+    public static Task<bool> SavedAsync() => Writer.SavedAsync();
     /// <summary>
     /// Writes a portable export (<see cref="MochiDock.Core.SettingsTransfer.Format"/>): the saved settings without secrets,
     /// <paramref name="tasks"/>, and this PC's own values in a part that only this PC reads back. Mail and WhatsApp passwords live in DPAPI stores and never leave the PC.

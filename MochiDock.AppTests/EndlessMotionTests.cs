@@ -37,6 +37,13 @@ public sealed class EndlessMotionTests(WpfFixture wpf)
         Dispatcher.PushFrame(frame);
     }
 
+    /// <summary>Whether it moves within half a second: at 30 frames a second a busy PC can be late with the first one.</summary>
+    private static bool Moves(Func<bool> moved)
+    {
+        for (int i = 0; i < 10; i++) { Wait(50); if (moved()) return true; }
+        return false;
+    }
+
     private void Shown(Func<FrameworkElement> create, Action<Window> check) => wpf.Run(() =>
     {
         AppResources.Load();
@@ -82,7 +89,7 @@ public sealed class EndlessMotionTests(WpfFixture wpf)
             var border = (Border)window.Content;
             var storyboard = ((BeginStoryboard)border.Style.Triggers.Single().EnterActions.Single()).Storyboard;
             Assert.Equal(30, Timeline.GetDesiredFrameRate(storyboard));
-            AssertStopsWhenUnseen(border, () => { Wait(50); return ((ScaleTransform)border.RenderTransform).ScaleY != 0.57; });   // 0.57 is the resting height
+            AssertStopsWhenUnseen(border, () => Moves(() => ((ScaleTransform)border.RenderTransform).ScaleY != 0.57));   // 0.57 is the resting height
         });
     }
 
@@ -104,7 +111,7 @@ public sealed class EndlessMotionTests(WpfFixture wpf)
         {
             var bar = (ProgressBar)window.Content;
             var moving = (Border)bar.Template.FindName("IndeterminateBar", bar);
-            bool Runs() { Wait(50); return moving.RenderTransform.Value.OffsetX != -80; }   // -80 is the resting place, out of view
+            bool Runs() => Moves(() => moving.RenderTransform.Value.OffsetX != -80);   // -80 is the resting place, out of view
             AssertStopsWhenUnseen(bar, Runs);
             bar.IsIndeterminate = false;
             Assert.False(Runs());

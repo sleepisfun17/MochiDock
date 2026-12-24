@@ -1354,7 +1354,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     // Once per start and day, so choosing a period in Settings removes nothing on the spot.
     private void RemoveOldFinishedTasks()
     {
-        if (_finishedTasksDay == DateTime.Today) return;
+        if (_finishedTasksDay == DateTime.Today || CleanupWaitsForLink) return;
         _finishedTasksDay = DateTime.Today;
         _tasksService.RemoveOldFinished(_settings.RemoveFinishedTasksAfterDays, DateTime.Today);
     }

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using MochiDock.Core;
 
 namespace MochiDock.Services;
@@ -8,9 +7,8 @@ namespace MochiDock.Services;
 /// <summary>Persists Ramadan and qadha fasting records in <c>%LocalAppData%\MochiDock\fasting.json</c>.</summary>
 public sealed class FastingService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _path;
-    private FastingData _data;
+    private readonly FastingData _data;
 
     public FastingService() : this(Path.Combine(AppDataPaths.Local, "fasting.json")) { }
 
@@ -21,43 +19,28 @@ public sealed class FastingService
     }
 
     public FastingData Data => _data;
+    /// <summary>How the file was found. Only one that was read whole says what the user did.</summary>
+    public JsonLoadStatus LoadStatus { get; private set; }
+    /// <summary>False when the last save failed.</summary>
+    public bool IsSaved { get; private set; } = true;
 
     public void Save()
     {
-        try
-        {
-            string? dir = Path.GetDirectoryName(_path);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            string tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_data, JsonOptions));
-            File.Move(tmp, _path, overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Fasting", ex);
-        }
+        try { AtomicJsonStore.Save(_path, _data); IsSaved = true; }
+        catch (Exception ex) { IsSaved = false; AppLog.Warn("Fasting", ex); }
     }
+
+    /// <summary>A copy beside the file, before the records are joined with those of another PC.</summary>
+    public void KeepCopy() { if (File.Exists(_path)) File.Copy(_path, _path + ".before-link", overwrite: true); }
 
     private FastingData Load()
     {
-        try
-        {
-            if (File.Exists(_path))
-            {
-                var loaded = JsonSerializer.Deserialize<FastingData>(File.ReadAllText(_path));
-                if (loaded != null)
-                {
-                    loaded.RamadanDays ??= new(StringComparer.Ordinal);
-                    loaded.QadhaDays ??= new(StringComparer.Ordinal);
-                    loaded.PinnedDays ??= new(StringComparer.Ordinal);
-                    return loaded;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Fasting", ex);
-        }
-        return new FastingData();
+        var loaded = AtomicJsonStore.Load(_path, () => new FastingData());
+        LoadStatus = loaded.Status;
+        var data = loaded.Value;
+        data.RamadanDays ??= new(StringComparer.Ordinal);
+        data.QadhaDays ??= new(StringComparer.Ordinal);
+        data.PinnedDays ??= new(StringComparer.Ordinal);
+        return data;
     }
 }

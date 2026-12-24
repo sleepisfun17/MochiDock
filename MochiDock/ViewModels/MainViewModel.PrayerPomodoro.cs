@@ -14,7 +14,16 @@ public partial class MainViewModel
     public FastingService Fasting => _fastingService;
 
     /// <summary>The optional prayer log; read from disk when it is first shown.</summary>
-    public PrayerLogService PrayerLog => _prayerLog ??= new PrayerLogService();
+    public PrayerLogService PrayerLog
+    {
+        get
+        {
+            if (_prayerLog != null) return _prayerLog;
+            _prayerLog = new PrayerLogService();
+            _prayerLog.Changed += SyncRecordsSoon;
+            return _prayerLog;
+        }
+    }
     private PrayerLogService? _prayerLog;
 
     public bool EnablePrayerLog
@@ -34,6 +43,7 @@ public partial class MainViewModel
     private void SaveFasting()
     {
         _fastingService.Save();
+        SyncRecordsSoon();
         FastingChanged?.Invoke();
         NotifyPrayerPresentation();
     }

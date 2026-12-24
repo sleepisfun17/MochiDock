@@ -139,6 +139,13 @@ public sealed class ActivityLedger
         else if (!done && has) day.HabitsDone.RemoveAll(h => string.Equals(h, habitId, StringComparison.Ordinal));
     }
 
+    /// <summary>Gives the ticks of one habit to another, for two that became one.</summary>
+    public void MoveHabit(string from, string to)
+    {
+        foreach (var day in Days.Values)
+            if (day?.HabitsDone?.RemoveAll(h => h == from) > 0 && !day.HabitsDone.Contains(to)) day.HabitsDone.Add(to);
+    }
+
     public bool IsHabitDone(DateTime day, string habitId) =>
         Find(day)?.HabitsDone?.Contains(habitId, StringComparer.Ordinal) == true;
 

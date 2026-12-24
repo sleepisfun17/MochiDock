@@ -324,15 +324,21 @@ Settings > Updates & Data > **Link PCs** keeps chosen settings the same on your 
 | Tabs | Which tabs show, and their order |
 | Taskbar | Items, order, colors and font |
 | Notifications | Mutes, quiet hours, watched apps, sounds, alerts and reminders |
-| Calendar and prayer | Holidays, week start, second clock, prayer method and sound, fasting |
+| Calendar and prayer | Holidays, week start, second clock, prayer method, fasting |
 | Lists | Habits, countdown choices, FX pairs and alerts, focus lengths |
+| Habit ticks | The days you ticked. Needs Lists. Habits with the same name on two PCs become one, with the ticks of both. |
+| Tasks | Titles, dates, repeats, notes, checklists, ticks and deletions. Off unless you tick it: anyone who can open the shared folder can read them. |
+| Fasting records | Fasts you ticked or missed, planned days and how many you owe. Off unless you tick it, for the same reason. |
+| Prayer records | Your marks in the prayer log. Off unless you tick it, for the same reason. |
 | Shortcuts | Keyboard shortcuts and window sizes |
 | WhatsApp chats | Muted and chosen chats and their names. Off unless you tick it: the file then holds chat names and phone numbers. |
 
 - **Good to know:** the newest change of each setting wins. A change arrives when the sync tool has copied the file; MochiDock looks every 20 seconds and waits while you type. Importing or restoring settings counts as a change, so it reaches the linked PCs too.
+- **Tasks:** linking joins both lists and deletes nothing, so a task you typed on both PCs is there twice; delete one. Later the newest change wins for each part of a task: its title and date, its note, its checklist and its tick. Restoring a daily copy of the tasks also changes them on the linked PCs. Each PC shows its own reminders, and a task that is ticked or moved on one stops reminding on the other after the next look. All PCs need 0.33.0 or newer.
+- **Fasting and prayer records:** linking joins the days of both PCs. If both have a different mark for the same day, the linked one stays, but a fast you did always counts more than a plan. An automatic qadha plan on the PC you link gives way to the linked one, and days planned by hand stay. The records as they were are kept as `fasting.json.before-link` and `prayer-log.json.before-link` in `%LocalAppData%\MochiDock`.
 - **Stopping:** untick a group and its settings stay as they are on each PC. **Unlink** ends everything, My days included.
-- **The city is not shared.** Weather and prayer times follow where a PC is, so each PC keeps its own.
-- **Also kept on each PC:** monitors, positions, interface size, audio devices, volume, folders, ports, temperature limits and games, because they depend on the PC; and passwords, the privacy screen PIN, calendar links, email accounts and the WhatsApp server, because they are private. Tasks and habit ticks are not shared yet.
+- **The city is not shared.** Weather and prayer times follow where a PC is, so each PC keeps its own. The prayer sound is not shared either, so it can be silent at work.
+- **Also kept on each PC:** monitors, positions, interface size, audio devices, volume, folders, ports, temperature limits and games, because they depend on the PC; and passwords, the privacy screen PIN, calendar links, email accounts and the WhatsApp server, because they are private. Mochi's care streak and accessories, petting, focus time, finished-task counts and message counts are about what happened on that PC.
 - **Where the data goes:** only into the folder you chose, one file for each PC (`MochiDock-settings-….json`). In OneDrive it is stored online like your other files, and the administrators of a work account may be able to open it.
 
 ## Troubleshooting

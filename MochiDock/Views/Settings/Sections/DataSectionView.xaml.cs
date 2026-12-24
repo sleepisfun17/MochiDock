@@ -41,7 +41,8 @@ public partial class DataSectionView : SettingsSectionBase
         RestoreRow.Note = "";
         if (ViewModel is not { } vm || BackupCombo.SelectedItem is not BackupCopy copy) return;
         if (!MochiDock.Views.MochiDialog.Confirm(new MochiDock.Views.DialogSpec($"Restore this copy?\n{copy.Name}",
-                copy.IsTasks ? "Your whole task list is replaced by the one in this copy." : "All settings go back to the ones in this copy.",
+                (copy.IsTasks ? "Your whole task list is replaced by the one in this copy." : "All settings go back to the ones in this copy.")
+                    + (copy.IsTasks ? vm.TasksAreLinked ? " This also changes the tasks on your linked PCs." : "" : vm.SettingsAreLinked ? " The groups you share also change on your linked PCs." : ""),
                 ConfirmText: "Restore", DefaultCancel: true), Window.GetWindow(this))) return;
         RestoreBtn.IsEnabled = false;
         try

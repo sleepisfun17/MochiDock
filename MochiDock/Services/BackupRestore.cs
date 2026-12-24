@@ -70,6 +70,9 @@ public static class BackupRestore
     /// <summary>Keeps the settings as they are now, before the ones of another PC are taken. Flush them first.</summary>
     public static void KeepSettings() => KeepCurrent(new BackupCopy(false, SettingsService.SettingsFilePath, null));
 
+    /// <summary>Keeps the tasks as they are now, before they are joined with those of another PC. Flush them first.</summary>
+    public static void KeepTasks(TasksService service) => KeepCurrent(new BackupCopy(true, service.FilePath, null));
+
     private static void KeepCurrent(BackupCopy copy)
     {
         var (_, file, policy) = Kinds.First(k => k.IsTasks == copy.IsTasks);

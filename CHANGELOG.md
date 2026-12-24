@@ -4,6 +4,23 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
+### Added
+
+- **Link your tasks between PCs** (Settings > Updates & Data > Link PCs > Tasks, off until you tick it, because anyone who can open the shared folder can read them). Both lists are joined and nothing is deleted. After that, new tasks, changes, ticks, deletions and Undo reach every PC. A note changed on one PC and a tick on another are both kept, a repeating task ticked on two PCs makes one next task, and a damaged task file never empties the other PCs. A copy of your tasks is kept first.
+- **Link your habit ticks** (the same page, with Lists). Habits with the same name on two PCs become one and keep the ticks of both. Mochi's care streak stays about the PC it is on.
+- **Link your fasting records and prayer log** (the same page, each off until you tick it). Days marked on either PC are joined, so what you owe is the same on both, and a day you untick is unticked everywhere. When both PCs have an automatic qadha plan, the one that is already linked is used; days you planned by hand stay.
+
+### Changed
+
+- **The prayer sound is no longer linked**, so one PC can be silent while another plays the adhan. Each PC keeps the sound it has now.
+- **What you change while typing or dragging reaches the other PCs at once.** Only their changes wait until you are done.
+
+### Fixed
+
+- **A damaged fasting file no longer empties your fasting records.** MochiDock keeps the damaged file and goes back to the last good copy, as it already did for tasks.
+
 ## [0.32.0] - 2026-12-25
 
 ### Added

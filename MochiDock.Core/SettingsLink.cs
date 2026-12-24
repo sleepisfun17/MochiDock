@@ -1,10 +1,11 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace MochiDock.Core;
 
-/// <summary>A group of settings that PCs can share. <see cref="Default"/>: ticked when the user links for the first time.</summary>
+/// <summary>A group of settings that PCs can share, or of <see cref="LinkRecords"/> (no keys). <see cref="Default"/>: ticked when the user links for the first time.</summary>
 public sealed record LinkGroup(string Id, string Name, bool Default, IReadOnlyList<string> Keys);
 
 /// <summary>Which settings PCs share, and which stay on each PC. Every property of AppSettings is in exactly one place (tested).</summary>
@@ -38,7 +39,7 @@ public static class LinkGroups
         new("calendar", "Calendar and prayer", true,
         [
             "ShowJapanHolidays", "ShowIndonesiaHolidays", "PrimaryHolidayCountry", "CountJointLeaveAsDayOff", "WeekdayTasksFollowMyDays", "WeekStartsOnMonday",
-            "CalendarTitleActivities", "SecondClockCity", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod", "PrayerSoundMode",
+            "CalendarTitleActivities", "SecondClockCity", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod",
             "EnablePrayerPreNotification", "EnableFastingTracker", "EnableFastingReminder", "ImsakReminderMinutes",
         ]),
         new("lists", "Lists", true,
@@ -46,6 +47,12 @@ public static class LinkGroups
             "Countdowns", "Habits", "CountdownNextHoliday", "CountdownBirthday", "FxPairs", "FxAlerts", "FocusMinutes", "LongFocusMinutes", "FocusBreakMinutes",
             "AutoStartFocusBreak", "RemoveFinishedTasksAfterDays", "ScriptWpm",
         ]),
+        new(LinkRecords.Ticks, "Habit ticks", true, []),
+        // Off until chosen: the text of the tasks can be read in the shared folder.
+        new(LinkRecords.Tasks, "Tasks", false, []),
+        // Off until chosen: personal, and these were only on the PC before.
+        new(LinkRecords.Fasting, "Fasting records", false, []),
+        new(LinkRecords.Prayers, "Prayer records", false, []),
         new("shortcuts", "Shortcuts", true,
         [
             "EnableResolutionHotkey", "ResolutionHotkey", "EnableWindowSizeShortcuts", "WindowSizePresets", "EnableWindowFlip", "WindowFlipHotkey",
@@ -63,8 +70,8 @@ public static class LinkGroups
     /// <summary>Settings that are not shared, besides <see cref="SettingsTransfer.LocalOnlyKeys"/>.</summary>
     public static IReadOnlyList<string> StayHere { get; } =
     [
-        // Follows where the PC is.
-        "WeatherCity",
+        // Follows where the PC is; the sound too: silent at work, the adhan at home.
+        "WeatherCity", "PrayerSoundMode",
         // Accounts, their folders and servers.
         "EnableWhatsApp", "GowaMode", "RemoteGowaUrl", "ImapAccounts", "OutlookOnlyListedFolders", "OutlookTrackedFolders", "CalendarFeedActivities",
         // Hardware, screens and what is installed.
@@ -95,9 +102,12 @@ public static class LinkGroups
 
     /// <summary>The group of a setting or entry; null when it is not shared, or a newer version's.</summary>
     public static string? Of(string key) =>
+        LinkRecords.Kinds.TryGetValue(Setting(key), out var kind) ? IsEntry(key) ? kind : null :
         Joined.ContainsKey(Setting(key)) == IsEntry(key) && GroupOfKey.TryGetValue(Setting(key), out var group) ? group : null;
 
-    public static List<string> Clean(IEnumerable<string?>? ids) => All.Select(g => g.Id).Where(id => ids?.Contains(id) == true).ToList();
+    public static List<string> Known(IEnumerable<string?>? ids) => All.Select(g => g.Id).Where(id => ids?.Contains(id) == true).ToList();
+    /// <summary>The groups as the user chose them. Ticks belong to the habits, which are in Lists.</summary>
+    public static List<string> Clean(IEnumerable<string?>? ids) => Known(ids) is var known && known.Contains("lists") ? known : known.Where(id => id != LinkRecords.Ticks).ToList();
 
     /// <summary>The settings as texts to compare, the joined lists taken apart.</summary>
     public static Dictionary<string, string> Flatten(IReadOnlyDictionary<string, JsonNode?> settings)
@@ -148,11 +158,11 @@ public static class LinkGroups
 public sealed record LinkFile(string Pc, IReadOnlyList<string> Groups, IReadOnlyDictionary<string, (string? Value, long Changed)> Values)
 {
     public const string Format = "MochiDock-settings/1";
-    public const string FilePattern = "MochiDock-settings-*.json";
-    public const int MaxBytes = 2 * 1024 * 1024;
+    public const int MaxBytes = 16 * 1024 * 1024;
     static readonly JsonSerializerOptions Readable = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public static string FileName(string pc) => $"MochiDock-settings-{pc}.json";
+    /// <summary>Tasks and habit ticks have a file of their own, which 0.32.0 does not look at. With "*" for the PC: every PC's.</summary>
+    public static string FileName(string pc, bool records = false) => $"MochiDock-{(records ? "records" : "settings")}-{pc}.json";
 
     public string ToText()
     {
@@ -206,13 +216,16 @@ public sealed class LinkState
     public List<string> Groups { get; set; } = new();
     public Dictionary<string, Entry> Values { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>Goes up when something in here changes, so it is only saved then.</summary>
+    [JsonIgnore] public int Version { get; private set; }
+
     /// <summary>A change from a clock that is wrong by more than this is not believed.</summary>
     static readonly long FarAhead = (long)TimeSpan.FromDays(366).TotalMilliseconds;
 
     /// <summary>Repairs a state that was read from disk.</summary>
     public LinkState Clean()
     {
-        Groups = LinkGroups.Clean(Groups);
+        Groups = LinkGroups.Known(Groups);
         Values = (Values ?? new()).Where(v => v.Value != null && LinkGroups.Of(v.Key) is { } g && Groups.Contains(g)).ToDictionary(v => v.Key, v => v.Value, StringComparer.Ordinal);
         return this;
     }
@@ -226,25 +239,48 @@ public sealed class LinkState
     /// <summary>
     /// Starts sharing <paramref name="group"/>. With <paramref name="useOthers"/> the settings of the other PCs are taken where they have
     /// any; entries of joined lists that only this PC has are added to theirs. Otherwise this PC's settings go to the others.
+    /// Joining never deletes a task or another record: one that another PC deleted before comes back.
     /// </summary>
     public void Join(string group, IReadOnlyDictionary<string, string> settings, IEnumerable<LinkFile> others, bool useOthers, DateTimeOffset now)
     {
         Leave(group);
         Groups.Add(group);
+        Version++;
+        bool records = LinkRecords.IsRecord(group);
         var theirs = others.Where(f => f.Groups.Contains(group)).ToList();
         long change = now.ToUnixTimeMilliseconds();
         foreach (var (key, value) in settings.Where(s => LinkGroups.Of(s.Key) == group))
             Values[key] = new Entry
             {
                 Value = value, Here = value,
-                Changed = theirs.Count == 0 ? Seed(now) : !useOthers || (LinkGroups.IsEntry(key) && !theirs.Any(f => f.Values.ContainsKey(key))) ? change : 0,
+                Changed = theirs.Count == 0 ? Seed(now) : !useOthers || (LinkGroups.IsEntry(key) && !theirs.Any(f => f.Values.TryGetValue(key, out var t) && (!records || t.Value != null)))
+                    || records && WorshipLink.KeepsMine(key, value, theirs.Select(f => f.Values.GetValueOrDefault(key).Value).OfType<string>()) ? change : 0,
             };
     }
 
     public void Leave(string group)
     {
-        Groups.Remove(group);
-        foreach (var key in Values.Keys.Where(k => LinkGroups.Of(k) == group).ToList()) Values.Remove(key);
+        if (Groups.Remove(group)) Version++;
+        Drop(Values.Keys.Where(k => LinkGroups.Of(k) == group));
+    }
+
+    /// <summary>Forgets these, without a mark that they were deleted.</summary>
+    public void Drop(IEnumerable<string> keys) { foreach (var key in keys.ToList()) if (Values.Remove(key)) Version++; }
+
+    /// <summary>
+    /// The file with the values here was lost, or an older copy of it was used: that is no change by the user. Returns what has to change
+    /// to bring everything back; call <see cref="Applied"/> after that.
+    /// </summary>
+    public Dictionary<string, string?> Lost(IReadOnlyDictionary<string, string> settings, Func<string, bool> group)
+    {
+        var changes = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, entry) in Values)
+        {
+            if (!group(LinkGroups.Of(key)!)) continue;
+            entry.Here = settings.GetValueOrDefault(key);
+            if (entry.Value != entry.Here) { changes[key] = entry.Value; Version++; }
+        }
+        return changes;
     }
 
     /// <summary>Notes what was changed on this PC since the last look.</summary>
@@ -255,11 +291,11 @@ public sealed class LinkState
         {
             if (LinkGroups.Of(key) is not { } group || !Groups.Contains(group)) continue;
             // A setting that an update brought was not changed by anyone; an entry that is new was added.
-            if (!Values.TryGetValue(key, out var known)) Values[key] = new Entry { Value = value, Here = value, Changed = LinkGroups.IsEntry(key) ? time : 0 };
-            else if (known.Here != value) { known.Value = known.Here = value; known.Changed = Math.Max(time, known.Changed + 1); }
+            if (!Values.TryGetValue(key, out var known)) { Values[key] = new Entry { Value = value, Here = value, Changed = LinkGroups.IsEntry(key) ? time : 0 }; Version++; }
+            else if (known.Here != value) { known.Value = known.Here = value; known.Changed = Math.Max(time, known.Changed + 1); Version++; }
         }
         foreach (var (key, known) in Values)
-            if (known.Here != null && LinkGroups.IsEntry(key) && !settings.ContainsKey(key)) { known.Value = known.Here = null; known.Changed = Math.Max(time, known.Changed + 1); }
+            if (known.Here != null && LinkGroups.IsEntry(key) && !settings.ContainsKey(key)) { known.Value = known.Here = null; known.Changed = Math.Max(time, known.Changed + 1); Version++; }
     }
 
     /// <summary>Takes the newer values of the other PCs. Returns what has to change in the settings here; call <see cref="Applied"/> after that.</summary>
@@ -279,6 +315,7 @@ public sealed class LinkState
                 if (theirs.Value != null && !usable(key, theirs.Value)) continue;
                 if (mine == null) Values[key] = mine = new Entry();
                 (mine.Value, mine.Changed) = theirs;
+                Version++;
                 if (mine.Value != mine.Here) changes[key] = mine.Value; else changes.Remove(key);
             }
         return changes;

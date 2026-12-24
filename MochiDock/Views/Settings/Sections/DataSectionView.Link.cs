@@ -52,8 +52,10 @@ public partial class DataSectionView
         foreach (var check in LinkChecks)
         {
             string id = (string)check.Tag;
-            check.IsChecked = _linkChoice.Contains(id) || _linkAsked.Contains(id);
-            check.IsEnabled = !_linking && _linkAsked.Count == 0;
+            // Ticks belong to the habits, which are in Lists.
+            bool possible = id != LinkRecords.Ticks || _linkChoice.Contains("lists") || _linkAsked.Contains("lists");
+            check.IsChecked = possible && (_linkChoice.Contains(id) || _linkAsked.Contains(id));
+            check.IsEnabled = possible && !_linking && _linkAsked.Count == 0;
         }
         LinkAskPanel.Visibility = _linkAsked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LinkStartRow.Visibility = linked.Count == 0 && _linkAsked.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -116,7 +118,7 @@ public partial class DataSectionView
         if (problem.Length > 0) { LinkFolderRow.Validation = "Not linked: " + problem; ShowLink(); return; }
         if (shared.Count == 0) { await FinishLinkAsync(groups, useOthers: true); return; }
         _linkAsked = groups;
-        LinkAskText.Text = $"Another PC already shares {string.Join(", ", shared)}. Which settings should all linked PCs use? Habits from both sides are kept either way.";
+        LinkAskText.Text = $"Another PC already shares {string.Join(", ", shared)}. Which settings should all linked PCs use? Habits, tasks and other records from both sides are kept either way.";
         ShowLink();
     }
 

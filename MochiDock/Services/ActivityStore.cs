@@ -7,7 +7,7 @@ namespace MochiDock.Services;
 
 /// <summary>
 /// The daily activity ledger in %LocalAppData%\MochiDock\Activity.json (focus minutes, tasks done, messages, pets, the mascot's
-/// faces, habit ticks and the Room's unlocked accessories). It stays on this PC: it is not part of the settings export. Saves are
+/// faces, habit ticks and the Room's unlocked accessories). It is not part of the settings export, and only the habit ticks can be linked with other PCs. Saves are
 /// queued and atomic like the other JSON stores; an unreadable file is preserved by <see cref="AtomicJsonStore"/> and the ledger
 /// starts empty. Days older than <see cref="ActivityLedger.KeepDays"/> are dropped on load and on each change.
 /// </summary>
@@ -18,12 +18,14 @@ public sealed class ActivityStore
     private bool _dirty;
 
     public ActivityLedger Ledger { get; }
+    public JsonLoadStatus LoadStatus { get; }
     public event Action<string>? PersistenceError;
 
     public ActivityStore(string? path = null)
     {
         _path = path ?? Path.Combine(AppDataPaths.Local, "Activity.json");
-        Ledger = AtomicJsonStore.Load(_path, () => new ActivityLedger()).Value ?? new ActivityLedger();
+        var loaded = AtomicJsonStore.Load(_path, () => new ActivityLedger());
+        (Ledger, LoadStatus) = (loaded.Value ?? new ActivityLedger(), loaded.Status);
         Ledger.Days ??= new(StringComparer.Ordinal);
         Ledger.UnlockedAccessories ??= new();
         Ledger.Prune(DateTime.Now);
@@ -58,5 +60,12 @@ public sealed class ActivityStore
     {
         SaveIfDirty();
         return _writer.FlushAsync();
+    }
+
+    /// <summary>Saves what is waiting; false when that failed.</summary>
+    public Task<bool> SavedAsync()
+    {
+        SaveIfDirty();
+        return _writer.SavedAsync();
     }
 }

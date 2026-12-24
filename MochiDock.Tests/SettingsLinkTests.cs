@@ -51,8 +51,8 @@ public sealed class SettingsLinkTests
         var shared = LinkGroups.All.SelectMany(g => g.Keys).ToList();
         var all = shared.Concat(LinkGroups.StayHere).Concat(SettingsTransfer.LocalOnlyKeys).ToList();
         Assert.Equal(all.Count, all.Distinct().Count());
-        foreach (var key in new[] { "WeatherCity", "ImapAccounts", "RemoteGowaUrl", "RemoteWebhookToken", "PrivacyScreenPinHash" }) Assert.DoesNotContain(key, shared);
-        Assert.Equal(["chats"], LinkGroups.All.Where(g => !g.Default).Select(g => g.Id));
+        foreach (var key in new[] { "WeatherCity", "PrayerSoundMode", "ImapAccounts", "RemoteGowaUrl", "RemoteWebhookToken", "PrivacyScreenPinHash" }) Assert.DoesNotContain(key, shared);
+        Assert.Equal(["tasks", "fasting", "prayers", "chats"], LinkGroups.All.Where(g => !g.Default).Select(g => g.Id));
     }
 
     [Fact]

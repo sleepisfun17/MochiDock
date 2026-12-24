@@ -18,7 +18,7 @@ public partial class MainViewModel
     /// <summary>Raised after anything was recorded, so open activity cards can refresh.</summary>
     public event Action? ActivityChanged;
 
-    public System.Threading.Tasks.Task FlushActivityAsync() => System.Threading.Tasks.Task.WhenAll(_activity.FlushAsync(), _settingsLink?.FlushAsync() ?? System.Threading.Tasks.Task.CompletedTask);
+    public System.Threading.Tasks.Task FlushActivityAsync() => System.Threading.Tasks.Task.WhenAll(_activity.FlushAsync(), _settingsLink?.FlushAsync() ?? System.Threading.Tasks.Task.CompletedTask, _recordsLink?.FlushAsync() ?? System.Threading.Tasks.Task.CompletedTask);
 
     private void RecordActivity(Action<ActivityLedger> change)
     {
@@ -110,6 +110,7 @@ public partial class MainViewModel
         if (string.IsNullOrWhiteSpace(habitId) || !HabitHistory.CanChange(on, DateTime.Today)) return;
         bool today = on.Date == DateTime.Today;
         RecordActivity(l => l.SetHabitDone(on, habitId, done, cares: today));
+        SyncRecordsSoon();
         if (done && today) ShowHappyMoment();
     }
 

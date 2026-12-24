@@ -136,13 +136,13 @@ public sealed class SettingsLinkTests(WpfFixture wpf)
 
         settings.MyDaysFolder = @"C:\Shared\MochiDock";
         var choose = Show("choose");
-        Assert.Equal(LinkGroups.All.Where(g => g.Default).Select(g => g.Id), Ticked(choose));   // every group has a row; chats is off
+        Assert.Equal(LinkGroups.All.Where(g => g.Default).Select(g => g.Id), Ticked(choose));   // every group has a row; the private ones are off
         Assert.True(Visible(choose, "LinkStartRow"));
 
         var ask = Show("ask", view =>
         {
             typeof(DataSectionView).GetField("_linkAsked", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(view, new[] { "look", "tabs" });
-            ((TextBlock)view.FindName("LinkAskText")).Text = "Another PC already shares Look, Tabs. Which settings should all linked PCs use? Habits from both sides are kept either way.";
+            ((TextBlock)view.FindName("LinkAskText")).Text = "Another PC already shares Look, Tabs. Which settings should all linked PCs use? Habits, tasks and other records from both sides are kept either way.";
         });
         Assert.True(Visible(ask, "LinkAskPanel"));
         Assert.False(Visible(ask, "LinkStartRow"));

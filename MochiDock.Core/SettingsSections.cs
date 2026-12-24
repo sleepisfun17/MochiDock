@@ -87,7 +87,7 @@ public static class SettingsSections
         new(WhatsNew, "What's New", "What changed in this version and every version before it.", GroupSystem,
             "whats new release notes changelog change log changes changed history versions version added fixed previous older"),
         new(Data, "Updates & Data", "Updates, linking your PCs, backup, reload, files and logs.", GroupSystem,
-            "updates update version release check automatically download link linked pcs sync share shared settings between computers work home onedrive syncthing folder ticked look tabs taskbar notifications calendar and prayer lists shortcuts whatsapp chats stays this pc's city hardware games accounts secrets tasks habit ticks export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
+            "updates update version release check automatically download link linked pcs sync share shared settings between computers work home onedrive syncthing folder mochi week care streak fasting records prayer log ticked look tabs taskbar notifications calendar and prayer lists shortcuts whatsapp chats stays this pc's city hardware games accounts secrets tasks habit ticks export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
     /// <summary>The row a deep link scrolls to, when it is not the top of its section.</summary>

@@ -54,11 +54,23 @@
                     <s:SettingRow Label="Notifications" Description="Mutes, quiet hours, watched apps, sounds, alerts and reminders.">
                         <CheckBox Tag="notifications" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Notifications"/>
                     </s:SettingRow>
-                    <s:SettingRow Label="Calendar and prayer" Description="Holidays, week start, second clock, prayer method and sound, and fasting.">
+                    <s:SettingRow Label="Calendar and prayer" Description="Holidays, week start, second clock, prayer method, and fasting. The prayer sound stays on each PC.">
                         <CheckBox Tag="calendar" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Calendar and prayer"/>
                     </s:SettingRow>
-                    <s:SettingRow Label="Lists" Description="Habits, countdown choices, FX pairs and alerts, and focus lengths. Habit ticks are not shared.">
+                    <s:SettingRow Label="Lists" Description="Habits, countdown choices, FX pairs and alerts, and focus lengths.">
                         <CheckBox Tag="lists" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Lists"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Habit ticks" Description="The days you ticked. Needs Lists. Habits with the same name on two PCs become one.">
+                        <CheckBox Tag="ticks" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Habit ticks"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Tasks" Description="Both lists are joined, and then changes, ticks and deletions reach every PC. Anyone who can open the shared folder can read your tasks. MochiDock sends them nowhere else.">
+                        <CheckBox Tag="tasks" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Tasks"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Fasting records" Description="Fasts you ticked or missed, planned days and how many you owe. Anyone who can open the shared folder can read them.">
+                        <CheckBox Tag="fasting" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Fasting records"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Prayer records" Description="Your marks for the five prayers. Anyone who can open the shared folder can read them.">
+                        <CheckBox Tag="prayers" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Prayer records"/>
                     </s:SettingRow>
                     <s:SettingRow Label="Shortcuts" Description="Keyboard shortcuts and window sizes.">
                         <CheckBox Tag="shortcuts" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Shortcuts"/>
@@ -66,7 +78,7 @@
                     <s:SettingRow Label="WhatsApp chats" Description="Muted and chosen chats and their names. The file in your shared folder will hold chat names and phone numbers. MochiDock sends it nowhere else.">
                         <CheckBox Tag="chats" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share WhatsApp chats"/>
                     </s:SettingRow>
-                    <s:SettingRow x:Name="LinkStartRow" Label="Share the ticked settings" Description="Each PC chooses what it shares. After this, the newest change wins. A copy of your settings is kept first, under Restore a daily copy.">
+                    <s:SettingRow x:Name="LinkStartRow" Label="Share the ticked settings" Description="Each PC chooses what it shares. After this, the newest change wins. A copy of your settings and tasks is kept first, under Restore a daily copy.">
                         <Button x:Name="LinkStartBtn" Style="{StaticResource ActionButton}" Content="Link settings" Click="LinkStart_Click" Margin="0"/>
                     </s:SettingRow>
                     <Border x:Name="LinkAskPanel" Visibility="Collapsed" Margin="0,10,0,8" Padding="12,10" CornerRadius="8" Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1">
@@ -91,10 +103,10 @@
                 </StackPanel>
             </Expander.Header>
             <s:SettingsGroup Pad="False">
-                <s:SettingRow Label="This PC's city" Description="Weather and prayer times follow where this PC is, so each PC keeps its own city."/>
+                <s:SettingRow Label="This PC's city" Description="Weather and prayer times follow where this PC is, so each PC keeps its own city. The prayer sound is its own too, so it can be silent at work."/>
                 <s:SettingRow Label="Hardware and games" Description="Monitors, positions, interface size, audio devices, volume, folders, ports, temperature limits and games depend on this PC."/>
                 <s:SettingRow Label="Accounts and secrets" Description="Passwords, the privacy screen PIN, calendar links, email accounts and the WhatsApp server are private, so they are never in the file. Enter them on each PC."/>
-                <s:SettingRow Label="Tasks and habit ticks" Description="Not shared yet. Export and Import below can copy your tasks."/>
+                <s:SettingRow Label="Mochi and your week" Description="Mochi's care streak and accessories, petting, focus time, finished-task counts and message counts are about what happened on this PC. A habit ticked on another PC does not count for the care streak here."/>
             </s:SettingsGroup>
         </Expander>
 

@@ -1,20 +1,28 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-24. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-25. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Latest tag:** `v0.32.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.32.0. The list is under [New features to try](#new-features-to-try-0150-to-0320).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.32.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.33.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.33.0. The list is under [New features to try](#new-features-to-try-0150-to-0330).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-25 for 0.33.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.32.0)
+### New features to try (0.15.0 to 0.33.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Linked tasks, habit ticks, fasting and prayer records (0.33.0)**
+
+- [ ] Tick Tasks and Habit ticks in Settings > Updates & Data > Link PCs on two PCs: both show all tasks, and nothing is missing.
+- [ ] Add, change, tick and delete a task on one PC, with the Today tab open on the other. Undo a deletion. Tick a repeating task on both before they sync: one next task.
+- [ ] Tick a habit on one PC: it shows on the other, and the Room tab's care streak there does not change. A habit with the same name on both is one habit.
+- [ ] Link Fasting records and Prayer records: both PCs show the same number of fasts owed and the same week in the prayer log. Tick and untick a day on each.
+- [ ] Set the prayer sound to Silent on one PC: the other keeps its sound.
 
 **My days (0.31.0)**
 
