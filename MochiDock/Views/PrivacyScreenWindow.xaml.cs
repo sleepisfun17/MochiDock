@@ -32,6 +32,15 @@ public partial class PrivacyScreenWindow : Window
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct WindowPos { public IntPtr Hwnd, After; public int X, Y, Width, Height; public uint Flags; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int command);
+    private const int WM_WINDOWPOSCHANGING = 0x0046, SW_SHOWNOACTIVATE = 4;
+    private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002;
+
     private MonitorRect _bounds;
     private readonly bool _hasPin;
     private readonly Action _onWakeRequested;
@@ -106,9 +115,35 @@ public partial class PrivacyScreenWindow : Window
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
 
+        HwndSource.FromHwnd(hwnd)?.AddHook(KeepPlace);
         long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW));
         SetWindowPos(hwnd, HWND_TOPMOST, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height, SWP_SHOWWINDOW);
+    }
+
+    /// <summary>Nothing but <see cref="Cover"/> moves or resizes this window: Windows shrinks windows to fit a small stand-in display while monitors sleep.</summary>
+    private IntPtr KeepPlace(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message != WM_WINDOWPOSCHANGING) return IntPtr.Zero;
+        var pos = Marshal.PtrToStructure<WindowPos>(lParam);
+        if ((pos.Flags & (SWP_NOMOVE | SWP_NOSIZE)) == (SWP_NOMOVE | SWP_NOSIZE)) return IntPtr.Zero;
+        (pos.X, pos.Y, pos.Width, pos.Height) = (_bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height);
+        pos.Flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
+        Marshal.StructureToPtr(pos, lParam, false);
+        return IntPtr.Zero;
+    }
+
+    public MonitorRect Bounds => _bounds;
+
+    /// <summary>Whether the window is really on all of its display, as Windows sees it.</summary>
+    public bool IsCovering
+    {
+        get
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            return hwnd != IntPtr.Zero && IsWindowVisible(hwnd) && !IsIconic(hwnd) && GetWindowRect(hwnd, out var r) &&
+                   new MonitorRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top) == _bounds;
+        }
     }
 
     /// <summary>Covers <paramref name="bounds"/>, also when Windows has moved the window because a display went away or came back.</summary>
@@ -116,8 +151,9 @@ public partial class PrivacyScreenWindow : Window
     {
         _bounds = bounds;
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero)
-            SetWindowPos(hwnd, HWND_TOPMOST, bounds.Left, bounds.Top, bounds.Width, bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        if (hwnd == IntPtr.Zero) return;
+        if (IsIconic(hwnd)) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(hwnd, HWND_TOPMOST, bounds.Left, bounds.Top, bounds.Width, bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)

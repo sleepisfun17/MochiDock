@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using MochiDock.Controls;
 using MediaColor = System.Windows.Media.Color;
 using Application = System.Windows.Application;
 using Rectangle = System.Windows.Shapes.Rectangle;
@@ -52,10 +53,10 @@ public sealed class BatteryGauge : Grid
         SetColumnSpan(psu, 2);
         Children.Add(psu);
         inner.SizeChanged += (_, _) => Update();
-        Loaded += (_, _) => Update();
+        Loaded += (_, _) => { MotionPause.IsRunningChanged -= OnMotionPauseChanged; MotionPause.IsRunningChanged += OnMotionPauseChanged; Update(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) Update(); else StopAnimations(); };
         // Nothing keeps running on a page that is no longer shown.
-        Unloaded += (_, _) => StopAnimations();
+        Unloaded += (_, _) => { MotionPause.IsRunningChanged -= OnMotionPauseChanged; StopAnimations(); };
         MochiDock.Services.ThemeService.RedrawOnThemeChange(this, Update);
         Update();
     }
@@ -102,7 +103,7 @@ public sealed class BatteryGauge : Grid
         bolt.Visibility = charging ? Visibility.Visible : Visibility.Collapsed;
         bolt.SetResourceReference(TextBlock.ForegroundProperty, "IslandInkBrush");
         glow.Color = color;
-        if (charging && IsVisible) StartChargeAnimation(); else StopChargeAnimation();
+        if (charging && IsVisible && MotionPause.IsRunning) StartChargeAnimation(); else StopChargeAnimation();
     }
 
     /// <summary>
@@ -128,8 +129,8 @@ public sealed class BatteryGauge : Grid
     void StartChargeAnimation()
     {
         if (!IsLoaded || !IsVisible || !SystemParameters.ClientAreaAnimation) { glow.Opacity = 0.9; return; }
-        glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.35, 1, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
-        fill.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, 1, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
+        glow.BeginAnimation(DropShadowEffect.OpacityProperty, MotionTokens.Endless(new DoubleAnimation(0.35, 1, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, EasingFunction = new SineEase() }));
+        fill.BeginAnimation(OpacityProperty, MotionTokens.Endless(new DoubleAnimation(0.82, 1, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, EasingFunction = new SineEase() }));
     }
 
     void StopChargeAnimation()
@@ -139,6 +140,8 @@ public sealed class BatteryGauge : Grid
         glow.Opacity = 0;
         fill.Opacity = 1;
     }
+
+    void OnMotionPauseChanged(object? sender, EventArgs e) => Update();
 
     void StopAnimations()
     {

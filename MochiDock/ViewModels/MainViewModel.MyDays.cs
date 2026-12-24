@@ -29,7 +29,7 @@ public partial class MainViewModel
         _myDaysLink = link;
         ShowMyDays();
         _myDaysTimer = new DispatcherTimer { Interval = MyDaysLinkEvery };
-        _myDaysTimer.Tick += (_, _) => SyncMyDays();
+        _myDaysTimer.Tick += (_, _) => { SyncMyDays(); SyncSettings(); };
         LinkMyDaysNow();
     }
 
@@ -43,7 +43,9 @@ public partial class MainViewModel
     /// <summary>The shared folder; empty ends the link and keeps the days.</summary>
     public void LinkMyDays(string folder)
     {
-        UpdateSettings(x => x.MyDaysFolder = folder.Trim());
+        folder = folder.Trim();
+        if (folder != _settings.MyDaysFolder) LeaveSettingsFolder(_settings.MyDaysFolder);
+        UpdateSettings(x => x.MyDaysFolder = folder);
         MyDaysLinkStatus = "";
         LinkMyDaysNow();
         OnPropertyChanged(nameof(MyDaysLinkStatus));
@@ -55,6 +57,7 @@ public partial class MainViewModel
         if (_settings.MyDaysFolder.Length == 0) { _myDaysTimer.Stop(); return; }
         _myDaysTimer.Start();
         SyncMyDays();
+        SyncSettings();
     }
 
     private void SaveMyDays(List<MyDay> days)

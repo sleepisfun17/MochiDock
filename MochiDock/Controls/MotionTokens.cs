@@ -24,6 +24,11 @@ public static class MotionTokens
     public const int VolumeScrubMs = 100;
     public const int ReflowMs = 180;
 
+    /// <summary>Frame rate of animations that repeat forever. WPF otherwise runs them at the monitor's refresh rate, which costs CPU all day.</summary>
+    public const int LoopFrameRate = 30;
+    /// <summary>Most updates per second of the handlers that move something on every frame (<see cref="MochiDock.Core.FrameLimiter"/>).</summary>
+    public const int PerFrameUpdateRate = 60;
+
     public static bool AnimationsEnabled => SystemParameters.ClientAreaAnimation;
 
     public static TimeSpan EnterDuration => TimeSpan.FromMilliseconds(EnterMs);
@@ -40,6 +45,17 @@ public static class MotionTokens
 
     public static IEasingFunction EaseOut { get; } = CreateFrozen(new CubicEase { EasingMode = EasingMode.EaseOut });
     public static IEasingFunction EaseExit { get; } = CreateFrozen(new CubicEase { EasingMode = EasingMode.EaseIn });
+
+    /// <summary>
+    /// Makes an animation repeat forever at <see cref="LoopFrameRate"/>: the only way code starts an endless one (EndlessMotionTests).
+    /// Pass the animation given to BeginAnimation, because WPF reads the frame rate only from the root timeline.
+    /// </summary>
+    public static T Endless<T>(T animation) where T : Timeline
+    {
+        animation.RepeatBehavior = RepeatBehavior.Forever;
+        Timeline.SetDesiredFrameRate(animation, LoopFrameRate);
+        return animation;
+    }
 
     private static IEasingFunction CreateFrozen(Freezable ease)
     {

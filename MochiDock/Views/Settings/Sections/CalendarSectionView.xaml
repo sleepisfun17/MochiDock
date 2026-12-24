@@ -119,7 +119,7 @@
                         <TextBlock x:Name="DaysCodeText" Visibility="Collapsed" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="280" Margin="0,6,0,0"/>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow Label="Link your PCs" Description="Choose the same shared folder on each PC (OneDrive, Syncthing, a network folder). A change on one then reaches the others by itself.">
+                <s:SettingRow Label="Link your PCs" Description="Choose the same shared folder on each PC (OneDrive, Syncthing, a network folder). A change on one then reaches the others by itself. Other settings can use the same folder: Settings &gt; Updates &amp; Data &gt; Link PCs.">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="LinkDaysBtn" Style="{StaticResource ActionButton}" Content="Choose folder…" Click="LinkDays_Click" Margin="0"/>

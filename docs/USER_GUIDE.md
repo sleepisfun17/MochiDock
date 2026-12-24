@@ -310,10 +310,35 @@ Settings > Updates & Data > **Export** saves your settings and tasks to a file; 
 - **Never in the file:** passwords, keys, calendar links and the privacy screen PIN. Enter them again on another PC.
 - A file made before 0.27.1 has no taskbar settings; export again to get a complete one.
 
+## The same settings on every PC
+
+Settings > Updates & Data > **Link PCs** keeps chosen settings the same on your PCs. It is off until you set it up.
+
+1. On the first PC, press **Choose folder…** and pick a folder that a sync tool keeps the same on your PCs (OneDrive, Syncthing, Dropbox, a network folder). If you linked **My days** before, it is the same folder and is already chosen.
+2. Tick what this PC shares and press **Link settings**.
+3. Do the same on the other PC. It asks whose settings to use: **Use the linked ones** or **Use this PC's**. A copy of your settings is kept first, under **Restore a daily copy** as "before the last restore or link".
+
+| Group | What is in it |
+|---|---|
+| Look | Theme, dock style, mascot, birthday, clock and date format, lyrics, what the privacy screen shows |
+| Tabs | Which tabs show, and their order |
+| Taskbar | Items, order, colors and font |
+| Notifications | Mutes, quiet hours, watched apps, sounds, alerts and reminders |
+| Calendar and prayer | Holidays, week start, second clock, prayer method and sound, fasting |
+| Lists | Habits, countdown choices, FX pairs and alerts, focus lengths |
+| Shortcuts | Keyboard shortcuts and window sizes |
+| WhatsApp chats | Muted and chosen chats and their names. Off unless you tick it: the file then holds chat names and phone numbers. |
+
+- **Good to know:** the newest change of each setting wins. A change arrives when the sync tool has copied the file; MochiDock looks every 20 seconds and waits while you type. Importing or restoring settings counts as a change, so it reaches the linked PCs too.
+- **Stopping:** untick a group and its settings stay as they are on each PC. **Unlink** ends everything, My days included.
+- **The city is not shared.** Weather and prayer times follow where a PC is, so each PC keeps its own.
+- **Also kept on each PC:** monitors, positions, interface size, audio devices, volume, folders, ports, temperature limits and games, because they depend on the PC; and passwords, the privacy screen PIN, calendar links, email accounts and the WhatsApp server, because they are private. Tasks and habit ticks are not shared yet.
+- **Where the data goes:** only into the folder you chose, one file for each PC (`MochiDock-settings-….json`). In OneDrive it is stored online like your other files, and the administrators of a work account may be able to open it.
+
 ## Troubleshooting
 
 - **Windows SmartScreen warns on first run:** the installer is not code-signed. Choose More info, then Run anyway.
-- **Settings were lost or overwritten:** MochiDock keeps a daily copy of the last three days. Settings > Updates & Data > **Restore a daily copy** brings back the settings or the tasks; what you had is kept as "before the last restore". If MochiDock does not start, do it by hand: the copies are in `%AppData%\MochiDock` (`settings.backup-yyyyMMdd.json`). Quit MochiDock from the tray, copy the backup over `settings.json`, then start it again. Tasks have the same daily copies: `tasks.backup-yyyyMMdd.json` goes over `tasks.json`.
+- **Settings were lost or overwritten:** MochiDock keeps a daily copy of the last three days. Settings > Updates & Data > **Restore a daily copy** brings back the settings or the tasks; what you had is kept as "before the last restore or link". If MochiDock does not start, do it by hand: the copies are in `%AppData%\MochiDock` (`settings.backup-yyyyMMdd.json`). Quit MochiDock from the tray, copy the backup over `settings.json`, then start it again. Tasks have the same daily copies: `tasks.backup-yyyyMMdd.json` goes over `tasks.json`.
 - **Downloads says "ffmpeg required":** install ffmpeg into one of the folders above, or put it on PATH.
 - **WhatsApp stays "Not linked yet":** open the QR dashboard again and rescan; use **Reconnect**.
 - **Discord shows nothing:** the toast listener is unproven for unpackaged installs.

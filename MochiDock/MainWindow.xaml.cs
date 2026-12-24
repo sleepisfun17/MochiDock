@@ -348,6 +348,7 @@ public partial class MainWindow : Window
     {
         _consoleDisplayOn = on;
         ApplyDisplayAwake();
+        if (on) _privacyScreen.CheckOften();
     }
 
     private void ApplyDisplayAwake()
@@ -356,6 +357,7 @@ public partial class MainWindow : Window
         if (_appliedDisplayAwake == awake) return;   // the view model resets sampling baselines, so only on a real change
         _appliedDisplayAwake = awake;
         _viewModel.SetDisplayAwake(awake);
+        MochiDock.Controls.MotionPause.SetDisplayAwake(awake);
     }
 
     private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
@@ -378,11 +380,13 @@ public partial class MainWindow : Window
             if (e.Reason == SessionSwitchReason.SessionLock)
             {
                 CardTransitions.Settle();
+                MochiDock.Controls.MotionPause.SetLocked(true);
                 _viewModel.HandleSessionLock();
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
                 _privacyScreen.Dismiss();   // the Windows sign-in is the stronger lock, and the way back in after a forgotten PIN
+                MochiDock.Controls.MotionPause.SetLocked(false);
                 _viewModel.HandleSessionUnlock();
                 PositionWindow();
             }

@@ -431,6 +431,8 @@ public class AppSettings
     public bool WeekdayTasksFollowMyDays { get; set; } = false;
     /// <summary>The shared folder that links MyDays with other PCs; empty is off.</summary>
     public string MyDaysFolder { get; set; } = "";
+    /// <summary>The groups of settings this PC shares through <see cref="MyDaysFolder"/> (<see cref="MochiDock.Core.LinkGroups"/>).</summary>
+    public List<string> LinkedGroups { get; set; } = new();
     /// <summary>The city of the second clock in the Today card, one of SecondClock.Cities; empty is off.</summary>
     public string SecondClockCity { get; set; } = "";
     /// <summary>Days after which finished tasks are removed; 0 keeps them.</summary>
@@ -663,6 +665,7 @@ public class AppSettings
         PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
         MyDays = MochiDock.Core.MyDays.Clean(MyDays, DateTimeOffset.UtcNow);
         MyDaysFolder ??= "";
+        LinkedGroups = MochiDock.Core.LinkGroups.Clean(LinkedGroups);
 
         InterfaceScalePercent = MochiDock.Core.SettingsValidation.ClampInterfaceScale(InterfaceScalePercent);
         OledDimAfterMinutes = MochiDock.Core.OledCarePolicy.NormalizeDimAfterMinutes(OledDimAfterMinutes);

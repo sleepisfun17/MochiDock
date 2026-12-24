@@ -6,10 +6,10 @@ using MochiDock.Models;
 
 namespace MochiDock.Services;
 
-/// <summary>A copy that can be restored. <see cref="Day"/> is null for the copy made just before the last restore.</summary>
+/// <summary>A copy that can be restored. <see cref="Day"/> is null for the copy made just before the last restore, or before settings were linked.</summary>
 public sealed record BackupCopy(bool IsTasks, string Path, DateTime? Day)
 {
-    public string Name => (IsTasks ? "Tasks · " : "Settings · ") + (Day is { } day ? DateDisplay.Full(day) : "before the last restore");
+    public string Name => (IsTasks ? "Tasks · " : "Settings · ") + (Day is { } day ? DateDisplay.Full(day) : "before the last restore or link");
 }
 
 /// <summary>
@@ -66,6 +66,9 @@ public static class BackupRestore
         SettingsService.CommitImport(settings);
         return settings;
     }
+
+    /// <summary>Keeps the settings as they are now, before the ones of another PC are taken. Flush them first.</summary>
+    public static void KeepSettings() => KeepCurrent(new BackupCopy(false, SettingsService.SettingsFilePath, null));
 
     private static void KeepCurrent(BackupCopy copy)
     {

@@ -4,6 +4,22 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-24
+
+### Added
+
+- **Link the settings of your PCs** (Settings > Updates & Data > Link PCs, off by default). Choose the same shared folder on each PC (OneDrive, Syncthing, a network folder) and tick what this PC shares: look, tabs, taskbar, notifications, calendar and prayer, lists, shortcuts, and, only if you choose it, WhatsApp chats. The newest change of each setting wins, and habits are joined one by one. When another PC already shares something, MochiDock asks whose settings to use, and it keeps a copy of yours first. Each PC keeps its own city, hardware settings, accounts and secrets, and the page says why.
+
+### Changed
+
+- **Choosing another shared folder, or Unlink, also ends the link of the other settings.** It is the same folder as the one for My days.
+- **Animations that never end draw fewer frames** (the music bars, Mochi's moods, scrolling titles), to use less CPU on fast monitors, and they stop while the PC is locked or the display is off. Opening, closing and hover animations stay at the full refresh rate.
+
+### Fixed
+
+- **The privacy screen no longer shrinks to a small window after the monitors were asleep**, which left the desktop in view. While locked, its windows refuse to be moved or resized, every display is checked each second (more often after waking), and the PIN box waits until the main display is covered.
+- **The progress bar moves again while a download has no known size yet.** It stayed empty before.
+
 ## [0.31.2] - 2026-12-24
 
 ### Changed

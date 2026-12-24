@@ -91,7 +91,9 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
     private string _activeText = string.Empty;
     private double _lastViewportWidth;
     private int _singleLineCompletedCycleCount;
-    private bool _fitCycleReported;
+    private readonly DispatcherTimer _fitTimer;   // text that fits does not move: this only times its CycleCompleted
+    private readonly Stopwatch _frameClock = Stopwatch.StartNew();
+    private readonly MochiDock.Core.FrameLimiter _frames = new(MotionTokens.PerFrameUpdateRate);
     private bool _isPaced;
     private double _pacedStartPause;
     private double _pacedSpeed;
@@ -100,8 +102,16 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
     {
         InitializeComponent();
 
-        Loaded += (s, e) => ScheduleUpdate(resetScroll: true);
-        Unloaded += (s, e) => StopScroll();
+        _fitTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(3.5) };
+        _fitTimer.Tick += (s, e) => { _fitTimer.Stop(); FireCycleCompleted(); };
+
+        Loaded += (s, e) =>
+        {
+            MotionPause.IsRunningChanged -= OnMotionPauseChanged;
+            MotionPause.IsRunningChanged += OnMotionPauseChanged;
+            ScheduleUpdate(resetScroll: true);
+        };
+        Unloaded += (s, e) => { MotionPause.IsRunningChanged -= OnMotionPauseChanged; StopScroll(); };
         IsVisibleChanged += (s, e) => { if (IsVisible) ScheduleUpdate(resetScroll: true); else StopScroll(); };
         SizeChanged += (s, e) =>
         {
@@ -113,8 +123,15 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
         };
     }
 
+    private void OnMotionPauseChanged(object? sender, EventArgs e)
+    {
+        if (MotionPause.IsRunning) ScheduleUpdate(resetScroll: true); else StopScroll();
+    }
+
     private void StartScroll()
     {
+        if (!MotionPause.IsRunning) return;   // starts when the display is back on or the PC is unlocked
+        _frames.Restart(_frameClock.Elapsed.TotalSeconds);
         if (!_isRenderingHooked)
         {
             CompositionTarget.Rendering += CompositionTarget_Rendering;
@@ -131,6 +148,7 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
             CompositionTarget.Rendering -= CompositionTarget_Rendering;
             _isRenderingHooked = false;
         }
+        _fitTimer.Stop();
         _stopwatch.Reset();
         _isMarqueeActive = false;
         _totalLoopDistance = 0;
@@ -182,6 +200,7 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
     {
         if (d is MarqueeTextBlock control)
         {
+            control._fitTimer?.Stop();   // the old text's time is over; the new text starts its own
             control.ScheduleUpdate(resetScroll: true);
         }
     }
@@ -245,7 +264,6 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
             _lineIndex = 0;
             resetScroll = true;
             _singleLineCompletedCycleCount = 0;
-            _fitCycleReported = false;
         }
 
         // Strictly reset any vertical translation from multi-line transitions
@@ -314,13 +332,8 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
 
             if (RaiseCycleCompleted && !string.IsNullOrWhiteSpace(Text))
             {
-                // Start a timer to trigger CycleCompleted for fitting text after a comfortable read period (3.5s)
-                if (!_isMarqueeActive || resetScroll)
-                {
-                    TranslateTransform.X = 0;
-                    _fitCycleReported = false;
-                    StartScroll();
-                }
+                // CycleCompleted for fitting text comes after a comfortable read period (3.5s); StopScroll above stopped an earlier run
+                if (MotionPause.IsRunning) _fitTimer.Start();
             }
             return;
         }
@@ -526,6 +539,7 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
     private void CompositionTarget_Rendering(object? sender, EventArgs e)
     {
         if (!_isMarqueeActive) return;
+        if (!_frames.TryStep(_frameClock.Elapsed.TotalSeconds, out _)) return;   // positions come from the elapsed time, so the speed stays
 
         if (_isMultiLine)
         {
@@ -533,23 +547,10 @@ public partial class MarqueeTextBlock : System.Windows.Controls.UserControl
             return;
         }
 
-        // Fit / static text cycle timer
+        // Nothing to scroll
         if (_totalLoopDistance <= 0 || _scrollDurationSeconds <= 0)
         {
-            TranslateTransform.X = 0;
-            if (RaiseCycleCompleted && !_fitCycleReported)
-            {
-                if (_stopwatch.Elapsed.TotalSeconds >= 3.5)
-                {
-                    _fitCycleReported = true;
-                    FireCycleCompleted();
-                    StopScroll();
-                }
-            }
-            else
-            {
-                StopScroll();
-            }
+            StopScroll();
             return;
         }
 

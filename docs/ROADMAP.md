@@ -4,15 +4,15 @@ Status as of 2026-12-24. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.31.2`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.31.2. The list is under [New features to try](#new-features-to-try-0150-to-0312).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.31.2), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.32.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.32.0. The list is under [New features to try](#new-features-to-try-0150-to-0320).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.32.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.31.2)
+### New features to try (0.15.0 to 0.32.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -30,7 +30,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 **Backup (0.19.0, 0.27.1)**
 
 - [ ] Export, change the taskbar items, font and position, the dock's monitor and the interface size, then import: everything returns without a restart.
-- [ ] Restore a daily copy of the tasks, then "before the last restore" to get today's back. The same with the settings. `%AppData%\MochiDock` holds `tasks.backup-` with today's date.
+- [ ] Restore a daily copy of the tasks, then "before the last restore or link" to get today's back. The same with the settings. `%AppData%\MochiDock` holds `tasks.backup-` with today's date.
 
 **Capsule notices (0.29.0)**
 

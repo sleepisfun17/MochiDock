@@ -38,7 +38,12 @@ public static class RefreshFeedback
     public static void SetIsBusy(DependencyObject element, bool value) => element.SetValue(IsBusyProperty, value);
 
     // What the button looked like before it became busy (content, bindings, tooltip and width), so it can be put back exactly.
-    private sealed record Saved(object? Content, object? ToolTip, double MinWidth, FrameworkElement? Spinner, bool OwnTransform, Transform? Transform, Point Origin, BindingBase? ContentBinding, BindingBase? IsEnabledBinding, bool WasEnabled);
+    private sealed record Saved(object? Content, object? ToolTip, double MinWidth, FrameworkElement? Spinner, bool OwnTransform, Transform? Transform, Point Origin, BindingBase? ContentBinding, BindingBase? IsEnabledBinding, bool WasEnabled)
+    {
+        /// <summary>Stops the spin and its listeners; null when nothing spins.</summary>
+        public Action? StopSpin { get; set; }
+    }
+
     private static readonly DependencyProperty SavedProperty = DependencyProperty.RegisterAttached("Saved", typeof(Saved), typeof(RefreshFeedback));
     private static readonly DependencyProperty BaseToolTipProperty = DependencyProperty.RegisterAttached("BaseToolTip", typeof(object), typeof(RefreshFeedback));
 
@@ -55,7 +60,8 @@ public static class RefreshFeedback
         var isEnabledBinding = BindingOperations.GetBindingBase(button, UIElement.IsEnabledProperty);
         var wasEnabled = button.IsEnabled;
         var (content, spinner, ownTransform) = Prepare(button);
-        button.SetValue(SavedProperty, new Saved(button.Content, button.ToolTip, button.MinWidth, spinner, ownTransform, spinner?.RenderTransform, spinner?.RenderTransformOrigin ?? default, contentBinding, isEnabledBinding, wasEnabled));
+        var saved = new Saved(button.Content, button.ToolTip, button.MinWidth, spinner, ownTransform, spinner?.RenderTransform, spinner?.RenderTransformOrigin ?? default, contentBinding, isEnabledBinding, wasEnabled);
+        button.SetValue(SavedProperty, saved);
         if (!ReferenceEquals(content, button.Content)) button.Content = content;
         if (width > 0) button.MinWidth = width; // the spinner and the text must not make the button jump
         button.IsEnabled = false;
@@ -64,8 +70,27 @@ public static class RefreshFeedback
             var rotate = new RotateTransform();
             spinner.RenderTransformOrigin = new Point(0.5, 0.5);
             spinner.RenderTransform = rotate;
-            rotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever });
+            saved.StopSpin = SpinWhileShown(spinner, rotate);
         }
+    }
+
+    /// <summary>Spins the glyph while it can be seen (not on a hidden page, with the PC locked or with the display off). Returns what ends it.</summary>
+    private static Action SpinWhileShown(FrameworkElement spinner, RotateTransform rotate)
+    {
+        void Update() => rotate.BeginAnimation(RotateTransform.AngleProperty, spinner.IsVisible && MotionPause.IsRunning
+            ? MotionTokens.Endless(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)))
+            : null);
+        void OnVisible(object sender, DependencyPropertyChangedEventArgs e) => Update();
+        void OnPause(object? sender, EventArgs e) => Update();
+        spinner.IsVisibleChanged += OnVisible;
+        MotionPause.IsRunningChanged += OnPause;
+        Update();
+        return () =>
+        {
+            spinner.IsVisibleChanged -= OnVisible;
+            MotionPause.IsRunningChanged -= OnPause;
+            rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        };
     }
 
     private static void End(Button button)
@@ -73,7 +98,7 @@ public static class RefreshFeedback
         if (button.GetValue(SavedProperty) is not Saved saved) { button.IsEnabled = true; return; }
         if (button.GetValue(SavedProperty) is Saved && saved.Spinner is { } spinner)
         {
-            if (spinner.RenderTransform is RotateTransform rotate) rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            saved.StopSpin?.Invoke();
             spinner.RenderTransform = saved.Transform ?? Transform.Identity;
             spinner.RenderTransformOrigin = saved.Origin;
         }
@@ -169,8 +194,7 @@ public static class RefreshFeedback
     private static async Task ShowSuccessHoldWhileBusyAsync(Button button)
     {
         if (button.GetValue(SavedProperty) is not Saved saved) return;
-        if (saved.Spinner is { } spinner && spinner.RenderTransform is RotateTransform rotate)
-            rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        saved.StopSpin?.Invoke();
 
         var check = new TextBlock
         {

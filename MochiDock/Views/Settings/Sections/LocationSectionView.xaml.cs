@@ -41,6 +41,7 @@ public partial class LocationSectionView : SettingsSectionBase
         if (vm == null) return;
         var settings = vm.Settings;
         if (!CityBox.IsKeyboardFocused) CityBox.Text = string.IsNullOrWhiteSpace(settings.WeatherCity) ? "Tokyo" : settings.WeatherCity;
+        CityRow.Note = vm.SettingsAreLinked ? "Not shared with your linked PCs: weather and prayer times follow where this PC is." : "";
         EnsureImsakList();
         Select(MethodCombo, string.IsNullOrWhiteSpace(settings.PrayerCalculationMethod) ? "MWL" : settings.PrayerCalculationMethod);
         Select(SoundCombo, vm.PrayerSoundMode);

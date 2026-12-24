@@ -85,16 +85,36 @@ public partial class MainViewModel
         {
             _ = UpdatePrayerScheduleAsync();
         }
+        LinkMyDaysNow();
+        ShowReplacedSettings(SettingsApply.Hotkey | SettingsApply.Companion | SettingsApply.OledCare | SettingsApply.Theme |
+                             SettingsApply.Scale | SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+
+        if (gowaChanged)
+        {
+            _gowaService.ConfigureFromSettings(_settings);
+            await _gowaService.StartAsync();
+            await Task.Delay(1200);
+        }
+        else
+        {
+            _gowaService.ConfigureFromSettings(_settings);
+        }
+
+        await _gowaService.CheckConnectionAsync();
+        OnPropertyChanged(nameof(IntegrationStatus));
+    }
+
+    /// <summary>Refreshes everything that shows a setting, after the settings were replaced (an import, a restore, a linked PC).</summary>
+    private void ShowReplacedSettings(SettingsApply effects)
+    {
         ApplyDateFormat();
         ShowMyDays();
-        LinkMyDaysNow();
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
         // Settings that show themselves only through their own property.
         foreach (string name in SettingsWithoutOtherNotice) OnPropertyChanged(name);
-        SettingsChanged?.Invoke(SettingsApply.Hotkey | SettingsApply.Companion | SettingsApply.OledCare | SettingsApply.Theme |
-                                SettingsApply.Scale | SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+        SettingsChanged?.Invoke(effects);
         ApplyReminderSettings();
         ApplyAutoQuietSettings();
         OnPropertyChanged(nameof(HeaderTabOrder));
@@ -173,20 +193,6 @@ public partial class MainViewModel
         {
             ActiveCardType = IslandCardType.Media;
         }
-
-        if (gowaChanged)
-        {
-            _gowaService.ConfigureFromSettings(_settings);
-            await _gowaService.StartAsync();
-            await Task.Delay(1200);
-        }
-        else
-        {
-            _gowaService.ConfigureFromSettings(_settings);
-        }
-
-        await _gowaService.CheckConnectionAsync();
-        OnPropertyChanged(nameof(IntegrationStatus));
     }
     private DateTime _lockTimestamp = DateTime.MinValue;
     private int _lockedWhatsAppCount;

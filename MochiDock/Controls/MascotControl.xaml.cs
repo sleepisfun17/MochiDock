@@ -118,6 +118,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private double _targetY;
 
     private readonly Stopwatch _frameStopwatch = Stopwatch.StartNew();
+    private readonly FrameLimiter _frames = new(MotionTokens.PerFrameUpdateRate);
 
     private bool _isRenderingHooked;
 
@@ -222,6 +223,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             BadgeStyleChanged += OnBadgeStyleChanged;
             AccessoryChanged += OnAccessoryChanged;
             CatMouthChanged += OnCatMouthChanged;
+            MotionPause.IsRunningChanged -= OnMotionPauseChanged;
+            MotionPause.IsRunningChanged += OnMotionPauseChanged;
             ApplyCatParts();
             ApplyBadge(Mood);
             UpdateActivityTimers();
@@ -236,6 +239,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             BadgeStyleChanged -= OnBadgeStyleChanged;
             AccessoryChanged -= OnAccessoryChanged;
             CatMouthChanged -= OnCatMouthChanged;
+            MotionPause.IsRunningChanged -= OnMotionPauseChanged;
             StopRenderingHook();
 
             _cursorWatchTimer.Stop();
@@ -259,9 +263,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
 
 
+    // The PC was locked or the display went off (or back): the same as being hidden and shown again.
+    private void OnMotionPauseChanged(object? sender, EventArgs e)
+    {
+        if (!MotionPause.IsRunning && _spinning) EndSpin(landing: false);
+        UpdateActivityTimers();
+    }
+
     private void UpdateActivityTimers()
     {
-        if (!IsLoaded || !IsVisible)
+        if (!IsLoaded || !IsVisible || !MotionPause.IsRunning)
         {
             StopRenderingHook();
             _cursorWatchTimer.Stop();
@@ -307,7 +318,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         }
     }
 
-    /// <summary>Stops all continuous RepeatBehavior.Forever mood animations so a hidden mascot does zero animation work.</summary>
+    /// <summary>Stops all endless mood animations so a hidden mascot does zero animation work.</summary>
     private void StopContinuousMoodAnimations()
     {
         BodyBounceTransform?.BeginAnimation(TranslateTransform.XProperty, null);
@@ -364,9 +375,9 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
     private void StartRenderingHook()
     {
-        if (!_isRenderingHooked)
+        if (!_isRenderingHooked && MotionPause.IsRunning)
         {
-            _frameStopwatch.Restart();
+            _frames.Restart(_frameStopwatch.Elapsed.TotalSeconds);
             CompositionTarget.Rendering += OnCompositionRendering;
             _isRenderingHooked = true;
         }
@@ -389,8 +400,8 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             return;
         }
 
-        double dt = _frameStopwatch.Elapsed.TotalSeconds;
-        _frameStopwatch.Restart();
+        // A skipped frame changes nothing: the next update's dt covers it, and only an update decides whether the eyes have settled.
+        if (!_frames.TryStep(_frameStopwatch.Elapsed.TotalSeconds, out double dt)) return;
 
         if (dt > 0.1) dt = 0.016;
 
@@ -550,12 +561,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 {
                     if (!ShouldRunAudioPulse())
                     {
-                        var bounceAnim = new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(380))
-                        {
-                            AutoReverse = true,
-                            RepeatBehavior = RepeatBehavior.Forever,
-                            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                        };
+                        var bounceAnim = Loop(0, -2.5, 380, easing: new SineEase { EasingMode = EasingMode.EaseInOut });
                         BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
                     }
                     // Dancing: a side sway and subtle rhythmic head-nod at half the bounce rate.
@@ -571,12 +577,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 // Deep relaxed sleeping breathing sway + gentle pancake slump (the "z" is the status badge)
                 if (AnimationsEnabled)
                 {
-                    var sleepBreathing = new DoubleAnimation(0, 1.8, TimeSpan.FromMilliseconds(1600))
-                    {
-                        AutoReverse = true,
-                        RepeatBehavior = RepeatBehavior.Forever,
-                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                    };
+                    var sleepBreathing = Loop(0, 1.8, 1600, easing: new SineEase { EasingMode = EasingMode.EaseInOut });
                     BodyBounceTransform.BeginAnimation(TranslateTransform.YProperty, sleepBreathing);
                     BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(1.03, 1.07, 1600, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
                     BodyScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.95, 0.91, 1600, easing: new SineEase { EasingMode = EasingMode.EaseInOut }));
@@ -637,7 +638,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
 
     // The render harness sets the override (by reflection) to test the turn on a PC or session with Windows animations off.
     private static bool? _animationsOverride = null;   // only the harness assigns it (by reflection)
-    private static bool AnimationsEnabled => _animationsOverride ?? SystemParameters.ClientAreaAnimation;
+    private static bool AnimationsEnabled => (_animationsOverride ?? SystemParameters.ClientAreaAnimation) && MotionPause.IsRunning;
 
     internal static SolidColorBrush Ink(string hex) => new((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
 
@@ -1334,12 +1335,11 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         LeftLidEye.Visibility = RightLidEye.Visibility = V(kind == Eyes.Lid);
     }
 
-    private static DoubleAnimation Loop(double from, double to, int milliseconds, bool reverse = true, IEasingFunction? easing = null) => new(from, to, TimeSpan.FromMilliseconds(milliseconds))
+    private static DoubleAnimation Loop(double from, double to, int milliseconds, bool reverse = true, IEasingFunction? easing = null) => MotionTokens.Endless(new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
     {
         AutoReverse = reverse,
-        RepeatBehavior = RepeatBehavior.Forever,
         EasingFunction = easing,
-    };
+    });
 
     // ---------------- The status badge ----------------
     // One plump 3D squircle charm (MascotBadge says which glyph, colour and placement each face/mascot gets).
@@ -2210,7 +2210,6 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     private void CrackleGlow(bool loop = false)
     {
         if (!_isKuro || !AnimationsEnabled || !IsVisible) return;
-        var repeat = loop ? RepeatBehavior.Forever : new RepeatBehavior(1);
         int end = loop ? 1200 : 350;
         if (_kuroGlows)
         {
@@ -2219,13 +2218,13 @@ public partial class MascotControl : System.Windows.Controls.UserControl
                 double o = fx.Opacity, b = fx.BlurRadius;
                 var opacity = OneShot((0, o), (50, 1.0), (110, 0.25), (170, 0.95), (240, 0.4), (350, o), (end, o));
                 var blur = OneShot((0, b), (50, b + 4), (110, b), (170, b + 4), (350, b), (end, b));
-                opacity.RepeatBehavior = blur.RepeatBehavior = repeat;
+                if (loop) { MotionTokens.Endless(opacity); MotionTokens.Endless(blur); }
                 fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, opacity);
                 fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, blur);
             }
         }
         var rim = OneShot((0, 1.0), (50, 1.0), (110, 0.55), (170, 1.0), (240, 0.7), (350, 1.0), (end, 1.0));
-        rim.RepeatBehavior = repeat;
+        if (loop) MotionTokens.Endless(rim);
         CatOutlineLayer.BeginAnimation(OpacityProperty, rim);
     }
 
@@ -2276,12 +2275,12 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             return;
         }
         var ease = new SineEase { EasingMode = EasingMode.EaseOut };
-        NoteDrift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(NoteStartY, NoteStartY - NoteRise, NoteCycle) { EasingFunction = ease, RepeatBehavior = RepeatBehavior.Forever });
-        var sway = new DoubleAnimationUsingKeyFrames { Duration = NoteCycle, RepeatBehavior = RepeatBehavior.Forever };
+        NoteDrift.BeginAnimation(TranslateTransform.YProperty, MotionTokens.Endless(new DoubleAnimation(NoteStartY, NoteStartY - NoteRise, NoteCycle) { EasingFunction = ease }));
+        var sway = MotionTokens.Endless(new DoubleAnimationUsingKeyFrames { Duration = NoteCycle });
         foreach (var (ms, x) in new[] { (0, NoteStartX), (500, NoteStartX - 1.2), (1100, NoteStartX - 0.4), (1600, NoteStartX - 1.8) })
             sway.KeyFrames.Add(new EasingDoubleKeyFrame(x, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
         NoteDrift.BeginAnimation(TranslateTransform.XProperty, sway);
-        var fade = new DoubleAnimationUsingKeyFrames { Duration = NoteCycle, RepeatBehavior = RepeatBehavior.Forever };
+        var fade = MotionTokens.Endless(new DoubleAnimationUsingKeyFrames { Duration = NoteCycle });
         foreach (var (ms, o) in new[] { (0, 0.0), (150, 1.0), (1200, 1.0), (1600, 0.0) })
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(o, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms))));
         MusicNote.BeginAnimation(OpacityProperty, fade);
@@ -2307,7 +2306,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     {
         if (!_isPenguin || !AnimationsEnabled || !IsVisible || BodyTiltTransform == null) return;
         BodyTiltTransform.CenterY = 9;   // relative to the body's centre: near the bottom edge, where a penguin's feet would be
-        var waddle = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        var waddle = MotionTokens.Endless(new DoubleAnimationUsingKeyFrames());
         foreach (var (ms, angle) in new[] { (0, -3.5), (110, -3.5), (520, 3.5), (630, 3.5), (1040, -3.5) })
             waddle.KeyFrames.Add(new EasingDoubleKeyFrame(angle, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
         BodyTiltTransform.BeginAnimation(RotateTransform.AngleProperty, waddle);

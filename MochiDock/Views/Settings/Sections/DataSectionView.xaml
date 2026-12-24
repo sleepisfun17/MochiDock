@@ -29,6 +29,75 @@
             </s:SettingsGroup>
         </Border>
 
+        <TextBlock x:Name="LinkHeader" Style="{StaticResource SettingsGroupHeader}" Text="Link PCs" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow x:Name="LinkFolderRow" Label="Shared folder" Description="Choose the same folder on each PC (OneDrive, Syncthing, a network folder). It also links your own days off and work days (Settings &gt; Calendar &gt; My days).">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="LinkFolderBtn" Style="{StaticResource ActionButton}" Content="Choose folder…" Click="LinkFolder_Click" Margin="0"/>
+                            <Button x:Name="UnlinkFolderBtn" Style="{StaticResource ActionButton}" Content="Unlink" Click="UnlinkFolder_Click" Margin="8,0,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <TextBlock x:Name="LinkFolderText" Text="Not linked." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="280" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <StackPanel x:Name="LinkGroupsPanel" Visibility="Collapsed">
+                    <s:SettingRow Label="Look" Description="Theme, dock style, mascot, birthday, clock and date format, lyrics and what the privacy screen shows.">
+                        <CheckBox Tag="look" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Look"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Tabs" Description="Which tabs show, and their order.">
+                        <CheckBox Tag="tabs" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Tabs"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Taskbar" Description="Items, order, colors and font. The monitor and position stay on each PC.">
+                        <CheckBox Tag="taskbar" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Taskbar"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Notifications" Description="Mutes, quiet hours, watched apps, sounds, alerts and reminders.">
+                        <CheckBox Tag="notifications" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Notifications"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Calendar and prayer" Description="Holidays, week start, second clock, prayer method and sound, and fasting.">
+                        <CheckBox Tag="calendar" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Calendar and prayer"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Lists" Description="Habits, countdown choices, FX pairs and alerts, and focus lengths. Habit ticks are not shared.">
+                        <CheckBox Tag="lists" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Lists"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Shortcuts" Description="Keyboard shortcuts and window sizes.">
+                        <CheckBox Tag="shortcuts" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Shortcuts"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="WhatsApp chats" Description="Muted and chosen chats and their names. The file in your shared folder will hold chat names and phone numbers. MochiDock sends it nowhere else.">
+                        <CheckBox Tag="chats" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share WhatsApp chats"/>
+                    </s:SettingRow>
+                    <s:SettingRow x:Name="LinkStartRow" Label="Share the ticked settings" Description="Each PC chooses what it shares. After this, the newest change wins. A copy of your settings is kept first, under Restore a daily copy.">
+                        <Button x:Name="LinkStartBtn" Style="{StaticResource ActionButton}" Content="Link settings" Click="LinkStart_Click" Margin="0"/>
+                    </s:SettingRow>
+                    <Border x:Name="LinkAskPanel" Visibility="Collapsed" Margin="0,10,0,8" Padding="12,10" CornerRadius="8" Background="{DynamicResource IslandControlBackgroundBrush}" BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock x:Name="LinkAskText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap"/>
+                            <WrapPanel Margin="0,10,0,-6">
+                                <Button x:Name="LinkUseTheirsBtn" Style="{StaticResource ActionButton}" Content="Use the linked ones" Click="LinkUseTheirs_Click" Margin="0,0,8,6"/>
+                                <Button x:Name="LinkUseMineBtn" Style="{StaticResource ActionButton}" Content="Use this PC's" Click="LinkUseMine_Click" Margin="0,0,8,6"/>
+                                <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="LinkCancel_Click" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="LinkStatusText" Style="{StaticResource SettingsRowNote}" Margin="0,8,0,4"/>
+            </s:SettingsGroup>
+        </Border>
+        <Expander x:Name="StaysExpander" Style="{StaticResource SettingsExpander}" IsExpanded="False">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="What stays on this PC" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="The city, this PC's hardware, and anything private, and why" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                </StackPanel>
+            </Expander.Header>
+            <s:SettingsGroup Pad="False">
+                <s:SettingRow Label="This PC's city" Description="Weather and prayer times follow where this PC is, so each PC keeps its own city."/>
+                <s:SettingRow Label="Hardware and games" Description="Monitors, positions, interface size, audio devices, volume, folders, ports, temperature limits and games depend on this PC."/>
+                <s:SettingRow Label="Accounts and secrets" Description="Passwords, the privacy screen PIN, calendar links, email accounts and the WhatsApp server are private, so they are never in the file. Enter them on each PC."/>
+                <s:SettingRow Label="Tasks and habit ticks" Description="Not shared yet. Export and Import below can copy your tasks."/>
+            </s:SettingsGroup>
+        </Expander>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Backup" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
@@ -38,7 +107,7 @@
                 <s:SettingRow x:Name="ImportRow" Label="Import settings" Description="Load an export or an older settings.json. Monitors, positions, ports and folders are only restored on the PC that made the file; tasks are added or updated, and your other tasks stay.">
                     <Button Style="{StaticResource ActionButton}" Content="Import…" Click="Import_Click" Margin="0"/>
                 </s:SettingRow>
-                <s:SettingRow x:Name="RestoreRow" Label="Restore a daily copy" Description="MochiDock keeps the last three days of your settings and tasks. Restoring replaces what you have now; that is kept too, as &quot;before the last restore&quot;.">
+                <s:SettingRow x:Name="RestoreRow" Label="Restore a daily copy" Description="MochiDock keeps the last three days of your settings and tasks. Restoring replaces what you have now; that is kept too, as &quot;before the last restore or link&quot;.">
                     <StackPanel Orientation="Horizontal">
                         <ComboBox x:Name="BackupCombo" Style="{StaticResource ModernDarkComboBox}" Width="230" DisplayMemberPath="Name" AutomationProperties.Name="Daily copy"/>
                         <Button x:Name="RestoreBtn" Style="{StaticResource ActionButton}" Content="Restore" Click="Restore_Click" Margin="8,0,0,0"/>

@@ -6,7 +6,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Weather" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="City" Description="Used for weather and prayer times. Include the country or district if the city is ambiguous, for example Serpong, Indonesia.">
+                <s:SettingRow x:Name="CityRow" Label="City" Description="Used for weather and prayer times. Include the country or district if the city is ambiguous, for example Serpong, Indonesia.">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <TextBox x:Name="CityBox" Style="{StaticResource ModernDarkTextBox}" Width="220" LostFocus="City_LostFocus" KeyDown="City_KeyDown"/>

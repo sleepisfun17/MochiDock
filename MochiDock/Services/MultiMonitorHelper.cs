@@ -150,6 +150,13 @@ public static class MultiMonitorHelper
         return hMon != IntPtr.Zero ? ReadMonitor(hMon) : null;
     }
 
+    /// <summary>The displays as Windows has them this moment, not as they were at the last change it reported.</summary>
+    public static List<MonitorOption> ReadAllMonitors()
+    {
+        lock (s_screenCacheGate) s_cachedScreens = null;
+        return GetAllMonitors();
+    }
+
     public static List<MonitorOption> GetAllMonitors()
     {
         var list = new List<MonitorOption>();

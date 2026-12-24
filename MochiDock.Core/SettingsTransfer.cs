@@ -31,7 +31,7 @@ public static class SettingsTransfer
     public static IReadOnlyList<string> ThisPcKeys { get; } =
     [
         "TargetMonitor", "TopMargin", "GamingTopOffset", "IslandHorizontalRatio", "PreferredGamingResolution",
-        "PrayerAudioWavPath", "DownloadDirectory", "MyDaysFolder", "GowaPort", "WebhookPort", "EnableDashboardPipe",
+        "PrayerAudioWavPath", "DownloadDirectory", "MyDaysFolder", "LinkedGroups", "GowaPort", "WebhookPort", "EnableDashboardPipe",
         "PowerComponents", "HiddenDeviceBatteryKeys", "AudioCycleDeviceIds", "CompanionLeft", "CompanionTop",
         "PrivacyScreenOtherDisplays", "TaskbarMonitor", "TaskbarOffsetPx", "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
     ];

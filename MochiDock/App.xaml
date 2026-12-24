@@ -966,12 +966,14 @@
                             </Trigger>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                    <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                    <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                    <Condition Binding="{Binding Path=(controls:MotionPause.IsRunning)}" Value="True"/>
                                     <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
                                 </MultiDataTrigger.Conditions>
                                 <MultiDataTrigger.EnterActions>
                                     <BeginStoryboard x:Name="IndeterminateStoryboard">
-                                        <Storyboard RepeatBehavior="Forever">
+                                        <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="{x:Static controls:MotionTokens.LoopFrameRate}">
                                             <DoubleAnimation Storyboard.TargetName="IndeterminateTranslate"
                                                              Storyboard.TargetProperty="X"
                                                              From="-80" To="620" Duration="0:0:1.25"/>

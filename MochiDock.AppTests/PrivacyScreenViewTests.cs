@@ -116,6 +116,79 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
             Assert.InRange(Place(small, part).Height / Place(large, part).Height, 0.55, 0.69);
     });
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint which);
+
+    /// <summary>Made-up displays far outside the real ones, so nothing is seen while the test runs.</summary>
+    [Fact]
+    public void WhileLockedEveryDisplayStaysCovered() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), "Default");
+        static MonitorOption Display(int left, int width, int height, bool primary = false) =>
+            new() { IsPrimary = primary, Screen = new MonitorScreen { Bounds = new(left, -20000, width, height), Primary = primary } };
+        List<MonitorOption> all = [Display(-20000, 1600, 900, true), Display(-18400, 1200, 700)], now = all;
+        using var controller = new PrivacyScreenController(() => now);
+        Assert.True(controller.Start((bounds, primary) => new PrivacyScreenWindow(bounds, primary, true, true, "Default", "Auto", () => { }, _ => false, () => { }) { ShowActivated = false }, hasPin: true, takeFocus: false));
+        static IntPtr Handle(Window window) => new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        void Covered(params MonitorOption[] displays)
+        {
+            Assert.Equal(displays.Select(d => d.Screen.Bounds), controller.Windows.Select(w => w.Bounds));
+            Assert.All(controller.Windows, w => Assert.True(w.IsCovering));
+        }
+        Covered([.. all]);
+        var main = controller.Windows[0];
+
+        // Windows shrinks or moves it: refused at once.
+        SetWindowPos(Handle(main), IntPtr.Zero, 100, 100, 640, 480, 0x0014);
+        Covered([.. all]);
+        main.Width = 300; main.Left = -19000;
+        main.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+        Covered([.. all]);
+
+        // Hidden or minimized: found by the next check.
+        foreach (int command in new[] { 0, 6 })
+        {
+            ShowWindow(Handle(main), command);
+            Assert.False(main.IsCovering);
+            controller.Check();
+            Covered([.. all]);
+        }
+
+        // A topmost window that comes above it ends up below it.
+        var other = new Window { WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Left = -19900, Top = -19900, Width = 200, Height = 200 };
+        other.Show();
+        SetWindowPos(Handle(other), new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+        controller.Check();
+        bool below = false;
+        for (var next = Handle(main); next != IntPtr.Zero && !below; next = GetWindow(next, 2)) below = next == Handle(other);
+        Assert.True(below);
+        other.Close();
+
+        // Asleep: a small stand-in display, then none, then the real ones one after another.
+        now = [Display(-20000, 640, 480, true)];
+        controller.Check();
+        Covered([.. now]);
+        now = [];
+        controller.Check();
+        Assert.True(controller.IsActive);
+        now = [all[0]];
+        controller.Check();
+        Covered(all[0]);
+        now = all;
+        controller.Check();
+        Covered([.. all]);
+
+        // The PIN box opens on the covered display.
+        ShowWindow(Handle(main), 0);
+        controller.AskPin();
+        Assert.True(main.IsCovering);
+        Assert.Equal(Visibility.Visible, ((Border)main.FindName("PinPanel")).Visibility);
+        controller.Dismiss();
+        Assert.Empty(controller.Windows);
+    });
+
     [Fact]
     public void AfterFiveWrongPinsTheBoxWaits() => wpf.Run(() =>
     {

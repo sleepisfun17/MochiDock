@@ -18,7 +18,7 @@ public partial class MainViewModel
     /// <summary>Raised after anything was recorded, so open activity cards can refresh.</summary>
     public event Action? ActivityChanged;
 
-    public System.Threading.Tasks.Task FlushActivityAsync() => _activity.FlushAsync();
+    public System.Threading.Tasks.Task FlushActivityAsync() => System.Threading.Tasks.Task.WhenAll(_activity.FlushAsync(), _settingsLink?.FlushAsync() ?? System.Threading.Tasks.Task.CompletedTask);
 
     private void RecordActivity(Action<ActivityLedger> change)
     {

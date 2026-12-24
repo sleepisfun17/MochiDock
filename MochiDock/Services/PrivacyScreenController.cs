@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using Microsoft.Win32;
 using MochiDock.Core;
 using MochiDock.ViewModels;
@@ -16,6 +17,27 @@ public sealed class PrivacyScreenController : IDisposable
     private Func<MonitorRect, bool, PrivacyScreenWindow>? _newWindow;
     private readonly OtherDisplaysService _otherDisplays = new();
 
+    // While locked the cover is checked all the time: monitors that sleep look unplugged to Windows, which then moves and shrinks windows,
+    // and they come back one by one, some after the last change Windows reports.
+    private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1), CheckOftenEvery = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan CheckOftenFor = TimeSpan.FromSeconds(10), PinWaitsAtMost = TimeSpan.FromSeconds(2);
+    private readonly DispatcherTimer _check = new() { Interval = CheckEvery };
+    private readonly Func<IReadOnlyList<MonitorOption>> _displays;
+    private long _oftenUntil;
+    private long? _pinAskedAt;
+    private bool _takeFocus;
+    private string _layout = "";
+
+    public PrivacyScreenController() : this(MultiMonitorHelper.ReadAllMonitors) { }
+
+    internal PrivacyScreenController(Func<IReadOnlyList<MonitorOption>> displays)
+    {
+        _displays = displays;
+        _check.Tick += (_, _) => Check();
+    }
+
+    internal IReadOnlyList<PrivacyScreenWindow> Windows => _windows;
+
     public bool IsActive => _windows.Count > 0;
     public event Action<bool>? ActiveChanged;
 
@@ -23,7 +45,7 @@ public sealed class PrivacyScreenController : IDisposable
     {
         if (IsActive)
         {
-            if (_hasPin) _primaryWindow?.ShowPinPrompt();
+            if (_hasPin) AskPin();
             else Dismiss();
             return;
         }
@@ -37,37 +59,79 @@ public sealed class PrivacyScreenController : IDisposable
 
         var settings = viewModel.Settings;
         string storedHash = settings.PrivacyScreenPinHash;
-        _hasPin = PrivacyScreenPolicy.HasPin(storedHash);
+        bool hasPin = PrivacyScreenPolicy.HasPin(storedHash);
         var overlaySize = PrivacyScreenPolicy.ParseSize(settings.PrivacyScreenSize);
-
-        var monitors = MultiMonitorHelper.GetAllMonitors();
-        if (monitors.Count == 0) return;
 
         var attempts = new PinAttempts();
 
-        _newWindow = (bounds, isPrimary) => new PrivacyScreenWindow(
+        if (!Start((bounds, isPrimary) => new PrivacyScreenWindow(
                 bounds: bounds,
                 isPrimary: isPrimary,
                 pureBlack: settings.PrivacyScreenPureBlack,
-                hasPin: _hasPin,
+                hasPin: hasPin,
                 theme: viewModel.CapsuleTheme,
                 mascotChoice: settings.Mascot,
                 onWakeRequested: () =>
                 {
-                    if (_hasPin) _primaryWindow?.ShowPinPrompt();
+                    if (_hasPin) AskPin();
                     else Dismiss();
                 },
                 verifyPin: candidate => PrivacyScreenPolicy.VerifyPin(candidate, storedHash),
                 onUnlocked: Dismiss,
                 size: overlaySize,
                 snapshotProvider: isPrimary && !settings.PrivacyScreenPureBlack ? () => BuildSnapshot(viewModel) : null,
-                pinAttempts: attempts);
+                pinAttempts: attempts), hasPin, takeFocus: true)) return;
+        _otherDisplays.Lock(OtherDisplays.ParseMode(settings.PrivacyScreenOtherDisplays));
+    }
 
+    /// <summary>Covers every display and keeps it covered until <see cref="Dismiss"/>. False when there is no display.</summary>
+    internal bool Start(Func<MonitorRect, bool, PrivacyScreenWindow> newWindow, bool hasPin, bool takeFocus)
+    {
+        var monitors = _displays();
+        if (monitors.Count == 0) return false;
+        (_newWindow, _hasPin, _takeFocus, _pinAskedAt, _layout) = (newWindow, hasPin, takeFocus, null, "");
         CoverDisplays(monitors);
         SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
-        _primaryWindow?.Activate();
+        _check.Interval = CheckEvery;
+        _check.Start();
+        if (takeFocus) _primaryWindow?.Activate();
         ActiveChanged?.Invoke(true);
-        _otherDisplays.Lock(OtherDisplays.ParseMode(settings.PrivacyScreenOtherDisplays));
+        return true;
+    }
+
+    /// <summary>The displays turned on or changed: look often for a while.</summary>
+    public void CheckOften()
+    {
+        if (!IsActive) return;
+        _oftenUntil = Environment.TickCount64 + (long)CheckOftenFor.TotalMilliseconds;
+        _check.Interval = CheckOftenEvery;
+        Check();
+    }
+
+    /// <summary>Puts back whatever is no longer covered, and asks for the PIN once the main display is.</summary>
+    internal void Check()
+    {
+        if (!IsActive) return;
+        if (_check.Interval != CheckEvery && Environment.TickCount64 > _oftenUntil) _check.Interval = CheckEvery;
+        try
+        {
+            // No display at all: they are asleep. The windows stay, and are put in place when a display is back.
+            if (_displays() is { Count: > 0 } monitors) CoverDisplays(monitors);
+        }
+        catch (Exception ex) { AppLog.Warn("PrivacyScreen", ex); }
+        // The wait has an end, so a display that never reports the right size cannot lock the user out.
+        if (_pinAskedAt is { } asked && _primaryWindow is { } main &&
+            (main.IsCovering || Environment.TickCount64 - asked > PinWaitsAtMost.TotalMilliseconds))
+        {
+            _pinAskedAt = null;
+            main.ShowPinPrompt();
+        }
+    }
+
+    internal void AskPin()
+    {
+        _pinAskedAt ??= Environment.TickCount64;
+        Check();
     }
 
     /// <summary>One window per display. A display that went away takes its window with it, one that came back or was plugged in gets one.</summary>
@@ -76,6 +140,12 @@ public sealed class PrivacyScreenController : IDisposable
         if (_newWindow == null || monitors.Count == 0) return;
         var main = monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors[0];
         var others = monitors.Where(m => m != main).ToList();
+        string layout = string.Join(", ", monitors.Select(m => $"{m.Screen.Bounds.Width}x{m.Screen.Bounds.Height} at {m.Screen.Bounds.Left},{m.Screen.Bounds.Top}{(m == main ? " main" : "")}"));
+        if (layout != _layout)
+        {
+            if (_layout.Length > 0) AppLog.Info("PrivacyScreen", $"Displays changed while locked: {layout} (was {_layout}).");
+            _layout = layout;
+        }
 
         if (_primaryWindow == null)
         {
@@ -83,12 +153,12 @@ public sealed class PrivacyScreenController : IDisposable
             _windows.Add(_primaryWindow);
             _primaryWindow.Show();
         }
-        else _primaryWindow.Cover(main.Screen.Bounds);
+        else if (Cover(_primaryWindow, main.Screen.Bounds) && _takeFocus) _primaryWindow.Activate();
 
         var black = _windows.Where(w => w != _primaryWindow).ToList();
         for (int i = 0; i < others.Count; i++)
         {
-            if (i < black.Count) { black[i].Cover(others[i].Screen.Bounds); continue; }
+            if (i < black.Count) { Cover(black[i], others[i].Screen.Bounds); continue; }
             var win = _newWindow(others[i].Screen.Bounds, false);
             win.ShowActivated = false;   // a display that comes back must not take the keyboard from the PIN box
             _windows.Add(win);
@@ -101,12 +171,19 @@ public sealed class PrivacyScreenController : IDisposable
         }
     }
 
+    /// <summary>Puts the window on its display and above everything. True when it was not there.</summary>
+    private static bool Cover(PrivacyScreenWindow window, MonitorRect bounds)
+    {
+        bool sameDisplay = window.Bounds == bounds, repaired = !sameDisplay || !window.IsCovering;
+        if (sameDisplay && repaired) AppLog.Warn("PrivacyScreen", $"The privacy screen no longer covered {bounds.Width}x{bounds.Height} at {bounds.Left},{bounds.Top}; it is put back.");
+        window.Cover(bounds);
+        return repaired;
+    }
+
     private void OnDisplaysChanged(object? sender, EventArgs e) =>
         System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            if (!IsActive) return;
-            try { CoverDisplays(MultiMonitorHelper.GetAllMonitors()); }
-            catch (Exception ex) { AppLog.Warn("PrivacyScreen", ex); }
+            CheckOften();
         });
 
     /// <summary>For the Test button in Settings.</summary>
@@ -119,6 +196,8 @@ public sealed class PrivacyScreenController : IDisposable
     {
         if (_windows.Count == 0) return;
         SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
+        _check.Stop();
+        _pinAskedAt = null;
         _otherDisplays.Unlock();
         _newWindow = null;
         var copy = _windows.ToArray();

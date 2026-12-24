@@ -13,6 +13,7 @@ public partial class DataSectionView : SettingsSectionBase
     public DataSectionView()
     {
         InitializeComponent();
+        StartLink();
     }
 
     // Reloaded on show and after any settings change (an import or reload included), so the checkbox never shows an old value.
@@ -22,6 +23,7 @@ public partial class DataSectionView : SettingsSectionBase
         DashboardPipeCheck.IsChecked = ViewModel?.Settings.EnableDashboardPipe ?? false;
         RefreshIssueCount();
         RefreshBackups();
+        ShowLink();
     }
 
     private void RefreshBackups()

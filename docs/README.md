@@ -118,6 +118,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Header tabs with the "⋯" More menu | Not runtime-verified | `TabOverflowLayout` unit-tested; every tab checked reachable by `verify-typography.ps1` |
 | Countdowns and habits, Week in review, Room and accessories | Not runtime-verified | Countdowns are the linked calendars' all-day events (60 days) plus holidays and the birthday, with duplicates of holidays dropped; no manual countdowns (old ones are kept in settings, not read); habits are chips under the list. Core rules unit-tested; accessories checked by `verify-mascot.ps1`; the cards rendered with fixture data by `verify-card-design.ps1` |
 | My days (own days off, leave and work days, link between PCs) | Not runtime-verified | Rules, the code, the shared folder (two links on one folder), calendar colors, menu and settings page are tested; two real PCs with a sync tool are not |
+| Linked settings (chosen groups, between PCs) | Not runtime-verified | Rules (newest wins, joined habits, mixed versions, damaged files), two links on one folder and the settings page are tested; the live refresh in the running app and two real PCs with a sync tool are not |
 | Holiday dates (Japan, Indonesia) | Not runtime-verified | `data/holidays.json`, built in and updated online weekly; file checks, updater and calendar colors are tested |
 | Focus, Clipboard, Script, Downloads | Implemented | Downloads use `yt-dlp` (MochiDock's own copy is updated weekly; `ffmpeg` is required only for MP3 extraction); Clipboard collection is opt-in when its tab is enabled |
 | Clipboard images and Copy text, quick timers, FX alerts, low disk space notice | Not runtime-verified | Rules unit-tested; reading an image, its row, the timers and the FX target rendered and tested in `MochiDock.AppTests`; the capsule notices need the running app |
@@ -144,7 +145,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
-3. Commit, tag `v<version>` (for example `v0.31.2`) and push `main` and the tag.
+3. Commit, tag `v<version>` (for example `v0.32.0`) and push `main` and the tag.
 4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist
