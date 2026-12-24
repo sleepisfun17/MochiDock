@@ -4,7 +4,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
-## [0.32.0] - 2026-12-24
+## [0.32.0] - 2026-12-25
 
 ### Added
 

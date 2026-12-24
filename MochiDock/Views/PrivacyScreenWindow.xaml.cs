@@ -38,6 +38,7 @@ public partial class PrivacyScreenWindow : Window
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int command);
+    private const int WM_GETMINMAXINFO = 0x0024, MaxTrackSizeOffset = 32;   // MINMAXINFO: ptMaxTrackSize comes after four POINTs
     private const int WM_WINDOWPOSCHANGING = 0x0046, SW_SHOWNOACTIVATE = 4;
     private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002;
 
@@ -124,6 +125,13 @@ public partial class PrivacyScreenWindow : Window
     /// <summary>Nothing but <see cref="Cover"/> moves or resizes this window: Windows shrinks windows to fit a small stand-in display while monitors sleep.</summary>
     private IntPtr KeepPlace(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (message == WM_GETMINMAXINFO)
+        {
+            // Windows would keep it no larger than the desktop, which is small for a moment while monitors sleep or come back.
+            Marshal.WriteInt32(lParam, MaxTrackSizeOffset, Math.Max(_bounds.Width, Marshal.ReadInt32(lParam, MaxTrackSizeOffset)));
+            Marshal.WriteInt32(lParam, MaxTrackSizeOffset + 4, Math.Max(_bounds.Height, Marshal.ReadInt32(lParam, MaxTrackSizeOffset + 4)));
+            return IntPtr.Zero;
+        }
         if (message != WM_WINDOWPOSCHANGING) return IntPtr.Zero;
         var pos = Marshal.PtrToStructure<WindowPos>(lParam);
         if ((pos.Flags & (SWP_NOMOVE | SWP_NOSIZE)) == (SWP_NOMOVE | SWP_NOSIZE)) return IntPtr.Zero;

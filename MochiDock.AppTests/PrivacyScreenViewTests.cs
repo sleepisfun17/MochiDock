@@ -189,6 +189,25 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
         Assert.Empty(controller.Windows);
     });
 
+    /// <summary>While monitors sleep the desktop can be a small stand-in, and Windows keeps windows from growing larger than the desktop.</summary>
+    [Fact]
+    public void ADisplayLargerThanTheDesktopIsCoveredToo() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), "Default");
+        var bounds = new MonitorRect(-30000, -20000, (int)SystemParameters.VirtualScreenWidth * 2 + 500, (int)SystemParameters.VirtualScreenHeight * 2 + 500);
+        var window = new PrivacyScreenWindow(bounds, true, true, false, "Default", "Auto", () => { }, _ => false, () => { }) { ShowActivated = false };
+        try
+        {
+            window.Show();
+            Assert.True(window.IsCovering);
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+            window.Cover(bounds);
+            Assert.True(window.IsCovering);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void AfterFiveWrongPinsTheBoxWaits() => wpf.Run(() =>
     {
