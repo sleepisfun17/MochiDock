@@ -118,6 +118,39 @@ public class ReadSyncStatusTextTests
         Assert.Contains("no read receipt yet", ReadSyncStatusText.Build(null, Now.AddMinutes(-2), 0, Now));
     }
 
+    [Theory]
+    [InlineData("")][InlineData(null)][InlineData("http://100.1.1.1:47823/webhook")][InlineData("http://100.1.1.1:47823/webhook?token=a'; calc; '")]
+    [InlineData("http://100.1.1.1:47823/webhook?token=abc\n")]
+    public void NoServerCommandForAnUnknownOrOddAddress(string? address) => Assert.Equal("", ReadSyncServerCommand.Build(address));
+
+    [Fact]
+    public void TheServerCommandReplacesOnlyThisPcsLine()
+    {
+        string folder = Directory.CreateTempSubdirectory("mochi it's ").FullName, file = Path.Combine(folder, "relay-targets.txt");
+        try
+        {
+            Assert.Contains("No read-sync relay here", RunCommand(ReadSyncServerCommand.Build("http://100.1.1.1:47823/webhook?token=new", file)));
+            Assert.False(File.Exists(file));
+            File.WriteAllLines(file, ["# docks", "http://100.1.1.1:47823/webhook?token=old", "http://100.1.1.10:47823/webhook?token=other"]);
+            string command = ReadSyncServerCommand.Build("http://100.1.1.1:47823/webhook?token=new", file);
+            Assert.Contains("Done", RunCommand(command));
+            Assert.Contains("Done", RunCommand(command));
+            Assert.Equal(["# docks", "http://100.1.1.10:47823/webhook?token=other", "http://100.1.1.1:47823/webhook?token=new"], File.ReadAllLines(file));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    // Windows PowerShell, because that is what the server PC has.
+    private static string RunCommand(string command)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(command)) }) info.ArgumentList.Add(argument);
+        using var process = System.Diagnostics.Process.Start(info)!;
+        string output = process.StandardOutput.ReadToEnd();
+        Assert.True(process.WaitForExit(30000));
+        return output;
+    }
+
     [Fact]
     public void ReportsRejectedCallsWithTheFix()
     {

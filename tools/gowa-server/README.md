@@ -30,7 +30,7 @@ GOWA only tells MochiDock that a message was read through a webhook (`message.ac
 
 `.\install-gowa-server.ps1 -User gowa -Password (Read-Host -AsSecureString "Server password") -WebhookUrls "http://100.x.x.x:47823/webhook?token=...","http://100.y.y.y:47823/webhook?token=..."`
 
-Later, add or remove a PC without reinstalling or restarting anything:
+Later, add a PC without reinstalling or restarting anything: click **Copy server command** in that PC's Settings > WhatsApp > Server and advanced, and paste it in an elevated PowerShell on the server PC (it also replaces that PC's older line). Or use the script, which can remove a PC too:
 
 `.\install-gowa-server.ps1 -AddWebhookUrl "http://100.z.z.z:47823/webhook?token=..."`
 

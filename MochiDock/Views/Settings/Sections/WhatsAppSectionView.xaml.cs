@@ -142,7 +142,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
     private void UpdateModeVisibility(bool remote)
     {
         LocalPortRow.Visibility = remote ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var row in new FrameworkElement[] { RemoteUrlRow, RemoteUserRow, RemotePasswordRow, ReadSyncRow, ReadSyncStatusText })
+        foreach (var row in new FrameworkElement[] { RemoteUrlRow, RemoteUserRow, RemotePasswordRow, ReadSyncRow, ReadSyncSetupRow, ReadSyncStepsText, ReadSyncStatusText })
             row.Visibility = remote ? Visibility.Visible : Visibility.Collapsed;
         if (!remote) RemoteWarningText.Visibility = Visibility.Collapsed;
     }
@@ -242,21 +242,30 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         if (request == _readSyncRequest) ReadSyncUrlBox.Text = url;
     }
 
-    private async void CopyReadSync_Click(object sender, RoutedEventArgs e)
+    private void CopyReadSync_Click(object sender, RoutedEventArgs e) => CopyFrom(CopyReadSyncBtn, "Copy", ReadSyncUrlBox.Text);
+
+    private void CopyServerCommand_Click(object sender, RoutedEventArgs e) =>
+        CopyFrom(CopyServerCommandBtn, "Copy server command", MochiDock.Core.ReadSyncServerCommand.Build(ReadSyncUrlBox.Text));
+
+    private async void CopyFrom(System.Windows.Controls.Button button, string label, string text)
     {
-        if (ReadSyncUrlBox.Text.Length == 0) return;
         try
         {
-            System.Windows.Clipboard.SetText(ReadSyncUrlBox.Text);
-            CopyReadSyncBtn.Content = "Copied ✓";
+            // The address needs the server's address and a route to it, so it can be empty.
+            if (text.Length == 0) button.Content = "Enter the server address first";
+            else
+            {
+                System.Windows.Clipboard.SetText(text);
+                button.Content = "Copied ✓";
+            }
         }
         catch (Exception ex)
         {
             AppLog.Warn("Settings", ex); // the clipboard can be locked by another app
-            CopyReadSyncBtn.Content = "Clipboard busy";
+            button.Content = "Clipboard busy";
         }
         await System.Threading.Tasks.Task.Delay(1800);
-        if (IsLoaded) CopyReadSyncBtn.Content = "Copy";
+        button.Content = label;
     }
 
     // A new secret invalidates the old address at once; the GOWA server must be given the new one.

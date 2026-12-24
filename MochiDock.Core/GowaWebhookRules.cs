@@ -86,6 +86,24 @@ public static class AckReceiptPolicy
         string.Equals(receiptType, "read", StringComparison.OrdinalIgnoreCase) || string.Equals(receiptType, "read-self", StringComparison.OrdinalIgnoreCase);
 }
 
+/// <summary>The PowerShell line that puts one PC in the relay's list on the server (Settings > WhatsApp > Copy server command).</summary>
+public static class ReadSyncServerCommand
+{
+    public const string TargetsFile = @"C:\ProgramData\MochiDockGowaServer\relay-targets.txt";
+    // Only what a read-sync address can hold: the line is pasted into an elevated PowerShell, so nothing in it may end the quotes.
+    private static readonly Regex Address = new(@"\A(http://[A-Za-z0-9.-]+:[0-9]+/)webhook\?token=[A-Za-z0-9._~-]+\z", RegexOptions.Compiled);
+
+    /// <summary>The command for this address, or "" when the address is unknown or odd. It replaces an older line of the same PC, so it is safe to run again after a new secret.</summary>
+    public static string Build(string? address, string targetsFile = TargetsFile)
+    {
+        var match = Address.Match(address ?? "");
+        if (!match.Success) return "";
+        string file = targetsFile.Replace("'", "''");
+        return $"$f = '{file}'; if (Test-Path -LiteralPath $f) {{ $l = @(Get-Content -LiteralPath $f -ErrorAction Stop | Where-Object {{ $_ -notlike '{match.Groups[1].Value}*' }}) + '{address}'; " +
+               "Set-Content -LiteralPath $f -Value $l -ErrorAction Stop; 'Done: this PC is on the read-sync list.' } else { 'No read-sync relay here. Run this on the PC that runs the WhatsApp server.' }";
+    }
+}
+
 /// <summary>The one-line read-sync status shown in the WhatsApp settings.</summary>
 public static class ReadSyncStatusText
 {
@@ -96,7 +114,7 @@ public static class ReadSyncStatusText
         else if (lastReceiptUtc is { } any) text = $"Receipts are arriving (last at {any.ToLocalTime():HH:mm}), but no read receipt yet since MochiDock started.";
         else text = "No read receipt received since MochiDock started.";
         if (rejectedCalls > 0)
-            text += $" {rejectedCalls} call{(rejectedCalls == 1 ? "" : "s")} rejected (token mismatch: re-run the server script with this PC's current address).";
+            text += $" {rejectedCalls} call{(rejectedCalls == 1 ? "" : "s")} rejected (token mismatch: copy the server command again and run it on the server).";
         return text;
     }
 

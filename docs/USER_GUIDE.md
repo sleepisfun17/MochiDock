@@ -179,6 +179,16 @@ Type in the search box at the top of the sidebar to find a setting. Options that
 
 Sharing one engine between PCs: pick **Remote server** and enter the address (for example over Tailscale). The server needs its user name and password (GOWA basic auth), and its messages back to this PC carry a secret token. Unless the address starts with `https://` or the link runs over an encrypted network such as Tailscale, the traffic itself is not encrypted, so use it only on a network you trust.
 
+**Read sync: clear notifications you read on your phone.** With a remote server, each PC must be on the server's list. Do this once for each PC, and again when you move to a new PC, make a new secret, or change the event port:
+
+1. On the PC that shows the notifications, open Settings > WhatsApp > **Server and advanced** and click **Copy server command**.
+2. On the PC that runs the server, open PowerShell as administrator, paste the command and press Enter. It adds this PC, or replaces its old line, and nothing needs a restart. The command contains this PC's secret, so do not share it.
+3. Read a new WhatsApp message on your phone. The line under the steps changes to "Last read receipt" with the time.
+
+- If nothing arrives, check that both PCs are on the same network or Tailscale and that this PC's firewall lets the event port in (47823 unless you changed it). "Rejected" calls mean the server has an old secret: copy the command and run it again.
+- A PC you no longer use can stay on the list; it does not slow the others down. To remove it, delete its line from `C:\ProgramData\MochiDockGowaServer\relay-targets.txt` on the server.
+- With **Local PC**, read sync needs no setup.
+
 ## Connecting Google Calendar
 
 The Today tab shows your events from one or more calendar *links* (for example **Work** and **Personal**, up to 10 feeds). MochiDock only reads them; it never changes your calendars and does not ask for your Google password.

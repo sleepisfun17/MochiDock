@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-24
+
+### Added
+
+- **A guide for WhatsApp read sync in Settings.** Settings > WhatsApp > Server and advanced now lists the steps that make notifications clear when you read a message on your phone, and **Copy server command** gives the one line to run on the server PC. The user guide has the same steps.
+
 ## [0.31.0] - 2026-12-24
 
 ### Added

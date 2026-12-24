@@ -167,13 +167,17 @@
                     <s:SettingRow x:Name="WebhookPortRow" Label="Event port" Description="Port this PC listens on for GOWA events (1024–65535, default 47823). Changing it restarts GOWA.">
                         <TextBox x:Name="WebhookPortBox" Style="{StaticResource ModernDarkTextBox}" Width="100" LostFocus="GowaField_LostFocus" KeyDown="GowaField_KeyDown"/>
                     </s:SettingRow>
-                    <s:SettingRow x:Name="ReadSyncRow" Label="Read-sync address" Description="Give this address to the GOWA server (--webhook) so messages you read elsewhere clear here. It contains a secret; do not share it.">
+                    <s:SettingRow x:Name="ReadSyncRow" Label="Read-sync address" Description="Where the server tells this PC that you read a message on your phone, so its notification clears here. It contains a secret; do not share it.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="ReadSyncUrlBox" Style="{StaticResource ModernDarkTextBox}" Width="260" IsReadOnly="True"/>
                             <Button x:Name="CopyReadSyncBtn" Style="{StaticResource ActionButton}" Content="Copy" Click="CopyReadSync_Click" Margin="8,0,0,0"/>
                             <Button Style="{StaticResource ActionButton}" Content="New secret" Click="RegenerateToken_Click" Margin="8,0,0,0"/>
                         </StackPanel>
                     </s:SettingRow>
+                    <s:SettingRow x:Name="ReadSyncSetupRow" Label="Set up read sync" Description="Needed once for each PC, and again after a new secret, a new event port or a new address.">
+                        <Button x:Name="CopyServerCommandBtn" Style="{StaticResource ActionButton}" Content="Copy server command" Click="CopyServerCommand_Click" Margin="0"/>
+                    </s:SettingRow>
+                    <TextBlock x:Name="ReadSyncStepsText" Style="{StaticResource SettingsRowNote}" Margin="0,8,0,8"><Run Text="1. Click Copy server command on this PC."/><LineBreak/><Run Text="2. On the PC that runs the WhatsApp server, open PowerShell as administrator, paste the command and press Enter. Nothing needs a restart."/><LineBreak/><Run Text="3. Read a new WhatsApp message on your phone. The line below changes to &quot;Last read receipt&quot;."/><LineBreak/><Run Text="Nothing arrives? Both PCs must be on the same network or Tailscale, and this PC's firewall must let the event port in."/></TextBlock>
                     <TextBlock x:Name="ReadSyncStatusText" Style="{StaticResource SettingsRowDescription}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                 </s:SettingsGroup>
             </Expander>
