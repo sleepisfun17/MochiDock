@@ -421,6 +421,7 @@ public partial class MainWindow : Window
                 ApplyColorPickerHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
+                WatchFileDrags();
             }
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
@@ -660,7 +661,7 @@ public partial class MainWindow : Window
         "Today" => new Views.Cards.TodayCardView(),
         "Hardware" => new Views.Cards.HardwareCardView(),
         "AiUsage" => CreateAiUsageCard(),
-        "Script" => new Views.Cards.ScriptCardView(),
+        "Script" => _scriptCard = new Views.Cards.ScriptCardView(),
         "Downloads" => new Views.Cards.DownloadsCardView(),
         "Countdowns" => new Views.Cards.CountdownsCardView(),
         "Week" => new Views.Cards.WeekCardView(),
@@ -1828,6 +1829,11 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+        {
+            e.Handled = PasteFilesOnShelf();
+            return;
+        }
         if (e.Key != Key.Escape || !_viewModel.IsExpanded) return;
         if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase { IsReadOnly: false }) return;
         if (Keyboard.FocusedElement is System.Windows.Controls.ComboBox { IsDropDownOpen: true }) return;

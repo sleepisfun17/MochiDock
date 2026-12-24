@@ -103,8 +103,8 @@ public class DiscordNotificationService
         foreach (var n in existing)
         {
             _seenIds.Add(n.Id);
-            string appName = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
-            string aumid = n.AppInfo?.AppUserModelId ?? "";
+            string appName = ReadOrEmpty(() => n.AppInfo?.DisplayInfo?.DisplayName);
+            string aumid = ReadOrEmpty(() => n.AppInfo?.AppUserModelId);
             if ((appName.Length > 0 || aumid.Length > 0) &&
                 !AppNotificationFilter.IsDiscord(appName, aumid) &&
                 !AppNotificationFilter.IsSelf(appName, aumid))
@@ -118,6 +118,16 @@ public class DiscordNotificationService
         }
         _seeded = true;
         if (seededRecent) RecentAppsChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Windows throws (NotImplementedException) when asked about an app that is not registered. Such a notification has no name; it must not
+    /// stop the others from being read.
+    /// </summary>
+    internal static string ReadOrEmpty(Func<string?> read)
+    {
+        try { return read() ?? ""; }
+        catch (Exception ex) when (ex is NotImplementedException or System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException or UnauthorizedAccessException or FileNotFoundException) { return ""; }
     }
 
     public void Stop()
@@ -150,8 +160,8 @@ public class DiscordNotificationService
                         if (_seenIds.Contains(n.Id)) continue;
                         _seenIds.Add(n.Id);
 
-                        string appName = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
-                        string aumid = n.AppInfo?.AppUserModelId ?? "";
+                        string appName = ReadOrEmpty(() => n.AppInfo?.DisplayInfo?.DisplayName);
+                        string aumid = ReadOrEmpty(() => n.AppInfo?.AppUserModelId);
 
                         if (!AppNotificationFilter.IsDiscord(appName, aumid))
                         {

@@ -121,7 +121,7 @@ public sealed class ReorderableCardList<TKey> where TKey : struct
             }
             card.Opacity = 0.45;
             card.SetResourceReference(Border.BorderBrushProperty, "IslandAccentBrush");
-            effects = DragDrop.DoDragDrop(card, new DataObject(_format, key), DragDropEffects.Move);
+            effects = MochiDock.Services.SafeDrag.Start(card, new DataObject(_format, key), DragDropEffects.Move) ?? DragDropEffects.None;
         }
         finally
         {

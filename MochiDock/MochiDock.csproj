@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MochiDock</AssemblyName>
     <!-- Single source of the app version: the installer (installer/MochiDock.iss MyAppVersion) must match; a test checks it. -->
-    <Version>0.29.0</Version>
+    <Version>0.30.0</Version>
     <Product>Mochi Dock</Product>
     <Title>Mochi Dock</Title>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -47,6 +47,7 @@
   </ItemGroup>
   <ItemGroup><ProjectReference Include="..\MochiDock.Core\MochiDock.Core.csproj" /></ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets\PhoneDrop\*.*" LogicalName="PhoneDrop.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="MochiDock.CHANGELOG.md" />
   </ItemGroup>
 <ItemGroup><Content Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" /><Content Include="Assets\Fonts\OFL.Quicksand.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup><ItemGroup><RuntimeHostConfigurationOption Include="Switch.System.Windows.DoNotScaleForDpiChanges" Value="false" /></ItemGroup>  <ItemGroup>

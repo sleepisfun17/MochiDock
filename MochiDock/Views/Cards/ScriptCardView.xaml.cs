@@ -201,21 +201,22 @@ public partial class ScriptCardView : UserControl
             var files = (string[])e.Data.GetData(DataFormats.FileDrop);
             if (files != null && files.Length > 0)
             {
-                var file = files[0];
-                var ext = Path.GetExtension(file).ToLowerInvariant();
-                if (ext is ".txt" or ".md" or ".rtf" or ".srt")
-                {
-                    try
-                    {
-                        var content = File.ReadAllText(file);
-                        ScriptTextBox.Text = ScriptReaderEngine.CleanScript(content);
-                        ResetScroll_Click(sender, e);
-                    }
-                    catch { }
-                }
+                LoadFile(files[0]);
             }
         }
         e.Handled = true;
+    }
+
+    /// <summary>Shows the text of a dropped file; other kinds of file are ignored.</summary>
+    internal void LoadFile(string file)
+    {
+        if (Path.GetExtension(file).ToLowerInvariant() is not (".txt" or ".md" or ".rtf" or ".srt")) return;
+        try
+        {
+            ScriptTextBox.Text = ScriptReaderEngine.CleanScript(File.ReadAllText(file));
+            ResetScroll_Click(this, new RoutedEventArgs());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MochiDock.Services.AppLog.Warn("Script", ex); }
     }
 }
 

@@ -43,6 +43,8 @@ internal static partial class AppResources
         var dictionary = (ResourceDictionary)XamlReader.Parse(wrapped);
         var app = Application.Current;
         app.Resources = dictionary;
+        // The colors are the Default ones again. Without this, applying the theme of the test before would do nothing.
+        typeof(MochiDock.Services.ThemeService).GetField("_appliedTheme", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.SetValue(null, null);
     }
 
     [GeneratedRegex(@"<Application\.Resources>(.*)</Application\.Resources>", RegexOptions.Singleline)]

@@ -24,9 +24,10 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Image Source="{StaticResource IconFolder}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,5,0"/>
                 <TextBlock Text="File shelf and Phone Drop" Style="{StaticResource CardSectionLabel}" VerticalAlignment="Center" />
-                <TextBlock Text=" (Drag files here)" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ShelfNotice}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandWarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Add files" Click="AddFiles_Click" Margin="0,0,8,0" ToolTip="Choose files for the shelf. You can also drag them here, or copy them and press Ctrl+V" />
                 <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Start Phone Drop" IsEnabled="{Binding CanStartPhoneDrop}" Click="TogglePhoneDrop_Click" Margin="0" ToolTip="Send files and text between your phone and this PC" />
                 <Button Content="Clear" Click="ClearShelf_Click" Margin="8,0,0,0">
                     <Button.Style>
@@ -76,7 +77,7 @@
             <ItemsControl ItemsSource="{Binding ShelfFiles}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,4" MouseMove="ShelfItem_MouseMove" Cursor="Hand" ToolTip="Drag out into other apps or email">
+                        <Border Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,4" MouseLeftButtonDown="ShelfItem_MouseDown" MouseMove="ShelfItem_MouseMove" Cursor="Hand" ToolTip="Drag out into other apps or email. Double-click to show the file in its folder">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -114,7 +115,7 @@
                                 </Button>
 
                                 <!-- Reveal in Explorer -->
-                                <Button Grid.Column="3" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Open" Click="OpenFile_Click" Margin="4,0" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Style="{StaticResource IslandSecondaryButtonStyle}" Content="Open" ToolTip="Show the file in its folder" Click="OpenFile_Click" Margin="4,0" VerticalAlignment="Center" />
 
                                 <!-- Remove -->
                                 <Button Grid.Column="4" Style="{StaticResource IslandIconButton}" Content="✕" Click="RemoveFile_Click" ToolTip="Remove from shelf" AutomationProperties.Name="Remove from shelf" VerticalAlignment="Center" />
@@ -137,7 +138,13 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <TextBlock Text="Drop files here" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Text="Drag files here, press Add files, or copy files and press Ctrl+V" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- While files from another program are held over the dock -->
+        <Border Grid.RowSpan="4" Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandAccentBrush}" BorderThickness="2" CornerRadius="10" IsHitTestVisible="False"
+                Visibility="{Binding IsFileDragOver, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Drop to add to the shelf" Style="{StaticResource CardBodyText}" FontSize="{StaticResource IslandTitleFontSize}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
 </Grid>
 </UserControl>

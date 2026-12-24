@@ -30,7 +30,16 @@
             <!-- Message Counter Badge -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Border Style="{StaticResource NotificationCounterBadgeStyle}">
-                    <TextBlock Text="{Binding Discord.Messages.Count, StringFormat='{}{0} messages'}" Style="{StaticResource CardCaptionText}" />
+                    <TextBlock>
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardCaptionText}">
+                                <Setter Property="Text" Value="{Binding Discord.Messages.Count, StringFormat='{}{0} messages'}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Discord.Messages.Count}" Value="1"><Setter Property="Text" Value="1 message"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Border>
                 <controls:CardSettingsButton Section="apps" Margin="6,0,0,0" ToolTip="Discord &amp; Other Apps settings" AutomationProperties.Name="Discord &amp; Other Apps settings"/>
             </StackPanel>

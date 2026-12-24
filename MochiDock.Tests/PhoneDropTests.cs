@@ -403,5 +403,45 @@ public sealed class PhoneDropTests : IAsyncLifetime
     [InlineData("a\"\r\nX: 1.txt", "attachment; filename=\"a___X: 1.txt\"; filename*=UTF-8''a%22%0D%0AX%3A%201.txt")]
     [InlineData("é'%.txt", "attachment; filename=\"_'_.txt\"; filename*=UTF-8''%C3%A9%27%25.txt")]
     public void TheFileNameCannotBreakTheHeader(string name, string header) => Assert.Equal(header, PhoneDropPolicy.ContentDisposition(name));
+    [Fact] public async Task ThePageLoadsWithoutTheSecretAndOnlyFromThisPc()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+        foreach (var (path, type) in new[] { ("", "text/html"), ("page.css", "text/css"), ("page.js", "text/javascript") })
+        {
+            using var response = await _client.GetAsync("/" + path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(type, response.Content.Headers.ContentType!.MediaType);
+            Assert.Contains("default-src 'none'", string.Join(";", response.Headers.GetValues("Content-Security-Policy")));
+            string body = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("https://", body);
+        }
+        using var missing = await _client.GetAsync("/theme.css");
+        Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);   // the page has the Default colors until it gets a look
+        _server.Look = new("v2", new Dictionary<string, PhoneDropAsset> { ["theme.css"] = new("text/css", [1, 2]) });
+        Assert.Equal(new byte[] { 1, 2 }, await _client.GetByteArrayAsync("/theme.css"));
+        SetToken();
+        Assert.Equal("v2", (await _client.GetFromJsonAsync<JsonElement>("files")).GetProperty("look").GetString());
+    }
+    [Fact] public async Task AnOpenPageDoesNotKeepTheSessionAlive()
+    {
+        _clock += TimeSpan.FromMinutes(10);
+        using (var quiet = await _client.GetAsync("files?quiet=1")) Assert.Equal(HttpStatusCode.OK, quiet.StatusCode);
+        _clock += TimeSpan.FromMinutes(6);
+        // Refused, or closed already by the check that runs every two seconds.
+        try { using var late = await _client.GetAsync("files?quiet=1"); Assert.Equal(HttpStatusCode.Forbidden, late.StatusCode); }
+        catch (HttpRequestException) { Assert.False(_server.IsRunning); }
+    }
+    [Theory, InlineData(false), InlineData(true)] public async Task ACancelledRequestCannotBeApprovedOrUploadedAndMakesRoom(bool approved)
+    {
+        string id = await Propose(new DropFile("a.txt", 1));
+        if (approved) Assert.True(_server.Answer(id, true));
+        using (var cancel = await _client.PostAsync($"requests/{id}/cancel", null)) cancel.EnsureSuccessStatusCode();
+        Assert.False(_server.HasPendingApproval);
+        Assert.False(_server.Answer(id, true));
+        using var upload = await _client.PostAsync($"uploads/{id}/0", new ByteArrayContent(new byte[1]));
+        Assert.Equal(HttpStatusCode.Conflict, upload.StatusCode);
+        Assert.Empty(Directory.GetFiles(_root));
+        Assert.NotEqual(id, await Propose(new DropFile("b.txt", 1)));
+    }
     public async Task DisposeAsync() { await _server.StopAsync();_client.Dispose();if(Directory.Exists(_root))Directory.Delete(_root,true); }
 }

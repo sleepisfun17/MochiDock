@@ -265,7 +265,7 @@ public partial class ClipboardCardView : UserControl
         try
         {
             var data = new DataObject(PinnedDragFormat, item);
-            System.Windows.DragDrop.DoDragDrop(row, data, DragDropEffects.Move);
+            MochiDock.Services.SafeDrag.Start(row, data, DragDropEffects.Move);
         }
         finally
         {

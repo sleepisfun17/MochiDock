@@ -407,6 +407,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             _dropProposal = proposal; ShowFileShelf(false);
             OnPropertyChanged(nameof(HasDropProposal)); OnPropertyChanged(nameof(DropProposalText));
         });
+        ThemeService.LookChanged += () => { if (IsPhoneDropRunning) RefreshPhonePage(); };
         _clipboardService = clipboardService;
         StartPhoneText();
         _mediaService = mediaService;
@@ -1358,7 +1359,21 @@ public partial class MainViewModel : INotifyPropertyChanged
         _tasksService.RemoveOldFinished(_settings.RemoveFinishedTasksAfterDays, DateTime.Today);
     }
 
-    public void AddShelfFile(string path) => _fileShelfService.AddFile(path);
+    public void AddShelfFiles(IReadOnlyList<string> paths)
+    {
+        foreach (string path in paths) _fileShelfService.AddFile(path);
+        ShowShelfNotice(paths.Any(System.IO.Directory.Exists) ? "Folders cannot be added" : "");
+    }
+    public void ShowShelfNotice(string text) { ShelfNotice = text; OnPropertyChanged(nameof(ShelfNotice)); }
+    /// <summary>Why something was not put on the shelf or dragged out, or empty.</summary>
+    public string ShelfNotice { get; private set; } = "";
+    private bool _isFileDragOver;
+    /// <summary>Files from another program are held over the open dock.</summary>
+    public bool IsFileDragOver
+    {
+        get => _isFileDragOver;
+        set { if (_isFileDragOver == value) return; _isFileDragOver = value; OnPropertyChanged(); }
+    }
     public void RemoveShelfFile(ShelfFileItem item) => _fileShelfService.RemoveFile(item);
     public void ShareShelfFile(ShelfFileItem item, bool share) => _fileShelfService.SetShared(item, share);
     public void ClearShelfFiles() => _fileShelfService.ClearShelf();
@@ -1376,8 +1391,15 @@ public partial class MainViewModel : INotifyPropertyChanged
     {
         if (!CanStartPhoneDrop) return;
         SetDropState("Starting");
+        RefreshPhonePage();
         try { await _fileShelfService.StartServerAsync(); SetDropState("Running"); }
         catch { SetDropState("Faulted"); throw; }
+    }
+    // The page keeps its plain look when this fails; sending files matters more.
+    private void RefreshPhonePage()
+    {
+        try { _fileShelfService.PageLook = PhoneDropLook.Create(CapsuleTheme); }
+        catch (Exception ex) { AppLog.Warn("PhoneDrop", ex); }
     }
     public async Task StopPhoneDropServerAsync()
     {

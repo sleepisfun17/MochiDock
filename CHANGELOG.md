@@ -4,6 +4,24 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
+### Added
+
+- **Add files** on the File shelf opens a file picker, and Ctrl+V there adds files copied in File Explorer. Double-clicking a file shows it in its folder.
+
+### Changed
+
+- **The Phone Drop page** is new. It has your theme's colors and font and your mascot, and changes with them while it is open. Send and Get from PC are two tabs (side by side on a tablet or computer). Chosen photos show a preview, files that are too large are marked before sending, each file has a progress bar, and a request can be cancelled from the phone. New files and texts from the PC appear by themselves, a refresh keeps the connection, and the page says clearly when a link has ended.
+
+### Fixed
+
+- **Dragging files onto the dock.** Windows blocked it because MochiDock runs as administrator. Hold a dragged file on the capsule and the dock opens on the File shelf to take it; with the Script tab open, it takes a text file.
+- MochiDock no longer closes when Windows refuses a drag that starts in it.
+- Dragging a file out of the shelf keeps the dock open, and no longer starts from a tiny movement or from a press on a button.
+- **Discord and app notifications** no longer stop arriving when a notification from an app Windows does not know is waiting in the notification center as MochiDock starts.
+- The Apps and Discord cards say "1 notification" and "1 message", not "1 notifications".
+
 ## [0.29.0] - 2026-12-24
 
 ### Changed

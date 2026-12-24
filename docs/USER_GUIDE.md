@@ -76,11 +76,13 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 
 ## File shelf and Phone Drop
 
+Put files on the shelf in three ways: drag them onto the capsule and wait a moment until the dock opens, press **Add files**, or copy them in File Explorer and press Ctrl+V on the shelf. Drag a file out again to use it in another app, or double-click it (or press **Open**) to show it in its folder. Folders cannot be added.
+
 1. Press **Start Phone Drop** and point the phone's camera at the QR code, or open the link on the phone.
 2. **From the phone:** choose files and approve them on the PC. Text typed or pasted in the page's text box goes to the PC's clipboard.
-3. **To the phone:** press **Send to phone** on a file here, or on a text in the Clipboard card, and download it from the same page. Refresh list shows new ones.
+3. **To the phone:** press **Send to phone** on a file here, or on a text in the Clipboard card, and download it from the same page. New ones appear there by themselves.
 
-Only what you mark is offered. ✕, Clear and Stop take it back, and locking the PC stops Phone Drop. The connection is plain HTTP, so use it on a network you trust.
+Only what you mark is offered. The page uses the dock's theme and mascot. If it says that the link has ended, scan the new code. ✕, Clear and Stop take it back, and locking the PC stops Phone Drop. The connection is plain HTTP, so use it on a network you trust.
 
 ## Exchange rates
 

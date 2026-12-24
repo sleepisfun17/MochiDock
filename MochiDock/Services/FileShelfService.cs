@@ -97,6 +97,8 @@ public class FileShelfService
         if (!GetAddresses().Contains(LocalIpAddress)) throw new InvalidOperationException("Select an available LAN IPv4 address.");
         return _server.StartAsync(IPAddress.Parse(LocalIpAddress), Port);
     }
+    /// <summary>How the phone's page looks; an open page follows it.</summary>
+    public PhoneDropAssets? PageLook { set => _server.Look = value; }
     public Task StopServerAsync() => _server.StopAsync();
     public bool Answer(string id, bool approved) => _server.Answer(id, approved);
     public void AddFile(string path)

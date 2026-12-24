@@ -40,23 +40,54 @@ public partial class FileShelfCardView : UserControl
             var files = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
             if (files != null && ViewModel != null)
             {
-                foreach (var f in files)
-                {
-                    ViewModel.AddShelfFile(f);
-                }
+                ViewModel.AddShelfFiles(files);
             }
         }
         e.Handled = true;
     }
 
+    private System.Windows.Point? _pressed;
+
+    // A press on one of the row's buttons does not get here, so it never starts a drag.
+    private void ShelfItem_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _pressed = e.ClickCount == 1 ? e.GetPosition(this) : null;
+        if (e.ClickCount == 2) OpenFile_Click(sender, e);
+    }
+
     private void ShelfItem_MouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed && sender is FrameworkElement fe && fe.DataContext is ShelfFileItem item)
+        if (e.LeftButton != MouseButtonState.Pressed) { _pressed = null; return; }
+        if (_pressed is not { } start || sender is not FrameworkElement { DataContext: ShelfFileItem item } row) return;
+        var moved = e.GetPosition(this) - start;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _pressed = null;
+        if (!File.Exists(item.FilePath)) return;
+        WhileDockStaysOpen(() =>
         {
-            if (File.Exists(item.FilePath))
+            var done = MochiDock.Services.SafeDrag.Start(row, new System.Windows.DataObject(System.Windows.DataFormats.FileDrop, new[] { item.FilePath }), DragDropEffects.Copy);
+            ViewModel?.ShowShelfNotice(done == null ? "Windows refused the drag" : "");
+        });
+    }
+
+    private void AddFiles_Click(object sender, RoutedEventArgs e) => WhileDockStaysOpen(() =>
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Add files to the shelf" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) ViewModel?.AddShelfFiles(dialog.FileNames);
+    });
+
+    // The pointer leaves the dock in the middle of these; it closes afterward as usual.
+    private void WhileDockStaysOpen(Action action)
+    {
+        var vm = ViewModel;
+        if (vm != null) vm.IsDraggingInDock = true;
+        try { action(); }
+        finally
+        {
+            if (vm != null)
             {
-                var data = new System.Windows.DataObject(System.Windows.DataFormats.FileDrop, new string[] { item.FilePath });
-                System.Windows.DragDrop.DoDragDrop(fe, data, DragDropEffects.Copy);
+                vm.IsDraggingInDock = false;
+                vm.IsAutoCollapseDeferred = !(Window.GetWindow(this)?.IsMouseOver ?? IsMouseOver);
             }
         }
     }

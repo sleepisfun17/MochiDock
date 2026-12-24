@@ -4,15 +4,15 @@ Status as of 2026-12-24. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.29.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.29.0. The list is under [New features to try](#new-features-to-try-0150-to-0290).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.29.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.30.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.30.0. The list is under [New features to try](#new-features-to-try-0150-to-0300).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-24 for 0.30.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.29.0)
+### New features to try (0.15.0 to 0.30.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -78,7 +78,8 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] "tea 1 min" twice: sound and notice at the end, and a Tea button appears. Try +1 min and ↻.
 - [ ] Keep copied images on: a screenshot appears; Copy, Save as… and Copy text (also Japanese) work; a password manager's copy stays out.
 - [ ] Pin a text and name it "address"; type that in the command box. With Save pinned items on it is still there after a restart.
-- [ ] Phone Drop: scan the code in a light and a dark theme. Send a file and a link to the PC, and a file, a large video and a text to the phone (Android and iPhone). Take a file back and refresh the page.
+- [ ] File shelf (0.30.0): drag a file from File Explorer onto the capsule, and onto the open dock on another tab; pass over the capsule without stopping (nothing opens); drag a text file onto the Script tab; drag a file out to File Explorer and to a browser; try Add files and Ctrl+V. Repeat on a second display with different scaling.
+- [ ] Phone Drop: scan the code in a light and a dark theme. On the new page (0.30.0) check the photo previews, the progress of a large video, Cancel and Stop sending, a refresh, and changing the theme or mascot while it is open. Send a file and a link to the PC, and a file, a large video and a text to the phone (Android and iPhone). Take a file back and refresh the page.
 
 **Daily cards (0.17.0 to 0.26.0)**
 

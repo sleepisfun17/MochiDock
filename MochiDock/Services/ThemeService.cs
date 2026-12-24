@@ -24,6 +24,8 @@ public static class ThemeService
 
     /// <summary>Raised on the UI thread after the palette switched to another theme (not on every re-apply).</summary>
     public static event Action? ThemeChanged;
+    /// <summary>The theme or the mascot changed.</summary>
+    public static event Action? LookChanged;
 
     /// <summary>
     /// For views that build parts of themselves in code and copy theme brushes while doing so (charts, generated rows): runs
@@ -265,6 +267,7 @@ public static class ThemeService
             _appliedTheme = theme;
             ThemeChanged?.Invoke();
         }
+        LookChanged?.Invoke();
     }
 
     /// <summary>

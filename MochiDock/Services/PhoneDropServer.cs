@@ -15,6 +15,12 @@ public sealed record SharedFile(string Id, string Path);
 /// <summary>A copied text that the phone may read.</summary>
 public sealed record SharedText(string Id, string Text);
 
+/// <summary>One file of the Phone Drop page.</summary>
+public sealed record PhoneDropAsset(string Type, byte[] Bytes);
+
+/// <summary>What makes the page look like the dock, by file name. The version changes with any of them, and an open page then loads them again.</summary>
+public sealed record PhoneDropAssets(string Version, IReadOnlyDictionary<string, PhoneDropAsset> Files);
+
 // This adapter has no WPF dependency so its actual HTTP/file behavior can be tested in isolation.
 public sealed class PhoneDropServer
 {
@@ -53,6 +59,9 @@ public sealed class PhoneDropServer
     private DateTimeOffset _lastActivity;
     private int _uploads;
     private long _requestId;
+    private volatile PhoneDropAssets? _look;
+    /// <summary>The colors, font and mascot of the page. Without them it uses the Default theme's colors.</summary>
+    public PhoneDropAssets? Look { get => _look; set => _look = value; }
     public bool IsRunning { get; private set; }
     public string Url { get; private set; } = "";
     public bool HasPendingApproval { get { lock (_gate) return _batches.Values.Any(b => b.State == "pending"); } }
@@ -178,14 +187,15 @@ public sealed class PhoneDropServer
         }
         catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or OperationCanceledException) { }
     }
-    private bool Authorize(HttpListenerRequest request)
+    private bool Authorize(HttpListenerRequest request, bool isActivity)
     {
         lock (_gate)
         {
             string actual = request.Headers["Authorization"] ?? "";
             string expected = "Bearer " + _secret;
             if (!IsRunning || _now() - _lastActivity >= TimeSpan.FromMinutes(15) || actual.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(actual), Encoding.UTF8.GetBytes(expected))) return false;
-            _lastActivity = _now(); return true;
+            if (isActivity) _lastActivity = _now();
+            return true;
         }
     }
     private async Task WriteResponseAsync(HttpListenerResponse response, byte[] bytes, CancellationToken token)
@@ -211,22 +221,25 @@ public sealed class PhoneDropServer
             response.Headers["Cache-Control"] = "no-store";
             response.Headers["Referrer-Policy"] = "no-referrer";
             response.Headers["X-Content-Type-Options"] = "nosniff";
-            if (request.HttpMethod == "GET" && request.Url?.AbsolutePath == "/")
-            {
-                response.ContentType = "text/html; charset=utf-8";
-                await WriteResponseAsync(response, Encoding.UTF8.GetBytes(Page), token); return;
-            }
+            response.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
             string[] route = (request.Url?.AbsolutePath ?? "").Trim('/').Split('/');
+            // The page and its looks say nothing about the files, so they need no secret (a browser cannot send it for them).
+            if (request.HttpMethod == "GET" && route is [var wantedPage] && (Pages.TryGetValue(wantedPage, out var asset) || _look?.Files.TryGetValue(wantedPage, out asset) == true))
+            {
+                response.ContentType = asset!.Type;
+                await WriteResponseAsync(response, asset.Bytes, token); return;
+            }
             // A download link carries its own short-lived ticket, because a browser cannot send the secret with a download.
             if (route.Length == 2 && route[0] == "get" && request.HttpMethod == "GET") { await DownloadAsync(response, route[1], token); return; }
-            if (!Authorize(request)) { await JsonAsync(response, 403, new { error = "Session link expired or invalid. Start phone drop and copy a fresh link." }, token); return; }
+            // An open page looks for new files by itself; that alone must not keep the session from ending.
+            if (!Authorize(request, isActivity: request.QueryString["quiet"] != "1")) { await JsonAsync(response, 403, new { error = "Session link expired or invalid. Start phone drop and copy a fresh link." }, token); return; }
             if (route is ["files"] && request.HttpMethod == "GET")
             {
                 SharedFile[] shared; SharedText[] texts;
                 lock (_gate) { shared = _shared.Values.ToArray(); texts = _sharedTexts; }
                 var files = shared.Select(f => (File: f, Info: new FileInfo(f.Path))).Where(f => f.Info.Exists)
                     .Select(f => new { id = f.File.Id, name = PhoneDropPolicy.SafeName(f.Info.Name), size = f.Info.Length }).ToArray();
-                await JsonAsync(response, 200, new { files, texts = texts.Select(t => t.Text) }, token); return;
+                await JsonAsync(response, 200, new { files, texts = texts.Select(t => t.Text), look = _look?.Version ?? "" }, token); return;
             }
             if (route is ["files", var wanted, "ticket"] && request.HttpMethod == "POST")
             {
@@ -271,11 +284,22 @@ public sealed class PhoneDropServer
                     if (!IsRunning || token.IsCancellationRequested) throw new OperationCanceledException();
                     ExpireBatchesLocked(_now());
                     if (_batches.Values.Any(b => b.State == "pending") || _batches.Values.Count(b => b.State == "approved") >= 2) throw new InvalidOperationException("Another transfer is awaiting approval or completion.");
-                    foreach (string old in _batches.Where(p => p.Value.State is "rejected" or "expired" or "completed" or "failed").Select(p => p.Key).ToArray()) _batches.Remove(old);
+                    foreach (string old in _batches.Where(p => p.Value.State is "rejected" or "expired" or "cancelled" or "completed" or "failed").Select(p => p.Key).ToArray()) _batches.Remove(old);
                     _batches[id] = new Batch(safe, _now());
                 }
                 ApprovalRequested?.Invoke(new(id, safe));
                 await JsonAsync(response, 202, new { id, state = "pending" }, token); return;
+            }
+            if (route is ["requests", var given, "cancel"] && request.HttpMethod == "POST")
+            {
+                bool cancelled;
+                lock (_gate)
+                {
+                    cancelled = _batches.TryGetValue(given, out var batch) && batch.State is "pending" or "approved";
+                    if (cancelled) _batches[given].State = "cancelled";
+                }
+                if (cancelled) SetStatus("Cancelled on the phone");
+                await JsonAsync(response, 200, new { success = true }, token); return;
             }
             if (route.Length == 2 && route[0] == "requests" && request.HttpMethod == "GET")
             {
@@ -429,19 +453,16 @@ public sealed class PhoneDropServer
         }
         throw new IOException("Too many matching file names.");
     }
-    private const string Page = """
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MochiDock Phone Drop</title><style>textarea{font:inherit;width:100%;box-sizing:border-box;background:#1c1c24;color:#fff;border:1px solid #444;border-radius:8px;padding:8px}a{color:#9cf}body{font:16px system-ui;background:#101016;color:#fff;max-width:36em;margin:auto;padding:24px}button,input{font:inherit;margin:12px 0}li{margin:12px 0;overflow-wrap:anywhere}ul{list-style:none;padding:0}li button{margin:4px 0;display:block}#status,#getStatus{white-space:pre-wrap}</style></head><body><h2>Send files to MochiDock</h2><p>Same Wi-Fi. Approve filenames and sizes on your PC before sending. Up to 10 files, 512 MiB each, 1 GiB total.</p><input id="files" type="file" multiple><br><button id="send">Request approval</button><p id="status">Choose files to begin.</p><h2>Send text to your PC</h2><textarea id="note" rows="3" maxlength="32768" placeholder="A link or a note"></textarea><button id="sendNote">Copy to PC clipboard</button><p id="noteStatus"></p><h2>From your PC</h2><p>Only files and copied text marked “Send to phone” on your PC are listed.</p><ul id="shared"></ul><button id="refresh">Refresh list</button><p id="getStatus"></p><script>
-const token=location.hash.slice(1);history.replaceState(null,'',location.pathname);const status=document.querySelector('#status'),button=document.querySelector('#send');
-async function call(path,options={}){options.headers={...options.headers,Authorization:'Bearer '+token};const r=await fetch(path,options);let data;try{data=await r.json()}catch{throw Error('Server stopped or unavailable. Copy a fresh link on your PC.')}if(!r.ok)throw Error(data.error||'Transfer rejected ('+r.status+')');return data}
-button.onclick=async()=>{button.disabled=true;try{const files=[...document.querySelector('#files').files];if(!files.length||files.length>10||files.some(f=>f.size>536870912)||files.reduce((a,f)=>a+f.size,0)>1073741824)throw Error('Choose 1–10 files within the size limits.');const request=await call('/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(files.map(f=>({name:f.name,size:f.size})))});status.textContent='Waiting for approval on your PC…';let state='pending';while(state==='pending'){await new Promise(r=>setTimeout(r,1000));state=(await call('/requests/'+request.id)).state}if(state!=='approved')throw Error('Transfer '+state+'. Request approval again.');for(let i=0;i<files.length;i++){status.textContent='Sending '+(i+1)+'/'+files.length+'…';await call('/uploads/'+request.id+'/'+i,{method:'POST',body:files[i]})}status.textContent='Files received on your PC.'}catch(e){status.textContent=e.message}finally{button.disabled=false}};
-const note=document.querySelector('#note'),sendNote=document.querySelector('#sendNote'),noteStatus=document.querySelector('#noteStatus');
-sendNote.onclick=async()=>{sendNote.disabled=true;try{await call('/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(note.value)});note.value='';noteStatus.textContent='Copied on your PC. Press Ctrl+V there.'}catch(e){noteStatus.textContent=e.message}finally{sendNote.disabled=false}};
-function textItem(text){const li=document.createElement('li'),box=document.createElement('textarea'),b=document.createElement('button');box.value=text;box.readOnly=true;box.rows=Math.min(6,text.split('\n').length+1);b.textContent='Copy';b.onclick=()=>{box.focus();box.setSelectionRange(0,text.length);b.textContent=document.execCommand('copy')?'Copied':'Hold the text to copy it'};li.append(box,b);if(/^https?:\/\/\S+$/i.test(text)){const a=document.createElement('a');a.href=text;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open link';li.append(a)}return li}
-const shared=document.querySelector('#shared'),refresh=document.querySelector('#refresh'),getStatus=document.querySelector('#getStatus');
-function sizeText(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'}
-async function download(file,b){b.disabled=true;try{const ticket=await call('/files/'+file.id+'/ticket',{method:'POST'});const a=document.createElement('a');a.href=ticket.path;a.download=file.name;document.body.append(a);a.click();a.remove();getStatus.textContent='Downloading '+file.name+'. Keep Phone Drop running until it is saved.'}catch(e){getStatus.textContent=e.message}finally{b.disabled=false}}
-async function list(){refresh.disabled=true;try{const {files,texts}=await call('/files');shared.replaceChildren(...texts.map(textItem),...files.map(f=>{const li=document.createElement('li'),b=document.createElement('button');li.textContent=f.name+' · '+sizeText(f.size);b.textContent='Download';b.onclick=()=>download(f,b);li.append(b);return li}));getStatus.textContent=files.length+texts.length?'':'Nothing is offered yet.'}catch(e){getStatus.textContent=e.message}finally{refresh.disabled=false}}
-refresh.onclick=list;document.addEventListener('visibilitychange',()=>{if(!document.hidden)list()});list();
-</script></body></html>
-""";
+    // The page itself (Assets/PhoneDrop) is built in; its colors, font and pictures come from the dock.
+    private static readonly Dictionary<string, PhoneDropAsset> Pages = new()
+    {
+        [""] = BuiltIn("page.html", "text/html"), ["page.css"] = BuiltIn("page.css", "text/css"), ["page.js"] = BuiltIn("page.js", "text/javascript")
+    };
+    private static PhoneDropAsset BuiltIn(string name, string type)
+    {
+        using var stream = typeof(PhoneDropServer).Assembly.GetManifestResourceStream("PhoneDrop." + name) ?? throw new InvalidOperationException("Missing page file " + name);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return new(type + "; charset=utf-8", memory.ToArray());
+    }
 }

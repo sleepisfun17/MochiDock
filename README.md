@@ -117,10 +117,14 @@ A calendar with tasks you type as you would say them, countdowns, habits, prayer
 
 ### Phone Drop
 
-Send files and text between your phone and your PC over your own Wi-Fi. Scan the code; nothing is installed on the phone.
+Send files and text between your phone and your PC over your own Wi-Fi. Scan the code; nothing is installed on the phone. The page has your dock's theme and mascot.
 
 <p align="center">
   <img src="docs/images/phone-drop.png" alt="File shelf card with a QR code for Phone Drop and two sample files, one marked for the phone" width="660">
+</p>
+
+<p align="center">
+  <img src="docs/images/phone-page.png" alt="The Phone Drop page on a phone: waiting for approval and the files and texts from the PC in Kuro Night, and an empty list in Matcha" width="660">
 </p>
 
 ### Privacy screen
