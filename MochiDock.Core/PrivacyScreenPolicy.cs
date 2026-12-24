@@ -57,6 +57,29 @@ public sealed record PrivacyScreenNotificationProjection(
         : this with { Cards = Cards.Take(cards).ToList(), OverflowCount = OverflowCount + Cards.Count - cards };
 }
 
+public enum PinEntryStep { Invalid, TypeAgain, Different, Confirmed }
+
+/// <summary>A new PIN is typed twice, because its box hides a slip of the finger.</summary>
+public sealed class PinEntry
+{
+    private string? _first;
+    public bool Confirming => _first != null;
+
+    public PinEntryStep Next(string pin)
+    {
+        if (_first is not { } first)
+        {
+            if (!PrivacyScreenPolicy.IsValidPin(pin)) return PinEntryStep.Invalid;
+            _first = pin;
+            return PinEntryStep.TypeAgain;
+        }
+        _first = null;
+        return pin == first ? PinEntryStep.Confirmed : PinEntryStep.Different;
+    }
+
+    public void Reset() => _first = null;
+}
+
 /// <summary>
 /// Pure rules for Privacy Screen (soft lock): hotkey default, salted SHA-256 PIN hashing/verification,
 /// OLED burn-in drift, scale metrics, and lock-screen notification projection.

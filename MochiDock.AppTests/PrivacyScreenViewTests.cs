@@ -136,6 +136,47 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
         Assert.False(box.IsEnabled || unlock.IsEnabled);
         unlock.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal(5, asked);
+        Assert.Contains("Win+L", ((TextBlock)window.FindName("ForgotPinText")).Text);
+        var panel = (Border)window.FindName("PinPanel");
+        panel.Visibility = Visibility.Visible;
+        var content = (FrameworkElement)window.Content;
+        content.Measure(new Size(800, 600));
+        content.Arrange(new Rect(0, 0, 800, 600));
+        content.UpdateLayout();
+        CardPicture.Save(content, 800, 600, "privacy-pin");
         window.Close();
+    });
+
+    [Theory, InlineData(ThemePolicy.Default), InlineData(ThemePolicy.Matcha)]
+    public void ANewPinIsTypedTwice(string theme) => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), theme);
+        var settings = new AppSettings();
+        var model = (MochiDock.ViewModels.MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MochiDock.ViewModels.MainViewModel));
+        typeof(MochiDock.ViewModels.MainViewModel).GetField("_settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(model, settings);
+        var view = new MochiDock.Views.Settings.Sections.PrivacySectionView { DataContext = model };
+        var box = (PasswordBox)view.FindName("PrivacyPinBox");
+        var set = (Button)view.FindName("SetPinButton");
+        var clear = (Button)view.FindName("ClearPinButton");
+        var row = (MochiDock.Views.Settings.SettingRow)view.FindName("PrivacyPinRow");
+        void Press(Button button, string pin) { box.Password = pin; button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+
+        Press(set, "2468");
+        Assert.Equal(("Confirm", "Cancel", "", ""), ((string)set.Content, (string)clear.Content, box.Password, row.Validation));
+        Assert.True(clear.IsEnabled);
+        var frame = new Border { Child = view, Width = 640, Padding = new Thickness(14) };
+        frame.SetResourceReference(Border.BackgroundProperty, "IslandGroundBrush");
+        frame.Measure(new Size(640, double.PositiveInfinity));
+        frame.Arrange(new Rect(0, 0, 640, frame.DesiredSize.Height));
+        frame.UpdateLayout();
+        CardPicture.Save(frame, 640, frame.ActualHeight, "privacy-settings-" + theme);
+
+        Press(set, "24668");
+        Assert.Contains("different", row.Validation);
+        Assert.Equal(("Set PIN", ""), ((string)set.Content, settings.PrivacyScreenPinHash));
+        Press(set, "2468");
+        Press(clear, "");
+        Assert.Equal(("Set PIN", "Clear", false), ((string)set.Content, (string)clear.Content, clear.IsEnabled));
     });
 }

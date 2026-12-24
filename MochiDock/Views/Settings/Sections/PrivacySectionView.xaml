@@ -25,14 +25,14 @@
                         <Button Style="{StaticResource ActionButton}" Content="Reset" Click="PrivacyReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the privacy screen shortcut"/>
                     </StackPanel>
                 </s:SettingRow>
-                <s:SettingRow x:Name="PrivacyPinRow" Label="Unlock PIN (optional)" Description="4–8 digits required to dismiss the privacy screen. Visual privacy curtain only — not a replacement for Windows Win+L security.">
+                <s:SettingRow x:Name="PrivacyPinRow" Label="Unlock PIN (optional)" Description="4–8 digits required to dismiss the privacy screen. Visual privacy curtain only — not a replacement for Windows Win+L security. If you forget it, press Win+L and sign in to Windows.">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <PasswordBox x:Name="PrivacyPinBox" Width="110" MaxLength="8" Padding="8,5" VerticalContentAlignment="Center"
                                          Background="{DynamicResource IslandControlBackgroundBrush}" Foreground="{DynamicResource IslandInkBrush}"
                                          BorderBrush="{DynamicResource IslandControlBorderBrush}" BorderThickness="1" CaretBrush="{DynamicResource IslandAccentBrush}"
-                                         AutomationProperties.Name="Privacy screen PIN"/>
-                            <Button Style="{StaticResource ActionButton}" Content="Set PIN" Click="SetPin_Click" Margin="8,0,0,0"/>
+                                         KeyDown="PrivacyPinBox_KeyDown" AutomationProperties.Name="Privacy screen PIN"/>
+                            <Button x:Name="SetPinButton" Style="{StaticResource ActionButton}" Content="Set PIN" Click="SetPin_Click" Margin="8,0,0,0"/>
                             <Button x:Name="ClearPinButton" Style="{StaticResource ActionButton}" Content="Clear" Click="ClearPin_Click" Margin="8,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="PrivacyPinStatusText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right" Margin="0,5,0,0"/>

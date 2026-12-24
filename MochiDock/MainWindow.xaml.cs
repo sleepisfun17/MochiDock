@@ -382,6 +382,7 @@ public partial class MainWindow : Window
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
+                _privacyScreen.Dismiss();   // the Windows sign-in is the stronger lock, and the way back in after a forgotten PIN
                 _viewModel.HandleSessionUnlock();
                 PositionWindow();
             }

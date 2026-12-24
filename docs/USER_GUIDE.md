@@ -252,7 +252,7 @@ The other displays are plain black. An LCD still glows a little then, so Setting
 
 Press **Test for 5 seconds** before you use Turn off. With some monitors Windows acts as if the cable was pulled and moves your windows to the main display, and some need their power button to come back; use Black and dimmed there. Both need DDC/CI, a setting in the monitor's own menu, the same as the brightness slider in the Controls tab. A display that cannot switch off is dimmed, and one that cannot do either, such as a laptop's own screen, stays black.
 
-With a PIN, five wrong tries start a wait of 30 seconds, which doubles with every further wrong one. The privacy screen keeps people from reading your screen; to protect the PC itself, lock Windows with Win+L.
+With a PIN, five wrong tries start a wait of 30 seconds, which doubles with every further wrong one. You type a new PIN twice when you set it. If you forget it, press Win+L and sign in to Windows: that closes the privacy screen too, and you can set a new PIN in Settings > Privacy. (If your Windows account has no password, anyone can do this.) The privacy screen keeps people from reading your screen; to protect the PC itself, lock Windows with Win+L.
 
 ## Gaming mode
 

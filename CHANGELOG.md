@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-24
+
+### Changed
+
+- **A privacy screen PIN can no longer lock you out.** You type a new PIN twice, so a typo is caught before it is saved. If you forget the PIN, press Win+L and sign in to Windows: that now closes the privacy screen too, and the PIN box says so.
+
 ## [0.31.1] - 2026-12-24
 
 ### Added

@@ -11,7 +11,14 @@ namespace MochiDock.Views.Settings.Sections;
 /// <summary>Privacy: hide in full-screen apps, screen capture exclusion, the privacy screen and its shortcut.</summary>
 public partial class PrivacySectionView : SettingsSectionBase
 {
-    public PrivacySectionView() => InitializeComponent();
+    private readonly PinEntry _pinEntry = new();
+
+    public PrivacySectionView()
+    {
+        InitializeComponent();
+        // A PIN typed only once is forgotten when the page closes.
+        Unloaded += (_, _) => { _pinEntry.Reset(); PrivacyPinBox.Clear(); };
+    }
 
     protected override void LoadFromSettings()
     {
@@ -90,9 +97,11 @@ public partial class PrivacySectionView : SettingsSectionBase
     private void UpdatePinStatus()
     {
         bool hasPin = PrivacyScreenPolicy.HasPin(ViewModel?.Settings.PrivacyScreenPinHash);
-        ClearPinButton.IsEnabled = hasPin;
-        PrivacyPinStatusText.Text = hasPin
-            ? "PIN active · Stored locally on this PC"
+        ClearPinButton.IsEnabled = hasPin || _pinEntry.Confirming;
+        SetPinButton.Content = _pinEntry.Confirming ? "Confirm" : "Set PIN";
+        ClearPinButton.Content = _pinEntry.Confirming ? "Cancel" : "Clear";
+        PrivacyPinStatusText.Text = _pinEntry.Confirming ? "Type the same PIN again"
+            : hasPin ? "PIN active · Stored locally on this PC"
             : "No PIN set · Click or press Esc to wake";
     }
 
@@ -138,16 +147,28 @@ public partial class PrivacySectionView : SettingsSectionBase
     {
         if (ViewModel == null) return;
         string pin = PrivacyPinBox.Password;
-        if (!PrivacyScreenPolicy.IsValidPin(pin))
+        var step = _pinEntry.Next(pin);
+        PrivacyPinRow.Validation = step switch
         {
-            PrivacyPinRow.Validation = $"Enter {PrivacyScreenPolicy.MinPinLength} to {PrivacyScreenPolicy.MaxPinLength} digits (0–9).";
-            return;
+            PinEntryStep.Invalid => $"Enter {PrivacyScreenPolicy.MinPinLength} to {PrivacyScreenPolicy.MaxPinLength} digits (0–9).",
+            PinEntryStep.Different => "The two PINs were different, so nothing changed. Start again.",
+            _ => "",
+        };
+        if (step != PinEntryStep.Invalid) PrivacyPinBox.Clear();
+        if (step == PinEntryStep.Confirmed)
+        {
+            string hash = PrivacyScreenPolicy.HashPin(pin);
+            ViewModel.UpdateSettings(x => x.PrivacyScreenPinHash = hash);
         }
-        PrivacyPinRow.Validation = "";
-        string hash = PrivacyScreenPolicy.HashPin(pin);
-        PrivacyPinBox.Clear();
-        ViewModel.UpdateSettings(x => x.PrivacyScreenPinHash = hash);
+        else PrivacyPinBox.Focus();
         UpdatePinStatus();
+    }
+
+    private void PrivacyPinBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        e.Handled = true;
+        SetPin_Click(sender, e);
     }
 
     private void ClearPin_Click(object sender, RoutedEventArgs e)
@@ -155,7 +176,8 @@ public partial class PrivacySectionView : SettingsSectionBase
         if (ViewModel == null) return;
         PrivacyPinRow.Validation = "";
         PrivacyPinBox.Clear();
-        ViewModel.UpdateSettings(x => x.PrivacyScreenPinHash = "");
+        if (_pinEntry.Confirming) _pinEntry.Reset();   // Cancel: the PIN that is set stays
+        else ViewModel.UpdateSettings(x => x.PrivacyScreenPinHash = "");
         UpdatePinStatus();
     }
 
