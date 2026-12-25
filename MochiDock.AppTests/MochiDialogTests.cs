@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.Views;
@@ -58,6 +60,47 @@ public sealed class MochiDialogTests(WpfFixture wpf)
         Assert.True(plain.Scrolls > 0);
         Assert.InRange(plain.Height, 1, 400);
     });
+
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+
+    [Fact]
+    public void TheDockStaysBehindItsOwnPopUp() => wpf.Run(() =>
+    {
+        static Window Off() => new() { WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Left = -20000, Top = -20000, Width = 200, Height = 200 };
+        static bool Below(Window lower, Window upper)
+        {
+            IntPtr target = new WindowInteropHelper(lower).Handle;
+            for (var next = new WindowInteropHelper(upper).Handle; next != IntPtr.Zero; next = GetWindow(next, 2))
+                if (next == target) return true;
+            return false;
+        }
+        Window popup = Off(), dock = Off();
+        void RaiseDock(Window? open) => SetWindowPos(new WindowInteropHelper(dock).Handle, MochiDialog.InsertAfter(open), 0, 0, 0, 0, 0x0013);
+        try
+        {
+            dock.Show();
+            popup.Show();
+            RaiseDock(null);
+            Assert.True(Below(popup, dock));   // no pop-up known: the dock takes the top
+            RaiseDock(popup);
+            Assert.True(Below(dock, popup));
+            RaiseDock(popup);
+            Assert.True(Below(dock, popup));
+            popup.Hide();
+            Assert.Equal(new IntPtr(-1), MochiDialog.InsertAfter(popup));
+        }
+        finally { popup.Close(); dock.Close(); }
+    });
+
+    [Fact]
+    public void ALongPopUpKeepsToTheRoomUnderTheDock()
+    {
+        var area = new Rect(0, 0, 1920, 1040);
+        Assert.Equal(540, MochiDialog.MaxHeightUnder(500, area));
+        Assert.Equal(1040, MochiDialog.MaxHeightUnder(800, area));   // too little room: over the dock
+        Assert.Equal(1040, MochiDialog.MaxHeightUnder(-10, area));
+    }
 
     static MochiDialogWindow Update(string theme, int releases, int changes) => new(new DialogSpec("Update to MochiDock 0.24.0?",
         "MochiDock closes for about 20 seconds while the update installs, then starts again.", "Update now", "Not now",

@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-25
+
+### Fixed
+
+- **The dock no longer covers its own pop-ups.** A long update message slid behind the open dock, and came back behind it a few seconds after you clicked it. It now stays in front, and long release notes scroll in the space under the dock.
+
 ## [0.33.0] - 2026-12-25
 
 ### Added

@@ -4,15 +4,15 @@ Status as of 2026-12-25. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.33.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.33.0. The list is under [New features to try](#new-features-to-try-0150-to-0330).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-25 for 0.33.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.33.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.33.1. The list is under [New features to try](#new-features-to-try-0150-to-0331).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-25 for 0.33.1), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.33.0)
+### New features to try (0.15.0 to 0.33.1)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -66,7 +66,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 
 - [ ] Open every page and unfold its parts. Search for "ocr", "suhoor" and "quiet hours" and open what it finds.
 - [ ] What's New: open and close versions and search "clipboard"; Esc clears the search and a second Esc closes Settings.
-- [ ] When an update waits: the pop-up stays on the screen, opened from the dock and from Settings, and Full notes opens What's New, selected in the sidebar.
+- [ ] When an update waits: the pop-up stays on the screen and in front of the open dock for more than 10 seconds, with a long list scrolling under the dock (fixed in 0.33.1), opened from the dock and from Settings, and Full notes opens What's New, selected in the sidebar.
 
 **Command box and shortcuts (0.22.0 to 0.26.0)**
 

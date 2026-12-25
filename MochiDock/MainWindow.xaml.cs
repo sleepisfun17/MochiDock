@@ -32,7 +32,6 @@ public partial class MainWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
-    private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOACTIVATE = 0x0010;
@@ -289,7 +288,7 @@ public partial class MainWindow : Window
         // Recalibrate window position on monitor wake-up or display resolution changes
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
 
-        // Anti-disappearance watchdog timer: keep MochiDock pinned to HWND_TOPMOST
+        // Anti-disappearance watchdog timer: keep MochiDock top-most (just under its own pop-up when one is open)
         _topmostWatchdogTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _topmostWatchdogTimer.Tick += (s, e) => EnsureWindowTopmost();
         _topmostWatchdogTimer.Start();
@@ -329,7 +328,7 @@ public partial class MainWindow : Window
             IntPtr hwnd = helper.Handle;
             if (hwnd != IntPtr.Zero)
             {
-                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                SetWindowPos(hwnd, MochiDock.Views.MochiDialog.DockInsertAfter(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             }
         }
         catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
@@ -573,7 +572,7 @@ public partial class MainWindow : Window
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
         {
-            SetWindowPos(hwnd, HWND_TOPMOST, (int)Math.Round(leftDip * dpiX), (int)Math.Round(topDip * dpiY), 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+            SetWindowPos(hwnd, MochiDock.Views.MochiDialog.DockInsertAfter(), (int)Math.Round(leftDip * dpiX), (int)Math.Round(topDip * dpiY), 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
         }
         else
         {

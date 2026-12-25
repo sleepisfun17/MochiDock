@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using MochiDock.Services;
 
 namespace MochiDock.Views;
@@ -10,10 +12,39 @@ namespace MochiDock.Views;
 /// </summary>
 public static class MochiDialog
 {
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    // Less room than this under the dock: the pop-up may cover the dock instead of being squeezed.
+    private const double MinHeightUnderDock = 360;
     private static int _open;
+    private static Window? _current;
 
     /// <summary>A pop-up is up. The dock stays open meanwhile: moving to the pop-up must not count as leaving it.</summary>
     public static bool IsOpen => _open > 0;
+
+    /// <summary>
+    /// What the dock goes behind when it puts itself back on top, which it does every few seconds: the open pop-up, or nothing.
+    /// Both are top-most windows and Windows draws the one raised last on top, so the dock used to bury its own pop-up.
+    /// </summary>
+    public static IntPtr DockInsertAfter() => InsertAfter(_current);
+
+    public static IntPtr InsertAfter(Window? popup)
+    {
+        if (popup is not { IsVisible: true, Topmost: true }) return HWND_TOPMOST;
+        IntPtr handle = new WindowInteropHelper(popup).Handle;
+        if (handle == IntPtr.Zero) return HWND_TOPMOST;
+        SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        return handle;
+    }
+
+    /// <summary>The tallest a growing pop-up may be: the room under the dock, or the whole screen when that is too little.</summary>
+    public static double MaxHeightUnder(double dockBottom, Rect area)
+    {
+        double room = area.Bottom - dockBottom;
+        return room >= MinHeightUnderDock ? Math.Min(room, area.Height) : area.Height;
+    }
 
     /// <summary>True when the user chose the confirm button.</summary>
     public static bool Confirm(DialogSpec spec, Window? owner = null)
@@ -26,6 +57,7 @@ public static class MochiDialog
 
     private static bool Show(DialogSpec spec, Window? owner)
     {
+        var previous = _current;
         _open++;
         try
         {
@@ -34,6 +66,7 @@ public static class MochiDialog
         finally
         {
             _open--;
+            _current = previous;
         }
     }
 
@@ -56,6 +89,7 @@ public static class MochiDialog
                 if (owner?.FindName("ExpandedBorder") is FrameworkElement { IsVisible: true, ActualHeight: > 0 } dock)
                     PlaceUnder(window, dock);
             }
+            _current = window;
             return window.ShowDialog() == true;
         }
         catch (Exception ex)
@@ -78,7 +112,7 @@ public static class MochiDialog
         var anchor = target.TransformFromDevice.Transform(pixels);
         if (Window.GetWindow(dock) is not { } host) return;
         if (WorkArea(host) is not { } area) return;
-        if (!double.IsInfinity(window.MaxHeight)) window.MaxHeight = area.Height;
+        if (!double.IsInfinity(window.MaxHeight)) window.MaxHeight = MaxHeightUnder(anchor.Y, area);
 
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = Math.Clamp(anchor.X - window.Width / 2, area.Left, Math.Max(area.Left, area.Right - window.Width));
@@ -91,7 +125,7 @@ public static class MochiDialog
     private static Rect? WorkArea(Window host)
     {
         if (PresentationSource.FromVisual(host)?.CompositionTarget is not { } target) return null;
-        if (MultiMonitorHelper.FromHandle(new System.Windows.Interop.WindowInteropHelper(host).Handle)?.WorkingArea is not { } screen) return null;
+        if (MultiMonitorHelper.FromHandle(new WindowInteropHelper(host).Handle)?.WorkingArea is not { } screen) return null;
         return new Rect(target.TransformFromDevice.Transform(new System.Windows.Point(screen.Left, screen.Top)),
             target.TransformFromDevice.Transform(new System.Windows.Point(screen.Right, screen.Bottom)));
     }
