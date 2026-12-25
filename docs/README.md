@@ -146,7 +146,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
-3. Commit, tag `v<version>` (for example `v0.34.0`) and push `main` and the tag.
+3. Commit, tag `v<version>` (for example `v0.34.1`) and push `main` and the tag.
 4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist

@@ -37,7 +37,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid VerticalAlignment="Center">
+    <Grid x:Name="CardRoot" VerticalAlignment="Center">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -288,7 +288,8 @@
             </Border>
 
             <ScrollViewer x:Name="FastingScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Style="{DynamicResource ModernCardScrollViewer}">
-            <StackPanel Margin="0,0,4,0">
+            <!-- Top: its height is then always the full list, which the dock grows to fit (PreferredHeight). -->
+            <StackPanel x:Name="FastingContent" Margin="0,0,4,0" VerticalAlignment="Top" SizeChanged="FastingContent_SizeChanged">
                 <Border x:Name="YesterdayCheckRow" Visibility="Collapsed" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
                     <Grid>
                         <TextBlock Text="Did you fast yesterday?" Style="{StaticResource CardBodyText}" FontSize="{StaticResource IslandBodyFontSize}" VerticalAlignment="Center"/>

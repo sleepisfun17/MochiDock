@@ -31,7 +31,7 @@ public partial class MainWindow
             IslandCardType.Summary => (620, _viewModel.HasSummaryLines ? 350 : 250),
             IslandCardType.Weather => (620, 275),
             IslandCardType.Pomodoro => (620, MochiDock.Core.QuickTimers.CardHeight(_viewModel.TimerCount)),
-            IslandCardType.Prayer => (620, 270),
+            IslandCardType.Prayer => (620, PrayerCardHeight()),
             IslandCardType.FileShelf => (620, 410),
             IslandCardType.Clipboard => (620, 360),
             _ => (620, 200)

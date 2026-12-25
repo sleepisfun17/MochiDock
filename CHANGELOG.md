@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-26
+
+### Changed
+
+- **The Fasting tab is taller.** The dock grows with your planned fasts, so about twice as many show before you need to scroll. Schedule and Log keep their size.
+
 ## [0.34.0] - 2026-12-26
 
 ### Added

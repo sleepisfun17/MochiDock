@@ -653,7 +653,7 @@ public partial class MainWindow : Window
     private FrameworkElement? CreateCardForKey(string key) => key switch
     {
         "Pomodoro" => new Views.Cards.PomodoroCardView(),
-        "Prayer" => new Views.Cards.PrayerCardView(),
+        "Prayer" => CreatePrayerCard(),
         "Weather" => new Views.Cards.WeatherCardView(),
         "Media" => new Views.Cards.MediaCardView(),
         "WhatsApp" => new Views.Cards.WhatsAppCardView(),
@@ -689,6 +689,28 @@ public partial class MainWindow : Window
             AnimateExpandedDimensions(w, h);
         };
         return card;
+    }
+
+    private Views.Cards.PrayerCardView? _prayerCard;
+
+    private Views.Cards.PrayerCardView CreatePrayerCard()
+    {
+        var card = new Views.Cards.PrayerCardView();
+        _prayerCard = card;
+        card.PreferredHeightChanged += () =>
+        {
+            if (!_viewModel.IsExpanded || _viewModel.ActiveCardType != IslandCardType.Prayer) return;
+            var (w, h) = GetCardDimensions(IslandCardType.Prayer);
+            AnimateExpandedDimensions(w, h);
+        };
+        return card;
+    }
+
+    // The Fasting tab is as tall as its list; the other tabs keep 270. Banners are added by GetCardDimensions, so they are not counted here.
+    private double PrayerCardHeight()
+    {
+        double chrome = CardTransitions.ActualHeight > 0 ? ExpandedBorder.ActualHeight - CardTransitions.ActualHeight - BannerAllowance() : 0;
+        return Views.Cards.PrayerCardView.DockHeight(chrome, _prayerCard?.PreferredHeight ?? 0);
     }
 
     private double AiUsageCardHeight()

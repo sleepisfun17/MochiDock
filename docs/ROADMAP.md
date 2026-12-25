@@ -4,17 +4,21 @@ Status as of 2026-12-26. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.34.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.34.0. The list is under [New features to try](#new-features-to-try-0150-to-0340).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-26 for 0.34.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.34.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.34.1. The list is under [New features to try](#new-features-to-try-0150-to-0341).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-26 for 0.34.1), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.34.0)
+### New features to try (0.15.0 to 0.34.1)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Taller Fasting tab (0.34.1)**
+
+- [ ] Prayer > Fasting: the dock grows and shows about five planned fasts. Tick one near the bottom: the dock stays open. Schedule goes back to the smaller size, and opening the dock again on Fasting has the right height at once.
 
 **Watch Outlook (0.34.0)**
 

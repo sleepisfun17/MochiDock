@@ -347,8 +347,36 @@ public partial class PrayerCardView : UserControl
         }
     }
 
+    /// <summary>Height the Fasting tab needs to show its list without scrolling; 0 on the other tabs, which use the card's own height.</summary>
+    public double PreferredHeight { get; private set; }
+    /// <summary>Raised when <see cref="PreferredHeight"/> changed, so the dock can fit the card.</summary>
+    public event Action? PreferredHeightChanged;
+
+    public const double MinDockHeight = 270, MaxDockHeight = 410;
+
+    /// <summary>The open dock's height for this card; <paramref name="chrome"/> is what the dock uses around it (header row, padding).</summary>
+    public static double DockHeight(double chrome, double preferred) =>
+        preferred <= 0 ? MinDockHeight : chrome <= 0 ? MaxDockHeight : Math.Clamp(Math.Ceiling(chrome + preferred), MinDockHeight, MaxDockHeight);
+
+    private void FastingContent_SizeChanged(object sender, SizeChangedEventArgs e) => FitFasting();
+
+    // Only grows while the tab is open: ticking a fast near the bottom must not pull the dock away from under the mouse, which closes it.
+    private void FitFasting()
+    {
+        if (FastingPanel.Visibility != Visibility.Visible || FastingContent.ActualHeight <= 0) return;
+        double height = CardRoot.RowDefinitions[0].ActualHeight + FastingPanel.RowDefinitions[0].ActualHeight + FastingContent.ActualHeight + FastingPanel.RowDefinitions[2].ActualHeight;
+        if (height < PreferredHeight + 1) return;
+        PreferredHeight = height;
+        PreferredHeightChanged?.Invoke();
+    }
+
     private void ShowTab(System.Windows.Controls.Button chosen)
     {
+        bool fasting = ReferenceEquals(chosen, FastingTabBtn), wasFitted = PreferredHeight > 0;
+        CardRoot.VerticalAlignment = fasting ? VerticalAlignment.Stretch : VerticalAlignment.Center;
+        PreferredHeight = 0;
+        if (fasting) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, FitFasting);   // once the list is laid out
+        else if (wasFitted) PreferredHeightChanged?.Invoke();
         foreach (var (button, panel) in new (System.Windows.Controls.Button, FrameworkElement)[] { (ScheduleTabBtn, SchedulePanel), (FastingTabBtn, FastingPanel), (LogTabBtn, LogPanel) })
         {
             bool on = ReferenceEquals(button, chosen);
