@@ -11,12 +11,12 @@ namespace MochiDock.Services;
 public class OutlookMailService : IMailService
 {
     public string ServiceName => "Outlook";
-    public bool IsAvailable => OutlookComReader.IsInstalled;
+    public bool IsAvailable => _enabled && OutlookComReader.IsInstalled;
 
-    /// <summary>Why Outlook mail is not arriving (shown on the Health page), or null. Always null without classic Outlook.</summary>
+    /// <summary>Why Outlook mail is not arriving (shown on the Health page), or null. Always null without classic Outlook or when it is not watched.</summary>
     public string? Problem => !IsAvailable ? null : _helperMissing ? OutlookHelperHost.MissingProblem : _host?.Problem;
 
-    bool _helperMissing;
+    volatile bool _helperMissing;
 
     public event Action<EmailNotification>? EmailReceived;
 
@@ -28,19 +28,67 @@ public class OutlookMailService : IMailService
     /// <summary>Watch only the listed folders and their subfolders (not the Inbox); set from AppSettings.OutlookOnlyListedFolders.</summary>
     public bool OnlyListedFolders { get; set; }
 
-    OutlookComReader? _reader;
-    OutlookHelperHost? _host;
+    /// <summary>Whether Outlook is watched at all; set from AppSettings.EnableOutlookMail at startup, then through <see cref="UpdateEnabled"/>.</summary>
+    public bool Enabled { get => _enabled; init => _enabled = value; }
+
+    volatile bool _enabled = true;
+    volatile OutlookComReader? _reader;
+    volatile OutlookHelperHost? _host;
+    readonly object _gate = new();
+    bool _started, _connected;   // under _gate
 
     public void Start()
     {
-        Stop();
+        lock (_gate)
+        {
+            _started = true;
+            if (_connected) Disconnect();
+            _connected = _enabled;
+            if (_connected) Connect();
+        }
+    }
 
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            _started = false;
+            if (_connected) Disconnect();
+            _connected = false;
+        }
+    }
+
+    /// <summary>Starts or stops watching Outlook. Runs in the background, because stopping waits for the reader or the helper to end.</summary>
+    public Task UpdateEnabled(bool enabled)
+    {
+        if (_enabled == enabled) return Task.CompletedTask;
+        _enabled = enabled;
+        return Task.Run(() =>
+        {
+            try
+            {
+                lock (_gate)
+                {
+                    // The newest choice counts, also when the box was clicked twice before this ran.
+                    if (!_started || _connected == _enabled) return;
+                    _connected = _enabled;
+                    if (_connected) Connect(); else Disconnect();
+                    AppLog.Info("Outlook", _connected ? "Watching Outlook again." : "Outlook is no longer watched (turned off in Settings).");
+                }
+            }
+            catch (Exception ex) { AppLog.Warn("Outlook", ex); }
+        });
+    }
+
+    internal virtual void Connect()
+    {
         bool elevated = OutlookHelperHost.IsElevated();
         if (elevated && OutlookHelperHost.IsHelperAvailable)
         {
-            _host = new OutlookHelperHost { TrackedFolders = TrackedFolders, OnlyListedFolders = OnlyListedFolders };
-            _host.MailArrived += OnMail;
-            _host.Start();
+            var host = new OutlookHelperHost { TrackedFolders = TrackedFolders, OnlyListedFolders = OnlyListedFolders };
+            host.MailArrived += OnMail;
+            host.Start();
+            _host = host;
             return;
         }
 
@@ -51,13 +99,14 @@ public class OutlookMailService : IMailService
             return;
         }
 
-        _reader = new OutlookComReader(LogReaderMessage);
-        _reader.MailArrived += OnMail;
-        _reader.SetTrackedFolders(TrackedFolders, OnlyListedFolders);
-        _reader.Start();
+        var reader = new OutlookComReader(LogReaderMessage);
+        reader.MailArrived += OnMail;
+        reader.SetTrackedFolders(TrackedFolders, OnlyListedFolders);
+        reader.Start();
+        _reader = reader;
     }
 
-    public void Stop()
+    internal virtual void Disconnect()
     {
         _host?.Dispose();
         _host = null;
@@ -77,8 +126,8 @@ public class OutlookMailService : IMailService
 
     public void OpenEmail(EmailNotification email)
     {
-        if (_host is not null) _host.Open(email.EntryId);
-        else if (_reader is not null) _reader.Open(email.EntryId);
+        if (_host is { } host) host.Open(email.EntryId);
+        else if (_reader is { } reader) reader.Open(email.EntryId);
         else
         {
             ShellLauncher.StartRegisteredApp("outlook.exe");
@@ -87,11 +136,11 @@ public class OutlookMailService : IMailService
 
     public void MarkAsRead(EmailNotification email)
     {
-        if (_host is not null) _host.MarkRead(email.EntryId);
+        if (_host is { } host) host.MarkRead(email.EntryId);
         else _reader?.MarkRead(email.EntryId);
     }
 
-    public bool CanMarkAsRead(EmailNotification email) => true;
+    public bool CanMarkAsRead(EmailNotification email) => _enabled;
 
     /// <summary>The Outlook reader reports routine steps and failures as plain text; only the failures are problems.</summary>
     internal static void LogReaderMessage(string message)
@@ -102,6 +151,7 @@ public class OutlookMailService : IMailService
 
     void OnMail(OutlookMailDto mail)
     {
+        if (!_enabled) return;   // already on its way when Outlook was turned off
         try
         {
             if (FilterAds && MailAdFilter.IsAdvertisement(mail.Sender, mail.Subject, mail.Body))

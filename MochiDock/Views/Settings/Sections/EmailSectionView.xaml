@@ -87,16 +87,20 @@
         <Expander Style="{StaticResource SettingsExpander}" IsExpanded="False">
             <Expander.Header>
                 <StackPanel>
-                    <TextBlock Text="Outlook folders" Style="{StaticResource CardSectionLabel}"/>
-                    <TextBlock Text="Classic Outlook only: which folders are watched" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <TextBlock Text="Outlook" Style="{StaticResource CardSectionLabel}"/>
+                    <TextBlock Text="Classic Outlook only: watch it or not, and which folders" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
                 </StackPanel>
             </Expander.Header>
             <s:SettingsGroup Pad="False">
+                <s:SettingRow Label="Watch Outlook" Description="Off: MochiDock does not connect to Outlook and shows none of its mail. Outlook itself keeps working as before.">
+                    <CheckBox x:Name="WatchOutlookCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="WatchOutlook_Changed" Unchecked="WatchOutlook_Changed"/>
+                </s:SettingRow>
+                <StackPanel x:Name="OutlookFolderRows">
                 <s:SettingRow x:Name="OnlyListedRow" Label="Only watch listed folders" Description="Off: every Inbox and all its subfolders are watched, plus the folders below. On: only the folders below and their subfolders are watched, so other folders under the Inbox are ignored.">
                     <CheckBox x:Name="OnlyListedCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="OnlyListed_Changed" Unchecked="OnlyListed_Changed"/>
                 </s:SettingRow>
 
-                <s:SettingRow x:Name="FoldersRow" Label="Watched Outlook folders" Description="Classic Outlook only. Folders listed here are watched with all their subfolders; the name must match the folder's name exactly.">
+                <s:SettingRow x:Name="FoldersRow" Label="Watched Outlook folders" Description="Folders listed here are watched with all their subfolders; the name must match the folder's name exactly.">
                     <ItemsControl x:Name="FolderList" MinWidth="260">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -120,6 +124,7 @@
                         <Button Style="{StaticResource ActionButton}" Content="Add" Click="AddFolder_Click" Margin="8,0,0,0"/>
                     </StackPanel>
                 </s:SettingRow>
+                </StackPanel>
             </s:SettingsGroup>
         </Expander>
     </StackPanel>

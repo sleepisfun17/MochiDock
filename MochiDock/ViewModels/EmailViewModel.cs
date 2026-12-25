@@ -17,6 +17,9 @@ public sealed class EmailViewModel(INotificationCardHost host, IMailService mail
     /// <summary>Whether the source can mark this message read on the server or in Outlook.</summary>
     public bool CanMarkCurrentRead => Current is { } email && mail.CanMarkAsRead(email);
 
+    /// <summary>A mail source was turned on or off.</summary>
+    public void RefreshMarkRead() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanMarkCurrentRead)));
+
     public string MarkReadTooltip =>
         string.Equals(Current?.ClientSource, "Webmail", StringComparison.OrdinalIgnoreCase)
             ? "Mark this email as read on the mail server"

@@ -1,20 +1,24 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-25. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-26. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Latest tag:** `v0.33.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.33.1. The list is under [New features to try](#new-features-to-try-0150-to-0331).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-25 for 0.33.1), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.34.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.34.0. The list is under [New features to try](#new-features-to-try-0150-to-0340).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-26 for 0.34.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.33.1)
+### New features to try (0.15.0 to 0.34.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Watch Outlook (0.34.0)**
+
+- [ ] Untick Settings > Email > Outlook > Watch Outlook with Outlook open: new Outlook mail no longer shows, Mailspring mail still does, and `MochiDock.OutlookHelper` leaves Task Manager. Tick it again: Outlook mail shows again.
 
 **Linked tasks, habit ticks, fasting and prayer records (0.33.0)**
 

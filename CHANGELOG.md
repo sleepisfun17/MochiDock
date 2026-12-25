@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-26
+
+### Added
+
+- **Turn Outlook off** (Settings > Email > Outlook > Watch Outlook, on by default). Untick it when your mail comes from another source, such as Mailspring: MochiDock then does not connect to Outlook, and Outlook itself keeps working as before. Each PC has its own choice.
+
 ## [0.33.1] - 2026-12-25
 
 ### Fixed

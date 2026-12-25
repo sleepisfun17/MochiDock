@@ -73,7 +73,7 @@ public static class LinkGroups
         // Follows where the PC is; the sound too: silent at work, the adhan at home.
         "WeatherCity", "PrayerSoundMode",
         // Accounts, their folders and servers.
-        "EnableWhatsApp", "GowaMode", "RemoteGowaUrl", "ImapAccounts", "OutlookOnlyListedFolders", "OutlookTrackedFolders", "CalendarFeedActivities",
+        "EnableWhatsApp", "GowaMode", "RemoteGowaUrl", "ImapAccounts", "EnableOutlookMail", "OutlookOnlyListedFolders", "OutlookTrackedFolders", "CalendarFeedActivities",
         // Hardware, screens and what is installed.
         "InterfaceScalePercent", "TaskbarMonitorModes", "OledCareEnabled", "OledDimAfterMinutes", "OledCareTaskbar", "EnableDeviceBatteries", "EnablePowerLogging",
         "BrightnessPresets", "LowDiskLimitGb", "EnableGpuHardwareSensors", "CpuAlertThreshold", "GpuAlertThreshold", "SustainedHeatThreshold", "SustainedHeatMinutes",

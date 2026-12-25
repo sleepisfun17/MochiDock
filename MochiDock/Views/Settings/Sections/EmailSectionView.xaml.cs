@@ -9,7 +9,7 @@ using UserControl = System.Windows.Controls.UserControl;
 
 namespace MochiDock.Views.Settings.Sections;
 
-/// <summary>Email settings: ad filter and the extra Outlook folders to watch. DataContext is the view model.</summary>
+/// <summary>Email settings: ad filter, whether Outlook is watched and its extra folders. DataContext is the view model.</summary>
 public partial class EmailSectionView : SettingsSectionBase
 {
     private readonly System.Windows.Threading.DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
@@ -32,6 +32,8 @@ public partial class EmailSectionView : SettingsSectionBase
         if (vm == null) return;
         {
             FilterAdsCheck.IsChecked = vm.Settings.FilterAds;
+            WatchOutlookCheck.IsChecked = vm.Settings.EnableOutlookMail;
+            OutlookFolderRows.Visibility = vm.Settings.EnableOutlookMail ? Visibility.Visible : Visibility.Collapsed;
             OnlyListedCheck.IsChecked = vm.Settings.OutlookOnlyListedFolders;
             var folders = vm.Settings.OutlookTrackedFolders ?? new();
             OnlyListedRow.Validation = vm.Settings.OutlookOnlyListedFolders && folders.Count == 0
@@ -133,6 +135,13 @@ public partial class EmailSectionView : SettingsSectionBase
         if (!IsLoaded || Loading) return;
         bool filter = FilterAdsCheck.IsChecked == true;
         ViewModel?.UpdateSettings(x => x.FilterAds = filter, SettingsApply.MailFilter);
+    }
+
+    private void WatchOutlook_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || Loading) return;
+        bool watch = WatchOutlookCheck.IsChecked == true;
+        ViewModel?.UpdateSettings(x => x.EnableOutlookMail = watch, SettingsApply.OutlookFolders);
     }
 
     private void OnlyListed_Changed(object sender, RoutedEventArgs e)

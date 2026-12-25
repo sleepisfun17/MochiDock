@@ -163,7 +163,7 @@ public partial class App : System.Windows.Application
             _mailService = new CompositeMailService(
                 new ImapMailService(new MailKitImapSessionFactory(), MailCredentialStore.Default) { FilterAds = settings.FilterAds },
                 new MailspringMailService(),
-                new OutlookMailService { FilterAds = settings.FilterAds, OnlyListedFolders = settings.OutlookOnlyListedFolders, TrackedFolders = MochiDock.Core.OutlookFolderPolicy.Split(MochiDock.Core.OutlookFolderPolicy.Join(settings.OutlookTrackedFolders)) }
+                new OutlookMailService { Enabled = settings.EnableOutlookMail, FilterAds = settings.FilterAds, OnlyListedFolders = settings.OutlookOnlyListedFolders, TrackedFolders = MochiDock.Core.OutlookFolderPolicy.Split(MochiDock.Core.OutlookFolderPolicy.Join(settings.OutlookTrackedFolders)) }
             );
             (_mailService as CompositeMailService)?.Find<ImapMailService>()?.Configure(settings.ImapAccounts);
             _gowaService = new GowaService();

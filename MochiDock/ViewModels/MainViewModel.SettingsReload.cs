@@ -21,6 +21,7 @@ public partial class MainViewModel
         _settings = SettingsService.Load();
         _gowaService.ConfigureFromSettings(_settings);
         ImapMail?.Configure(_settings.ImapAccounts);
+        ApplyOutlookFolders(_settings.OutlookTrackedFolders ?? new());
         _mailService.Stop();
         _mailService.Start();
         await _gowaService.StartAsync();

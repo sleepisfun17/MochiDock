@@ -15,7 +15,7 @@ public enum SettingsApply
     None = 0,
     /// <summary>Reconfigure GOWA (restarts it when mode, address, port or credentials changed).</summary>
     Gowa = 1 << 0,
-    /// <summary>Push <c>OutlookTrackedFolders</c> to the running Outlook watcher.</summary>
+    /// <summary>Start or stop watching Outlook and push <c>OutlookTrackedFolders</c> to its watcher.</summary>
     OutlookFolders = 1 << 1,
     /// <summary>Re-poll weather for the saved city.</summary>
     Weather = 1 << 2,

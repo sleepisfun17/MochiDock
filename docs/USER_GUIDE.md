@@ -151,7 +151,7 @@ Type in the search box at the top of the sidebar to find a setting. Options that
 | **Alerts** | |
 | Notifications | Sounds and mutes, snooze, quiet hours, automatic quiet, the summary when quiet ends, and how pop-ups appear. |
 | WhatsApp | Enable WhatsApp, where the engine runs (this PC or a remote server), pairing, short names for linked accounts (for example JP and ID), muted and listed chats, ports and read sync. |
-| Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), ad filtering and which Outlook folders to watch (empty by default). |
+| Email | Mail accounts (Gmail, Yahoo, iCloud, Fastmail or any IMAP server), ad filtering, and Outlook: whether it is watched (on by default) and which extra folders (none by default). |
 | Discord & Other Apps | Whether Windows lets MochiDock read notifications (one permission for every app), and which other apps (LINE, Telegram, Slack, Teams...) go to the Apps card. |
 | **Daily** | |
 | Weather & Prayer | City for weather and prayer, rain, sun and air alerts, calculation method, prayer sound and the pre-prayer reminder. |

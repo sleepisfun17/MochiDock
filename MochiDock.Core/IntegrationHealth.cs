@@ -37,7 +37,7 @@ public static class IntegrationHealth
         if (available) return new("Email", HealthState.Ok, "Ready.", SettingsSections.Email);
         return imapAccounts > 0
             ? new("Email", HealthState.Attention, "Accounts are set up but no mail source answers. Check the account details.", SettingsSections.Email)
-            : new("Email", HealthState.Off, "No mail account or Outlook found.", SettingsSections.Email);
+            : new("Email", HealthState.Off, "No mail account, Outlook or Mailspring is watched.", SettingsSections.Email);
     }
 
     /// <summary><paramref name="accessAllowed"/> is null while Windows has not answered yet.</summary>

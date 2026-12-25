@@ -200,9 +200,16 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Applies the Outlook folders to watch (besides every Inbox) to the running mail service.</summary>
-    public void ApplyOutlookFolders(IReadOnlyList<string> names) =>
-        (_mailService as CompositeMailService)?.Find<OutlookMailService>()?.UpdateTrackedFolders(names, _settings.OutlookOnlyListedFolders);
+    /// <summary>Applies whether Outlook is watched, and which folders (besides every Inbox), to the running mail service.</summary>
+    public void ApplyOutlookFolders(IReadOnlyList<string> names)
+    {
+        if ((_mailService as CompositeMailService)?.Find<OutlookMailService>() is not { } outlook) return;
+        outlook.UpdateTrackedFolders(names, _settings.OutlookOnlyListedFolders);
+        if (outlook.Enabled == _settings.EnableOutlookMail) return;
+        _ = outlook.UpdateEnabled(_settings.EnableOutlookMail);
+        Email.RefreshMarkRead();
+        OnPropertyChanged(nameof(IntegrationStatus));
+    }
 
     private bool ShouldShowNotification(string app) =>
         MochiDock.Core.NotificationMutePolicy.IsAllowed(

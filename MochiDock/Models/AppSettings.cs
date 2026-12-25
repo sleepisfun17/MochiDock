@@ -256,6 +256,8 @@ public class AppSettings
     public int GowaPort { get; set; } = 3099;
     public int WebhookPort { get; set; } = 47823;
     public bool FilterAds { get; set; } = true;
+    /// <summary>Announce new mail from classic Outlook. Off: MochiDock does not connect to Outlook at all.</summary>
+    public bool EnableOutlookMail { get; set; } = true;
     /// <summary>Watch only the Outlook folders listed in OutlookTrackedFolders (with their subfolders), not every Inbox.</summary>
     public bool OutlookOnlyListedFolders { get; set; }
     /// <summary>Outlook folders (besides every Inbox) to watch together with all their subfolders. Edit in settings.json.</summary>
