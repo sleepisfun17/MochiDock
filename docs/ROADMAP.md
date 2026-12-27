@@ -4,25 +4,25 @@ Status as of 2026-12-28. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.35.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.35.0. The list is under [New features to try](#new-features-to-try-0150-to-0350).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 21 render harnesses (rerun 2026-12-28 for 0.35.0), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.35.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.35.1. The list is under [New features to try](#new-features-to-try-0150-to-0351).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 22 render harnesses (rerun 2026-12-28 for 0.35.1), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.35.0)
+### New features to try (0.15.0 to 0.35.1)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
-**Agents bubble (0.35.0)**
+**Agents in the capsule (0.35.1)**
 
-- [ ] Start a Claude Code request: the pill grows beside the capsule without a jump and the logo pulses gently. When it ends the pill shrinks away, and "finished" shows once if it took 10 seconds or more.
-- [ ] Let an agent ask something: the pill turns orange, swells once and stays past 15 seconds, and no "needs you" notice shows beside it. Answer it: it goes back to working.
-- [ ] Point at the pill: the list opens under it, the time counts, and moving into the list keeps it open. Click a session in Windows Terminal, VS Code, Cursor and T3 Code: its window comes to the front, also from minimized. Dismiss a waiting one: it stays away until it asks again.
-- [ ] With lyrics or a long notice in the capsule, and with a message bubble beside it: nothing is cut off at the window's edge. Try Notch style and 125% interface size.
-- [ ] Settings > AI Usage: Off, Dot only and Agents bubble switch at once. With the desktop companion on, turn on its bubble, drag the companion, and click the bubble: the AI usage card opens.
+- [ ] Start a Claude Code request: the capsule widens smoothly, the logo pulses between Mochi and the clock, and the clock stays centered and does not flicker. When it ends the capsule shrinks back, and "finished" shows once if it took 10 seconds or more.
+- [ ] Let an agent ask something: the edge turns orange, "needs you" takes the weather's place and stays past 15 seconds, and no notice shows as well. Answer it: the weather comes back.
+- [ ] Point at the logo: the list opens under it instead of the card, the time counts, and moving into the list keeps it open. Move on to the clock: the card opens as usual. Click a session in Windows Terminal, VS Code, Cursor and T3 Code: its window comes to the front, also from minimized. Dismiss a waiting one: it stays away until it asks again.
+- [ ] With lyrics, a focus timer, and a message in the capsule: only the logo shows at the right, with an orange dot when one needs you. Change the volume meanwhile: the logo leaves and comes back. Try Notch style, 125% interface size and Mochi hidden.
+- [ ] Settings > AI Usage: Off, Dot only and Logo switch at once. With the desktop companion on, turn on its bubble, drag the companion, and click the bubble: the AI usage card opens.
 
 **Desk scenes (0.35.0)**
 

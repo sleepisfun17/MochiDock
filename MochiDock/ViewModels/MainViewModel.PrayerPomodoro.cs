@@ -504,7 +504,7 @@ public partial class MainViewModel
         !IsMinimalDotActive &&
         (_settings?.ShowPrayerInCapsule ?? true) &&
         _currentPrayerSchedule?.NextPrayer != null &&
-        !IsWeatherInMainPill &&
+        !IsWeatherInMainPill && !IsAgentAskingBesideClock &&
         !HasActiveMedia && !IsStatsShownInCapsule && !IsNotificationInMainPill && !IsPomodoroInMainPill && !IsMeetingInMainPill &&
         !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsHardwareNoticeVisible;
 

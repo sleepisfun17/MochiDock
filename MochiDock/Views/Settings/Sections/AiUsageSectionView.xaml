@@ -8,15 +8,15 @@
                 <s:SettingRow Label="Usage alerts" Description="Tell when a limit is low or full again, and when an agent finishes, needs you or stops.">
                     <CheckBox IsChecked="{Binding AiUsageAlertsEnabled, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
-                <s:SettingRow Label="Agent indicator style" Description="How the capsule shows running agents. The bubble stays while one needs you, and lists the sessions when you point at it.">
+                <s:SettingRow Label="Agent indicator style" Description="How the capsule shows running agents. The logo says when one needs you, and lists the sessions when you point at it.">
                     <ComboBox x:Name="IndicatorCombo" Style="{StaticResource ModernDarkComboBox}" Width="150" SelectionChanged="Indicator_Changed" AutomationProperties.Name="Agent indicator style">
                         <ComboBoxItem Content="Off" Tag="Off"/>
                         <ComboBoxItem Content="Dot only" Tag="Dot"/>
-                        <ComboBoxItem Content="Agents bubble" Tag="Bubble"/>
+                        <ComboBoxItem Content="Logo" Tag="Bubble"/>
                     </ComboBox>
                 </s:SettingRow>
-                <s:SettingRow x:Name="CompanionRow" Label="Bubble on the desktop companion" Description="Show the agents bubble above the desktop companion too. Needs the companion (Mascot settings) and the agents bubble.">
-                    <CheckBox IsChecked="{Binding AgentsBubbleOnCompanion, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Agents bubble on the desktop companion"/>
+                <s:SettingRow x:Name="CompanionRow" Label="Agents on the desktop companion" Description="Show running agents in a bubble above the desktop companion too. Needs the companion (Mascot settings) and the Logo style.">
+                    <CheckBox IsChecked="{Binding AgentsBubbleOnCompanion, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Agents on the desktop companion"/>
                 </s:SettingRow>
                 <s:SettingRow Label="Show on taskbar" Description="Display AI usage limits in the taskbar readout strip.">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

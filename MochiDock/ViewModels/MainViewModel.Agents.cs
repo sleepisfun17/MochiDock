@@ -29,6 +29,8 @@ public partial class MainViewModel
     }
 
     public bool IsAgentsBubbleVisible => AgentIndicatorStyle == AgentIndicatorStyle.Bubble && AgentsBubbleState.Mode != AgentsBubbleMode.Idle && !IsGamingSessionActive;
+    /// <summary>"needs you" takes the place of the weather or prayer badge beside the clock.</summary>
+    private bool IsAgentAskingBesideClock => IsAgentsBubbleVisible && AgentsBubbleState.Mode == AgentsBubbleMode.NeedsInput && !IsPomodoroInMainPill;
     public bool IsAgentsBubbleOnCompanionVisible => IsAgentsBubbleVisible && AgentsBubbleOnCompanion && _settings.EnableDesktopCompanion;
 
     public void DismissAgentSession(AiAgentSession session)
@@ -51,9 +53,10 @@ public partial class MainViewModel
         foreach (string name in AgentIndicatorProperties) OnPropertyChanged(name);
     }
 
-    // IsAgentsBubbleVisible comes last: the window updates the bubble on it.
+    // IsAgentsBubbleVisible comes last: the window lays out the capsule on it.
     private static readonly string[] AgentIndicatorProperties =
     [
-        nameof(AgentIndicatorStyle), nameof(AgentsBubbleOnCompanion), nameof(AgentsBubbleState), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting), nameof(IsAgentsBubbleVisible),
+        nameof(AgentIndicatorStyle), nameof(AgentsBubbleOnCompanion), nameof(AgentsBubbleState), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting),
+        nameof(IsWeatherInMainPill), nameof(IsBothPomodoroAndWeatherInMainPill), nameof(IsPrayerBesideClock), nameof(IsRestingClockPill), nameof(IsAgentsBubbleVisible),
     ];
 }

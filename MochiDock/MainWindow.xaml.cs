@@ -746,8 +746,8 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName is nameof(MainViewModel.IsAiAgentWorking) or nameof(MainViewModel.IsAiAgentWaiting) or nameof(MainViewModel.IsMicMutedIconVisible))
             UpdateCompactPillWidth();
-        if (e.PropertyName is nameof(MainViewModel.IsAgentsBubbleVisible) or nameof(MainViewModel.HasCompanionBubble))
-            UpdateAgentsBubble();
+        if (e.PropertyName == nameof(MainViewModel.IsAgentsBubbleVisible))
+            UpdateCompactPillWidth();
         if (e.PropertyName == nameof(MainViewModel.HeaderTabOrder))
             ApplyHeaderTabOrder();
         if (e.PropertyName == nameof(MainViewModel.CapsuleTheme))
@@ -1369,7 +1369,6 @@ public partial class MainWindow : Window
         CapsuleVolumeOverlay.Visibility = Visibility.Collapsed;
         CapsulePowerOverlay.Visibility = Visibility.Collapsed;
         CapsuleResolutionOverlay.Visibility = Visibility.Visible;
-        UpdateAgentsBubble();
         PolicyTick(this, EventArgs.Empty);
 
         _resolutionNoticeTimer?.Stop();

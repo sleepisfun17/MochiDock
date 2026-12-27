@@ -1,0 +1,31 @@
+<UserControl x:Class="MochiDock.Controls.AgentsCapsuleReadout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MochiDock.Controls"
+             FontFamily="{DynamicResource IslandUiFont}" Focusable="False">
+    <Button x:Name="ReadoutButton" Cursor="Hand" FocusVisualStyle="{StaticResource IslandFocusVisual}" RenderTransformOrigin="0.5,0.5">
+        <Button.RenderTransform><ScaleTransform x:Name="PopScale" /></Button.RenderTransform>
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <!-- As high as the capsule and a little wider than the logos (HitPadding), so it is easy to point at. -->
+                <Border Background="Transparent" Padding="6,0">
+                    <ContentPresenter x:Name="Presenter" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter TargetName="Presenter" Property="Opacity" Value="0.7" />
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Button.Template>
+        <StackPanel Orientation="Horizontal">
+            <controls:AgentIconStack x:Name="Icons" VerticalAlignment="Center"
+                                     Surface="{DynamicResource IslandGroundBrush}" Ink="{DynamicResource IslandInkBrush}" />
+            <Ellipse x:Name="AttentionDot" Width="6" Height="6" Margin="6,0,0,0" VerticalAlignment="Center"
+                     Fill="{DynamicResource IslandWarningBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="Label" VerticalAlignment="Center"
+                       FontSize="{StaticResource IslandLabelFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}"
+                       Foreground="{DynamicResource IslandWarningBrush}" Typography.NumeralAlignment="Tabular" Visibility="Collapsed" />
+        </StackPanel>
+    </Button>
+</UserControl>

@@ -5,19 +5,23 @@ using System.Linq;
 namespace MochiDock.Core;
 
 /// <summary>How the capsule shows the running AI agents.</summary>
+/// <remarks><see cref="Bubble"/> is the logo inside the capsule ("Logo" in Settings); the saved name is from 0.35.0, when it was a bubble beside it.</remarks>
 public enum AgentIndicatorStyle { Off, Dot, Bubble }
 
 public enum AgentsBubbleMode { Idle, Working, NeedsInput }
 
-/// <summary>What the Agents Bubble shows. <paramref name="ProviderIds"/>: whose logos, at most <see cref="AgentsBubble.MaxIcons"/>.</summary>
+/// <summary>What the capsule (and the companion's bubble) shows of the running agents. <paramref name="ProviderIds"/>: whose logos, at most <see cref="AgentsBubble.MaxIcons"/>.</summary>
 public sealed record AgentsBubbleState(AgentsBubbleMode Mode, string Label, IReadOnlyList<string> ProviderIds, int Waiting, int Working)
 {
+    /// <summary>The logos of only those that need the user.</summary>
+    public IReadOnlyList<string> WaitingProviderIds { get; init; } = [];
+
     public static AgentsBubbleState Idle { get; } = new(AgentsBubbleMode.Idle, "", [], 0, 0);
 
     public NoticeTone Tone => Mode == AgentsBubbleMode.NeedsInput ? NoticeTone.Attention : NoticeTone.Good;
 }
 
-/// <summary>What the Agents Bubble and its session list show. Pure.</summary>
+/// <summary>What the capsule, the companion's bubble and the session list show of the running agents. Pure.</summary>
 public static class AgentsBubble
 {
     public const int MaxIcons = 3;
@@ -50,9 +54,17 @@ public static class AgentsBubble
             (_, 0) => $"{waiting} need you",
             _ => $"{waiting} {(waiting == 1 ? "needs" : "need")} you · {working} working",
         };
-        var providers = active.Select(s => s.ProviderId).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxIcons).ToList();
-        return new AgentsBubbleState(waiting > 0 ? AgentsBubbleMode.NeedsInput : AgentsBubbleMode.Working, label, providers, waiting, working);
+        return new AgentsBubbleState(waiting > 0 ? AgentsBubbleMode.NeedsInput : AgentsBubbleMode.Working, label, Providers(active), waiting, working)
+        {
+            WaitingProviderIds = Providers(active.Where(s => s.State == AiAgentState.WaitingForInput)),
+        };
     }
+
+    private static List<string> Providers(IEnumerable<AiAgentSession> sessions) =>
+        sessions.Select(s => s.ProviderId).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxIcons).ToList();
+
+    /// <summary>The few words inside the capsule, where the logo already says who: only when an agent needs the user.</summary>
+    public static string CapsuleLabel(AgentsBubbleState state) => state.Waiting switch { 0 => "", 1 => "needs you", _ => $"{state.Waiting} need you" };
 
     /// <summary>One more agent asks: the bubble draws attention to itself once.</summary>
     public static bool ShouldPop(AgentsBubbleState before, AgentsBubbleState now) => now.Waiting > before.Waiting;

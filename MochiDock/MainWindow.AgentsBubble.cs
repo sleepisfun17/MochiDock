@@ -7,80 +7,189 @@ using MochiDock.Core;
 namespace MochiDock;
 
 /// <summary>
-/// The Agents Bubble beside the capsule and the session list under it. The list is part of this window, not a Popup, so it follows the
+/// The running AI agents inside the capsule and the session list under them. The list is part of this window, not a Popup, so it follows the
 /// interface size, the top-most order and "Hide from screen capture" like the dock itself.
 /// </summary>
 public partial class MainWindow
 {
-    private const double AgentsBubbleGap = 8, CompanionBubbleSpace = 46, AgentsWindowEdge = 12;
+    private const double AgentsWindowEdge = 12;
 
     private readonly DispatcherTimer _agentsOpenTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _agentsCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private AgentsBubbleState _agentsShown = AgentsBubbleState.Idle;
-    private double _agentsWidth;
+    private bool _agentsReadoutShown;
+    private double _agentsExtra;                 // what the logos add to the capsule, also while it still shrinks after they left
+    private double _agentsWidthWithout;          // the capsule without them
+    // When they sit beside Mochi: the side columns without and with them.
+    private (double Left, double Right, double LeftWith, double RightWith)? _agentsColumns;
     private bool _agentsPopoverOpen;
+
+    private bool IsPointerOnAgents => AgentsReadout.IsMouseOver || AgentsWords.IsMouseOver;
 
     private void SetUpAgentsBubble()
     {
-        _agentsOpenTimer.Tick += (_, _) => { _agentsOpenTimer.Stop(); if (AgentsPill.IsMouseOver) OpenAgentsPopover(); };
-        _agentsCloseTimer.Tick += (_, _) => { _agentsCloseTimer.Stop(); if (!AgentsPill.IsMouseOver && !AgentsPopover.IsMouseOver) CloseAgentsPopover(); };
-        AgentsPill.Clicked += OpenAgentsPopover;
+        _agentsOpenTimer.Tick += (_, _) => { _agentsOpenTimer.Stop(); if (IsPointerOnAgents) OpenAgentsPopover(); };
+        _agentsCloseTimer.Tick += (_, _) => { _agentsCloseTimer.Stop(); if (!IsPointerOnAgents && !AgentsPopover.IsMouseOver) CloseAgentsPopover(); };
+        AgentsReadout.Clicked += OpenAgentsPopover;
+        AgentsWords.Clicked += OpenAgentsPopover;
+        AgentsReadout.IsVisibleChanged += (_, _) => { if (!AgentsReadout.IsVisible) CloseAgentsPopover(); };
+        AgentsReadout.SizeChanged += (_, _) => QueuePlaceAgentsPopover();
         AgentsPopoverList.SessionOpened += CloseAgentsPopover;
         AgentsPopoverContent.SizeChanged += (_, _) => PlaceAgentsPopover();
-        AgentsBubbleHost.SizeChanged += (_, _) => QueuePlaceAgentsPopover();
-        CompactPillBorder.SizeChanged += (_, _) => QueuePlaceAgentsPopover();
-        Deactivated += (_, _) => { if (!AgentsPill.IsMouseOver && !AgentsPopover.IsMouseOver) CloseAgentsPopover(); };
+        CompactPillBorder.SizeChanged += (_, _) => { ApplyAgentsReserve(); QueuePlaceAgentsPopover(); };
+        Deactivated += (_, _) => { if (!IsPointerOnAgents && !AgentsPopover.IsMouseOver) CloseAgentsPopover(); };
         Closed += (_, _) => { _agentsOpenTimer.Stop(); _agentsCloseTimer.Stop(); };
     }
 
-    private void UpdateAgentsBubble()
+    /// <summary>The logos share the capsule with everything but a game's readout and the notices that take all of it.</summary>
+    private bool HasAgentsSlot() => _viewModel.IsAgentsBubbleVisible && !_isAdjustingVolume && !UseCompactGamingReadout() && !_viewModel.IsPrayerArrivalVisible &&
+        CapsuleResolutionOverlay.Visibility != Visibility.Visible && CapsulePowerOverlay.Visibility != Visibility.Visible;
+
+    /// <summary>Where the logos go. <paramref name="Clock"/>: the resting capsule when they sit beside Mochi, across from a badge or the <paramref name="Words"/>-wide "needs you".</summary>
+    private readonly record struct AgentsPlace(double Extra, double RightMargin = 0, CapsuleClockLayoutResult? Clock = null, double Words = 0);
+
+    private AgentsPlace MeasureAgentsSlot()
+    {
+        if (!HasAgentsSlot()) return default;
+        var state = _viewModel.AgentsBubbleState;
+        // Words only beside the resting clock; next to a song, a timer or a message a dot does.
+        bool words = state.Mode == AgentsBubbleMode.NeedsInput && _viewModel.IsRestingClockPill;
+        double logos = AgentsReadout.ShowLogos(state, words);
+        double wordsWidth = words ? AgentsWords.ShowWords(state) : 0;
+
+        double clock, right;
+        if (MeasureClockWeatherLayout() is { } badge) (clock, right) = (badge.ClockColumn - CapsuleClockLayout.ClockSafety, CapsuleAgentsSlot.RightWidth(badge));
+        else if (words) (clock, right) = (MeasureCapsuleText(_viewModel.CompactCapsuleText), wordsWidth + RightIconsBesideWords());
+        else
+        {
+            var rim = CapsuleAgentsSlot.AtRim(logos, FreeSpaceAtRim());
+            return new(rim.Extra, rim.RightMargin);
+        }
+        var layout = CapsuleAgentsSlot.BesideMochi(clock, _viewModel.ShowMascot ? PillMascotHost.Width : 0, logos, right,
+            CapsuleClockLayout.Parse(_viewModel.Settings.CapsuleClockLayout), CompactPillBorder.BorderThickness.Left + CompactPillBorder.BorderThickness.Right);
+        return new(Math.Max(0, layout.PillWidth - CompactWidthWithoutAgents()), Clock: layout, Words: wordsWidth);
+    }
+
+    /// <summary>The muted microphone or the update arrow, when they share the right side with "needs you".</summary>
+    private double RightIconsBesideWords()
+    {
+        if (PillWeatherBadge.Parent is not FrameworkElement icons) return 0;
+        icons.InvalidateMeasure();
+        icons.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double width = icons.DesiredSize.Width - icons.Margin.Left - icons.Margin.Right;
+        return width > 0 ? width + CapsuleAgentsSlot.Gap : 0;
+    }
+
+    /// <summary>The empty space at the capsule's right rim: beside the resting clock its column (see PillCol2), else only the usual margin.</summary>
+    private double FreeSpaceAtRim() =>
+        !_viewModel.IsRestingClockPill || _viewModel.IsMicMutedIconVisible || _viewModel.Updates.IsNudgeVisible ? CapsuleAgentsSlot.Edge
+        : _viewModel.ShowMascot ? 48 : NoMascotLeftEdge;
+
+    /// <summary>After <see cref="ApplyClockWeatherLayout"/>: places the logos, and hands their space over as the capsule grows or shrinks.</summary>
+    private void UpdateAgentsReadout()
     {
         if (_windowClosed) return;
-        if (!_viewModel.IsAgentsBubbleVisible)
-        {
-            _agentsShown = AgentsBubbleState.Idle;
-            CloseAgentsPopover();
-            AnimateAgentsBubble(0);
-            return;
-        }
         var state = _viewModel.AgentsBubbleState;
-        // Beside a wide capsule (a long notice, lyrics) only the logos fit in the window.
-        double room = BaseWindowWidth - AgentsWindowEdge * 2 - GetCurrentCompactTargetWidth() - AgentsBubbleGap - (_viewModel.HasCompanionBubble ? CompanionBubbleSpace : 0);
-        bool pop = AgentsBubble.ShouldPop(_agentsShown, state);
-        AnimateAgentsBubble(AgentsBubbleGap + AgentsPill.Show(state, room));
-        _agentsShown = state;
-        if (pop) AgentsPill.Pop();
+        bool shown = HasAgentsSlot();
+        _agentsWidthWithout = CompactWidthWithoutAgents();
+        _agentsColumns = null;
+        if (shown)
+        {
+            var place = MeasureAgentsSlot();
+            _agentsExtra = place.Extra;
+            PlaceAgentsReadout(place);
+        }
+        // Beside Mochi the clock is centered all the time, so nothing is held back for logos that leave.
+        else if (PillNormalContent.Visibility != Visibility.Visible || AgentsReadout.HorizontalAlignment == System.Windows.HorizontalAlignment.Left) _agentsExtra = 0;
+        ApplyAgentsReserve();
+        FadeAgentsReadout(shown);
+
+        bool asks = _viewModel.IsAgentsBubbleVisible && state.Mode == AgentsBubbleMode.NeedsInput;
+        CompactPillBorder.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, asks ? "IslandWarningBrush" : "IslandBorderBrush");
+        if (shown && AgentsBubble.ShouldPop(_agentsShown, state)) AgentsReadout.Pop();
+        _agentsShown = _viewModel.IsAgentsBubbleVisible ? state : AgentsBubbleState.Idle;
     }
 
-    private void AnimateAgentsBubble(double width)
+    private void PlaceAgentsReadout(AgentsPlace place)
     {
-        if (Math.Abs(width - _agentsWidth) < 0.5) return;
-        _agentsWidth = width;
-        if (width > 0) AgentsBubbleHost.Visibility = Visibility.Visible;
+        var side = place.Clock is null ? System.Windows.HorizontalAlignment.Right : System.Windows.HorizontalAlignment.Left;
+        if (AgentsReadout.HorizontalAlignment != side)
+        {
+            AgentsReadout.HorizontalAlignment = side;
+            _agentsReadoutShown = false;   // fades in at the other side
+            AgentsReadout.BeginAnimation(OpacityProperty, null);
+            AgentsReadout.Opacity = 0;
+        }
+        AgentsWords.Visibility = place.Words > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (place.Clock is not { } layout)
+        {
+            AgentsReadout.Margin = new Thickness(0, 0, Math.Max(0, place.RightMargin - AgentsCapsuleReadout.HitPadding), 0);
+            return;
+        }
+
+        bool badge = place.Words <= 0;
+        double restingColumn = _viewModel.ShowMascot ? 48 : PillCol0.Width.Value;   // the resting clock's columns in the XAML, or without Mochi its edge
+        _agentsColumns = badge ? (PillCol0.Width.Value, PillCol2.Width.Value, layout.LeftColumn, layout.RightColumn)
+            : (restingColumn, restingColumn, layout.LeftColumn, layout.RightColumn);
+        CapsuleClockWeatherArranger.Apply(layout, PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillWeatherBadge, PillTickerContent);
+        double left = layout.Edge + (_viewModel.ShowMascot ? PillMascotHost.Width + CapsuleAgentsSlot.Gap : 0);
+        AgentsReadout.Margin = new Thickness(left - AgentsCapsuleReadout.HitPadding, 0, 0, 0);
+        if (badge) return;
+        AgentsWords.Margin = new Thickness(0, 0, layout.Edge - AgentsCapsuleReadout.HitPadding, 0);
+        var icons = PillRightAnchors.Margin;
+        PillRightAnchors.Margin = new Thickness(0, 0, icons.Right + place.Words + CapsuleAgentsSlot.Gap, 0);
+    }
+
+    private void ApplyAgentsReserve()
+    {
+        double width = CompactPillBorder.ActualWidth;
+        double reserve = width > 0 ? CapsuleAgentsSlot.Reserve(_agentsExtra, width, _agentsWidthWithout) : _agentsExtra;
+        if (!_agentsReadoutShown && reserve < 1 && !HasAgentsSlot()) _agentsExtra = reserve = 0;
+        if (_agentsColumns is { } c)
+        {
+            double part = _agentsExtra > 0 ? reserve / _agentsExtra : 1;
+            PillCol0.Width = new GridLength(c.Left + (c.LeftWith - c.Left) * part);
+            PillCol2.Width = new GridLength(c.Right + (c.RightWith - c.Right) * part);
+            reserve = 0;
+        }
+        if (PillNormalContent.Margin.Right != reserve) PillNormalContent.Margin = new Thickness(0, 0, reserve, 0);
+    }
+
+    private void FadeAgentsReadout(bool show)
+    {
+        if (show == _agentsReadoutShown) return;
+        _agentsReadoutShown = show;
+        if (!show) AgentsWords.Visibility = Visibility.Collapsed;   // the badge returns to its place
+        if (show) AgentsReadout.Visibility = Visibility.Visible;
         if (!MotionTokens.AnimationsEnabled || !CompactContainer.IsVisible)
         {
-            AgentsBubbleHost.BeginAnimation(WidthProperty, null);
-            AgentsBubbleHost.BeginAnimation(OpacityProperty, null);
-            AgentsBubbleHost.Width = width;
-            if (width <= 0) AgentsBubbleHost.Visibility = Visibility.Collapsed;
+            AgentsReadout.BeginAnimation(OpacityProperty, null);
+            AgentsReadout.Opacity = show ? 1 : 0;
+            if (!show) AgentsReadout.Visibility = Visibility.Collapsed;
             return;
         }
-        var duration = width > 0 ? MotionTokens.EnterDuration : MotionTokens.ExitDuration;
-        var ease = width > 0 ? MotionTokens.EaseOut : MotionTokens.EaseExit;
-        var grow = new DoubleAnimation(AgentsBubbleHost.Width, width, duration) { EasingFunction = ease };
-        grow.Completed += (_, _) => { if (!_windowClosed && _agentsWidth <= 0) AgentsBubbleHost.Visibility = Visibility.Collapsed; };
-        double opacity = AgentsBubbleHost.Width <= 0 ? 0 : AgentsBubbleHost.Opacity;
-        AgentsBubbleHost.BeginAnimation(WidthProperty, grow);
-        AgentsBubbleHost.BeginAnimation(OpacityProperty, new DoubleAnimation(opacity, width > 0 ? 1 : 0, duration) { EasingFunction = ease });
+        var fade = new DoubleAnimation(show ? 1 : 0, show ? MotionTokens.EnterDuration : MotionTokens.ExitDuration) { EasingFunction = show ? MotionTokens.EaseOut : MotionTokens.EaseExit };
+        fade.Completed += (_, _) => { if (!_windowClosed && !_agentsReadoutShown) AgentsReadout.Visibility = Visibility.Collapsed; };
+        AgentsReadout.BeginAnimation(OpacityProperty, fade);
     }
 
-    private void AgentsBubble_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    // Pointing at the logos opens the list of sessions, not the card.
+    private void AgentsReadout_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        _hoverExpandTimer.Stop();
         _agentsCloseTimer.Stop();
         if (!_agentsPopoverOpen) _agentsOpenTimer.Start();
     }
 
-    private void AgentsBubble_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    private void AgentsReadout_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        AgentsPopover_MouseLeave(sender, e);
+        if (CompactPillBorder.IsMouseOver) IslandBorder_MouseEnter(CompactPillBorder, e);   // on to the rest of the capsule
+    }
+
+    private void AgentsPopover_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) => _agentsCloseTimer.Stop();
+
+    private void AgentsPopover_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
         _agentsOpenTimer.Stop();
         if (_agentsPopoverOpen) { _agentsCloseTimer.Stop(); _agentsCloseTimer.Start(); }
@@ -121,13 +230,13 @@ public partial class MainWindow
         if (_agentsPopoverOpen) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PlaceAgentsPopover);
     }
 
-    /// <summary>Under the bubble and inside the window, with the tail at the middle of the bubble.</summary>
+    /// <summary>Under the logos and inside the window, with the tail at their middle.</summary>
     private void PlaceAgentsPopover()
     {
-        if (!_agentsPopoverOpen || !AgentsPill.IsVisible) return;
+        if (!_agentsPopoverOpen || !AgentsReadout.IsVisible) return;
         double width = AgentsPopover.Width, height = AgentsPopoverContent.ActualHeight;
         if (height <= 0) return;
-        var middle = AgentsPill.TranslatePoint(new System.Windows.Point(AgentsPill.ActualWidth / 2, AgentsPill.ActualHeight), ScaleRoot);
+        var middle = AgentsReadout.TranslatePoint(new System.Windows.Point(AgentsReadout.ActualWidth / 2, AgentsReadout.ActualHeight), ScaleRoot);
         double left = Math.Clamp(middle.X - width / 2, AgentsWindowEdge, Math.Max(AgentsWindowEdge, ScaleRoot.ActualWidth - width - AgentsWindowEdge));
         AgentsPopover.Margin = new Thickness(left, middle.Y + 2, 0, 0);
         AgentsPopoverShape.Data = SpeechBubbleGeometry.Build(width, height, SpeechBubbleGeometry.DefaultRadius, middle.X - left, tailOnTop: true);

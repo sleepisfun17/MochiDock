@@ -1118,6 +1118,12 @@
 
                     </Grid>
 
+                    <!-- The running AI agents, on the lighter side of the normal content, and "needs you" at the right (MainWindow.AgentsBubble.cs). They leave with it when a notice takes the capsule. -->
+                    <Grid x:Name="AgentsSlot" Visibility="{Binding Visibility, ElementName=PillNormalContent}">
+                        <controls:AgentsCapsuleReadout x:Name="AgentsWords" HorizontalAlignment="Right" Visibility="Collapsed" MouseEnter="AgentsReadout_MouseEnter" MouseLeave="AgentsReadout_MouseLeave" />
+                        <controls:AgentsCapsuleReadout x:Name="AgentsReadout" HorizontalAlignment="Right" Visibility="Collapsed" Opacity="0" MouseEnter="AgentsReadout_MouseEnter" MouseLeave="AgentsReadout_MouseLeave" />
+                    </Grid>
+
                     <StackPanel x:Name="GamingCapsuleContent" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="12,0,12,0">
                         <Grid Width="22" Height="19" ClipToBounds="False" Margin="0,0,14,0" VerticalAlignment="Center" Visibility="{Binding ShowMascot, Converter={StaticResource BoolToVisibility}}">
                             <controls:MascotControl Width="22" Height="19" Mood="{Binding MascotMood}" ShowCornerBadge="False" />
@@ -1398,11 +1404,6 @@
 
             </Border>
 
-            </Grid>
-
-            <!-- 3. Agents Bubble: running AI agents (MainWindow.AgentsBubble.cs). Its width is animated from and to 0, so the capsule glides instead of jumping. -->
-            <Grid x:Name="AgentsBubbleHost" Width="0" Visibility="Collapsed">
-                <controls:AgentsBubblePill x:Name="AgentsPill" Margin="8,0,0,0" MouseEnter="AgentsBubble_MouseEnter" MouseLeave="AgentsBubble_MouseLeave" />
             </Grid>
 
         </StackPanel>
@@ -1786,9 +1787,9 @@
 
     </Grid>
 
-    <!-- The running agent sessions, under the Agents Bubble (placed by MainWindow.AgentsBubble.cs). -->
+    <!-- The running agent sessions, under the logos in the capsule (placed by MainWindow.AgentsBubble.cs). -->
     <Grid x:Name="AgentsPopover" Width="330" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"
-          MouseEnter="AgentsBubble_MouseEnter" MouseLeave="AgentsBubble_MouseLeave">
+          MouseEnter="AgentsPopover_MouseEnter" MouseLeave="AgentsPopover_MouseLeave">
         <Canvas IsHitTestVisible="False">
             <Path x:Name="AgentsPopoverShape" Fill="{DynamicResource IslandSurfaceBrush}" Stroke="{DynamicResource IslandSubCardBorderBrush}" StrokeThickness="1.2" StrokeLineJoin="Round">
                 <Path.Effect>

@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-28
+
+### Changed
+
+- **Running AI agents show inside the capsule** instead of in a separate pill beside it. While one works, only its logo pulses, next to Mochi when the weather or a prayer time is on the other side of the clock. When one needs you, the capsule's edge turns orange and "needs you" takes the weather's place until you answer or dismiss it; beside a song, a focus timer or a message it is an orange dot. Point at the logo, or click it, for the list of sessions as before. In Settings > AI Usage the style is now called Logo.
+
 ## [0.35.0] - 2026-12-28
 
 ### Added

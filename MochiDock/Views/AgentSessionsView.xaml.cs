@@ -7,7 +7,7 @@ using MochiDock.ViewModels;
 
 namespace MochiDock.Views;
 
-/// <summary>The list of running AI agent sessions: under the Agents Bubble and at the top of the AI usage card. Hidden while there are none.</summary>
+/// <summary>The list of running AI agent sessions: under the logos in the capsule and at the top of the AI usage card. Hidden while there are none.</summary>
 public partial class AgentSessionsView : System.Windows.Controls.UserControl
 {
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };

@@ -118,6 +118,51 @@ public sealed class AgentsBubbleTests
         Assert.Equal("Fix the clock", AgentsBubble.Subject(session with { Title = "Fix the clock" }));
         Assert.Equal("MochiDock · Fix the clock", AgentsBubble.Subject(session with { SessionName = "MochiDock", Title = "Fix the clock" }));
     }
+
+    [Fact]
+    public void TheCapsuleSaysOnlyWhoAsks()
+    {
+        var state = AgentsBubble.Build([Session("claude", AiAgentState.Working), Session("codex", AiAgentState.WaitingForInput)]);
+        Assert.Equal("needs you", AgentsBubble.CapsuleLabel(state));
+        Assert.Equal(["codex"], state.WaitingProviderIds);
+        Assert.Equal("2 need you", AgentsBubble.CapsuleLabel(AgentsBubble.Build([Session("claude", AiAgentState.WaitingForInput, "a"), Session("claude", AiAgentState.WaitingForInput, "b")])));
+        Assert.Equal("", AgentsBubble.CapsuleLabel(AgentsBubble.Build([Session("claude", AiAgentState.Working)])));
+    }
+
+    [Fact]
+    public void BesideMochiTheLogoBalancesTheWeatherAndTheClockStaysCentered()
+    {
+        var without = CapsuleClockLayout.Compute(33, 22, 40);
+        var with = CapsuleAgentsSlot.BesideMochi(33, 22, 15, 40, CapsuleClockAlignment.EqualEdges, 2.4);
+        Assert.Equal(40, CapsuleAgentsSlot.RightWidth(without), 6);
+        Assert.Equal(with.LeftColumn, with.RightColumn);
+        Assert.Equal(10, with.PillWidth - without.PillWidth, 6);
+        // Across from a wide prayer badge there is room already.
+        Assert.Equal(CapsuleClockLayout.Compute(33, 22, 90).PillWidth, CapsuleAgentsSlot.BesideMochi(33, 22, 15, 90, CapsuleClockAlignment.EqualEdges, 2.4).PillWidth);
+    }
+
+    [Fact]
+    public void WithoutMochiTheLogoIsTheLeftItem()
+    {
+        var layout = CapsuleAgentsSlot.BesideMochi(33, 0, 15, 40, CapsuleClockAlignment.EqualEdges, 2.4);
+        Assert.Equal(layout.LeftGap, layout.RightGap, 6);
+        Assert.Equal(12, layout.LeftGap, 6);
+    }
+
+    [Theory]
+    [InlineData(15, 48, 0, 16.5)]    // fits in the empty column beside the clock
+    [InlineData(41, 48, 17, 12)]
+    [InlineData(15, 12, 27, 12)]
+    public void AtTheRimEmptySpaceIsUsedFirst(double content, double free, double extra, double margin) =>
+        Assert.Equal(new CapsuleAgentsSlot(extra, margin), CapsuleAgentsSlot.AtRim(content, free));
+
+    [Theory]
+    [InlineData(170, 0)]
+    [InlineData(180, 10)]
+    [InlineData(194.5, 25)]
+    [InlineData(209, 25)]     // the swell under the pointer
+    [InlineData(125, 0)]
+    public void TheLogosTakeOnlyTheWidthThatIsThere(double capsule, double reserve) => Assert.Equal(reserve, CapsuleAgentsSlot.Reserve(25, capsule, 170));
 }
 
 public sealed class AgentWindowMatchTests

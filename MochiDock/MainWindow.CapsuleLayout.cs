@@ -136,7 +136,9 @@ public partial class MainWindow
         return 36.0;
     }
 
-    private double GetCurrentCompactTargetWidth()
+    private double GetCurrentCompactTargetWidth() => CompactWidthWithoutAgents() + MeasureAgentsSlot().Extra;
+
+    private double CompactWidthWithoutAgents()
     {
         if (_isAdjustingVolume) return 240.0;
         if (CapsuleResolutionOverlay.Visibility == Visibility.Visible) return _lastResolutionNoticeWidth;
@@ -305,6 +307,7 @@ public partial class MainWindow
         }
 
         ApplyClockWeatherLayout();
+        UpdateAgentsReadout();
         double targetWidth = GetCurrentCompactTargetWidth();
         double targetHeight = GetCurrentCompactTargetHeight();
 
@@ -337,7 +340,6 @@ public partial class MainWindow
             return;
         }
 
-        UpdateAgentsBubble();   // it gets what the capsule leaves
         double curWidth = CompactPillBorder.ActualWidth > 0 ? CompactPillBorder.ActualWidth : 44;
         double curHeight = CompactPillBorder.ActualHeight > 0 ? CompactPillBorder.ActualHeight : 36;
         bool widthChanged = Math.Abs(curWidth - targetWidth) >= 0.5;

@@ -13,7 +13,7 @@ using MochiDock.Views;
 
 namespace MochiDock.AppTests;
 
-/// <summary>The Agents Bubble, its session list, and how the bubble and the "needs you" notice share the work.</summary>
+/// <summary>The agents in the capsule, their session list, and how they and the "needs you" notice share the work.</summary>
 [Collection(WpfCollection.Name)]
 public sealed class AgentsBubbleViewTests(WpfFixture wpf)
 {
@@ -57,35 +57,47 @@ public sealed class AgentsBubbleViewTests(WpfFixture wpf)
         element.UpdateLayout();
     }
 
-    [Theory]
-    [InlineData(ThemePolicy.Default)]
-    [InlineData(ThemePolicy.Matcha)]
-    public void ThePillFitsItsTextAndFallsBackToLogos(string theme) => wpf.Run(() =>
+    [Fact]
+    public void TheCapsuleShowsLogosAndWordsApart() => wpf.Run(() =>
     {
         AppResources.Load();
-        ThemeService.ApplyTheme(new Window(), theme);
-        var column = new StackPanel { Margin = new Thickness(12) };
-        column.SetResourceReference(Panel.BackgroundProperty, "IslandSurfaceBrush");
-        AgentsBubbleState[] states =
-        [
-            AgentsBubble.Build([Mixed()[0]]), AgentsBubble.Build([Mixed()[0], Mixed()[2]]), AgentsBubble.Build([Mixed()[1]]), AgentsBubble.Build(Mixed()),
-        ];
-        foreach (double room in new[] { 400.0, 60 })
-            foreach (var state in states)
-            {
-                var pill = new AgentsBubblePill { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 5, 0, 5) };
-                column.Children.Add(pill);
-                Layout(column, 320);
-                pill.Width = pill.Show(state, room);
-                Layout(column, 320);
-                var label = (TextBlock)pill.FindName("Label");
-                Assert.Equal(room > 100 ? Visibility.Visible : Visibility.Collapsed, label.Visibility);
-                var content = (FrameworkElement)((Button)pill.FindName("PillButton")).Content;
-                content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                Assert.InRange(pill.Width - content.DesiredSize.Width, 22, 32);   // the side padding, and nothing cut
-                Assert.Equal(state.Mode == AgentsBubbleMode.NeedsInput, ((UIElement)pill.FindName("AttentionDot")).Visibility == Visibility.Visible);
-            }
-        CardPicture.Save(column, column.ActualWidth, column.ActualHeight, "agents-bubble-" + theme);
+        ThemeService.ApplyTheme(new Window(), ThemePolicy.Default);
+        var logos = new AgentsCapsuleReadout();
+        var words = new AgentsCapsuleReadout();
+        Visibility Part(AgentsCapsuleReadout readout, string name) => ((UIElement)readout.FindName(name)).Visibility;
+
+        Assert.Equal(AgentIconStack.IconSize, logos.ShowLogos(AgentsBubble.Build([Mixed()[0]]), words: false));
+        Assert.Equal((Visibility.Collapsed, Visibility.Collapsed), (Part(logos, "Label"), Part(logos, "AttentionDot")));
+
+        // More agents without a layout pass in between: the width follows.
+        Assert.Equal(AgentIconStack.WidthOf(2), logos.ShowLogos(AgentsBubble.Build([Mixed()[0], Mixed()[2]]), words: false));
+
+        var asks = AgentsBubble.Build(Mixed());
+        Assert.Equal(AgentIconStack.IconSize, logos.ShowLogos(asks, words: true));   // only the one that asks
+        Assert.Equal(Visibility.Collapsed, Part(logos, "AttentionDot"));
+        Assert.True(logos.ShowLogos(asks, words: false) > AgentIconStack.WidthOf(3));
+        Assert.Equal(Visibility.Visible, Part(logos, "AttentionDot"));
+
+        double width = words.ShowWords(asks);
+        Assert.Equal("needs you", ((TextBlock)words.FindName("Label")).Text);
+        Layout(words, 300);
+        Assert.InRange(words.ActualWidth - width - AgentsCapsuleReadout.HitPadding * 2, -1.5, 1.5);
+    });
+
+    [Fact]
+    public void NeedsYouTakesTheWeathersPlaceUntilItIsAnswered() => wpf.Run(() =>
+    {
+        var model = Model();
+        model.Settings.ShowWeatherInCapsule = true;
+        typeof(MainViewModel).GetField("_weatherInfo", Private)!.SetValue(model, new WeatherInfo());
+        Assert.True(model.IsWeatherInMainPill);
+        Agents(model, Mixed()[0]);
+        Assert.True(model.IsWeatherInMainPill);
+        Agents(model, Mixed());
+        Assert.False(model.IsWeatherInMainPill);
+        Assert.True(model.IsRestingClockPill);
+        model.DismissAgentSession(Mixed()[1] with { SinceUtc = model.AgentSessions[0].SinceUtc });
+        Assert.True(model.IsWeatherInMainPill);
     });
 
     [Theory]

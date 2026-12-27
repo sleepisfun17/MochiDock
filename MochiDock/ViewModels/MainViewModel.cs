@@ -218,7 +218,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
         !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill &&
-        !IsRamadanBadgeDue;
+        !IsRamadanBadgeDue && !IsAgentAskingBesideClock;
 
     /// <summary>The capsule's meeting countdown text ("Standup · in 4 min"), or empty when no meeting is close or the option is off.</summary>
     public string MeetingCountdownText =>
