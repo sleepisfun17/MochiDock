@@ -34,6 +34,8 @@ public sealed class SensorService : IDisposable
     // or calling native ADL/ADLX/PawnIO APIs concurrently.
     readonly SemaphoreSlim _refreshGate = new(1, 1);
     Computer? _computer;
+    // Both are only touched while _refreshGate is held.
+    readonly HashSet<IHardware> _unsafe = [], _answered = [];
     SensorSnapshot _latest = SensorSnapshot.Empty;
     string? _gpuNameHint;
     int _refreshing;
@@ -56,6 +58,7 @@ public sealed class SensorService : IDisposable
         // AMD ADL2 PMLog maps a native shared-memory pointer (pLoggingAddress) that the display driver can unmap
         // during a display reset, mode/TDR change, or sleep/resume. Closing Computer proactively avoids dereferencing
         // a dangling pointer in AmdGpu.Update() (uncatchable AccessViolationException in .NET 10).
+        // AmdGpuGuard keeps the library away from that memory too, for a restart that comes without a notice or in the middle of a read.
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
@@ -186,8 +189,27 @@ public sealed class SensorService : IDisposable
             if (_computer is null) return; // Neither CPU (PawnIO) nor GPU sensors are enabled.
 
             var raw = new List<RawSensor>();
-            foreach (var hardware in _computer.Hardware) Collect(hardware, raw);
+            bool lostGpu = false;
+            foreach (var hardware in _computer.Hardware)
+            {
+                if (_unsafe.Contains(hardware)) continue;
+                int before = raw.Count;
+                Collect(hardware, raw);
+                if (hardware.HardwareType != HardwareType.GpuAmd) continue;
+                if (AmdGpuGuard.HasAnswer(hardware)) _answered.Add(hardware);
+                else if (_answered.Contains(hardware))
+                {
+                    // The driver stopped answering and the library repeats its last numbers: leave them out and connect again.
+                    raw.RemoveRange(before, raw.Count - before);
+                    lostGpu = true;
+                }
+            }
             Volatile.Write(ref _latest, SensorPicker.Pick(raw, Volatile.Read(ref _gpuNameHint), DateTimeOffset.UtcNow));
+            if (lostGpu)
+            {
+                CloseComputerUnsafe();
+                Interlocked.Exchange(ref _nextOpenAttemptUtcTicks, (DateTimeOffset.UtcNow + DisplayResetCooldown).UtcTicks);
+            }
         }
         catch (ObjectDisposedException) { }
         catch (Exception ex) { AppLog.Warn("Sensors", ex); }
@@ -224,6 +246,12 @@ public sealed class SensorService : IDisposable
             // Memory, Motherboard, Storage, Network, Controller, Battery, and PSU remain disabled.
             var computer = new Computer { IsCpuEnabled = enableCpu, IsGpuEnabled = enableGpu };
             computer.Open();
+            foreach (var hardware in computer.Hardware)
+                if (!AmdGpuGuard.Apply(hardware))
+                {
+                    _unsafe.Add(hardware);
+                    AppLog.Warn("Sensors", $"{hardware.Name} is left out: this version of LibreHardwareMonitor cannot be made safe for it.");
+                }
             _computer = computer;
             AppLog.Info("Sensors", $"Sensor reader started (CPU={enableCpu}, GPU={enableGpu}): " + string.Join(", ", computer.Hardware.Select(h => h.HardwareType + ":" + h.Name)));
             return true;
@@ -242,6 +270,8 @@ public sealed class SensorService : IDisposable
         if (_computer is null) return;
         try { _computer.Close(); } catch (Exception ex) { AppLog.Warn("Sensors", ex); }
         _computer = null;
+        _unsafe.Clear();
+        _answered.Clear();
     }
 
     static void Collect(IHardware hardware, List<RawSensor> output)

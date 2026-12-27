@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.34.2] - 2026-12-27
+
+### Fixed
+
+- **An AMD graphics driver restart can no longer close MochiDock.** It already let go of the sensors when the screens changed, but a restart in the middle of a reading could still end the app. It now asks the driver for a copy of the readings instead of using memory that disappears with the driver.
+
 ## [0.34.1] - 2026-12-26
 
 ### Changed
