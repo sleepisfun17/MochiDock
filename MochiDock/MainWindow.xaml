@@ -1400,6 +1400,11 @@
 
             </Grid>
 
+            <!-- 3. Agents Bubble: running AI agents (MainWindow.AgentsBubble.cs). Its width is animated from and to 0, so the capsule glides instead of jumping. -->
+            <Grid x:Name="AgentsBubbleHost" Width="0" Visibility="Collapsed">
+                <controls:AgentsBubblePill x:Name="AgentsPill" Margin="8,0,0,0" MouseEnter="AgentsBubble_MouseEnter" MouseLeave="AgentsBubble_MouseLeave" />
+            </Grid>
+
         </StackPanel>
 
         <!-- EXPANDED CARD VIEW CONTAINER -->
@@ -1779,6 +1784,24 @@
 
         </controls:IslandChrome>
 
+    </Grid>
+
+    <!-- The running agent sessions, under the Agents Bubble (placed by MainWindow.AgentsBubble.cs). -->
+    <Grid x:Name="AgentsPopover" Width="330" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"
+          MouseEnter="AgentsBubble_MouseEnter" MouseLeave="AgentsBubble_MouseLeave">
+        <Canvas IsHitTestVisible="False">
+            <Path x:Name="AgentsPopoverShape" Fill="{DynamicResource IslandSurfaceBrush}" Stroke="{DynamicResource IslandSubCardBorderBrush}" StrokeThickness="1.2" StrokeLineJoin="Round">
+                <Path.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Color="Black" Opacity="0.45" />
+                </Path.Effect>
+            </Path>
+        </Canvas>
+        <!-- The top margin is the tail (SpeechBubbleGeometry.TailHeight). -->
+        <Border x:Name="AgentsPopoverContent" Margin="0,8,0,0" Padding="8,10,8,8" Background="Transparent">
+            <ScrollViewer Style="{StaticResource ModernCardScrollViewer}" MaxHeight="320">
+                <views:AgentSessionsView x:Name="AgentsPopoverList" />
+            </ScrollViewer>
+        </Border>
     </Grid>
     </Grid>
 

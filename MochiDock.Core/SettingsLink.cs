@@ -16,7 +16,7 @@ public static class LinkGroups
         new("look", "Look", true,
         [
             "CapsuleTheme", "Mascot", "MascotBadgeStyle", "ShowCatMouth", "MascotMouths", "MascotAccessory", "ShowMascot", "ExpressiveMochi",
-            "CalmMascotTransitions", "AudioReactiveMascot", "BirthdayMonthDay", "DockStyle", "DockVisibilityMode", "CapsuleClockLayout", "CapsuleScrollSpeed",
+            "CalmMascotTransitions", "AudioReactiveMascot", "BirthdayMonthDay", "DockStyle", "DockVisibilityMode", "CapsuleClockLayout", "CapsuleScrollSpeed", "AgentIndicatorStyle",
             "DateFormat", "ShowWeatherInCapsule", "ShowPrayerInCapsule", "ShowLyricsPronunciation", "ShowLyricsFurigana", "EnableSyncedLyrics",
             "PrivacyScreenPureBlack", "PrivacyScreenSize", "PrivacyScreenNotificationDetail", "PrivacyScreenShowWhatsApp", "PrivacyScreenShowEmail",
             "PrivacyScreenShowDiscord", "PrivacyScreenShowApps", "PrivacyScreenShowMedia", "PrivacyScreenShowWeather", "PrivacyScreenShowNextPrayer", "PrivacyScreenShowNextMeeting",
@@ -78,7 +78,7 @@ public static class LinkGroups
         "InterfaceScalePercent", "TaskbarMonitorModes", "OledCareEnabled", "OledDimAfterMinutes", "OledCareTaskbar", "EnableDeviceBatteries", "EnablePowerLogging",
         "BrightnessPresets", "LowDiskLimitGb", "EnableGpuHardwareSensors", "CpuAlertThreshold", "GpuAlertThreshold", "SustainedHeatThreshold", "SustainedHeatMinutes",
         "TemperatureAlertThreshold", "CpuTempWarmThreshold", "CpuTempHotThreshold", "GpuTempWarmThreshold", "GpuTempHotThreshold", "RecordStatsHistory",
-        "PrayerAudioVolume", "LyricsOffsetMs", "EnableDesktopCompanion", "CompanionSize", "CompanionLockPosition", "CompanionSpeechBubbles", "PingHost", "PingBackupHosts",
+        "PrayerAudioVolume", "LyricsOffsetMs", "EnableDesktopCompanion", "CompanionSize", "CompanionLockPosition", "CompanionSpeechBubbles", "AgentsBubbleOnCompanion", "PingHost", "PingBackupHosts",
         // Games.
         "GameShortcuts", "IsHardwareGamingMode", "GameOverlayReadoutPeeks", "EnableGamingClickThrough", "ShowPingInGameCapsule", "EnableLolMatchStats", "EnablePubgStats",
         "PubgPlayerName", "PubgPlatform", "GameProfiles", "NotGameProcesses", "EnableRiotSwitcher", "RiotLeagueIconPath", "RiotValorantIconPath", "GamingAllowList",

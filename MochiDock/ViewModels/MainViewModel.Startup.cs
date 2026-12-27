@@ -195,6 +195,7 @@ public partial class MainViewModel
                     {
                         OnPropertyChanged(nameof(IsStatsShownInCapsule));
                         OnPropertyChanged(nameof(IsGamingSessionActive));
+                        OnPropertyChanged(nameof(IsAgentsBubbleVisible));
                         OnPropertyChanged(nameof(IsAudioWaveformVisible));
                         OnPropertyChanged(nameof(IsCompactMarqueeEnabled));
                         OnPropertyChanged(nameof(CompactCapsuleText));

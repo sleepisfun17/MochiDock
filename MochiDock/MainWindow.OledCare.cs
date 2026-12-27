@@ -58,7 +58,7 @@ public partial class MainWindow
     {
         if (_windowClosed || !_settings.OledCareEnabled) return;
 
-        bool dockInUse = CompactContainer.IsMouseOver || ExpandedBorder.IsMouseOver || _viewModel.IsExpanded;
+        bool dockInUse = CompactContainer.IsMouseOver || ExpandedBorder.IsMouseOver || AgentsPopover.IsMouseOver || _viewModel.IsExpanded;
         bool noticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible
             || _viewModel.IsHardwareNoticeVisible || CapsuleResolutionOverlay.Visibility == Visibility.Visible;
         bool dim = OledCarePolicy.ShouldDim(true, _settings.OledDimAfterMinutes, UserIdleService.IdleTime(), dockInUse, noticeActive);

@@ -16,6 +16,14 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
+**Agents bubble (unreleased)**
+
+- [ ] Start a Claude Code request: the pill grows beside the capsule without a jump and the logo pulses gently. When it ends the pill shrinks away, and "finished" shows once if it took 10 seconds or more.
+- [ ] Let an agent ask something: the pill turns orange, swells once and stays past 15 seconds, and no "needs you" notice shows beside it. Answer it: it goes back to working.
+- [ ] Point at the pill: the list opens under it, the time counts, and moving into the list keeps it open. Click a session in Windows Terminal, VS Code, Cursor and T3 Code: its window comes to the front, also from minimized. Dismiss a waiting one: it stays away until it asks again.
+- [ ] With lyrics or a long notice in the capsule, and with a message bubble beside it: nothing is cut off at the window's edge. Try Notch style and 125% interface size.
+- [ ] Settings > AI Usage: Off, Dot only and Agents bubble switch at once. With the desktop companion on, turn on its bubble, drag the companion, and click the bubble: the AI usage card opens.
+
 **Alt+Tab while gaming (0.34.3)**
 
 - [ ] Play for over a minute, Alt+Tab out for ten seconds and go back: no summary, and the FPS readout returns. Close the game: one summary with the whole session, and one new row in the history.

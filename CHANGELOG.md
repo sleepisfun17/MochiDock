@@ -4,6 +4,11 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Agents bubble.** While Claude Code, Codex, Antigravity or Cursor works, a small pill beside the capsule says so ("Claude · working", "2 working"). When one needs you it turns orange and stays until you answer or dismiss it, instead of leaving after 15 seconds. Point at it, or click it, for a list of the sessions with their project, state and time; click a session to bring its window to the front. The AI usage tab lists them at its top too.
+- **Agent indicator style** (Settings > AI Usage): Off, Dot only (as before) or Agents bubble (the default). The bubble can also show above the desktop companion (off by default).
+
 ## [0.34.3] - 2026-12-27
 
 ### Fixed

@@ -103,6 +103,10 @@ public class AppSettings
 
     // AI Usage Preferences
     public bool EnableAiUsageAlerts { get; set; } = false;
+    /// <summary>How the capsule shows running AI agents: Off, Dot or Bubble (<see cref="MochiDock.Core.AgentIndicatorStyle"/>).</summary>
+    public string AgentIndicatorStyle { get; set; } = "Bubble";
+    /// <summary>Also show the Agents Bubble at the desktop companion.</summary>
+    public bool AgentsBubbleOnCompanion { get; set; } = false;
     public List<string> HiddenAiProviders { get; set; } = new();
 
     // Script / Teleprompter Preferences
@@ -521,6 +525,7 @@ public class AppSettings
     public void Normalize()
     {
         DownloadDirectory ??= "";
+        AgentIndicatorStyle = MochiDock.Core.AgentsBubble.ParseStyle(AgentIndicatorStyle).ToString();
         PowerComponents ??= new();
         PowerComponents.RemoveAll(p => p is null);
         HiddenDeviceBatteryKeys ??= new();

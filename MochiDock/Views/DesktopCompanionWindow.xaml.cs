@@ -85,6 +85,8 @@ public partial class DesktopCompanionWindow : Window
     private double _bubbleLeftPx;               // bubble body's left edge, screen pixels
     private MonitorRect? _bubbleWorkArea;
     private long _speechAnimGen;
+    // The Agents Bubble in the speech bubble; it has no end of its own, and gives way to anything Mochi says.
+    private AgentsBubbleState _agentsShown = AgentsBubbleState.Idle;
 
     public DesktopCompanionWindow(MainViewModel viewModel, Action openDockAction)
     {
@@ -97,14 +99,16 @@ public partial class DesktopCompanionWindow : Window
         CompanionMascot.SetBinding(MascotControl.MoodProperty,
             new System.Windows.Data.Binding(nameof(MainViewModel.MascotMood)) { Source = _viewModel });
 
-        _speechTimer.Tick += (_, _) => HideSpeech();
+        _speechTimer.Tick += (_, _) => { HideSpeech(); ShowAgentsBubble(); };
         SpeechPopup.CustomPopupPlacementCallback = PlaceSpeechBubble;
         _viewModel.CompanionSpeechRequested += OnSpeechRequested;
+        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         Closed += (_, _) =>
         {
             _closed = true;
             _speechTimer.Stop();
             _viewModel.CompanionSpeechRequested -= OnSpeechRequested;
+            _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
         };
 
         ApplySettings();
@@ -145,6 +149,7 @@ public partial class DesktopCompanionWindow : Window
             UpdateLayout();
             ApplySavedOrDefaultPosition();
         }
+        ShowAgentsBubble();
     }
 
     public void ApplyTheme(string theme)
@@ -182,6 +187,7 @@ public partial class DesktopCompanionWindow : Window
         {
             Show();
             ApplySavedOrDefaultPosition();
+            ShowAgentsBubble();
         }
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -229,8 +235,45 @@ public partial class DesktopCompanionWindow : Window
         string clean = CompanionSpeech.Truncate(text);
         if (string.IsNullOrEmpty(clean)) return;
 
+        _agentsShown = AgentsBubbleState.Idle;
         _speechOpensDock = opensDock;
-        SpeechText.Text = clean;
+        ShowBubble(clean, []);
+        _speechTimer.Stop();
+        _speechTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(durationMs, 1500, 15000));
+        _speechTimer.Start();
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.IsAgentsBubbleVisible)) ShowAgentsBubble();
+    }
+
+    /// <summary>Shows, updates or ends the Agents Bubble, unless Mochi is just saying something: then it comes after that.</summary>
+    private void ShowAgentsBubble()
+    {
+        if (_closed || _speechTimer.IsEnabled) return;
+        bool shown = _agentsShown.Mode != AgentsBubbleMode.Idle;
+        if (!_viewModel.IsAgentsBubbleOnCompanionVisible)
+        {
+            if (shown) HideSpeech();
+            return;
+        }
+        if (!_policyVisible || !IsVisible || _dragging) return;
+        var state = _viewModel.AgentsBubbleState;
+        if (shown && state.Label == _agentsShown.Label && state.ProviderIds.SequenceEqual(_agentsShown.ProviderIds)) return;
+        bool pop = !shown || AgentsBubble.ShouldPop(_agentsShown, state);
+        _agentsShown = state;
+        _speechOpensDock = false;
+        ShowBubble(state.Label, state.ProviderIds, state, pop);
+    }
+
+    private void ShowBubble(string text, IReadOnlyList<string> providers, AgentsBubbleState? agents = null, bool popIn = true)
+    {
+        SpeechText.Text = text;
+        SpeechIcons.ProviderIds = providers;
+        SpeechIcons.Visibility = providers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SpeechIcons.IsPulsing = agents?.Mode == AgentsBubbleMode.Working;
+        BubbleShape.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, agents?.Tone == NoticeTone.Attention ? "IslandWarningBrush" : "IslandSubCardBorderBrush");
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         _bubbleWorkArea = hwnd != IntPtr.Zero ? MultiMonitorHelper.FromHandle(hwnd)?.WorkingArea : null;
@@ -262,13 +305,10 @@ public partial class DesktopCompanionWindow : Window
             SpeechPopup.HorizontalOffset += 0.01;
             SpeechPopup.HorizontalOffset = 0;
         }
-        PlayBubblePopIn();
+        if (popIn) PlayBubblePopIn();
 
         SpeechPopup.IsOpen = true;
         RaiseSpeechBubble();
-        _speechTimer.Stop();
-        _speechTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(durationMs, 1500, 15000));
-        _speechTimer.Start();
     }
 
     /// <summary>Lays the bubble out over the mascot (clamped to the monitor work area) and rebuilds its outline.</summary>
@@ -352,6 +392,12 @@ public partial class DesktopCompanionWindow : Window
     {
         SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, flags);
         RaiseSpeechBubble();
+        // The Agents Bubble stays, so it has to move along.
+        if ((flags & SWP_NOMOVE) == 0 && !_dragging && !_speechTimer.IsEnabled && _agentsShown.Mode != AgentsBubbleMode.Idle)
+        {
+            _agentsShown = AgentsBubbleState.Idle;
+            ShowAgentsBubble();
+        }
     }
 
     private void RaiseSpeechBubble()
@@ -365,6 +411,7 @@ public partial class DesktopCompanionWindow : Window
     {
         _speechTimer.Stop();
         _speechOpensDock = false;
+        _agentsShown = AgentsBubbleState.Idle;
         if (!SpeechPopup.IsOpen) return;
         long gen = ++_speechAnimGen;
         if (!MotionTokens.AnimationsEnabled)
@@ -498,6 +545,7 @@ public partial class DesktopCompanionWindow : Window
                     x.CompanionTop = cy;
                 }, SettingsApply.None);
             }
+            ShowAgentsBubble();
         }
         else
         {
@@ -509,9 +557,11 @@ public partial class DesktopCompanionWindow : Window
 
     private void MascotHost_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        bool interrupted = _dragging;   // a normal end of a drag clears it first
         _pointerDown = false;
         _dragging = false;
         CompanionMascot.SetDragTilt(0);
+        if (interrupted) ShowAgentsBubble();
     }
 
     private void PetCompanion()
@@ -528,11 +578,17 @@ public partial class DesktopCompanionWindow : Window
 
     private void SpeechBubble_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        e.Handled = true;
+        if (_agentsShown.Mode != AgentsBubbleMode.Idle)
+        {
+            _viewModel.ShowAiUsage(rememberSelection: false);   // its card starts with the live sessions
+            return;
+        }
         bool openDock = _speechOpensDock;
         HideSpeech();
+        ShowAgentsBubble();
         if (openDock)
             _openDockAction();
-        e.Handled = true;
     }
 
     private void MascotHost_MouseRightButtonUp(object sender, MouseButtonEventArgs e)

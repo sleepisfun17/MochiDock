@@ -2,6 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:MochiDock.Controls"
+    xmlns:views="clr-namespace:MochiDock.Views"
     FontFamily="{DynamicResource IslandUiFont}">
     <UserControl.Resources>
         <!-- A line of text that acts as a button ("▸ Usage history", "7d"). -->
@@ -60,14 +61,20 @@
 
         <!-- Provider cards in two columns. Each card keeps its own height and goes into the shorter column (no stretched cards). -->
         <ScrollViewer Grid.Row="1" Style="{DynamicResource ModernCardScrollViewer}">
-            <Grid x:Name="ProvidersPanel" SizeChanged="Content_SizeChanged">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel x:Name="ProvidersLeft" Grid.Column="0" VerticalAlignment="Top"/>
-                <StackPanel x:Name="ProvidersRight" Grid.Column="1" VerticalAlignment="Top"/>
-            </Grid>
+            <StackPanel>
+                <!-- The panel around the list shrinks to nothing when the list hides itself. -->
+                <StackPanel x:Name="LivePanel" SizeChanged="Content_SizeChanged">
+                    <views:AgentSessionsView Margin="0,0,8,8"/>
+                </StackPanel>
+                <Grid x:Name="ProvidersPanel" SizeChanged="Content_SizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="ProvidersLeft" Grid.Column="0" VerticalAlignment="Top"/>
+                    <StackPanel x:Name="ProvidersRight" Grid.Column="1" VerticalAlignment="Top"/>
+                </Grid>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

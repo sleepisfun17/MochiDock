@@ -337,6 +337,7 @@ public partial class MainWindow
             return;
         }
 
+        UpdateAgentsBubble();   // it gets what the capsule leaves
         double curWidth = CompactPillBorder.ActualWidth > 0 ? CompactPillBorder.ActualWidth : 44;
         double curHeight = CompactPillBorder.ActualHeight > 0 ? CompactPillBorder.ActualHeight : 36;
         bool widthChanged = Math.Abs(curWidth - targetWidth) >= 0.5;

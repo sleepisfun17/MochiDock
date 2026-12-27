@@ -68,7 +68,11 @@
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         SizeChanged="SpeechContent_SizeChanged">
+                    <DockPanel>
+                    <controls:AgentIconStack x:Name="SpeechIcons" DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                             Surface="{DynamicResource IslandSurfaceBrush}" Ink="{DynamicResource IslandInkBrush}" />
                     <TextBlock x:Name="SpeechText"
+                               VerticalAlignment="Center"
                                FontSize="{StaticResource IslandBodyFontSize}"
                                FontWeight="{DynamicResource IslandBodyWeight}"
                                Foreground="{DynamicResource IslandInkBrush}"
@@ -76,6 +80,7 @@
                                TextAlignment="Center"
                                UseLayoutRounding="True"
                                SnapsToDevicePixels="True" />
+                    </DockPanel>
                 </Border>
             </Grid>
         </Popup>

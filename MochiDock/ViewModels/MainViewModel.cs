@@ -706,8 +706,10 @@ public partial class MainViewModel : INotifyPropertyChanged
 
     private readonly Services.AiAgentActivityService _aiAgentActivityService = new();
     public Services.AiAgentActivityService AiAgentActivityService => _aiAgentActivityService;
-    public bool IsAiAgentWorking { get; private set; }
-    public bool IsAiAgentWaiting { get; private set; }
+    /// <summary>For the dot in the capsule, so false while another indicator style is chosen.</summary>
+    public bool IsAiAgentWorking => _anyAgentWorking && AgentIndicatorStyle == MochiDock.Core.AgentIndicatorStyle.Dot;
+    public bool IsAiAgentWaiting => _anyAgentWaiting && AgentIndicatorStyle == MochiDock.Core.AgentIndicatorStyle.Dot;
+    private bool _anyAgentWorking, _anyAgentWaiting;
     public string AiAgentStatusText { get; private set; } = "";
 
     private void OnAiAgentSessionsChanged(IReadOnlyList<MochiDock.Core.AiAgentSession> sessions)
@@ -716,15 +718,14 @@ public partial class MainViewModel : INotifyPropertyChanged
         if (dispatcher == null) return;
         dispatcher.BeginInvoke(() =>
         {
-            IsAiAgentWaiting = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput);
-            IsAiAgentWorking = sessions.Any(s => s.IsWorking);
+            _anyAgentWaiting = sessions.Any(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput);
+            _anyAgentWorking = sessions.Any(s => s.IsWorking);
             var primary = sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.WaitingForInput)
                 ?? sessions.FirstOrDefault(s => s.State == MochiDock.Core.AiAgentState.Working)
                 ?? sessions.FirstOrDefault(s => s.IsWorking);
             AiAgentStatusText = primary is null ? "" : $"{primary.ProviderName}: {primary.Detail}";
-            OnPropertyChanged(nameof(IsAiAgentWorking));
-            OnPropertyChanged(nameof(IsAiAgentWaiting));
             OnPropertyChanged(nameof(AiAgentStatusText));
+            ShowAgentSessions(sessions);
             DropAnsweredAgentNotice(sessions);
         });
     }
@@ -759,6 +760,13 @@ public partial class MainViewModel : INotifyPropertyChanged
     // Agents that end while the notice about others is still there join it: "2 agents finished".
     private void ShowAgentNews(IReadOnlyList<MochiDock.Core.AiAgentTransition> transitions)
     {
+        if (IsAgentsBubbleVisible)
+        {
+            // The bubble keeps saying who needs the user. The desktop companion still says it once, unless it shows the bubble too.
+            var asks = transitions.Where(t => t.Kind == MochiDock.Core.AiAgentTransitionKind.NeedsInput).ToList();
+            if (!IsAgentsBubbleOnCompanionVisible && MochiDock.Core.AiAgentNotices.Build(asks) is { } ask) RaiseCompanionSpeech(ask.Title, 6000);
+            transitions = MochiDock.Core.AgentsBubble.NotToldByBubble(transitions, bubbleVisible: true);
+        }
         var news = (IsHardwareNoticeVisible ? _agentNews : []).Concat(transitions.Where(MochiDock.Core.AiAgentNotices.IsWorthTelling)).ToList();
         if (!transitions.Any(MochiDock.Core.AiAgentNotices.IsWorthTelling) || MochiDock.Core.AiAgentNotices.Build(news) is not { } notice) return;
         ShowTwoLineNotice(CapsuleNoticeKind.AiUsage, notice.Title, notice.Detail, notice.Seconds, notice.Tone, provider: notice.ProviderId);

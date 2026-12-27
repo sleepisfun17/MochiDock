@@ -29,8 +29,10 @@ public sealed record AiAgentSession(
     AiAgentState State,
     DateTimeOffset SinceUtc)
 {
-    /// <summary>The chat title. Shown only on hover: it can tell others what is being worked on.</summary>
+    /// <summary>The chat title. Shown only on hover and in the opened session list: it can tell others what is being worked on.</summary>
     public string Title { get; init; } = "";
+    /// <summary>The process it runs in, when the tool says so.</summary>
+    public int? ProcessId { get; init; }
 
     public bool IsWorking => State is AiAgentState.Working or AiAgentState.Background;
     public bool IsActive => IsWorking || State == AiAgentState.WaitingForInput;

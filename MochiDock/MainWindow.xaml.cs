@@ -122,6 +122,7 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.Updates.PropertyChanged += Updates_PropertyChanged;
         _viewModel.SettingsChanged += OnSettingsChanged;
+        SetUpAgentsBubble();
         _viewModel.ResolutionPresetRequested += ApplyResolutionPreset;
         _viewModel.ResolutionTargetsProvider = GetResolutionTargets;
         _viewModel.GameProfileResolutionRequested += ApplyGameProfileResolution;
@@ -743,6 +744,8 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName is nameof(MainViewModel.IsAiAgentWorking) or nameof(MainViewModel.IsAiAgentWaiting) or nameof(MainViewModel.IsMicMutedIconVisible))
             UpdateCompactPillWidth();
+        if (e.PropertyName is nameof(MainViewModel.IsAgentsBubbleVisible) or nameof(MainViewModel.HasCompanionBubble))
+            UpdateAgentsBubble();
         if (e.PropertyName == nameof(MainViewModel.HeaderTabOrder))
             ApplyHeaderTabOrder();
         if (e.PropertyName == nameof(MainViewModel.CapsuleTheme))
@@ -765,7 +768,7 @@ public partial class MainWindow : Window
         }
         if (e.PropertyName == nameof(MainViewModel.IsExpanded))
         {
-            if (_viewModel.IsExpanded) PolicyTick(this, EventArgs.Empty);
+            if (_viewModel.IsExpanded) { CloseAgentsPopover(); PolicyTick(this, EventArgs.Empty); }
             if (!_viewModel.IsExpanded) { CardTransitions.Settle(); HeaderPillOverlay.Cancel(); }
             ApplyExpandState(_viewModel.IsExpanded);
             if (_viewModel.IsExpanded)
@@ -1362,6 +1365,7 @@ public partial class MainWindow : Window
         CapsuleVolumeOverlay.Visibility = Visibility.Collapsed;
         CapsulePowerOverlay.Visibility = Visibility.Collapsed;
         CapsuleResolutionOverlay.Visibility = Visibility.Visible;
+        UpdateAgentsBubble();
         PolicyTick(this, EventArgs.Empty);
 
         _resolutionNoticeTimer?.Stop();
@@ -1961,7 +1965,7 @@ public partial class MainWindow : Window
             }
         }
 
-        bool overDock = IsVisible && !_policyHidden && (CompactContainer.IsMouseOver || ExpandedBorder.IsMouseOver);
+        bool overDock = IsVisible && !_policyHidden && (CompactContainer.IsMouseOver || ExpandedBorder.IsMouseOver || AgentsPopover.IsMouseOver);
         if (inZone || overDock || _viewModel.IsExpanded)
         {
             _topEdgePeekGraceUntilUtc = DateTime.UtcNow.AddMilliseconds(400);
@@ -2006,6 +2010,7 @@ public partial class MainWindow : Window
             if (!_policyHidden || (instant && IsVisible))
             {
                 _policyHidden = true;
+                CloseAgentsPopover();
                 _viewModel.SetHardwarePresentationSuppressed(true);
                 int animId = ++_visibilityAnimId;
                 if (instant || !MochiDock.Controls.MotionTokens.AnimationsEnabled)

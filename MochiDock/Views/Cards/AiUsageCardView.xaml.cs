@@ -33,7 +33,7 @@ public partial class AiUsageCardView : System.Windows.Controls.UserControl
     // The grid sits in a vertical ScrollViewer, so its height is always the full height of its rows.
     private void Content_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double height = HeaderGrid.ActualHeight + HeaderGrid.Margin.Top + HeaderGrid.Margin.Bottom + ProvidersPanel.ActualHeight;
+        double height = HeaderGrid.ActualHeight + HeaderGrid.Margin.Top + HeaderGrid.Margin.Bottom + LivePanel.ActualHeight + ProvidersPanel.ActualHeight;
         if (ProvidersPanel.ActualHeight <= 0 || Math.Abs(height - PreferredHeight) < 1) return;
         PreferredHeight = height;
         PreferredHeightChanged?.Invoke();

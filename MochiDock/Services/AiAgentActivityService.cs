@@ -555,7 +555,7 @@ public sealed class AiAgentActivityService : IDisposable
                 project.Length > 0 ? project : AiProjectAttribution.ShortProjectName(info.Directory?.Name),
                 state == AiAgentState.Failed && transcript.HitUsageLimit ? "usage limit reached" : DetailOf(state),
                 state,
-                transcript.TurnStartedAt ?? (live.Status == ClaudeSessionStatus.Busy ? live.Since : null) ?? log.FirstSeen) { Title = transcript.Title ?? "" });
+                transcript.TurnStartedAt ?? (live.Status == ClaudeSessionStatus.Busy ? live.Since : null) ?? log.FirstSeen) { Title = transcript.Title ?? "", ProcessId = live.ProcessId });
         }
 
         foreach (var path in _claudeLogs.Keys.Where(p => !_claudeCandidates.ContainsKey(p)).ToList())
@@ -578,9 +578,9 @@ public sealed class AiAgentActivityService : IDisposable
     }
 
     // What every running Claude Code says about itself. One that crashed leaves its file behind, so the process must still exist.
-    private Dictionary<string, (ClaudeSessionStatus Status, DateTimeOffset? Since, string? Folder)> ReadClaudeStatuses()
+    private Dictionary<string, (ClaudeSessionStatus Status, DateTimeOffset? Since, string? Folder, int? ProcessId)> ReadClaudeStatuses()
     {
-        var result = new Dictionary<string, (ClaudeSessionStatus, DateTimeOffset?, string?)>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, (ClaudeSessionStatus, DateTimeOffset?, string?, int?)>(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (!Directory.Exists(_claudeSessionsDir)) return result;
@@ -598,7 +598,7 @@ public sealed class AiAgentActivityService : IDisposable
                     var status = ClaudeTranscript.ParseStatus(root.TryGetProperty("status", out var s) ? s.GetString() : null);
                     var since = root.TryGetProperty("statusUpdatedAt", out var at) && at.TryGetInt64(out long ms) && ms is > 0 and < 253402300800000
                         ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : (DateTimeOffset?)null;
-                    result[id] = (status, since, root.TryGetProperty("cwd", out var cwd) ? cwd.GetString() : null);
+                    result[id] = (status, since, root.TryGetProperty("cwd", out var cwd) ? cwd.GetString() : null, process);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { }
             }
