@@ -7,6 +7,9 @@
     <!-- Left: a grid of toggle tiles (built in code, one per switch: icon and switch on top, name and state below) and the output volume row.
          Right: the displays list, which gets the rest of the width and scrolls past four displays.
          Drawn from services the code-behind owns while the card is open. -->
+    <DockPanel>
+    <!-- Desk scenes. Takes no space until one is turned on (Settings > Scenes); the dock is then taller by its height. -->
+    <controls:SceneChips x:Name="Scenes" DockPanel.Dock="Top" Margin="2,0,0,6"/>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="310"/>
@@ -60,4 +63,5 @@
             </Grid>
         </Border>
 </Grid>
+    </DockPanel>
 </UserControl>

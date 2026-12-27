@@ -8,6 +8,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 - **Agents bubble.** While Claude Code, Codex, Antigravity or Cursor works, a small pill beside the capsule says so ("Claude · working", "2 working"). When one needs you it turns orange and stays until you answer or dismiss it, instead of leaving after 15 seconds. Point at it, or click it, for a list of the sessions with their project, state and time; click a session to bring its window to the front. The AI usage tab lists them at its top too.
 - **Agent indicator style** (Settings > AI Usage): Off, Dot only (as before) or Agents bubble (the default). The bubble can also show above the desktop companion (off by default).
+- **Scenes.** Switch the audio output, volume, brightness preset, quiet mode, theme, mascot and focus timer, and open links or programs, all in one step. Coding, Gaming, Study and StandBy are ready to change in Settings > Scenes, and stay off until you tick them. Use a scene from its chip in Controls or Quick settings, with its own shortcut, or by typing its name in the command box. When something is not connected, the rest still happens.
 
 ## [0.34.3] - 2026-12-27
 

@@ -122,7 +122,7 @@ public partial class QuickControlsCardView : UserControl
         _audio = (DataContext as MainViewModel)?.AudioService;
         if (_audio != null) _audio.MasterVolumeChanged += OnVolumeChanged;
         _model = DataContext as MainViewModel;
-        if (_model != null) { _model.MicMuteChanged += OnMicMuteChanged; _model.SleepTimersChanged += ShowSleepTimers; }
+        if (_model != null) { _model.MicMuteChanged += OnMicMuteChanged; _model.SleepTimersChanged += ShowSleepTimers; _model.Scenes.Applied += OnSceneApplied; }
         VolumeSlider.IsEnabled = MuteButton.IsEnabled = _audio != null;
         // Here, not in the constructor, for the dock's menu styles.
         SetLengths(Awake, SleepTimers.AwakeChoices, length => _model?.KeepAwake(length));
@@ -147,7 +147,7 @@ public partial class QuickControlsCardView : UserControl
         _service = null;
         if (_audio != null) _audio.MasterVolumeChanged -= OnVolumeChanged;
         _audio = null;
-        if (_model != null) { _model.MicMuteChanged -= OnMicMuteChanged; _model.SleepTimersChanged -= ShowSleepTimers; }
+        if (_model != null) { _model.MicMuteChanged -= OnMicMuteChanged; _model.SleepTimersChanged -= ShowSleepTimers; _model.Scenes.Applied -= OnSceneApplied; }
         _model = null;
         // The monitor handles close after any write still running (Scan, Set and Dispose share one lock).
         var monitors = _monitors;
@@ -182,6 +182,9 @@ public partial class QuickControlsCardView : UserControl
     }
 
     private void OnMicMuteChanged() => _ = RefreshTogglesAsync();
+
+    // A scene can have set the displays without this card.
+    private void OnSceneApplied(DeskSceneResult _) => UiAsync.Fire(RefreshLevelsAsync, "QuickControls");
 
     private async Task RefreshTogglesAsync()
     {
@@ -494,7 +497,7 @@ public partial class QuickControlsCardView : UserControl
             {
                 var list = new List<DisplayControlInfo>();
                 if (QuickControlsService.ReadBrightness() is { } builtIn)
-                    list.Add(new DisplayControlInfo(DisplayControlInfo.BuiltInId, "Built-in display", true, builtIn, null));
+                    list.Add(new DisplayControlInfo(DisplayControlInfo.BuiltInId, BrightnessPresetWriter.BuiltInName, true, builtIn, null));
                 list.AddRange(monitors.Scan());
                 return list;
             }, cts.Token);

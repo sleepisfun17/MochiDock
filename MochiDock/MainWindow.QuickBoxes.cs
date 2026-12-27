@@ -28,7 +28,7 @@ public partial class MainWindow
     private void OpenCommandBox()
     {
         if (!CanOpenQuickBox()) return;
-        var box = NewQuickBox("Command box", "Timer, task, amount, calculation, tab, game or setting");
+        var box = NewQuickBox("Command box", "Timer, task, amount, calculation, scene, tab, game or setting");
         void Read(string text)
         {
             var reading = _viewModel.ReadCommand(text);
@@ -38,7 +38,7 @@ public partial class MainWindow
         box.Take = row =>
         {
             var option = (CommandOption)row.Item;
-            box.GiveKeyboardBack = option.Kind is not (CommandKind.OpenPage or CommandKind.OpenTab or CommandKind.StartGame);
+            box.GiveKeyboardBack = option.Kind is not (CommandKind.OpenPage or CommandKind.OpenTab or CommandKind.StartGame) && !SceneOpensApps(option);
             switch (option.Kind)
             {
                 case CommandKind.Microphone: ToggleMicrophone(); return null;

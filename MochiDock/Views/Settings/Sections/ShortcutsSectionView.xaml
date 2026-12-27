@@ -9,7 +9,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Command box" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow x:Name="QuickAddRow" Label="Command box shortcut" Description="Opens a small box over any app. Type a timer (tea 4 min), a task (Dentist tomorrow 10:00), an amount (5000 yen), a calculation (125000 * 11%), a unit (5 miles in km), a question (days until 8 Feb, time in Tokyo), an action (mute mic, snooze 1 hour) or the name of a tab, game or setting, and press Enter. Does nothing while a game runs. Default Ctrl+Alt+T.">
+                <s:SettingRow x:Name="QuickAddRow" Label="Command box shortcut" Description="Opens a small box over any app. Type a timer (tea 4 min), a task (Dentist tomorrow 10:00), an amount (5000 yen), a calculation (125000 * 11%), a unit (5 miles in km), a question (days until 8 Feb, time in Tokyo), an action (mute mic, snooze 1 hour), a scene (scene coding) or the name of a tab, game or setting, and press Enter. Does nothing while a game runs. Default Ctrl+Alt+T.">
                     <StackPanel Orientation="Horizontal">
                         <CheckBox x:Name="QuickAddCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Command box shortcut on"/>
                         <TextBox x:Name="QuickAddBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="QuickAddBox_PreviewKeyDown" AutomationProperties.Name="Command box shortcut keys"/>

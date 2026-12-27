@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MochiDock.Core;
 
-public enum CommandKind { Calculate, Convert, Answer, Timer, Task, OpenPage, OpenTab, StartGame, Microphone, Snooze, KeepAwake, MusicOff, CopyPinned }
+public enum CommandKind { Calculate, Convert, Answer, Timer, Task, OpenPage, OpenTab, StartGame, Microphone, Snooze, KeepAwake, MusicOff, CopyPinned, Scene }
 
 /// <summary>One thing Enter can do with the text. <paramref name="Value"/> is the text to copy, the Settings page to open, or the typed text.</summary>
 /// <param name="When">A task's day, time and repeat, when the text names them.</param>
@@ -20,6 +20,8 @@ public sealed record CommandContext(DateTime Now, bool Tasks, bool Timers, bool 
     public IReadOnlyList<(string Id, string Name)> Games { get; init; } = [];
     /// <summary>The pinned clipboard items that have a name.</summary>
     public IReadOnlyList<(string Id, string Name)> Pinned { get; init; } = [];
+    /// <summary>The desk scenes that are turned on.</summary>
+    public IReadOnlyList<(string Id, string Name)> Scenes { get; init; } = [];
     /// <summary>Null while it is not known.</summary>
     public bool? MicrophoneMuted { get; init; }
     /// <summary>When the notifications' snooze ends, while there is one.</summary>
@@ -31,7 +33,7 @@ public sealed record CommandContext(DateTime Now, bool Tasks, bool Timers, bool 
 
 /// <summary>
 /// The command box: one line of text that is a calculation, an amount of money or of some unit, a question about a day or a city's time,
-/// a timer, a task, an action (microphone, snooze, keep awake, music off, a game) or the name of a pinned text, a tab or a Settings page. It only decides what the text means;
+/// a timer, a task, a desk scene, an action (microphone, snooze, keep awake, music off, a game) or the name of a pinned text, a tab or a Settings page. It only decides what the text means;
 /// the timer, task, converter and Settings search rules are the ones their own pages use.
 /// </summary>
 public static partial class CommandInput
@@ -52,6 +54,9 @@ public static partial class CommandInput
     [GeneratedRegex(@"^(?:snooze(?:\s+notifications?)?(?:\s+(?:for\s+)?(?<rest>\S.*))?|(?<end>unsnooze|resume(?:\s+notifications?)?))$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Snooze();
 
+    [GeneratedRegex(@"^scenes?(?:\s+(?<name>\S.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SceneWord();
+
     public static CommandReading Read(string? text, CommandContext context)
     {
         string input = (text ?? "").Trim();
@@ -60,6 +65,24 @@ public static partial class CommandInput
         // A name the user gave to a pinned text wins over what else it could mean.
         if (context.Pinned.Where(p => p.Name.Equals(input, StringComparison.OrdinalIgnoreCase)).Take(1).ToList() is [var named])
             return new([PinnedOption(named)], "");
+
+        // "scene coding", or a scene's whole name. Text after "scene" that fits none is read like any other text.
+        if (SceneWord().Match(input) is { Success: true } scene && Scenes(scene.Groups["name"].Value, context.Scenes) is { Count: > 0 } scenes)
+        {
+            string typed = scene.Groups["name"].Value;
+            var found = scenes.Select(SceneOption).ToList();
+            // "scene partner lines" can still be a task, unless it names a scene in full.
+            if (typed.Length > 0 && context.Tasks && !scenes[0].Name.Equals(typed, StringComparison.OrdinalIgnoreCase))
+                found = [.. found.Take(MaxOptions - 1), TaskOption(input, context.Now)];
+            return new(found.Take(MaxOptions).ToList(), "");
+        }
+        if (context.Scenes.Where(s => s.Name.Equals(input, StringComparison.OrdinalIgnoreCase)).Take(1).ToList() is [var whole])
+        {
+            // A tab, game or page can have the same name: "gaming" is also a Settings page.
+            CommandOption[] same = [SceneOption(whole),
+                .. Named(input, context.Games, "play ").Select(GameOption), .. Named(input, context.Tabs, "open ").Select(TabOption), .. Pages(input).Select(PageOption)];
+            return new(same.Take(MaxOptions).ToList(), "");
+        }
 
         // Before money: "5 pounds in kg" names two weights.
         var unit = UnitConverter.Convert(input);
@@ -99,13 +122,14 @@ public static partial class CommandInput
         if (!dated && timer is null)
         {
             options.AddRange(Named(input, context.Pinned, "copy ").Select(PinnedOption));
-            options.AddRange(Named(input, context.Games, "play ").Select(g => new CommandOption(CommandKind.StartGame, g.Name, "Start game", g.Id)));
-            options.AddRange(Named(input, context.Tabs, "open ").Select(t => new CommandOption(CommandKind.OpenTab, t.Name, "Open tab", t.Id)));
+            options.AddRange(Named(input, context.Scenes, "scene ").Select(SceneOption));
+            options.AddRange(Named(input, context.Games, "play ").Select(GameOption));
+            options.AddRange(Named(input, context.Tabs, "open ").Select(TabOption));
         }
 
         // A page is what a word or two means only when they name one; a day or a time makes it a task.
-        if (timer is null && !dated && options.All(o => o.Kind is CommandKind.CopyPinned or CommandKind.StartGame or CommandKind.OpenTab))
-            options.AddRange(Pages(input).Select(p => new CommandOption(CommandKind.OpenPage, p.Title, "Open settings", p.Id)));
+        if (timer is null && !dated && options.All(o => o.Kind is CommandKind.CopyPinned or CommandKind.Scene or CommandKind.StartGame or CommandKind.OpenTab))
+            options.AddRange(Pages(input).Select(PageOption));
         foreach (var option in taskFirst ? new[] { task, timer } : new[] { timer, task })
             if (option is not null && (option.Kind == CommandKind.Timer ? context.Timers : context.Tasks)) options.Add(option);
 
@@ -114,6 +138,21 @@ public static partial class CommandInput
             : task is not null ? "Turn on the Today tab to add tasks"
             : "Keep typing, such as " + Examples;
         return new(options.Take(MaxOptions).ToList(), hint);
+    }
+
+    private static CommandOption GameOption((string Id, string Name) game) => new(CommandKind.StartGame, game.Name, "Start game", game.Id);
+    private static CommandOption TabOption((string Id, string Name) tab) => new(CommandKind.OpenTab, tab.Name, "Open tab", tab.Id);
+    private static CommandOption PageOption(SettingsSection page) => new(CommandKind.OpenPage, page.Title, "Open settings", page.Id);
+    private static CommandOption SceneOption((string Id, string Name) scene) => new(CommandKind.Scene, scene.Name, "Switch scene", scene.Id);
+
+    // All of them after "scene" alone. Otherwise the ones whose name starts with the text, then the ones with words that do; the whole name first.
+    private static List<(string Id, string Name)> Scenes(string typed, IReadOnlyList<(string Id, string Name)> all)
+    {
+        if (typed.Length == 0) return all.ToList();
+        string[] words = Words(typed);
+        return all.Where(s => s.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase)
+                || words.Length > 0 && words.All(w => Words(s.Name).Any(n => n.StartsWith(w, StringComparison.OrdinalIgnoreCase))))
+            .OrderBy(s => s.Name.Equals(typed, StringComparison.OrdinalIgnoreCase) ? 0 : s.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase) ? 1 : 2).ToList();
     }
 
     private static CommandOption PinnedOption((string Id, string Name) pinned) => new(CommandKind.CopyPinned, pinned.Name, "Copy pinned text", pinned.Id);

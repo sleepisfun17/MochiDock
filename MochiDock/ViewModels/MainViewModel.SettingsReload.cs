@@ -111,6 +111,7 @@ public partial class MainViewModel
     {
         ApplyDateFormat();
         ShowMyDays();
+        _scenes?.OnScenesChanged();
         OnPropertyChanged(nameof(Settings));
         // OnboardingDismissed comes from the imported file: the welcome banner and the dock height read it.
         OnPropertyChanged(nameof(IsFirstRunWelcomeVisible));Updates.OnWelcomeVisibilityChanged();
