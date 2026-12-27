@@ -146,7 +146,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
-3. Commit, tag `v<version>` (for example `v0.34.2`) and push `main` and the tag.
+3. Commit, tag `v<version>` (for example `v0.34.3`) and push `main` and the tag.
 4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist
@@ -165,7 +165,7 @@ Record date, build/commit, Windows version, monitor layout/DPI, hardware, prereq
 | Meeting countdown | From 5 minutes before a calendar meeting until it starts the capsule shows `Title · in N min` (behind media and notifications); clicking opens Today |
 | Join from a meeting reminder | With event reminders enabled, click Join on the timed notice in Default and Matcha. The exact meeting link opens with normal rights and the dock stays collapsed. Clicking the notice text opens Today. Tasks and events without an allowed link have only the text action. See [roadmap check 9](ROADMAP.md#waiting-for-a-person-runtime-checks) for the grouped, expiry and gaming cases. |
 | Health page | Settings > Health shows each integration's real state; Fix/Open buttons go to the right section; Copy diagnostics pastes a report with no keys or tokens |
-| Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, end-of-session summary |
+| Gaming transitions | Dock applies `EffectiveGamingTopOffset` in floating mode (zero offset in notch mode), click-through, a session summary when the game is closed (Alt+Tab only pauses the session) |
 | Lock and display wake | Summary correct; no replayed stale actions or sounds |
 | Monitors | Mixed DPI, negative coordinates, removal and reconnection keep the dock reachable |
 | Themes and cards | All cards readable in Default, Hojicha, Kuro Night and Matcha at 100/125/150%; in Kuro Night the capsule, the gaming capsule and the card header show Kuro with ears and a tail on the left (Shiro the same, in white; pick each in the quick settings Mascot row or Settings > Mascot with each theme, test the 4 badge styles in the live preview, and check Auto follows the theme; the headset matches each mascot, with red lights on the cups for gaming and a microphone in a meeting) (it sways now and then, never while he sleeps or the dock is hidden), petting him crackles and flicks the tail, the Stats Battery page gives the electric face and FX/Weather the spin |

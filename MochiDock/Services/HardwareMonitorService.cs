@@ -730,28 +730,112 @@ public sealed class HardwareMonitorService : IDisposable
     public MochiDock.Core.TaskbarNetworkUnit NetworkUnit { get; set; } = MochiDock.Core.TaskbarNetworkUnit.Bytes;
     private readonly object _captureGate = new();
     private MochiDock.Core.GameSessionHardware _sessionHardware = new();
-    /// <summary>Raised when a capture ends with usable statistics; the view model stores and shows the session.</summary>
-    public event Action<MochiDock.Core.GameSessionRecord>? GameSessionEnded;
-    public MochiDock.Core.GameSessionRecord? SetGameCapture(bool active, bool raiseEvent = true)
+    private MochiDock.Core.GameSessionRecorder _sessionRecorder = new();
+    private MochiDock.Core.GameCaptureState _captureState;
+    private (int Pid, long StartTicks, string Name) _sessionGame;
+    private long _pausedAt;
+
+    /// <summary>What one poll did to the game session: the finished record (null when none ended or it was too short), whether its
+    /// summary may be shown, and how long the session has been waiting for its game to come back to the front.</summary>
+    public readonly record struct GameCaptureUpdate(MochiDock.Core.GameSessionRecord? Ended, bool ShowSummary, bool Paused, TimeSpan Away);
+
+    /// <summary>
+    /// Starts, pauses, resumes or ends the game session (<see cref="MochiDock.Core.GameSessionPolicy"/>). While it is paused the frame
+    /// capture is off, so a game left in the background costs one process check per poll.
+    /// </summary>
+    public GameCaptureUpdate UpdateGameCapture(bool gameInFront, bool allowed)
     {
-        MochiDock.Core.GameSessionRecord? record = null;
         lock (_captureGate)
         {
-            if (active == _capturing) return null;
-            _capturing = active;
-            if (active)
+            var away = _captureState == MochiDock.Core.GameCaptureState.Paused ? System.Diagnostics.Stopwatch.GetElapsedTime(_pausedAt) : TimeSpan.Zero;
+            bool needsAlive = _captureState != MochiDock.Core.GameCaptureState.Idle && allowed;
+            bool alive = needsAlive && IsSameProcessRunning(_sessionGame);
+            var action = MochiDock.Core.GameSessionPolicy.Decide(_captureState, gameInFront, allowed, alive, alive && _sessionGame.Pid == _detectedGamePid, away);
+            MochiDock.Core.GameSessionRecord? ended = null;
+            switch (action)
             {
-                _fpsService = new FpsMonitorService();
-                _fpsService.Start();
-                _sessionHardware = new();
-                return null;
+                case MochiDock.Core.GameCaptureAction.Start:
+                    StartSessionLocked();
+                    break;
+                case MochiDock.Core.GameCaptureAction.Pause:
+                    _fpsService.Dispose();
+                    _capturing = false;
+                    _captureState = MochiDock.Core.GameCaptureState.Paused;
+                    _pausedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                    break;
+                case MochiDock.Core.GameCaptureAction.Resume:
+                    StartCaptureLocked();
+                    break;
+                case MochiDock.Core.GameCaptureAction.Close:
+                case MochiDock.Core.GameCaptureAction.CloseQuietly:
+                    ended = EndSessionLocked();
+                    break;
+                case MochiDock.Core.GameCaptureAction.Replace:
+                    ended = EndSessionLocked();
+                    StartSessionLocked();
+                    break;
+                case MochiDock.Core.GameCaptureAction.None when _captureState == MochiDock.Core.GameCaptureState.Running && _sessionGame.Pid != _detectedGamePid:
+                    _sessionGame = IdentifyProcess(_detectedGamePid);   // a launcher handed over to the game itself
+                    break;
             }
-            record = _fpsService.BuildSessionRecord();
-            _fpsService.Dispose();
-            if (record != null) _sessionHardware.Apply(record);
+            bool paused = _captureState == MochiDock.Core.GameCaptureState.Paused;
+            return new(ended, ended != null && action == MochiDock.Core.GameCaptureAction.Close, paused,
+                paused ? System.Diagnostics.Stopwatch.GetElapsedTime(_pausedAt) : TimeSpan.Zero);
         }
-        if (record != null && raiseEvent) GameSessionEnded?.Invoke(record);
+    }
+
+    /// <summary>Ends the running or waiting session at once (lock, display off, exit) and returns its record, if it has one.</summary>
+    public MochiDock.Core.GameSessionRecord? EndGameCapture()
+    {
+        lock (_captureGate) return _captureState == MochiDock.Core.GameCaptureState.Idle ? null : EndSessionLocked();
+    }
+
+    // The three below run under _captureGate.
+    private void StartSessionLocked()
+    {
+        _sessionRecorder = new();
+        _sessionHardware = new();
+        _sessionGame = IdentifyProcess(_detectedGamePid);
+        StartCaptureLocked();
+    }
+
+    private void StartCaptureLocked()
+    {
+        _fpsService = new FpsMonitorService(_sessionRecorder, () => _detectedGamePid);
+        _fpsService.Start();
+        _capturing = true;
+        _captureState = MochiDock.Core.GameCaptureState.Running;
+    }
+
+    private MochiDock.Core.GameSessionRecord? EndSessionLocked()
+    {
+        // A waiting session has no active capture: its name comes from the frames it counted.
+        var record = _sessionRecorder.Build(_fpsService.ActiveGameName, _fpsService.ActiveGameTitle);
+        _fpsService.Dispose();
+        _capturing = false;
+        _captureState = MochiDock.Core.GameCaptureState.Idle;
+        if (record != null) _sessionHardware.Apply(record);
         return record;
+    }
+
+    // The start time tells a reused process id apart; some protected games do not give it, then the name has to do.
+    internal static (int Pid, long StartTicks, string Name) IdentifyProcess(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            long start = 0;
+            try { start = process.StartTime.ToUniversalTime().Ticks; } catch { }
+            return (pid, start, process.ProcessName);
+        }
+        catch { return (pid, 0, ""); }
+    }
+
+    internal static bool IsSameProcessRunning((int Pid, long StartTicks, string Name) game)
+    {
+        if (game.Pid <= 4 || game.Name.Length == 0) return false;
+        var now = IdentifyProcess(game.Pid);
+        return now.StartTicks == game.StartTicks && string.Equals(now.Name, game.Name, StringComparison.OrdinalIgnoreCase);
     }
     public void ResetSamplingBaseline(){_cpuTelemetry.Reset();_networkHistory.ResetBaseline();_lastNetworkSampleTime=DateTime.MinValue;}
     private float _totalRamGb = 16.0f;
@@ -1353,6 +1437,7 @@ private float _lastGpuUsage;
     }
 
     private string _detectedGameName = "";
+    private volatile int _detectedGamePid;
     private readonly object _notGameLock = new();
     private HashSet<string> _userNotGameProcesses = new(StringComparer.OrdinalIgnoreCase);
     private sealed record ActiveMediaSnapshot(bool IsPlaying, string AppSource, string SessionIdentity);
@@ -1458,6 +1543,7 @@ private float _lastGpuUsage;
                 state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN, isExcluded, isMediaFromForeground))
             {
                 _detectedGameName = candidateName;
+                _detectedGamePid = (int)pid;
                 return true;
             }
 
@@ -1465,6 +1551,7 @@ private float _lastGpuUsage;
             if (isKnownGameDir)
             {
                 _detectedGameName = candidateName;
+                _detectedGamePid = (int)pid;
                 return true;
             }
 
@@ -1473,6 +1560,7 @@ private float _lastGpuUsage;
             if (currentFps >= MochiDock.Core.GameDetectionPolicy.MinActiveFps && _fpsService.TargetPid == (int)pid)
             {
                 _detectedGameName = candidateName;
+                _detectedGamePid = (int)pid;
                 return true;
             }
 
@@ -1485,6 +1573,7 @@ private float _lastGpuUsage;
                     hasNotificationState && state == QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY))
                 {
                     _detectedGameName = candidateName;
+                    _detectedGamePid = (int)pid;
                     return true;
                 }
             }

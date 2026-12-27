@@ -128,11 +128,11 @@ public partial class MainViewModel
         {
             long sampleSeq = Interlocked.Increment(ref _hardwareSampleSeq);
             bool isGaming = _hardwareService.IsGameRunning();
-            bool canCapture = !locked && awake && isGaming && (gamingMode || sessionSummary) && !_isWorkstationLocked && _displayAwake;
-            var endedSession = _hardwareService.SetGameCapture(canCapture, raiseEvent: false);
+            bool canCapture = !locked && awake && (gamingMode || sessionSummary) && !_isWorkstationLocked && _displayAwake;
+            var capture = _hardwareService.UpdateGameCapture(isGaming, canCapture);
             bool sample = MochiDock.Core.LocalFeaturePolicy.SampleHardware(locked, awake, statsVisible, pinned, isGaming && gamingMode, alerts);
             HardwareStats? stats = sample ? _hardwareService.GetCurrentStats(includeHeavy: statsVisible, isGamingActiveOverride: isGaming) : null;
-            return (isGaming, stats, endedSession, sampleSeq);
+            return (isGaming, stats, capture, sampleSeq);
         }).ContinueWith(t =>
         {
             App.BeginOnUI(() =>
@@ -144,10 +144,10 @@ public partial class MainViewModel
                         if (t.Exception != null) AppLog.Warn("Hardware", t.Exception);
                         return;
                     }
-                    var (isGaming, stats, endedSession, sampleSeq) = t.Result;
-                    if (endedSession != null)
+                    var (isGaming, stats, capture, sampleSeq) = t.Result;
+                    if (capture.Ended != null)
                     {
-                        OnGameSessionEnded(endedSession);
+                        OnGameSessionEnded(capture.Ended);
                     }
                     bool gamingStateChanged = _wasGaming != isGaming;
 
@@ -162,28 +162,15 @@ public partial class MainViewModel
                     // Detect Game Transitions
                     if (gamingStateChanged)
                     {
-                        if (isGaming)
-                        {
-                            MascotMood = MascotMood.Focused;
-                        }
-                        else
-                        {
-                            if (_queuedGamingWhatsAppCount > 0 || _queuedGamingEmailCount > 0 || _queuedGamingDiscordCount > 0 || _queuedGamingAppsCount > 0 || HasFreshGameSession())
-                            {
-                                ShowGamingSummary();
-                            }
-                            else
-                            {
-                                MascotMood = CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle;
-                            }
-                        }
+                        MascotMood = isGaming ? MascotMood.Focused : CurrentMedia.IsPlaying ? MascotMood.Music : MascotMood.Idle;
                     }
+                    UpdateGamingCard(isGaming, gamingStateChanged, capture.ShowSummary, capture.Paused, capture.Away);
                     UpdatePlaytime(isGaming, gamingStateChanged);
                     if (gamingStateChanged) { _gameTrouble.Reset(); _mascotGameTrouble = false; }
                     RefreshGamingFace(isGaming);
                     ExpireGamingPassThrough();
                     UpdateGameProfile(isGaming, gamingStateChanged);
-                    UpdateLolStats(isGaming);
+                    UpdateLolStats(isGaming || capture.Paused);   // a match goes on while you are in another window
                     UpdateRestingFace(isGaming);
                     _wasGaming = isGaming;
 

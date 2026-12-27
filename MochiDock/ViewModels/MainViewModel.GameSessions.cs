@@ -81,7 +81,6 @@ public partial class MainViewModel
     private void InitGameSessions()
     {
         RefreshRecentGameSessions();
-        _hardwareService.GameSessionEnded += OnGameSessionEnded;
     }
 
     private void RefreshRecentGameSessions()
@@ -98,7 +97,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasRecentGameSessions));
     }
 
-    // Runs on the UI thread (poller returns the ended record and applies it on the dispatcher). The summary card is shown by the gaming-stopped transition.
+    // Runs on the UI thread (poller returns the ended record and applies it on the dispatcher). The summary card is shown by UpdateGamingCard.
     private void OnGameSessionEnded(GameSessionRecord record)
     {
         if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())

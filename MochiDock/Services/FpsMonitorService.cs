@@ -30,13 +30,19 @@ public class FpsMonitorService : IDisposable
     private long _lastDxgiPresentTimestamp;
     private readonly object _lock = new();
 
-    // Whole-session statistics: every frame time goes into a fixed histogram (see GameSessionStats).
-    private readonly GameSessionStats _sessionStats = new();
-    private readonly Dictionary<string, long> _framesByGame = new(StringComparer.OrdinalIgnoreCase);
-    private readonly DateTime _startedAt = DateTime.Now;
+    // The session's numbers outlive this capture: after an Alt+Tab a new capture goes on with the same recorder.
+    private readonly GameSessionRecorder _recorder;
+    private readonly Func<int>? _gamePid;
     private long _lastFrameTicks;
-    private readonly GameSessionTimeline _timeline = new();
-    private readonly PingStats _pingStats = new();
+
+    /// <param name="recorder">The session the frames belong to; a new one when left out.</param>
+    /// <param name="gamePid">The process detected as the game: only its frames count for the session, not those of a window that was
+    /// in front for a moment. Every measured process counts when left out.</param>
+    public FpsMonitorService(GameSessionRecorder? recorder = null, Func<int>? gamePid = null)
+    {
+        _recorder = recorder ?? new GameSessionRecorder();
+        _gamePid = gamePid;
+    }
 
     // The slowest frame of each 250 ms for the last 60 s, newest last (the live frame-time chart).
     private const int RingSize = 240;
@@ -108,34 +114,7 @@ public class FpsMonitorService : IDisposable
     }
 
     /// <summary>Records one ping result (ms, or null when no answer came back) for the session.</summary>
-    public void AddPing(double? pingMs)
-    {
-        lock (_lock) { _pingStats.Add(pingMs); _timeline.AddPing(pingMs); }
-    }
-
-    /// <summary>
-    /// The finished session's record: the game that produced the most frames, or null when the session was too short or no
-    /// frames were captured (for example when the game blocks ETW), so no numbers are shown instead of wrong ones.
-    /// </summary>
-    public GameSessionRecord? BuildSessionRecord()
-    {
-        lock (_lock)
-        {
-            var result = _sessionStats.Result();
-            if (result == null) return null;
-            string process = "";
-            long most = 0;
-            foreach (var pair in _framesByGame) if (pair.Value > most) { most = pair.Value; process = pair.Key; }
-            string game = string.Equals(process, _activeGameName, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_activeGameTitle)
-                ? _activeGameTitle : process;
-            if (string.IsNullOrWhiteSpace(game)) game = "Game";
-            if (game.Length > 60) game = game[..59].TrimEnd() + "…";
-            var record = GameSessionRecord.From(game, _startedAt, result);
-            record.ApplyPing(_pingStats.Result());
-            record.ApplyTimeline(_timeline);
-            return record;
-        }
-    }
+    public void AddPing(double? pingMs) => _recorder.AddPing(pingMs);
 
     public bool IsMonitoring { get; private set; }
     public bool IsEtwActive { get; private set; }
@@ -281,13 +260,14 @@ public class FpsMonitorService : IDisposable
                 if (pid == _targetPid)
                 {
                     _frameTimestamps.Enqueue(nowTicks);
-                    if (_lastFrameTicks != 0)
+                    bool isGame = _gamePid == null || _gamePid() == pid;
+                    if (isGame && _lastFrameTicks != 0)
                     {
                         double frameMs = (nowTicks - _lastFrameTicks) * 1000.0 / Stopwatch.Frequency;
-                        if (_sessionStats.Add(frameMs)) { _timeline.AddFrame(frameMs); AddToRing(frameMs); }
+                        if (_recorder.AddFrame(frameMs)) AddToRing(frameMs);
                     }
                     _lastFrameTicks = nowTicks;
-                    if (_activeGameName.Length > 0) _framesByGame[_activeGameName] = _framesByGame.GetValueOrDefault(_activeGameName) + 1;
+                    if (isGame) _recorder.CountFrame(_activeGameName);
                 }
             }
         }

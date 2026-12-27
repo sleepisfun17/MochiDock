@@ -8,11 +8,39 @@ namespace MochiDock.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
+    private bool _summaryIsGaming, _gamingCardPending;
+
+    /// <summary>
+    /// Called on every hardware poll. A game that leaves the front asks for its card: at once when it was closed, after a few seconds
+    /// and with only the held messages when it is still open. A game that comes to the front takes the card away again.
+    /// </summary>
+    internal void UpdateGamingCard(bool isGaming, bool changed, bool sessionClosed, bool paused, TimeSpan away)
+    {
+        if (isGaming)
+        {
+            if (!changed) return;
+            _gamingCardPending = false;
+            _pendingGameSession = null;   // it is in the history; its card must not come up after the next game
+            if (_summaryIsGaming && ActiveCardType == IslandCardType.Summary)
+            {
+                DismissSummary();
+                MascotMood = MascotMood.Focused;
+            }
+            return;
+        }
+        if (changed || sessionClosed) _gamingCardPending = true;
+        if (!_gamingCardPending || !MochiDock.Core.GameSessionPolicy.MissedCardDue(paused, away)) return;
+        _gamingCardPending = false;
+        if (_queuedGamingWhatsAppCount > 0 || _queuedGamingEmailCount > 0 || _queuedGamingDiscordCount > 0 || _queuedGamingAppsCount > 0 || HasFreshGameSession())
+            ShowGamingSummary();
+    }
+
     public void ShowGamingSummary()
     {
+        _summaryIsGaming = true;
         var session = TakePendingGameSession();
-        SummaryTitle = "🎮 Game session complete";
-        SummarySubtitle = session != null ? $"{session.Game} · {MochiDock.Core.GameSessionFormat.Duration(session.Seconds)}" : "While you were gaming, you received:";
+        SummaryTitle = session != null ? "🎮 Game session complete" : "🎮 While you were gaming";
+        SummarySubtitle = session != null ? $"{session.Game} · {MochiDock.Core.GameSessionFormat.Duration(session.Seconds)}" : "You received:";
         SummaryWhatsAppCount = _queuedGamingWhatsAppCount;
         SummaryEmailCount = _queuedGamingEmailCount;
         SummaryIsMorning = false;
@@ -77,7 +105,7 @@ public partial class MainViewModel
         Battery.ApplyConfiguration();   // device scans pause while the PC is locked
         Taskbar.ApplySampler();   // the readout sampler pauses while the PC is locked
         NotifyPrayerPresentation();
-        var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
+        var ended = _hardwareService.EndGameCapture();
         if (ended != null) OnGameSessionEnded(ended);
         _hardwareService.ResetSamplingBaseline();
         _lockTimestamp = DateTime.Now;
@@ -131,6 +159,7 @@ public partial class MainViewModel
                 SummaryIsMorning = false;
             }
 
+            _summaryIsGaming = false;
             SetSummaryGraph(null);   // this summary is not about a game: nothing of the last one may stay
             SetSummaryLines(null);
             SummaryWhatsAppCount = _lockedWhatsAppCount;

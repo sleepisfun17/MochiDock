@@ -627,8 +627,8 @@ public partial class MainViewModel : INotifyPropertyChanged
     private long _hardwareSampleSeq;
     private long _appliedHardwareSampleSeq;
 
-    public void StopHardwareCapture(){_connection?.Dispose();EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
-    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyConnectionMonitor();Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
+    public void StopHardwareCapture(){_connection?.Dispose();EndPlaytimeSession();EndGameProfile();_lol.Stop();StopPubgFetch();var ended = _hardwareService.EndGameCapture();if(ended != null) OnGameSessionEnded(ended);_hardwareService.Dispose();}
+    public void SetDisplayAwake(bool awake){Fx?.Configure(ShowFxRatesTab,_isWorkstationLocked||!awake);if(!awake){_hardwareNoticeUntil=default;_hardwareAlerts.ResetContinuity();NotifyHardwareNotice();DismissPrayerArrival();}_displayAwake=awake;ApplyConnectionMonitor();Battery.ApplyConfiguration();Taskbar.ApplySampler();_hardwareService.ResetSamplingBaseline();if(!awake){var ended = _hardwareService.EndGameCapture();if(ended != null) App.BeginOnUI(() => OnGameSessionEnded(ended));}}
     public bool IsBatteryModuleActive => ActiveSystemModule=="Battery";
     public FxRatesService? Fx {get;private set;}
     public void ConfigureFx(FxRatesService service){Fx=service;service.Changed+=()=>App.BeginOnUI(CheckFxAlerts);OnPropertyChanged(nameof(Fx));}

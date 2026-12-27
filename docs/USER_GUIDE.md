@@ -256,7 +256,7 @@ With a PIN, five wrong tries start a wait of 30 seconds, which doubles with ever
 
 ## Gaming mode
 
-While a game runs, the dock applies its gaming top offset in floating mode (staying at the top edge in notch mode), becomes click-through and shows FPS, GPU and CPU. A summary appears afterwards. FPS capture needs the app to run as Administrator, which it always does.
+While a game runs, the dock applies its gaming top offset in floating mode (staying at the top edge in notch mode), becomes click-through and shows FPS, GPU and CPU. A summary appears when you close the game; switching to another window only pauses the session, and a game left in the background for 30 minutes ends it without a pop-up. FPS capture needs the app to run as Administrator, which it always does.
 
 ## Mochi's faces
 

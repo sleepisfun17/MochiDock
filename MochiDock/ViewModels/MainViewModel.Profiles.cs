@@ -90,7 +90,7 @@ public partial class MainViewModel
         {
             EndPlaytimeSession();
             EndGameProfile();
-            var ended = _hardwareService.SetGameCapture(false, raiseEvent: false);
+            var ended = _hardwareService.EndGameCapture();
             if (ended != null) OnGameSessionEnded(ended);
         }
 

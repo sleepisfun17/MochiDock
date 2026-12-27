@@ -108,6 +108,7 @@ public partial class MainViewModel
         SummaryTitle = title;
         SummarySubtitle = subtitle;
         SummaryIsMorning = false;
+        _summaryIsGaming = false;
         SetSummaryGraph(null);
         SetSummaryLines(null);
         SummaryWhatsAppCount = _missed.Count("WhatsApp");

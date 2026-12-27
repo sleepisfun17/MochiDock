@@ -16,7 +16,7 @@
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Session summary and playtime" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>
-                <s:SettingRow Label="Game session summary" Description="Record the FPS of each gaming session and show average FPS, 1% low (the average of the slowest 1% of frames), 0.1% low, minimum and stutters when you stop playing. Sessions shorter than a minute are ignored. Only gaming time is measured.">
+                <s:SettingRow Label="Game session summary" Description="Record the FPS of each gaming session and show average FPS, 1% low (the average of the slowest 1% of frames), 0.1% low, minimum and stutters when you close the game. Switching to another window only pauses the session. Sessions shorter than a minute are ignored. Only gaming time is measured.">
                     <StackPanel Orientation="Horizontal">
                         <CheckBox x:Name="SessionSummaryCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Option_Changed" Unchecked="Option_Changed" Margin="0,0,12,0"/>
                         <Button Style="{StaticResource ActionButton}" Content="Clear history" Click="ClearSessions_Click" Margin="0"/>

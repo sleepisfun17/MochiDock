@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.34.3] - 2026-12-27
+
+### Fixed
+
+- **Alt+Tab no longer ends your game session.** The session waits while the game is still open and goes on when you return, without counting the time away. The session summary shows once, when you close the game, and closes by itself when a game comes to the front. Messages held while you played show a few seconds after you switch away. A game left in the background for 30 minutes ends its session without a pop-up.
+
 ## [0.34.2] - 2026-12-27
 
 ### Fixed
