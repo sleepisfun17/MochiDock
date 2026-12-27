@@ -1072,7 +1072,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     private readonly DispatcherTimer? _clockTimer;
-    public void StopPresentationTimers(){_clockTimer?.Stop();_quickTimerTick?.Stop();StopSleepTimers();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){_scenes?.Dispose();_clockTimer?.Stop();_quickTimerTick?.Stop();StopSleepTimers();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}

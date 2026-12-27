@@ -182,7 +182,8 @@ public static class DeElevatedProcessLauncher
         sb.Append('"');
     }
 
-    public static DeElevatedProcess LaunchDeElevated(string exePath, string arguments, string? workingDirectory = null)
+    /// <param name="showConsole">Gives a console program a window. Without it such a program runs unseen, which suits the helpers MochiDock starts.</param>
+    public static DeElevatedProcess LaunchDeElevated(string exePath, string arguments, string? workingDirectory = null, bool showConsole = false)
     {
         if (!File.Exists(exePath)) throw new FileNotFoundException("Executable not found.", exePath);
 
@@ -203,7 +204,7 @@ public static class DeElevatedProcessLauncher
             string commandLine = string.IsNullOrEmpty(arguments) ? $"\"{exePath}\"" : $"\"{exePath}\" {arguments}";
             char[] cmdBuffer = (commandLine + '\0').ToCharArray();
             string? cwd = workingDirectory ?? Path.GetDirectoryName(exePath);
-            if (!CreateProcessWithTokenW(token, 0, exePath, cmdBuffer, CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startup, out var info))
+            if (!CreateProcessWithTokenW(token, 0, exePath, cmdBuffer, showConsole ? CREATE_NEW_CONSOLE : CREATE_NO_WINDOW, IntPtr.Zero, cwd, ref startup, out var info))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessWithTokenW failed.");
 
             if (info.hThread != IntPtr.Zero) CloseHandle(info.hThread);
@@ -400,7 +401,7 @@ public static class DeElevatedProcessLauncher
 
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, PROCESS_CREATE_PROCESS = 0x0080, PROCESS_DUP_HANDLE = 0x0040;
     private const uint TOKEN_DUPLICATE = 0x2, TOKEN_QUERY = 0x0008, MAXIMUM_ALLOWED = 0x02000000;
-    private const uint CREATE_NO_WINDOW = 0x08000000, EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+    private const uint CREATE_NO_WINDOW = 0x08000000, CREATE_NEW_CONSOLE = 0x00000010, EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
     private const uint HANDLE_FLAG_INHERIT = 0x00000001, DUPLICATE_CLOSE_SOURCE = 0x00000001, DUPLICATE_SAME_ACCESS = 0x00000002;
     private const int STARTF_USESHOWWINDOW = 0x00000001, STARTF_USESTDHANDLES = 0x00000100;
     private const short SW_HIDE = 0;

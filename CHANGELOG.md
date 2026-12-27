@@ -4,6 +4,10 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Scenes.** Switch the audio output, volume, brightness preset, quiet mode, theme, mascot and focus timer, and open links or programs, all in one step. Coding, Gaming, Study and StandBy are ready to change in Settings > Scenes, and stay off until you tick them. Use a scene from its chip in Controls or Quick settings, with its own shortcut, or by typing its name in the command box. When something is not connected, the rest still happens.
+
 ## [0.34.3] - 2026-12-27
 
 ### Fixed

@@ -44,6 +44,9 @@ public static class ShellLaunchPolicy
     /// <summary>Explorer arguments that open a folder, or null for a path that is not a full local or network path.</summary>
     public static string? OpenFolderArguments(string? path) => SafePath(path) is { } p ? Quote(p) : null;
 
+    /// <summary>Explorer arguments that open a file as a double-click would, or null for an unusable path.</summary>
+    public static string? OpenFileArguments(string? path) => SafePath(path) is { } p ? Quote(p) : null;
+
     /// <summary>Explorer arguments that open the file's folder with the file selected, or null for an unusable path.</summary>
     public static string? SelectFileArguments(string? path) => SafePath(path) is { } p ? "/select," + Quote(p) : null;
 

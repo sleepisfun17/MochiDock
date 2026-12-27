@@ -84,7 +84,8 @@
         </Border>
 
         <!-- Row 1: the things that are tapped rather than set, always in reach -->
-        <WrapPanel Grid.Row="1" Margin="3,0,5,6">
+        <StackPanel Grid.Row="1" Margin="3,0,5,6">
+        <WrapPanel>
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Snooze 1h" Click="Snooze_Click" Margin="0,2,8,2" ToolTip="Hold all notifications for 1 hour" />
             <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="Snooze 8h" Click="SnoozeLong_Click" Margin="0,2,8,2" ToolTip="Hold all notifications for 8 hours" />
             <Button x:Name="ClearSnoozeBtn" Style="{StaticResource IslandSecondaryButtonStyle}" Content="✕ Clear" Click="ClearSnooze_Click" Foreground="{DynamicResource IslandNegativeBrush}" Margin="0,2,8,2" Visibility="Collapsed" />
@@ -94,6 +95,9 @@
                 <TextBlock x:Name="SnoozeTimeText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" Margin="5,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
         </WrapPanel>
+        <!-- Desk scenes: nothing here until one is turned on in Settings > Scenes -->
+        <controls:SceneChips Margin="0,6,0,0" />
+        </StackPanel>
 
         <!-- Row 2: the settings, grouped and coloured like the Settings window's sidebar -->
         <ScrollViewer Grid.Row="2" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

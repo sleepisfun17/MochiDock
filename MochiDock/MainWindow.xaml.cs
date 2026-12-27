@@ -122,6 +122,7 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.Updates.PropertyChanged += Updates_PropertyChanged;
         _viewModel.SettingsChanged += OnSettingsChanged;
+        WatchScenes();
         _viewModel.ResolutionPresetRequested += ApplyResolutionPreset;
         _viewModel.ResolutionTargetsProvider = GetResolutionTargets;
         _viewModel.GameProfileResolutionRequested += ApplyGameProfileResolution;
@@ -425,6 +426,7 @@ public partial class MainWindow : Window
                 ApplyColorPickerHotkey();
                 RegisterHotKey(hwnd, HOTKEY_ID_SCRIPT, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_S);
                 ApplyWindowSizeShortcuts();
+                ApplySceneHotkeys();
                 WatchFileDrags();
             }
         }
@@ -936,7 +938,7 @@ public partial class MainWindow : Window
         // Device arrival/removal (DBT_DEVNODES_CHANGED) and resume (PBT_APMRESUMEAUTOMATIC) refresh the wireless battery list.
         if ((msg == 0x0219 && wp == 0x0007) || (msg == 0x0218 && wp == 0x0012))
             _viewModel.Battery.RequestDeviceRefresh(TimeSpan.FromSeconds(2));
-        if (msg == WM_HOTKEY && wp is >= int.MinValue and <= int.MaxValue && HandleWindowSizeHotkey((int)wp))
+        if (msg == WM_HOTKEY && wp is >= int.MinValue and <= int.MaxValue && (HandleWindowSizeHotkey((int)wp) || HandleSceneHotkey((int)wp)))
         {
             handled = true;
         }
@@ -1144,6 +1146,7 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_SCREEN_TEXT);
                 UnregisterHotKey(hwnd, HOTKEY_ID_COLOR_PICKER);
                 UnregisterWindowSizeShortcuts(hwnd);
+                UnregisterSceneHotkeys(hwnd);
             }
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
@@ -1154,6 +1157,7 @@ public partial class MainWindow : Window
             ApplyScreenTextHotkey();
             ApplyColorPickerHotkey();
             ApplyWindowSizeShortcuts();
+            ApplySceneHotkeys();
         }
         // A new interface size resizes the window around its centre-top; the dock keeps its state (expanded stays expanded on the same card).
         if (effects.HasFlag(SettingsApply.Scale)) PositionWindow();
@@ -1428,7 +1432,7 @@ public partial class MainWindow : Window
             if (_windowClosed) return;
             _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(800);
             _viewModel.RefreshAudioDeviceName();
-            if (_viewModel.IsExpanded || _privacyScreen.IsActive) return;
+            if (_viewModel.IsExpanded || _privacyScreen.IsActive || DateTime.UtcNow < _sceneAudioUntilUtc) return;
             ShowResolutionNotice(FormatAudioDeviceNotice(_viewModel.CurrentAudioDeviceName, vol, muted), isAudio: true);
         });
     }
@@ -1439,7 +1443,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             if (_windowClosed || _policyHidden || _viewModel.IsExpanded) return;
-            if (DateTime.UtcNow < _suppressVolumeOverlayUntilUtc) return;
+            if (DateTime.UtcNow < _suppressVolumeOverlayUntilUtc || DateTime.UtcNow < _sceneAudioUntilUtc) return;
             _hoverExpandTimer.Stop();
             _isHoverNudged = false;
             _isAdjustingVolume = true;

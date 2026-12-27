@@ -47,6 +47,30 @@ public static class ShellLauncher
         return OpenFolder(folder);
     }
 
+    /// <summary>
+    /// Opens one line of a scene's launch list. A program without arguments and a shortcut file open through Explorer, as a double-click
+    /// would (Windows can then ask for permission when the program needs it); a program with arguments starts directly with normal rights.
+    /// </summary>
+    public static bool Open(LaunchTarget target)
+    {
+        if (target.Kind == LaunchKind.Link) return OpenUri(target.Target);
+        if (!File.Exists(target.Target)) { AppLog.Warn("Shell", $"{target.Name} was not found."); return false; }
+        if (target.Arguments.Length == 0) return ShellLaunchPolicy.OpenFileArguments(target.Target) is { } args && StartExplorer(args);
+        try
+        {
+            if (DeElevatedProcessLauncher.IsElevated())
+            {
+                using var _ = DeElevatedProcessLauncher.LaunchDeElevated(target.Target, target.Arguments, showConsole: true);
+            }
+            else
+            {
+                using var _ = Process.Start(new ProcessStartInfo(target.Target, target.Arguments) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(target.Target) });
+            }
+            return true;
+        }
+        catch (Exception ex) { AppLog.Warn("Shell", ex); return false; }
+    }
+
     /// <summary>Starts a Start-menu app by its AppUserModelID.</summary>
     public static bool OpenStartMenuApp(string? appUserModelId) =>
         ShellLaunchPolicy.AppsFolderArguments(appUserModelId) is { } args && StartExplorer(args);

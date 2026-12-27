@@ -1,8 +1,10 @@
+| Scenes | [Named presets](#scenes) that change sound, brightness, notifications, the theme and more in one click. |
+| `scene study`, or a scene's name | Switches to that [scene](#scenes). `scene` alone lists the ones you ticked |
 # MochiDock user guide
 
 A plain-language tour of the tabs and settings. The status column in [docs/README.md](README.md#feature-status) says what has and has not been checked on real PCs.
 
-**Contents:** [First run](#first-run) · [Tabs](#tabs) · [Today and tasks](#today-and-tasks) · [Focus and quick timers](#focus-and-quick-timers) · [Clipboard, screen text and colors](#clipboard-screen-text-and-colors) · [File shelf and Phone Drop](#file-shelf-and-phone-drop) · [Your own days](#your-own-days-off-and-work-days) · [Exchange rates](#exchange-rates) · [Controls](#controls) · [Command box](#command-box) · [Settings](#settings-sections) · [WhatsApp](#setting-up-whatsapp) · [Google Calendar](#connecting-google-calendar) · [Email](#setting-up-email-gmail-and-other-imap-accounts) · [CPU temperature](#real-cpu-temperature-optional-pawnio-driver) · [Privacy screen](#privacy-screen) · [Gaming mode](#gaming-mode) · [Mochi's faces](#mochis-faces) · [Updating](#updating-and-uninstalling) · [Backup and moving to another PC](#backup-and-moving-to-another-pc) · [Troubleshooting](#troubleshooting)
+**Contents:** [First run](#first-run) · [Tabs](#tabs) · [Today and tasks](#today-and-tasks) · [Focus and quick timers](#focus-and-quick-timers) · [Clipboard, screen text and colors](#clipboard-screen-text-and-colors) · [File shelf and Phone Drop](#file-shelf-and-phone-drop) · [Your own days](#your-own-days-off-and-work-days) · [Exchange rates](#exchange-rates) · [Controls](#controls) · [Scenes](#scenes) · [Command box](#command-box) · [Settings](#settings-sections) · [WhatsApp](#setting-up-whatsapp) · [Google Calendar](#connecting-google-calendar) · [Email](#setting-up-email-gmail-and-other-imap-accounts) · [CPU temperature](#real-cpu-temperature-optional-pawnio-driver) · [Privacy screen](#privacy-screen) · [Gaming mode](#gaming-mode) · [Mochi's faces](#mochis-faces) · [Updating](#updating-and-uninstalling) · [Backup and moving to another PC](#backup-and-moving-to-another-pc) · [Troubleshooting](#troubleshooting)
 
 ## First run
 
@@ -114,6 +116,20 @@ To have the same days on another PC:
 - **Volume** of the speakers.
 - **Displays:** brightness, and contrast for external monitors. A monitor that does not appear needs DDC/CI turned on in its own menu.
 - **Presets** set every display at once. Right-click one to save the current levels, rename it or delete it; + adds one.
+
+## Scenes
+
+A scene changes several things at once: the audio output, volume, brightness preset, quiet mode, theme, mascot, a focus timer, and links or programs to open. Whatever you leave empty stays as it is.
+
+1. Open Settings > Scenes. Coding, Gaming, Study and StandBy are there to start from, all turned off. **Edit** one, or **Add scene**.
+2. Press **Test** to try it.
+3. Tick it. It then appears as a chip in the Controls tab and in Quick settings, in the [command box](#command-box), and its shortcut works from any app.
+
+- If something is not connected, the rest still happens and the notice says what was left out.
+- Quiet mode snoozes all notifications for 8 hours, or until you resume them or use a scene that turns it off.
+- Switching to another scene does not undo the first one; it only changes what it sets itself.
+- **Links and programs** take one line each: a web link, or the full path of an .exe (arguments may follow), a .lnk or a .url. For an installed web app, use its shortcut file. They open with your normal rights, not as administrator.
+- Scenes stay on this PC. They are not copied to linked PCs, because devices and programs differ.
 
 ## Command box
 

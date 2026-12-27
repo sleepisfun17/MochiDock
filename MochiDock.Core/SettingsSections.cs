@@ -18,6 +18,7 @@ public static class SettingsSections
     public const string Appearance = "appearance";
     public const string Mascot = "mascot";
     public const string Tabs = "tabs";
+    public const string Scenes = "scenes";
     public const string Taskbar = "taskbar";
     public const string Notifications = "notifications";
     public const string WhatsApp = "whatsapp";
@@ -52,6 +53,8 @@ public static class SettingsSections
             "capsule pill collapsed weather prayer next prayer meeting countdown nearest countdowns trip standup join pin stats pinned cpu gpu fps ping gaming capsule clock spacing edges even layout marquee scroll speed"),
         new(Tabs, "Tabs & Modules", "Which tabs the dock shows, their order, FX currency pairs, pinned clipboard items and the focus timer.", GroupDock,
             "tabs modules games media stats performance hardware weather focus timer pomodoro long length break minutes session start itself prayer file shelf clipboard pinned restarts keep copied images pictures screenshots copy text ocr today ai usage script downloads fx rates currency pair swap defaults items more countdowns habits week review room order reorder arrange sort drag"),
+        new(Scenes, "Scenes", "Named presets that change sound, brightness, notifications, the theme and more in one click.", GroupDock,
+            "desk scene scenes preset presets profile profiles mode routine coding gaming study standby stand by name icon emoji shortcut hotkey play sound through audio output speakers headset volume level brightness display quiet mode dnd do not disturb snooze change theme mascot start focus timer minutes pomodoro launch open links link programs program apps app website url exe arguments test duplicate reorder"),
         new(Mascot, "Mascot", "Character gallery, status badge style, Desktop companion and expressions.", GroupDock,
             "mochi countdown count down kuro shiro pengu penguin usagi bunny shiba kuma bear minimal eyes only character badge charm speech bubble sticker off preview expressive expression birthday party hat mouth companion desktop companion floating draggable lock position reset size gallery bubbles calm transitions bounce whirlwind spin audio-reactive audio reactive beat music"),
         new(Taskbar, "Taskbar", "CPU, GPU, memory, disk, network, prayer, weather and device batteries beside the tray.", GroupDock,
@@ -118,6 +121,7 @@ public static class SettingsSections
         ["mochi"] = Mascot,
         ["companion"] = Mascot,
         ["fx"] = Tabs,
+        ["scene"] = Scenes,
         ["changelog"] = WhatsNew,
         ["release-notes"] = WhatsNew,
         ["quick"] = Home,

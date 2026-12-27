@@ -427,10 +427,11 @@ public class AudioEndpointService : IDisposable
         lock (_levelGate) return Math.Max(0f, _lastVolume);
     }
 
-    public void SetMasterVolume(float percent)
+    /// <summary>False when there is no playback device to set.</summary>
+    public bool SetMasterVolume(float percent)
     {
         float scalar = Math.Clamp(percent / 100f, 0f, 1f);
-        TryCall(e => { var empty = Guid.Empty; return e.SetMasterVolumeLevelScalar(scalar, ref empty); });
+        return TryCall(e => { var empty = Guid.Empty; return e.SetMasterVolumeLevelScalar(scalar, ref empty); });
     }
 
     /// <summary>Changes the volume by a delta and returns the new level; when the endpoint cannot be read or set it does nothing and returns the last known level.</summary>

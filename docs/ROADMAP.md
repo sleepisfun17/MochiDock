@@ -16,6 +16,15 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
+**Desk scenes (unreleased)**
+
+- [ ] Settings > Scenes: tick Study and press Test. The volume, quiet mode and a 25 minute focus timer follow, and the capsule shows one notice, not also the volume bar.
+- [ ] Give a scene an audio output, a brightness preset and a shortcut. Use the shortcut from another app, and the chip in Controls and in Quick settings; the chip is filled afterwards.
+- [ ] Unplug that audio output and switch again: everything else still happens and the notice names the audio output.
+- [ ] Ctrl+Alt+T, then "scene stu", "study" and "gaming" (the scene first, then the Settings page).
+- [ ] Add a web app's .lnk, a link and an .exe with arguments. They open, and Task Manager's Elevated column says No for them.
+- [ ] Give two scenes the same shortcut, or one of MochiDock's own: the page says which is not active.
+
 **Alt+Tab while gaming (0.34.3)**
 
 - [ ] Play for over a minute, Alt+Tab out for ten seconds and go back: no summary, and the FPS readout returns. Close the game: one summary with the whole session, and one new row in the history.
@@ -159,7 +168,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
    - Restart MochiDock: the totals stay, and nothing is added for the time it was closed. Settings > Updates & Data > Reset usage totals asks first and then zeroes them.
    - Check the USAGE rows fit in the 196-wide column in both themes (nothing clipped, the card no taller than before).
 2. **Settings window:**
-   - Click through all 22 sections in Default and Matcha.
+   - Click through all 23 sections in Default and Matcha.
    - Record each shortcut in Settings > Shortcuts by pressing keys, and check that each one fires.
    - Search for "discord", "charger" and "do not disturb", and check that the matching row is scrolled to and blinks.
 3. **Tray icon menu:**

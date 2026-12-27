@@ -306,12 +306,13 @@ A new install starts with the **Media**, **Stats** and **Weather** tabs, desktop
 | **Clipboard** | History with search, named pins and optional images, copying text out of pictures, a paste shortcut. | Off | Tabs & Modules; Shortcuts |
 | **File shelf & Phone Drop** | A temporary shelf for files, and files and text to and from your phone over Wi-Fi. | Off | Tabs & Modules |
 | **Controls** | Wi-Fi, Bluetooth, hotspot, microphone and dark mode switches, volume, display brightness with presets, keep awake, a music sleep timer. | Off | Tabs & Modules |
+| **Scenes** | One click, shortcut or command for sound, brightness, quiet mode, theme, focus timer and apps to open ([how](docs/USER_GUIDE.md#scenes)). | Off | Scenes |
 | **FX rates** | Three pairs from 25 currencies, charts, a converter ("5000 yen"), a notice at a rate you choose. | Off | Tabs & Modules |
 | **AI usage** | What is left of your Claude, Codex, Antigravity, Cursor, Gemini and GitHub Copilot limits, with history. | Off | AI Usage |
 | **Games** | Launcher, playtime and average FPS history. | Off | Tabs & Modules; Gaming |
 | **Week & Room** | A weekly summary, and a room for your mascot with care streaks and accessories. | Off | Tabs & Modules |
 | **Script & Downloads** | A teleprompter (`Alt+Shift+S`) and a media downloader (`yt-dlp`). | Off | Tabs & Modules |
-| **Command box** | `Ctrl+Alt+T` from any app: timers, tasks, amounts, sums, units, dates, games, settings ([everything it reads](docs/USER_GUIDE.md#command-box)). | Off | Shortcuts |
+| **Command box** | `Ctrl+Alt+T` from any app: timers, tasks, amounts, sums, units, dates, scenes, games, settings ([everything it reads](docs/USER_GUIDE.md#command-box)). | Off | Shortcuts |
 | **More shortcuts** | Mute the microphone (`Ctrl+Alt+M`), copy text from the screen (`Ctrl+Alt+C`), pick a color (`Ctrl+Alt+P`), window sizes (`Ctrl+Alt+1–4`, `F` to flip). | Off | Shortcuts |
 | **Taskbar readouts** | Blocks you choose, order and style beside the tray or on the left edge. | Off | Taskbar |
 | **Privacy screen** | `Ctrl+Alt+L`, in three sizes, with an optional PIN. | Shortcut on | Privacy |

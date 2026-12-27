@@ -15,6 +15,7 @@ public partial class MainViewModel
         {
             Tabs = Core.HeaderTabOrder.All.Where(t => ValidCardAvailable(CardOf(t.Id).ToString())).Select(t => (t.Id.ToString(), t.Label)).ToList(),
             Games = ShowGamesTab ? CommandGames() : [],
+            Scenes = EnabledScenes.Select(s => (s.Id, s.Name)).ToList(),
             MicrophoneMuted = _micMuted,
             SnoozedUntil = NotificationsSnoozedUntil,
             Pinned = ShowClipboardTab ? ClipboardHistory.Where(i => i.IsNamed).Select(i => (i.Id, i.Name)).ToList() : [],
@@ -78,6 +79,10 @@ public partial class MainViewModel
             case CommandKind.MusicOff:
                 PauseMusicIn(TimeSpan.FromSeconds(int.Parse(option.Value, System.Globalization.CultureInfo.InvariantCulture)));
                 return (MusicOffAt is { } off ? "Music pauses at " + SleepTimers.Clock(off, DateTime.Now) : "The music keeps playing", null);
+            case CommandKind.Scene:
+                if (EnabledScenes.All(s => s.Id != option.Value)) return (null, "That scene is not there any more");
+                ApplyScene(option.Value);   // the scene shows its own notice when it is done
+                return ("", null);
             case CommandKind.CopyPinned:
                 if (ClipboardHistory.FirstOrDefault(i => i.Id == option.Value) is not { } pinned) return (null, "It is not pinned any more");
                 return _clipboardService.CopyToClipboard(pinned) ? ("Copied " + option.Text, null) : (null, "The clipboard is busy. Try again");

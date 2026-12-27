@@ -386,6 +386,7 @@ public partial class AdvancedSettingsWindow : Window
         SettingsSections.Location => new LocationSectionView { DataContext = _viewModel },
         SettingsSections.Calendar => new CalendarSectionView { DataContext = _viewModel },
         SettingsSections.Tabs => new TabsSectionView { DataContext = _viewModel },
+        SettingsSections.Scenes => new ScenesSectionView { DataContext = _viewModel },
         SettingsSections.Music => new MusicSectionView { DataContext = _viewModel },
         SettingsSections.AiUsage => new AiUsageSectionView { DataContext = _viewModel },
         _ => UnknownSection(id),
