@@ -78,10 +78,61 @@ public sealed class AgentsBubbleViewTests(WpfFixture wpf)
         Assert.True(logos.ShowLogos(asks, words: false) > AgentIconStack.WidthOf(3));
         Assert.Equal(Visibility.Visible, Part(logos, "AttentionDot"));
 
-        double width = words.ShowWords(asks);
+        double width = words.ShowWords(asks, "needs you");
         Assert.Equal("needs you", ((TextBlock)words.FindName("Label")).Text);
         Layout(words, 300);
         Assert.InRange(words.ActualWidth - width - AgentsCapsuleReadout.HitPadding * 2, -1.5, 1.5);
+
+        // What an agent does: every word gets the same width.
+        var works = AgentsBubble.Build([Mixed()[0]]);
+        Assert.Single(AiAgentSteps.Words.Append("2 working").Select(w => words.ShowWords(works, w)).Distinct());
+        Assert.Equal(AgentIconStack.IconSize, logos.ShowLogos(works, words: true));
+        Assert.Equal(width, words.ShowWords(asks, "needs you"));   // and gives it back
+    });
+
+    [Fact]
+    public void WhatTheAgentDoesTakesTheWeathersPlace_ButNotAPrayers() => wpf.Run(() =>
+    {
+        var model = Model();
+        model.Settings.ShowWeatherInCapsule = true;
+        typeof(MainViewModel).GetField("_weatherInfo", Private)!.SetValue(model, new WeatherInfo());
+        var edits = Mixed()[0] with { Step = AiAgentStep.Editing };
+        Agents(model, edits);
+        Assert.Equal("Editing", model.AgentCapsuleWords);
+        Assert.False(model.IsWeatherInMainPill);
+        Assert.True(model.IsRestingClockPill);
+        Agents(model, edits with { Step = AiAgentStep.Running });
+        Assert.Equal("Editing", model.AgentCapsuleWords);   // each word stays for a moment
+        Agents(model, edits, Mixed()[2]);
+        Assert.Equal("2 working", model.AgentCapsuleWords);
+        model.Settings.ShowAgentStatusInCapsule = false;
+        Assert.Equal("", model.AgentCapsuleWords);
+        Assert.True(model.IsWeatherInMainPill);
+
+        model.Settings.ShowAgentStatusInCapsule = true;
+        typeof(MainViewModel).GetField("_currentPrayerSchedule", Private)!.SetValue(model, new PrayerSchedule { NextPrayer = new PrayerTimeItem() });
+        Assert.False(model.IsPrayerBesideClock);   // the weather's place is not free for the prayer badge
+        model.Settings.ShowWeatherInCapsule = false;
+        Assert.True(model.IsPrayerBesideClock);
+        Assert.False(model.IsRestingClockPill);    // so the logo shows without words
+        Agents(model);
+        Assert.Equal("", model.AgentCapsuleWords);
+    });
+
+    [Fact]
+    public void ANewStepKeepsTheRowsOfTheList() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        var list = new AgentSessionsView();
+        list.ShowSessions(Mixed());
+        var rows = Rows(list);
+        var next = Mixed();
+        next[0] = next[0] with { Step = AiAgentStep.Reading };
+        list.ShowSessions(next);
+        Assert.Equal(rows, Rows(list));
+        Assert.Equal("Reading", rows[0].Badge);
+        list.ShowSessions(next[..2]);
+        Assert.Equal(2, Rows(list).Count);
     });
 
     [Fact]
@@ -91,6 +142,7 @@ public sealed class AgentsBubbleViewTests(WpfFixture wpf)
         model.Settings.ShowWeatherInCapsule = true;
         typeof(MainViewModel).GetField("_weatherInfo", Private)!.SetValue(model, new WeatherInfo());
         Assert.True(model.IsWeatherInMainPill);
+        model.Settings.ShowAgentStatusInCapsule = false;
         Agents(model, Mixed()[0]);
         Assert.True(model.IsWeatherInMainPill);
         Agents(model, Mixed());

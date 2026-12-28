@@ -40,7 +40,7 @@ public partial class MainViewModel
         nameof(PrayerSoundMode), nameof(PrayerAudioPath), nameof(InterfaceScalePercent), nameof(ShowJapanHolidays), nameof(ShowIndonesiaHolidays),
         nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(WeekdayTasksFollowMyDays), nameof(SecondClockCity), nameof(WeekStartsOnMonday),
         nameof(DownloadAudioFormat), nameof(AiUsageAlertsEnabled), nameof(ScriptWpm), nameof(AutoSettleNotifications), nameof(DockVisibilityMode),
-        nameof(AgentIndicatorStyle), nameof(AgentsBubbleOnCompanion), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting), nameof(IsAgentsBubbleVisible),
+        nameof(AgentIndicatorStyle), nameof(ShowAgentStatusInCapsule), nameof(AgentsBubbleOnCompanion), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting), nameof(IsAgentsBubbleVisible),
     ];
 
     public async Task ApplyImportedSettings(AppSettings settings)

@@ -214,11 +214,13 @@ public partial class MainViewModel : INotifyPropertyChanged
     public string WeatherConditionText => _weatherInfo?.Condition ?? (_isWeatherLoading ? "Updating forecast..." : "Check connection or city");
     public bool IsWeatherHourlyUnavailable => !IsWeatherLoading && (_weatherInfo == null || _weatherInfo.HourlyList == null || _weatherInfo.HourlyList.Count == 0);
     public bool IsWeatherDailyUnavailable => !IsWeatherLoading && (_weatherInfo == null || _weatherInfo.DailyList == null || _weatherInfo.DailyList.Count == 0);
-    public bool IsWeatherInMainPill =>
+    public bool IsWeatherInMainPill => IsWeatherDue && !IsAgentAskingBesideClock && !IsAgentStatusBesideClock;
+    /// <summary>The weather belongs in the capsule, unless the words about an agent take its place.</summary>
+    private bool IsWeatherDue =>
         !IsMinimalDotActive &&
         (_settings?.ShowWeatherInCapsule ?? false) && _weatherInfo != null &&
         !HasActiveMedia && !IsNotificationInMainPill && !IsPrayerReminderVisible && !IsPrayerArrivalVisible && !IsMeetingInMainPill &&
-        !IsRamadanBadgeDue && !IsAgentAskingBesideClock;
+        !IsRamadanBadgeDue;
 
     /// <summary>The capsule's meeting countdown text ("Standup · in 4 min"), or empty when no meeting is close or the option is off.</summary>
     public string MeetingCountdownText =>
@@ -1080,7 +1082,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     }
 
     private readonly DispatcherTimer? _clockTimer;
-    public void StopPresentationTimers(){_scenes?.Dispose();_clockTimer?.Stop();_quickTimerTick?.Stop();StopSleepTimers();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
+    public void StopPresentationTimers(){_scenes?.Dispose();_clockTimer?.Stop();_quickTimerTick?.Stop();StopSleepTimers();StopAutoQuiet();Taskbar.Stop();_aiUsageService.Dispose();_aiAgentActivityService.Dispose();_hardwareNoticeTimer.Stop();StopAgendaReminders();StopStatsHistory();_agentStepTimer?.Stop();_prayerArrivalTimer.Stop();_autoCollapseTimer.Stop();_hardwarePollTimer.Stop();}
     public bool IsAutoCollapseDeferred {get;set;}
     public bool IsEditingInDock {get;set;}
     public bool IsDraggingInDock {get;set;}

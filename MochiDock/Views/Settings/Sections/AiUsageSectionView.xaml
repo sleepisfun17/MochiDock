@@ -15,6 +15,9 @@
                         <ComboBoxItem Content="Logo" Tag="Bubble"/>
                     </ComboBox>
                 </s:SettingRow>
+                <s:SettingRow x:Name="StatusRow" Label="Show what the agent is doing" Description="Thinking, Reading, Editing or Running takes the weather's place in the capsule while an agent works. Needs the Logo style.">
+                    <CheckBox IsChecked="{Binding ShowAgentStatusInCapsule, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Show what the agent is doing"/>
+                </s:SettingRow>
                 <s:SettingRow x:Name="CompanionRow" Label="Agents on the desktop companion" Description="Show running agents in a bubble above the desktop companion too. Needs the companion (Mascot settings) and the Logo style.">
                     <CheckBox IsChecked="{Binding AgentsBubbleOnCompanion, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Agents on the desktop companion"/>
                 </s:SettingRow>

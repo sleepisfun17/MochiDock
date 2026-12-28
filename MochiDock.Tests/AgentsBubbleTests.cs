@@ -120,13 +120,24 @@ public sealed class AgentsBubbleTests
     }
 
     [Fact]
-    public void TheCapsuleSaysOnlyWhoAsks()
+    public void TheCapsuleSaysWhoAsks_ElseWhatIsDone()
     {
         var state = AgentsBubble.Build([Session("claude", AiAgentState.Working), Session("codex", AiAgentState.WaitingForInput)]);
         Assert.Equal("needs you", AgentsBubble.CapsuleLabel(state));
         Assert.Equal(["codex"], state.WaitingProviderIds);
         Assert.Equal("2 need you", AgentsBubble.CapsuleLabel(AgentsBubble.Build([Session("claude", AiAgentState.WaitingForInput, "a"), Session("claude", AiAgentState.WaitingForInput, "b")])));
-        Assert.Equal("", AgentsBubble.CapsuleLabel(AgentsBubble.Build([Session("claude", AiAgentState.Working)])));
+        Assert.Equal("needs you", AgentsBubble.CapsuleLabel(state, AiAgentStep.Editing));
+        Assert.Equal(AiAgentStep.Unknown, state.Step);
+
+        var edits = Session("claude", AiAgentState.Working) with { Step = AiAgentStep.Editing };
+        var one = AgentsBubble.Build([edits]);
+        Assert.Equal("", AgentsBubble.CapsuleLabel(one));
+        Assert.Equal("Editing", AgentsBubble.CapsuleLabel(one, one.Step));
+        Assert.Equal("Editing", AgentsBubble.Badge(edits));
+        Assert.Equal("Working", AgentsBubble.CapsuleLabel(AgentsBubble.Build([Session("cursor", AiAgentState.Working)]), AiAgentStep.Unknown));
+        var two = AgentsBubble.Build([edits, Session("codex", AiAgentState.Working)]);
+        Assert.Equal((AiAgentStep.Unknown, "2 working"), (two.Step, AgentsBubble.CapsuleLabel(two, two.Step)));
+        Assert.Equal("", AgentsBubble.CapsuleLabel(AgentsBubbleState.Idle, AiAgentStep.Thinking));
     }
 
     [Fact]

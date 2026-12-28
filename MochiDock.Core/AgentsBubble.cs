@@ -16,6 +16,9 @@ public sealed record AgentsBubbleState(AgentsBubbleMode Mode, string Label, IRea
     /// <summary>The logos of only those that need the user.</summary>
     public IReadOnlyList<string> WaitingProviderIds { get; init; } = [];
 
+    /// <summary>What the one working agent does; with several, or while one asks, <see cref="AiAgentStep.Unknown"/>.</summary>
+    public AiAgentStep Step { get; init; }
+
     public static AgentsBubbleState Idle { get; } = new(AgentsBubbleMode.Idle, "", [], 0, 0);
 
     public NoticeTone Tone => Mode == AgentsBubbleMode.NeedsInput ? NoticeTone.Attention : NoticeTone.Good;
@@ -57,14 +60,24 @@ public static class AgentsBubble
         return new AgentsBubbleState(waiting > 0 ? AgentsBubbleMode.NeedsInput : AgentsBubbleMode.Working, label, Providers(active), waiting, working)
         {
             WaitingProviderIds = Providers(active.Where(s => s.State == AiAgentState.WaitingForInput)),
+            Step = waiting == 0 && working == 1 ? active[0].Step : AiAgentStep.Unknown,
         };
     }
 
     private static List<string> Providers(IEnumerable<AiAgentSession> sessions) =>
         sessions.Select(s => s.ProviderId).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxIcons).ToList();
 
-    /// <summary>The few words inside the capsule, where the logo already says who: only when an agent needs the user.</summary>
-    public static string CapsuleLabel(AgentsBubbleState state) => state.Waiting switch { 0 => "", 1 => "needs you", _ => $"{state.Waiting} need you" };
+    /// <summary>The few words inside the capsule, where the logo already says who.</summary>
+    /// <param name="step">The step to show for one working agent (see <see cref="AgentStepHold"/>); null shows words only when an agent needs the user.</param>
+    public static string CapsuleLabel(AgentsBubbleState state, AiAgentStep? step = null) => state switch
+    {
+        { Waiting: 1 } => "needs you",
+        { Waiting: > 1 } => $"{state.Waiting} need you",
+        { Working: 0 } => "",
+        _ when step is null => "",
+        { Working: 1 } => AiAgentSteps.Word(step.Value),
+        _ => $"{state.Working} working",
+    };
 
     /// <summary>One more agent asks: the bubble draws attention to itself once.</summary>
     public static bool ShouldPop(AgentsBubbleState before, AgentsBubbleState now) => now.Waiting > before.Waiting;
@@ -73,7 +86,7 @@ public static class AgentsBubble
     {
         AiAgentState.WaitingForInput => "Needs input",
         AiAgentState.Background => "Background job",
-        _ => "Working",
+        _ => AiAgentSteps.Word(session.Step),
     };
 
     /// <summary>How long the current request runs, in the words of the notices.</summary>

@@ -16,7 +16,7 @@ public static class LinkGroups
         new("look", "Look", true,
         [
             "CapsuleTheme", "Mascot", "MascotBadgeStyle", "ShowCatMouth", "MascotMouths", "MascotAccessory", "ShowMascot", "ExpressiveMochi",
-            "CalmMascotTransitions", "AudioReactiveMascot", "BirthdayMonthDay", "DockStyle", "DockVisibilityMode", "CapsuleClockLayout", "CapsuleScrollSpeed", "AgentIndicatorStyle",
+            "CalmMascotTransitions", "AudioReactiveMascot", "BirthdayMonthDay", "DockStyle", "DockVisibilityMode", "CapsuleClockLayout", "CapsuleScrollSpeed", "AgentIndicatorStyle", "ShowAgentStatusInCapsule",
             "DateFormat", "ShowWeatherInCapsule", "ShowPrayerInCapsule", "ShowLyricsPronunciation", "ShowLyricsFurigana", "EnableSyncedLyrics",
             "PrivacyScreenPureBlack", "PrivacyScreenSize", "PrivacyScreenNotificationDetail", "PrivacyScreenShowWhatsApp", "PrivacyScreenShowEmail",
             "PrivacyScreenShowDiscord", "PrivacyScreenShowApps", "PrivacyScreenShowMedia", "PrivacyScreenShowWeather", "PrivacyScreenShowNextPrayer", "PrivacyScreenShowNextMeeting",

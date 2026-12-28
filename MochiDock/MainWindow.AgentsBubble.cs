@@ -45,7 +45,7 @@ public partial class MainWindow
     private bool HasAgentsSlot() => _viewModel.IsAgentsBubbleVisible && !_isAdjustingVolume && !UseCompactGamingReadout() && !_viewModel.IsPrayerArrivalVisible &&
         CapsuleResolutionOverlay.Visibility != Visibility.Visible && CapsulePowerOverlay.Visibility != Visibility.Visible;
 
-    /// <summary>Where the logos go. <paramref name="Clock"/>: the resting capsule when they sit beside Mochi, across from a badge or the <paramref name="Words"/>-wide "needs you".</summary>
+    /// <summary>Where the logos go. <paramref name="Clock"/>: the resting capsule when they sit beside Mochi, across from a badge or the <paramref name="Words"/>-wide words ("needs you", "Thinking").</summary>
     private readonly record struct AgentsPlace(double Extra, double RightMargin = 0, CapsuleClockLayoutResult? Clock = null, double Words = 0);
 
     private AgentsPlace MeasureAgentsSlot()
@@ -53,9 +53,10 @@ public partial class MainWindow
         if (!HasAgentsSlot()) return default;
         var state = _viewModel.AgentsBubbleState;
         // Words only beside the resting clock; next to a song, a timer or a message a dot does.
-        bool words = state.Mode == AgentsBubbleMode.NeedsInput && _viewModel.IsRestingClockPill;
+        string text = _viewModel.AgentCapsuleWords;
+        bool words = text.Length > 0 && _viewModel.IsRestingClockPill;
         double logos = AgentsReadout.ShowLogos(state, words);
-        double wordsWidth = words ? AgentsWords.ShowWords(state) : 0;
+        double wordsWidth = words ? AgentsWords.ShowWords(state, text) : 0;
 
         double clock, right;
         if (MeasureClockWeatherLayout() is { } badge) (clock, right) = (badge.ClockColumn - CapsuleClockLayout.ClockSafety, CapsuleAgentsSlot.RightWidth(badge));
@@ -70,7 +71,7 @@ public partial class MainWindow
         return new(Math.Max(0, layout.PillWidth - CompactWidthWithoutAgents()), Clock: layout, Words: wordsWidth);
     }
 
-    /// <summary>The muted microphone or the update arrow, when they share the right side with "needs you".</summary>
+    /// <summary>The muted microphone or the update arrow, when they share the right side with the words.</summary>
     private double RightIconsBesideWords()
     {
         if (PillWeatherBadge.Parent is not FrameworkElement icons) return 0;

@@ -1,20 +1,26 @@
 # MochiDock roadmap and handoff
 
-Status as of 2026-12-28. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
+Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the rules, the architecture and the commands, and [docs/README.md](README.md) for the layout and feature status. Update this file when an item is finished, started or dropped.
 
 ## Where things stand
 
-- **Latest tag:** `v0.35.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.35.1. The list is under [New features to try](#new-features-to-try-0150-to-0351).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 22 render harnesses (rerun 2026-12-28 for 0.35.1), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.36.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.36.0. The list is under [New features to try](#new-features-to-try-0150-to-0360).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 22 render harnesses (rerun for 0.36.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.35.1)
+### New features to try (0.15.0 to 0.36.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**What the agent is doing (0.36.0)**
+
+- [ ] Start one Claude Code request with the weather in the capsule: the weather makes room for Thinking, Reading, Editing or Running, the capsule keeps its size as the word changes, and the weather returns at the end.
+- [ ] The same with Codex and Antigravity. Start two agents: "2 working", and the list shows each one's status without flickering while you point at a row.
+- [ ] Turn off Show what the agent is doing (Settings > AI Usage): the weather returns at once and the logo still pulses.
 
 **Agents in the capsule (0.35.1)**
 

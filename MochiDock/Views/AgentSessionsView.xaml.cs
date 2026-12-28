@@ -47,6 +47,13 @@ public partial class AgentSessionsView : System.Windows.Controls.UserControl
     internal void ShowSessions(IReadOnlyList<AiAgentSession> sessions)
     {
         var now = DateTimeOffset.UtcNow;
+        var rows = Rows.Items.OfType<AgentSessionRow>().ToList();
+        // The same sessions in another step: the rows stay, so a click or the keyboard focus on one is not lost.
+        if (rows.Count > 0 && rows.Select(r => r.Session.SessionId).SequenceEqual(sessions.Select(s => s.SessionId)))
+        {
+            for (int i = 0; i < rows.Count; i++) rows[i].Show(sessions[i], now);
+            return;
+        }
         Rows.ItemsSource = sessions.Select(s => new AgentSessionRow(s, now)).ToList();
         Visibility = sessions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -96,7 +103,7 @@ public sealed class AgentSessionRow : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public AiAgentSession Session { get; }
+    public AiAgentSession Session { get; private set; }
     public IReadOnlyList<string> ProviderIds => [Session.ProviderId];
     public string Name => Session.ProviderName;
     public string Badge => AgentsBubble.Badge(Session);
@@ -106,6 +113,17 @@ public sealed class AgentSessionRow : INotifyPropertyChanged
     public string Detail { get => _detail; set { _detail = value; Changed(nameof(Detail)); } }
     public string Elapsed => _elapsed;
     public bool CanDismiss => _canDismiss;
+
+    /// <summary>The same session, a moment later.</summary>
+    public void Show(AiAgentSession session, DateTimeOffset now)
+    {
+        var before = Session;
+        Session = session;
+        if (AgentsBubble.Subject(before) != AgentsBubble.Subject(session)) Detail = AgentsBubble.Subject(session);
+        if (before.State != session.State || before.Step != session.Step)
+            foreach (string name in new[] { nameof(Badge), nameof(IsWaiting), nameof(AccessibleName) }) Changed(name);
+        Update(now);
+    }
 
     public void Update(DateTimeOffset now)
     {

@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using MochiDock.Core;
 
 namespace MochiDock.ViewModels;
@@ -10,6 +11,9 @@ public partial class MainViewModel
     private IReadOnlyList<AiAgentSession>? _agentsSeen;
     private IReadOnlyList<AiAgentSession>? _agentSessions;
     private AgentsBubbleState? _agentsBubble;
+    private AgentStepHold? _agentStepHold;
+    private AiAgentStep _agentStep;
+    private DispatcherTimer? _agentStepTimer;   // a newer step waits for its turn
 
     /// <summary>Those that work or wait, without the dismissed ones; the one that needs the user first.</summary>
     public IReadOnlyList<AiAgentSession> AgentSessions => _agentSessions ?? [];
@@ -19,6 +23,13 @@ public partial class MainViewModel
     {
         get => AgentsBubble.ParseStyle(_settings.AgentIndicatorStyle);
         set { UpdateSettings(x => x.AgentIndicatorStyle = value.ToString()); NotifyAgentIndicator(); }
+    }
+
+    /// <summary>Say in the capsule what the working agent does.</summary>
+    public bool ShowAgentStatusInCapsule
+    {
+        get => _settings.ShowAgentStatusInCapsule;
+        set { UpdateSettings(x => x.ShowAgentStatusInCapsule = value); NotifyAgentIndicator(); }
     }
 
     /// <summary>Also show the bubble at the desktop companion.</summary>
@@ -31,6 +42,11 @@ public partial class MainViewModel
     public bool IsAgentsBubbleVisible => AgentIndicatorStyle == AgentIndicatorStyle.Bubble && AgentsBubbleState.Mode != AgentsBubbleMode.Idle && !IsGamingSessionActive;
     /// <summary>"needs you" takes the place of the weather or prayer badge beside the clock.</summary>
     private bool IsAgentAskingBesideClock => IsAgentsBubbleVisible && AgentsBubbleState.Mode == AgentsBubbleMode.NeedsInput && !IsPomodoroInMainPill;
+    /// <summary>"Thinking" takes the place of the weather beside the clock. A prayer badge stays, and so does anything else that is in the capsule.</summary>
+    private bool IsAgentStatusBesideClock => IsAgentsBubbleVisible && AgentsBubbleState.Mode == AgentsBubbleMode.Working && ShowAgentStatusInCapsule &&
+        !IsPomodoroInMainPill && !IsStatsShownInCapsule;
+    /// <summary>The words for the resting capsule: "needs you", or what the agents do when that is turned on.</summary>
+    public string AgentCapsuleWords => AgentsBubble.CapsuleLabel(AgentsBubbleState, ShowAgentStatusInCapsule ? _agentStep : null);
     public bool IsAgentsBubbleOnCompanionVisible => IsAgentsBubbleVisible && AgentsBubbleOnCompanion && _settings.EnableDesktopCompanion;
 
     public void DismissAgentSession(AiAgentSession session)
@@ -44,8 +60,25 @@ public partial class MainViewModel
         _agentsSeen = sessions;
         _agentSessions = AgentsBubble.Order((_agentDismissals ??= new()).Filter(sessions));
         _agentsBubble = AgentsBubble.Build(_agentSessions);
+        HoldAgentStep(_agentsBubble);
         OnPropertyChanged(nameof(AgentSessions));
         NotifyAgentIndicator();
+    }
+
+    private void HoldAgentStep(AgentsBubbleState state)
+    {
+        _agentStepTimer?.Stop();
+        var hold = _agentStepHold ??= new();
+        if (state is not { Waiting: 0, Working: 1 }) { hold.Reset(); _agentStep = AiAgentStep.Unknown; return; }
+        (_agentStep, var again) = hold.Next(state.Step, DateTimeOffset.UtcNow);
+        if (again is not { } wait) return;
+        if (_agentStepTimer is null)
+        {
+            _agentStepTimer = new DispatcherTimer();
+            _agentStepTimer.Tick += (_, _) => { HoldAgentStep(AgentsBubbleState); NotifyAgentIndicator(); };
+        }
+        _agentStepTimer.Interval = wait;
+        _agentStepTimer.Start();
     }
 
     private void NotifyAgentIndicator()
@@ -56,7 +89,7 @@ public partial class MainViewModel
     // IsAgentsBubbleVisible comes last: the window lays out the capsule on it.
     private static readonly string[] AgentIndicatorProperties =
     [
-        nameof(AgentIndicatorStyle), nameof(AgentsBubbleOnCompanion), nameof(AgentsBubbleState), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting),
+        nameof(AgentIndicatorStyle), nameof(ShowAgentStatusInCapsule), nameof(AgentsBubbleOnCompanion), nameof(AgentsBubbleState), nameof(AgentCapsuleWords), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting),
         nameof(IsWeatherInMainPill), nameof(IsBothPomodoroAndWeatherInMainPill), nameof(IsPrayerBesideClock), nameof(IsRestingClockPill), nameof(IsAgentsBubbleVisible),
     ];
 }

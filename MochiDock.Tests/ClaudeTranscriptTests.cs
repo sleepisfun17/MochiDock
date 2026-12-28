@@ -41,6 +41,25 @@ public sealed class ClaudeTranscriptTests
     }
 
     [Fact]
+    public void TheStepIsTheNewestToolThatStillRuns()
+    {
+        Assert.Equal(AiAgentStep.Unknown, _log.Step);
+        Prompt();
+        Assert.Equal(AiAgentStep.Thinking, _log.Step);
+        Tool("Read", "a");
+        Tool("Bash", "b");
+        Assert.Equal(AiAgentStep.Running, _log.Step);
+        Result(id: "b");
+        Assert.Equal(AiAgentStep.Reading, _log.Step);
+        Result(id: "a");
+        Assert.Equal(AiAgentStep.Thinking, _log.Step);
+        Tool("mcp__x__y", "c");
+        Assert.Equal(AiAgentStep.Unknown, _log.Step);
+        Reply();
+        Assert.Equal(AiAgentStep.Unknown, _log.Step);
+    }
+
+    [Fact]
     public void ALongCommandIsWork_NotAQuestionAndNotTheEnd()
     {
         Prompt();

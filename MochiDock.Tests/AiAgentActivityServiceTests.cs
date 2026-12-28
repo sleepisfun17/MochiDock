@@ -133,14 +133,20 @@ public sealed class AiAgentActivityServiceTests : IDisposable
     {
         string folder = Directory.CreateDirectory(Path.Combine(_home, ".codex")).FullName;
         string history = Path.Combine(folder, "thread_history_1.sqlite");
+        string log = Path.Combine(folder, "rollout.jsonl");
+        File.WriteAllText(log, "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\"}}\n");
         Run(history, "CREATE TABLE thread_turns (thread_id TEXT, rollout_ordinal INTEGER, status TEXT, started_at INTEGER, completed_at INTEGER)");
-        Run(Path.Combine(folder, "state_5.sqlite"), "CREATE TABLE threads (id TEXT, source TEXT, cwd TEXT, title TEXT)",
-            "INSERT INTO threads VALUES ('main', 'vscode', 'D:\\Work\\my-app', 'Fix it'), ('helper', '{\"subagent\":{\"other\":\"guardian\"}}', 'D:\\Work\\my-app', '')");
+        Run(Path.Combine(folder, "state_5.sqlite"), "CREATE TABLE threads (id TEXT, source TEXT, cwd TEXT, title TEXT, rollout_path TEXT)",
+            "INSERT INTO threads VALUES ('main', 'vscode', 'D:\\Work\\my-app', 'Fix it', '" + log + "'), ('helper', '{\"subagent\":{\"other\":\"guardian\"}}', 'D:\\Work\\my-app', '', '')");
         Run(history, "INSERT INTO thread_turns VALUES ('main', 1, 'inProgress', 1700000000, NULL), ('helper', 1, 'inProgress', 1700000000, NULL)");
         using var service = Create();
 
         var working = Assert.Single(service.ScanAll());
         Assert.Equal((AiAgentState.Working, "my-app", "Fix it"), (working.State, working.SessionName, working.Title));
+        Assert.Equal(AiAgentStep.Thinking, working.Step);
+        // The database does not change while a command runs, only the log does.
+        File.AppendAllText(log, "{\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"call_id\":\"c\",\"name\":\"exec\",\"input\":\"tools.exec_command({})\"}}\n");
+        Assert.Equal(AiAgentStep.Running, Assert.Single(service.ScanAll()).Step);
 
         Run(history, "UPDATE thread_turns SET status = 'interrupted', completed_at = 1700000100");
         Assert.Equal(AiAgentState.Stopped, Assert.Single(service.ScanAll()).State);

@@ -13,17 +13,20 @@ $centered=[Enum]::Parse($core.GetType('MochiDock.Core.CapsuleClockAlignment'),'E
 function Get-Bounds($element,$root){$p=$element.TransformToAncestor($root).Transform([Windows.Point]::new(0,0));[Windows.Rect]::new($p.X,$p.Y,$element.ActualWidth,$element.ActualHeight)}
 function New-Session($provider,$name,$state){[Activator]::CreateInstance($sessionType,@($provider,$provider,$name,'','',[Enum]::Parse($stateType,$state),[DateTimeOffset]::UtcNow))}
 $one=@(,@('claude','Claude Code','Working'));$three=@(@('claude','Claude Code','Working'),@('codex','Codex','Working'),@('cursor','Cursor','Working'));$ask=@(@('claude','Claude Code','WaitingForInput'),@('codex','Codex','Working'))
+$sizes=@{}
 $checked=0
 foreach($theme in @('Default','Matcha')){
  $assembly.GetType('MochiDock.Services.ThemeService').GetMethod('ApplyTheme').Invoke($null,@([Windows.Window]::new(),$theme))
  $pictures=[Collections.Generic.List[object]]::new()
- foreach($kind in @('Weather','WeatherNoMochi','Prayer','Clock','ClockNoMochi','Focus','Music')){foreach($who in @(@('one',$one),@('three',$three),@('asks',$ask))){foreach($part in @(1,0.5,0)){
+ foreach($kind in @('Weather','WeatherNoMochi','Prayer','Clock','ClockNoMochi','Focus','Music')){foreach($who in @(@('one',$one),@('three',$three),@('asks',$ask),@('thinks',$one),@('runs',$one),@('works',$three))){foreach($part in @(1,0.5,0)){
   $case="$theme $kind $($who[0]) at $part"
   $vm=New-Model ($kind -like 'Weather*') 'Maghrib'
   $settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$false;$settings.ShowPrayerInCapsule=($kind -eq 'Prayer');$settings.ShowMascot=($kind -notlike '*NoMochi')
+  $says=$who[0] -in 'thinks','runs','works';$settings.ShowAgentStatusInCapsule=$says
   if($kind -ne 'Focus'){Set-Field $vm '_pomodoroService' $null}
   if($kind -eq 'Music'){$media=$vmType.GetField('_currentMedia',$flags).GetValue($vm);$media.Title='A song title';$media.Artist='Artist';$media.IsPlaying=$true}
-  $list=[Array]::CreateInstance($sessionType,$who[1].Count);for($i=0;$i -lt $who[1].Count;$i++){$s=$who[1][$i];$list.SetValue((New-Session $s[0] $s[1] $s[2]),$i)}
+  $list=[Array]::CreateInstance($sessionType,$who[1].Count);for($i=0;$i -lt $who[1].Count;$i++){$s=$who[1][$i];$list.SetValue((New-Session $s[0] $s[1] $s[2]),$i)
+   $sessionType.GetProperty('Step').SetValue($list.GetValue($i),[Enum]::Parse($core.GetType('MochiDock.Core.AiAgentStep'),$(if($who[0] -eq 'runs'){'Running'}else{'Thinking'})))}
   $vmType.GetMethod('ShowAgentSessions',$flags).Invoke($vm,[object[]](,$list))
   if(!$vm.IsAgentsBubbleVisible){throw "$case`: the agents are not shown"}
   $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
@@ -42,9 +45,11 @@ foreach($theme in @('Default','Matcha')){
    $marquee=$grid.FindName('CapsuleMarquee');$mascot=$grid.FindName('PillMascotHost');$badge=$null
    if($vm.IsWeatherInMainPill){$badge=$grid.FindName('PillWeatherBadge')}elseif($vm.IsPrayerBesideClock){$badge=$grid.FindName('PillPrayerBadge')}
    if($asks -and $badge){throw "$case`: a badge is beside `"needs you`""}
-   if(!$asks -and $kind -match 'Weather|Prayer' -and !$badge){throw "$case`: the badge is missing"}
+   if($says -and $kind -like 'Weather*' -and $badge){throw "$case`: the weather is beside the status"}
+   if(!$asks -and ($kind -eq 'Prayer' -or ($kind -like 'Weather*' -and !$says)) -and !$badge){throw "$case`: the badge is missing"}
    $text=[string]$vm.CompactCapsuleText;$textWidth=$arranger.GetMethod('MeasureTextWidth').Invoke($null,@($marquee,$text))
-   $hasWords=$asks -and $vm.IsRestingClockPill
+   $hasWords=$vm.AgentCapsuleWords.Length -gt 0 -and $vm.IsRestingClockPill
+   if($says -and $kind -match 'Weather|Clock' -and (!$hasWords -or $vm.AgentCapsuleWords -ne @{thinks='Thinking';runs='Running';works='3 working'}[$who[0]])){throw "$case`: the status is missing"}
    $content=$readout.ShowLogos($vm.AgentsBubbleState,$hasWords)
    $mochi=if($settings.ShowMascot){22}else{0};$layout=$null
    if($badge){
@@ -53,7 +58,7 @@ foreach($theme in @('Default','Matcha')){
    }elseif($kind -eq 'Music'){$base=340}elseif($kind -eq 'Focus'){$base=260}
    elseif($settings.ShowMascot){$base=$widths.GetMethod('ForClock').Invoke($null,@([double]$textWidth,[double]14));$from=@(48,48)}
    else{$base=[Math]::Max(78,[Math]::Ceiling($textWidth+40));$from=@(14,14);foreach($n in 0,2){$grid.ColumnDefinitions[$n].Width=[Windows.GridLength]::new(14)}}
-   if($hasWords){$rightWidth=$words.ShowWords($vm.AgentsBubbleState);$words.Visibility='Visible';$words.Margin=[Windows.Thickness]::new(0,0,6,0)}
+   if($hasWords){$rightWidth=$words.ShowWords($vm.AgentsBubbleState,$vm.AgentCapsuleWords);$words.Visibility='Visible';$words.Margin=[Windows.Thickness]::new(0,0,6,0)}
    if($badge -or $hasWords){
     $layout=$slotType.GetMethod('BesideMochi').Invoke($null,@([double]$textWidth,[double]$mochi,[double]$content,[double]$rightWidth,$centered,[double]2.4))
     $arranger.GetMethod('Apply').Invoke($null,@($layout,$grid.ColumnDefinitions[0],$grid.ColumnDefinitions[2],$mascot,$grid.FindName('PillRightAnchors'),$grid.FindName('PillWeatherBadge'),$grid.FindName('PillTickerContent')))
@@ -88,6 +93,7 @@ foreach($theme in @('Default','Matcha')){
      if($width-1.2-$right -lt 8){throw "$case`: the logos end $($width-1.2-$right) from the rim"}
     }
     if($kind -eq 'Music'){$a=Get-Bounds $grid.FindName('PillRightAnchors') $surface;if($left -lt $a.Right+4){throw "$case`: the logos touch the waveform"}}
+    if($who[0] -eq 'thinks'){$sizes[$kind]=$width}elseif($who[0] -eq 'runs' -and $sizes[$kind] -ne $width){throw "$case`: another word changes the capsule from $($sizes[$kind]) to $width"}
     Write-Output ('{0,-7} {1,-15} {2,-6} capsule {3,6:N1} -> {4,6:N1}' -f $theme,$kind,$who[0],$base,$width)
     $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new([int][Math]::Ceiling($width*1.5),54,144,144,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($surface);$pictures.Add($bitmap)
    }
@@ -95,11 +101,11 @@ foreach($theme in @('Default','Matcha')){
   }finally{$native.Dispose()}
  }}}
  # One sheet: a row per capsule state, a column per agents state.
- $visual=[Windows.Media.DrawingVisual]::new();$dc=$visual.RenderOpen();$rows=$pictures.Count/3
- $dc.DrawRectangle([Windows.Media.Brushes]::SlateGray,$null,[Windows.Rect]::new(0,0,1320,$rows*48+12))
- for($i=0;$i -lt $pictures.Count;$i++){$p=$pictures[$i];$dc.DrawImage($p,[Windows.Rect]::new(12+($i%3)*436,12+[Math]::Floor($i/3)*48,$p.Width,36))}
+ $visual=[Windows.Media.DrawingVisual]::new();$dc=$visual.RenderOpen();$rows=$pictures.Count/6
+ $dc.DrawRectangle([Windows.Media.Brushes]::SlateGray,$null,[Windows.Rect]::new(0,0,2476,$rows*48+12))
+ for($i=0;$i -lt $pictures.Count;$i++){$p=$pictures[$i];$dc.DrawImage($p,[Windows.Rect]::new(12+($i%6)*410,12+[Math]::Floor($i/6)*48,$p.Width,36))}
  $dc.Close()
- $sheet=[Windows.Media.Imaging.RenderTargetBitmap]::new(1980,[int](($rows*48+12)*1.5),144,144,[Windows.Media.PixelFormats]::Pbgra32);$sheet.Render($visual)
+ $sheet=[Windows.Media.Imaging.RenderTargetBitmap]::new(3714,[int](($rows*48+12)*1.5),144,144,[Windows.Media.PixelFormats]::Pbgra32);$sheet.Render($visual)
  $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($sheet));$stream=[IO.File]::Create((Join-Path $output "$theme.png"));try{$encoder.Save($stream)}finally{$stream.Dispose()}
 }
 Write-Output "Verified $checked capsules with agents inside: nothing touches and the clock keeps its width while the capsule grows. Pictures: $output"

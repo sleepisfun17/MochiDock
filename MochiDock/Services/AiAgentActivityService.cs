@@ -24,6 +24,7 @@ public sealed class AiAgentActivityService : IDisposable
     private static readonly TimeSpan ActiveFileKeepWindow = TimeSpan.FromSeconds(75);
     private static readonly TimeSpan ForgetLogAfter = TimeSpan.FromHours(12);
     private const int AntigravityTailBytes = 256 * 1024;
+    private const int CodexTailBytes = 256 * 1024;
     private const int ClaudeFirstReadBytes = 4 * 1024 * 1024;
     private const long ClaudeCatchUpBytes = 32 * 1024 * 1024;
     private static readonly TimeSpan WatcherRetryInterval = TimeSpan.FromSeconds(30);
@@ -41,6 +42,7 @@ public sealed class AiAgentActivityService : IDisposable
     private List<AiAgentSession> _cursorCache = new();
     private (DateTime DbTime, long DbLen, DateTime WalTime, long WalLen) _codexSig;
     private List<AiAgentSession> _codexCache = new();
+    private readonly Dictionary<string, string> _codexLogs = new(StringComparer.Ordinal);   // session -> its log, while it works
 
     // Watcher-tracked candidate transcript files keyed by providerId -> (path -> lastSeenUtc).
     private readonly ConcurrentDictionary<string, DateTime> _antigravityCandidates = new(StringComparer.OrdinalIgnoreCase);
@@ -235,7 +237,7 @@ public sealed class AiAgentActivityService : IDisposable
         }
 
         results.AddRange(ScanCursor(_cursorDb, nowUtc));
-        results.AddRange(ScanCodex(nowUtc));
+        results.AddRange(ScanCodex(nowUtc).Select(WithCodexStep));
         results.AddRange(ScanAntigravity(nowUtc));
         results.AddRange(ScanClaude(nowUtc));
 
@@ -322,6 +324,7 @@ public sealed class AiAgentActivityService : IDisposable
                     string id = reader.GetString(0);
                     var since = !reader.IsDBNull(1) && reader.GetInt64(1) is > 0 and < 253402300800 and var seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds) : nowUtc;
                     if (CodexThread(id) is not { } thread) continue;
+                    if (thread.Log.Length > 0) _codexLogs[$"codex:{id}"] = thread.Log;
                     list.Add(new AiAgentSession($"codex:{id}", "codex", "Codex", thread.Project, "Working", AiAgentState.Working, since) { Title = thread.Title });
                 }
             }
@@ -345,24 +348,35 @@ public sealed class AiAgentActivityService : IDisposable
         return list;
     }
 
-    // The project and title of a Codex thread; null for the helper sessions Codex starts by itself.
-    private (string Project, string Title)? CodexThread(string id)
+    // The database lists a command only once it is done; the session log has it from the start, so it is looked at on every check.
+    private AiAgentSession WithCodexStep(AiAgentSession session)
+    {
+        if (!_codexLogs.TryGetValue(session.SessionId, out var path)) return session;
+        if (session.State == AiAgentState.Working && FileOf(path) is { } info)
+            return session with { Step = AiAgentSteps.OfCodex(ReadTailCached(path, info.LastWriteTimeUtc, info.Length, CodexTailBytes)) };
+        _codexLogs.Remove(session.SessionId);
+        _tailCache.Remove(path);
+        return session;
+    }
+
+    // The project, title and log of a Codex thread; null for the helper sessions Codex starts by itself.
+    private (string Project, string Title, string Log)? CodexThread(string id)
     {
         try
         {
             string? db = Directory.EnumerateFiles(_codexDir, "state_*.sqlite").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-            if (db is null) return ("", "");
+            if (db is null) return ("", "", "");
             using var conn = new SqliteConnection($"Data Source={db};Mode=ReadOnly;Pooling=False;");
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT source, cwd, title FROM threads WHERE id = $id";
+            cmd.CommandText = "SELECT source, cwd, title, rollout_path FROM threads WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", id);
             using var reader = cmd.ExecuteReader();
-            if (!reader.Read()) return ("", "");
+            if (!reader.Read()) return ("", "", "");
             if (reader.GetString(0).Contains("subagent", StringComparison.Ordinal)) return null;
-            return (ProjectName(reader.GetString(1)), reader.GetString(2));
+            return (ProjectName(reader.GetString(1)), reader.GetString(2), reader.IsDBNull(3) ? "" : reader.GetString(3));
         }
-        catch (Exception) { return ("", ""); }
+        catch (Exception) { return ("", "", ""); }
     }
 
     private static string ProjectName(string? folder) =>
@@ -433,7 +447,10 @@ public sealed class AiAgentActivityService : IDisposable
             var since = known && before.State is AiAgentState.Working or AiAgentState.WaitingForInput ? before.Since : written;
             _antigravityStates[path] = (state, since);
             // Each conversation is in <id>/.system_generated/logs, so the folder is not a project name.
-            list.Add(new AiAgentSession($"antigravity:{path}", "antigravity", "Antigravity", "", DetailOf(state), state, since));
+            list.Add(new AiAgentSession($"antigravity:{path}", "antigravity", "Antigravity", "", DetailOf(state), state, since)
+            {
+                Step = state == AiAgentState.Working ? AiAgentSteps.OfAntigravity(tail) : AiAgentStep.Unknown,
+            });
         }
         return list;
 
@@ -555,7 +572,10 @@ public sealed class AiAgentActivityService : IDisposable
                 project.Length > 0 ? project : AiProjectAttribution.ShortProjectName(info.Directory?.Name),
                 state == AiAgentState.Failed && transcript.HitUsageLimit ? "usage limit reached" : DetailOf(state),
                 state,
-                transcript.TurnStartedAt ?? (live.Status == ClaudeSessionStatus.Busy ? live.Since : null) ?? log.FirstSeen) { Title = transcript.Title ?? "", ProcessId = live.ProcessId });
+                transcript.TurnStartedAt ?? (live.Status == ClaudeSessionStatus.Busy ? live.Since : null) ?? log.FirstSeen)
+            {
+                Title = transcript.Title ?? "", ProcessId = live.ProcessId, Step = state == AiAgentState.Working ? transcript.Step : AiAgentStep.Unknown,
+            });
         }
 
         foreach (var path in _claudeLogs.Keys.Where(p => !_claudeCandidates.ContainsKey(p)).ToList())

@@ -57,7 +57,7 @@ pwsh -NoProfile -STA -File tools/verify/verify-typography.ps1
 | `verify-navigation.ps1` | Tab order and deliberate card/Stats selection retention |
 | `verify-island-chrome.ps1` | Capsule and expanded body chrome in both themes and docking modes |
 | `verify-compact-typography.ps1` | Compact capsule modes, digit centering, role transitions and meeting reminder Join at its production width |
-| `verify-agents-capsule.ps1` | Running AI agents inside the capsule: logos touch nothing, and the clock keeps its width while the capsule grows |
+| `verify-agents-capsule.ps1` | Running AI agents inside the capsule: logos and status words touch nothing, the clock keeps its width while the capsule grows, and another word does not resize it |
 | `verify-clock-weather-balance.ps1` | Resting clock + weather capsule: clock centered, equal gaps to Mochi and weather, no clipping |
 | `verify-prayer-capsule.ps1` | Prayer reminder capsule widths, gaps and state handling |
 | `verify-power-chart.ps1` | Battery page power panel: desktop stacked chart, laptop single area and empty state in both themes at four scales (right-anchored fill, no clipping or overlap) |
@@ -149,7 +149,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
-3. Commit, tag `v<version>` (for example `v0.35.1`) and push `main` and the tag.
+3. Commit, tag `v<version>` (for example `v0.36.0`) and push `main` and the tag.
 4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist

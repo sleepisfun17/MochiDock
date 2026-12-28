@@ -5,7 +5,7 @@ using MochiDock.Core;
 
 namespace MochiDock.Controls;
 
-/// <summary>The running AI agents inside the capsule: their logos, or the words "needs you".</summary>
+/// <summary>The running AI agents inside the capsule: their logos, or words such as "needs you" and "Thinking".</summary>
 public partial class AgentsCapsuleReadout : System.Windows.Controls.UserControl
 {
     /// <summary>What can be pointed at on each side of the content.</summary>
@@ -22,17 +22,30 @@ public partial class AgentsCapsuleReadout : System.Windows.Controls.UserControl
     /// <summary>Shows the logos: of those that ask when the words are beside them (<paramref name="words"/>), else of all, with a dot when one asks. Returns the width of the content, without <see cref="HitPadding"/>.</summary>
     public double ShowLogos(AgentsBubbleState state, bool words)
     {
-        Icons.ProviderIds = words ? state.WaitingProviderIds : state.ProviderIds;
+        Icons.ProviderIds = words && state.Mode == AgentsBubbleMode.NeedsInput ? state.WaitingProviderIds : state.ProviderIds;
         Icons.IsPulsing = state.Mode == AgentsBubbleMode.Working;
         AttentionDot.Visibility = !words && state.Mode == AgentsBubbleMode.NeedsInput ? Visibility.Visible : Visibility.Collapsed;
         return Measured(state);
     }
 
-    /// <summary>Shows only the words "needs you", for the other side of the clock, and returns their width.</summary>
-    public double ShowWords(AgentsBubbleState state)
+    /// <summary>Shows only the words, for the other side of the clock, and returns their width. What an agent does gets the width of the longest such word, so the capsule keeps its size when it changes.</summary>
+    public double ShowWords(AgentsBubbleState state, string words)
     {
-        Label.Text = AgentsBubble.CapsuleLabel(state);
+        bool asks = state.Mode == AgentsBubbleMode.NeedsInput;
+        Label.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, asks ? "IslandWarningBrush" : "IslandPositiveBrush");
         Label.Visibility = Visibility.Visible;
+        Label.MinWidth = 0;
+        double widest = 0;
+        if (!asks)
+        {
+            foreach (string word in AiAgentSteps.Words)
+            {
+                Label.Text = word;
+                widest = Math.Max(widest, Measured(state));
+            }
+        }
+        Label.Text = words;
+        Label.MinWidth = widest;
         return Measured(state);
     }
 

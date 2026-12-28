@@ -33,6 +33,8 @@ public sealed record AiAgentSession(
     public string Title { get; init; } = "";
     /// <summary>The process it runs in, when the tool says so.</summary>
     public int? ProcessId { get; init; }
+    /// <summary>What it does right now, while it is <see cref="AiAgentState.Working"/>.</summary>
+    public AiAgentStep Step { get; init; }
 
     public bool IsWorking => State is AiAgentState.Working or AiAgentState.Background;
     public bool IsActive => IsWorking || State == AiAgentState.WaitingForInput;

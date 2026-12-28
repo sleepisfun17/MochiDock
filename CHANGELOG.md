@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-29
+
+### Added
+
+- **See what your AI agent is doing.** While Claude Code, Codex or Antigravity works, the capsule says Thinking, Reading, Searching, Editing or Running in the weather's place; the weather returns when the agent ends. With several agents it says "2 working", and the session list shows each one's own status. Cursor shows Working. A prayer time, a song, a focus timer and messages keep their place. Turn it off with **Show what the agent is doing** in Settings > AI Usage.
+
 ## [0.35.1] - 2026-12-28
 
 ### Changed

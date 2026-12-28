@@ -22,6 +22,7 @@ public partial class AiUsageSectionView : SettingsSectionBase
         if (vm == null) return;
         var style = vm.AgentIndicatorStyle;
         IndicatorCombo.SelectedItem = IndicatorCombo.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == style.ToString());
+        StatusRow.IsEnabled = style == AgentIndicatorStyle.Bubble;
         CompanionRow.IsEnabled = style == AgentIndicatorStyle.Bubble && vm.Settings.EnableDesktopCompanion;
         ProviderPanel.Children.Clear();
         foreach (var (id, name) in Providers)

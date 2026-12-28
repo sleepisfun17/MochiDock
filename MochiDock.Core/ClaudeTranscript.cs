@@ -30,7 +30,7 @@ public sealed partial class ClaudeTranscript
     private static readonly TimeSpan BackgroundJobLimit = TimeSpan.FromMinutes(30);
 
     private readonly HashSet<string> _questions = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _tools = new(StringComparer.Ordinal);
+    private readonly List<(string Id, AiAgentStep Step)> _tools = [];   // still running, the newest last
     private readonly Dictionary<string, DateTimeOffset> _jobs = new(StringComparer.Ordinal);
     private Phase _phase;
 
@@ -40,6 +40,8 @@ public sealed partial class ClaudeTranscript
     /// <summary>The project folder.</summary>
     public string? Folder { get; private set; }
     public string? Title { get; private set; }
+    /// <summary>The newest tool that still runs; without one it thinks or writes its reply.</summary>
+    public AiAgentStep Step => _tools.Count > 0 ? _tools[^1].Step : _phase == Phase.Working ? AiAgentStep.Thinking : AiAgentStep.Unknown;
     /// <summary>The last request ended because the usage limit was reached.</summary>
     public bool HitUsageLimit { get; private set; }
 
@@ -104,7 +106,7 @@ public sealed partial class ClaudeTranscript
         foreach (var block in Blocks(message))
         {
             if (Text(block, "type") != "tool_use" || Text(block, "id") is not { } id) continue;
-            _tools.Add(id);
+            if (!_tools.Exists(t => t.Id == id)) _tools.Add((id, AiAgentSteps.OfTool(Text(block, "name"))));
             if (Text(block, "name") is "AskUserQuestion" or "ExitPlanMode") _questions.Add(id);
         }
         // No reason yet means that the reply is still being written.
@@ -121,7 +123,7 @@ public sealed partial class ClaudeTranscript
         {
             if (Text(block, "type") != "tool_result") continue;
             results = true;
-            if (Text(block, "tool_use_id") is { } id) { _tools.Remove(id); _questions.Remove(id); }
+            if (Text(block, "tool_use_id") is { } id) { _tools.RemoveAll(t => t.Id == id); _questions.Remove(id); }
         }
         if (results)
         {
