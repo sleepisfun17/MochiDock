@@ -4,17 +4,24 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 ## Where things stand
 
-- **Latest tag:** `v0.36.1`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
-- **Not yet confirmed in the app:** most of 0.16.0 to 0.36.1. The list is under [New features to try](#new-features-to-try-0150-to-0361).
-- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 22 render harnesses (all rerun for 0.36.0, the agents capsule again for 0.36.1), `git diff --check` and `scripts/check-docs.ps1`.
+- **Latest tag:** `v0.37.0`. What each version brought is in [CHANGELOG.md](../CHANGELOG.md).
+- **Not yet confirmed in the app:** most of 0.16.0 to 0.37.0. The list is under [New features to try](#new-features-to-try-0150-to-0370).
+- **Checks:** every check passes on `main`: the build with warnings as errors, `MochiDock.Tests`, `MochiDock.AppTests`, all 22 render harnesses (all rerun for 0.37.0), `git diff --check` and `scripts/check-docs.ps1`.
 
 ## Waiting for a person (runtime checks)
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.36.1)
+### New features to try (0.15.0 to 0.37.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**World clock (0.37.0)**
+
+- [ ] Settings > Calendar > World clock, with Today open: the dock grows for the switch and shrinks back, and the calendar keeps its size.
+- [ ] Add Jakarta, London and New York, name one Mom, reorder and remove one. The World clock page follows, and its times change on the minute.
+- [ ] Drag across the bars, also past the edge of the dock: the dock stays open and every time follows. The arrow keys do the same, and Now goes back.
+- [ ] Leave it on World clock and close the dock: it opens on Calendar. Click a reminder while on World clock: the calendar shows.
 
 **What the agent is doing (0.36.0)**
 

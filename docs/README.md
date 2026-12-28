@@ -113,6 +113,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Join from a meeting reminder | Not runtime-verified | Join resolves the displayed occurrence's current conferencing link and disappears if the link becomes unavailable. The reminder's text opens Today. |
 | Settings Health page and Copy diagnostics | Not runtime-verified | Row rules and report redaction unit-tested; the view is built by the app tests |
 | Today, calendar (iCal), tasks, reminders | Not runtime-verified | Secret links are DPAPI-protected; Google feed lag is a known limit |
+| World clock page in Today | Not runtime-verified | Off by default. Hours, date changes, the shared awake hours, the city list and search are unit-tested; the page, its switch and the settings list are rendered in tests in all five themes. Dragging and the dock's size change need the real app |
 | FX rates | Implemented | Yahoo with keyless fallbacks (only for pairs Yahoo failed, never over a newer rate); "stale" means checks are failing, an old market rate shows its time; times are local, UTC in tooltips; indicative prices only |
 | AI usage | Implemented | Parsers, row order and the saved Antigravity reading unit-tested; sign-in states and Antigravity "Last seen" (IDE closed, after a restart) need a human check |
 | AI agent status and notices | Not runtime-verified | Log reading, status and texts unit-tested, and replayed over real Claude Code logs; Cursor's end of a run and Claude Code's permission requests need a human check |
@@ -149,7 +150,7 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 
 1. Change `<Version>` in `MochiDock/MochiDock.csproj` and `MyAppVersion` in `installer/MochiDock.iss` to the same value (a test fails if they differ). Add the notes to `CHANGELOG.md` under `## [x.y.z] - yyyy-mm-dd` (a test fails without the date).
 2. Build, run the tests and harnesses (the harnesses only run locally).
-3. Commit, tag `v<version>` (for example `v0.36.1`) and push `main` and the tag.
+3. Commit, tag `v<version>` (for example `v0.37.0`) and push `main` and the tag.
 4. The **Release** workflow (`.github/workflows/release.yml`) then checks that the tag matches `<Version>`, runs the tests, builds the installer with `scripts\build_installer.bat` and publishes the release (not a draft and not a pre-release, so it is the Latest release at once) with `MochiDock-Setup-<version>.exe` attached and notes from the version's `CHANGELOG.md` section (`scripts/release-notes.ps1`). To release without GitHub Actions, run `scripts\build_installer.bat` and attach the setup under exactly that name yourself. GitHub records the asset's SHA-256 digest itself; installed copies use it to verify the download before **Update now** runs the setup silently (`/VERYSILENT ... /RELAUNCH`). Without the asset, or under another name, running copies only link to the release page.
 
 ## Human runtime checklist

@@ -1,0 +1,44 @@
+<UserControl x:Class="MochiDock.Views.Cards.WorldClockPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MochiDock.Controls"
+             FontFamily="{DynamicResource IslandUiFont}">
+    <!-- The World clock page of the Today card: the hours of the user's day, and of each city beside it. Render(WorldClockDay, ...) draws the rows. -->
+    <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="World clock" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
+                <Button x:Name="NowButton" Grid.Column="1" Content="Now" Click="Now_Click" Style="{StaticResource IslandSecondaryButtonStyle}" VerticalAlignment="Center" Visibility="Hidden" ToolTip="Back to the time now" AutomationProperties.Name="Back to the time now"/>
+                <controls:CardSettingsButton Grid.Column="2" Section="world-clock" Margin="6,0,0,0" ToolTip="World clock settings" AutomationProperties.Name="World clock settings"/>
+            </Grid>
+            <!-- Drag across the bars, or use the arrow keys, to look at another time of the day -->
+            <Grid x:Name="Timeline" Grid.Row="1" Background="Transparent" Cursor="SizeWE" Focusable="True" KeyboardNavigation.IsTabStop="True" FocusVisualStyle="{StaticResource IslandFocusVisual}"
+                  MouseLeftButtonDown="Timeline_MouseDown" MouseMove="Timeline_MouseMove" MouseLeftButtonUp="Timeline_MouseUp" KeyDown="Timeline_KeyDown" SizeChanged="Timeline_SizeChanged">
+                <StackPanel x:Name="RowsPanel" VerticalAlignment="Center"/>
+                <Border x:Name="AtMarker" Width="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource IslandInkBrush}" IsHitTestVisible="False"/>
+            </Grid>
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" Padding="0,7,0,0">
+                <Grid>
+                    <DockPanel x:Name="FooterPanel">
+                        <StackPanel x:Name="LegendPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <TextBlock x:Name="SharedText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="Awake is 7:00 to 23:00 in every city"/>
+                    </DockPanel>
+                    <StackPanel x:Name="EmptyPanel" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="Add the cities you want to see." Style="{StaticResource CardCaptionText}" VerticalAlignment="Center"/>
+                        <Button Content="Add cities" Click="AddCities_Click" Style="{StaticResource IslandPrimaryButtonStyle}" Margin="10,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

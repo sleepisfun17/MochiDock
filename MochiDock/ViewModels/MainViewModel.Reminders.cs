@@ -15,10 +15,14 @@ public partial class MainViewModel
     private readonly HashSet<string> _shownReminders = new();
     private DispatcherTimer? _reminderTimer;
 
+    /// <summary>Today was asked for by something about its calendar or tasks (a reminder, a meeting).</summary>
+    public event Action? TodayRequested;
+
     public void ShowToday(bool rememberSelection = true)
     {
         if (rememberSelection && ShowTodayTab) NavigateManually(IslandCardType.Today); else ActiveCardType = IslandCardType.Today;
         IsExpanded = true;
+        TodayRequested?.Invoke();
     }
 
     /// <summary>

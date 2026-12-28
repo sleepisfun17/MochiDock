@@ -445,6 +445,10 @@ public class AppSettings
     public List<string> LinkedGroups { get; set; } = new();
     /// <summary>The city of the second clock in the Today card, one of SecondClock.Cities; empty is off.</summary>
     public string SecondClockCity { get; set; } = "";
+    /// <summary>The World clock page of the Today card.</summary>
+    public bool EnableWorldClock { get; set; } = false;
+    /// <summary>Its cities below the user's own time, at most WorldClock.MaxCities.</summary>
+    public List<MochiDock.Core.WorldClockCity> WorldClockCities { get; set; } = new();
     /// <summary>Days after which finished tasks are removed; 0 keeps them.</summary>
     public int RemoveFinishedTasksAfterDays { get; set; }
     public bool WeekStartsOnMonday { get; set; } = false;
@@ -673,6 +677,7 @@ public class AppSettings
         PrayerSoundMode ??= "Tone";
         ImsakReminderMinutes = MochiDock.Core.RamadanClock.NormalizeReminder(ImsakReminderMinutes);
         SecondClockCity = MochiDock.Core.SecondClock.Normalize(SecondClockCity);
+        WorldClockCities = MochiDock.Core.WorldClock.Clean(WorldClockCities);
         RemoveFinishedTasksAfterDays = MochiDock.Core.FinishedTasks.NormalizeDays(RemoveFinishedTasksAfterDays);
         PrimaryHolidayCountry = MochiDock.Core.HolidayEngine.NormalizePrimaryCountry(PrimaryHolidayCountry);
         MyDays = MochiDock.Core.MyDays.Clean(MyDays, DateTimeOffset.UtcNow);

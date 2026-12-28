@@ -111,6 +111,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             _owner.Tasks.CollectionChanged += Changed;
             _owner.PropertyChanged += OwnerPropertyChanged;
             _owner.FastingChanged += Render;
+            _owner.TodayRequested += ShowCalendarPage;
             _feed = _owner.CalendarFeed;
             if (_feed != null)
             {
@@ -136,6 +137,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             _owner.Tasks.CollectionChanged -= Changed;
             _owner.PropertyChanged -= OwnerPropertyChanged;
             _owner.FastingChanged -= Render;
+            _owner.TodayRequested -= ShowCalendarPage;
         }
         foreach (var t in _subscriptions) t.PropertyChanged -= TaskChanged;
         _subscriptions.Clear();
@@ -143,6 +145,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         CloseNote(save: true);   // the dock closed: what was typed is not lost
         CloseSearch(rerender: false);
         HideUndo();
+        ShowCalendarPage();   // the next time it opens on the calendar
         _owner = null;
     }
 
@@ -237,6 +240,8 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.SecondClockCity))
             UpdateSecondClock();
+        if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.EnableWorldClock) or nameof(MainViewModel.WorldClockCities))
+            UpdateWorldClock();
     }
 
     private void UpdateSecondClock() => SecondClockText.Text = SecondClock.Text(_owner?.SecondClockCity, DateTimeOffset.Now);
@@ -430,6 +435,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         UpdateEditBanner();
         UpdateTaskPreview();
         UpdateSecondClock();
+        UpdateWorldClock();
         if (_owner != null)
         {
             var current = _owner.Tasks.Cast<INotifyPropertyChanged>().ToHashSet();

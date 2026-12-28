@@ -77,6 +77,27 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Expander>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Other cities" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="World clock" Description="Add a World clock page to the Today card, with the hours of other cities next to your own day.">
+                    <CheckBox IsChecked="{Binding EnableWorldClock, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="World clock"/>
+                </s:SettingRow>
+                <s:SettingRow Label="Cities" Description="Up to 6, in this order. You can give a city your own name, for example Mom.">
+                    <StackPanel Width="330">
+                        <StackPanel x:Name="WorldCitiesPanel"/>
+                        <TextBlock x:Name="WorldCitiesEmptyText" Text="None yet." Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Label="Add a city" Description="Search by city or country.">
+                    <StackPanel Width="330">
+                        <TextBox x:Name="CitySearchBox" Style="{StaticResource ModernDarkTextBox}" MaxLength="40" controls:TextBoxHint.Text="City or country" TextChanged="CitySearch_Changed" KeyDown="CitySearch_KeyDown" AutomationProperties.Name="Add a city: search by city or country"/>
+                        <StackPanel x:Name="CityResultsPanel"/>
+                        <TextBlock x:Name="CitySearchHint" Visibility="Collapsed" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="My days" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

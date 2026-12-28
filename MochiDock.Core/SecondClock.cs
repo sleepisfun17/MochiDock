@@ -23,17 +23,50 @@ public static class SecondClock
         ["Vancouver"] = "America/Vancouver", ["Zurich"] = "Europe/Zurich"
     };
 
+    static readonly Dictionary<string, string> Countries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Amsterdam"] = "Netherlands", ["Athens"] = "Greece", ["Auckland"] = "New Zealand", ["Bali"] = "Indonesia", ["Bangkok"] = "Thailand",
+        ["Beijing"] = "China", ["Berlin"] = "Germany", ["Brisbane"] = "Australia", ["Buenos Aires"] = "Argentina", ["Cairo"] = "Egypt",
+        ["Chicago"] = "United States", ["Denver"] = "United States", ["Dhaka"] = "Bangladesh", ["Dubai"] = "United Arab Emirates", ["Hanoi"] = "Vietnam",
+        ["Helsinki"] = "Finland", ["Hong Kong"] = "Hong Kong", ["Honolulu"] = "United States", ["Istanbul"] = "Türkiye", ["Jakarta"] = "Indonesia",
+        ["Jayapura"] = "Indonesia", ["Johannesburg"] = "South Africa", ["Karachi"] = "Pakistan", ["Kuala Lumpur"] = "Malaysia", ["Lagos"] = "Nigeria",
+        ["Lisbon"] = "Portugal", ["London"] = "United Kingdom", ["Los Angeles"] = "United States", ["Madrid"] = "Spain", ["Makassar"] = "Indonesia",
+        ["Manila"] = "Philippines", ["Mecca"] = "Saudi Arabia", ["Mexico City"] = "Mexico", ["Moscow"] = "Russia", ["Mumbai"] = "India",
+        ["Nairobi"] = "Kenya", ["New Delhi"] = "India", ["New York"] = "United States", ["Paris"] = "France", ["Perth"] = "Australia",
+        ["Riyadh"] = "Saudi Arabia", ["Rome"] = "Italy", ["Sao Paulo"] = "Brazil", ["Seoul"] = "South Korea", ["Singapore"] = "Singapore",
+        ["Stockholm"] = "Sweden", ["Sydney"] = "Australia", ["Taipei"] = "Taiwan", ["Tokyo"] = "Japan", ["Toronto"] = "Canada",
+        ["UTC"] = "", ["Vancouver"] = "Canada", ["Zurich"] = "Switzerland"
+    };
+
     /// <summary>The cities to choose from, by name.</summary>
     public static IReadOnlyList<string> Cities { get; } = Zones.Keys.ToArray();
 
     /// <summary>The saved city as it is listed, or empty (off) for anything unknown.</summary>
     public static string Normalize(string? city) => Cities.FirstOrDefault(c => string.Equals(c, city?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
 
+    /// <summary>The country of a listed city; empty for UTC.</summary>
+    public static string CountryOf(string city) => Countries.GetValueOrDefault(city, "");
+
+    /// <summary>What else people type for its country.</summary>
+    public static string OtherNames(string city) => CountryOf(city) switch
+    {
+        "United States" => "USA US America",
+        "United Kingdom" => "UK England Britain",
+        "United Arab Emirates" => "UAE",
+        "Türkiye" => "Turkey",
+        "Netherlands" => "Holland",
+        _ => "",
+    };
+
+    /// <summary>The time zone of a listed city; null for anything unknown, also to Windows.</summary>
+    public static TimeZoneInfo? ZoneOf(string? city) =>
+        Normalize(city) is { Length: > 0 } name && TimeZoneInfo.TryFindSystemTimeZoneById(Zones[name], out var zone) ? zone : null;
+
     /// <summary>"Jakarta 14:55", or "Jakarta Tue 23:55" while it is another day there. Empty when off or when Windows does not know the zone.</summary>
     public static string Text(string? city, DateTimeOffset now)
     {
         string name = Normalize(city);
-        if (name.Length == 0 || !TimeZoneInfo.TryFindSystemTimeZoneById(Zones[name], out var zone)) return "";
+        if (ZoneOf(name) is not { } zone) return "";
         var there = TimeZoneInfo.ConvertTime(now, zone);
         return name + there.ToString(there.Date == now.Date ? " HH:mm" : " ddd HH:mm", CultureInfo.InvariantCulture);
     }

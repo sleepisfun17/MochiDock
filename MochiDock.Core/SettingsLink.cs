@@ -39,7 +39,7 @@ public static class LinkGroups
         new("calendar", "Calendar and prayer", true,
         [
             "ShowJapanHolidays", "ShowIndonesiaHolidays", "PrimaryHolidayCountry", "CountJointLeaveAsDayOff", "WeekdayTasksFollowMyDays", "WeekStartsOnMonday",
-            "CalendarTitleActivities", "SecondClockCity", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod",
+            "CalendarTitleActivities", "SecondClockCity", "EnableWorldClock", "WorldClockCities", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod",
             "EnablePrayerPreNotification", "EnableFastingTracker", "EnableFastingReminder", "ImsakReminderMinutes",
         ]),
         new("lists", "Lists", true,

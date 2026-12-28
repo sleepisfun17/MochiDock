@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-29
+
+### Added
+
+- **World clock.** A second page in the Today card shows the hours of up to 6 cities next to your own day: green from 9 to 18 on weekdays, lighter while people are awake, faint while they sleep. Drag across the bars to look at another time, and press Now to go back. The line at the bottom says when everyone is awake. Off by default: turn it on and pick the cities in Settings > Calendar, where you can also give a city your own name, for example Mom.
+
 ## [0.36.1] - 2026-12-29
 
 ### Changed

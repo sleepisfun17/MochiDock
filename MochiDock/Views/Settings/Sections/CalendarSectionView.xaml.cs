@@ -57,6 +57,7 @@ public partial class CalendarSectionView : SettingsSectionBase
         }
         RefreshHolidayStatus();
         LoadMyDays();
+        LoadWorldClock();
         if (ViewModel != null)
         {
             LoadReminders(ViewModel.Settings);

@@ -279,6 +279,37 @@
             </Style.Triggers>
         </Style>
 
+        <!-- One of a few choices in a card, such as its pages; Tag="Selected" fills the chosen one. -->
+        <Style x:Key="CardPagePillButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource IslandMutedInkBrush}" />
+            <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}" />
+            <Setter Property="Padding" Value="8,3" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Selected">
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource IslandAccentButtonInkBrush}" />
+                    <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}" />
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="Tag" Value="Selected" />
+                        <Condition Property="IsMouseOver" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}" />
+                    <Setter Property="Opacity" Value="0.9" />
+                </MultiTrigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="Tag" Value="Selected" />
+                        <Condition Property="IsPressed" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource IslandAccentFillBrush}" />
+                    <Setter Property="Opacity" Value="0.75" />
+                </MultiTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="MonitorSelectionButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
