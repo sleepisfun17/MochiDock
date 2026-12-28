@@ -24,7 +24,7 @@
             <Ellipse x:Name="AttentionDot" Width="6" Height="6" Margin="6,0,0,0" VerticalAlignment="Center"
                      Fill="{DynamicResource IslandWarningBrush}" Visibility="Collapsed" />
             <TextBlock x:Name="Label" VerticalAlignment="Center" TextAlignment="Right"
-                       FontSize="{StaticResource IslandLabelFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}"
+                       FontSize="{StaticResource IslandLabelFontSize}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}"
                        Foreground="{DynamicResource IslandWarningBrush}" Typography.NumeralAlignment="Tabular" Visibility="Collapsed" />
         </StackPanel>
     </Button>

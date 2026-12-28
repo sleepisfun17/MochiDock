@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-29
+
+### Changed
+
+- **The agent status in the capsule is bold**, like the clock beside it, so "Thinking", "2 working" and "needs you" are easier to read.
+
 ## [0.36.0] - 2026-12-29
 
 ### Added
