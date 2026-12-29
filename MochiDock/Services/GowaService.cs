@@ -36,6 +36,9 @@ public class GowaService : IWhatsAppClient
     private DateTime _serviceStartedUtc = DateTime.UtcNow;
     private volatile string? _authHeader;
     private volatile System.Net.Http.Headers.AuthenticationHeaderValue? _authHeaderValue;
+    // The local engine's login and webhook token: new at every start, in memory only.
+    private volatile string _localPassword = MochiDock.Core.GowaLocalEngine.NewSecret();
+    private volatile string _localWebhookToken = MochiDock.Core.GowaLocalEngine.NewSecret();
     private int _failedChecks;
     private string _lastDevicesBody = "";
     private IReadOnlyList<MochiDock.Core.GowaAccount> _accounts = Array.Empty<MochiDock.Core.GowaAccount>();
@@ -89,7 +92,12 @@ public class GowaService : IWhatsAppClient
         }
     }
 
-    public string DashboardUrl => $"{ActiveBaseUrl}/";
+    /// <summary>The page that links a phone. For the local engine it carries the login, so do not log it.</summary>
+    public string DashboardUrl => UseRemoteServer ? $"{ActiveBaseUrl}/" : MochiDock.Core.GowaLocalEngine.DashboardUrl(GowaPort, _localPassword);
+
+    /// <summary>The local engine's command line (with its secrets) and the webhook address in it.</summary>
+    internal string LocalEngineArguments => MochiDock.Core.GowaLocalEngine.Arguments(GowaPort, WebhookPort, _localPassword, _localWebhookToken);
+    internal string LocalWebhookUrl => MochiDock.Core.GowaLocalEngine.WebhookUrl(WebhookPort, _localWebhookToken);
     public string ConnectedDeviceName { get; private set; } = "";
     public string ConnectedDeviceId { get; private set; } = "";
     public bool IsHealthy => _isApiConnected || (!UseRemoteServer && _gowaProcess is { HasExited: false } && _httpListener?.IsListening == true);
@@ -99,7 +107,7 @@ public class GowaService : IWhatsAppClient
     public bool Enabled { get; private set; }
 
     /// <summary>A new random token for the webhook URL a shared GOWA server calls.</summary>
-    public static string NewWebhookToken() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+    public static string NewWebhookToken() => MochiDock.Core.GowaLocalEngine.NewSecret();
 
     public void ConfigureFromSettings(AppSettings settings)
     {
@@ -122,7 +130,7 @@ public class GowaService : IWhatsAppClient
         if (string.IsNullOrWhiteSpace(settings.RemoteWebhookToken))
             settings.RemoteWebhookToken = NewWebhookToken();
         RemoteWebhookToken = settings.RemoteWebhookToken;
-        ApplyRemoteAuth();
+        ApplyAuth();
         IgnoreArchivedChats = settings.IgnoreArchivedChats;
         _accountAliases = new Dictionary<string, string>(settings.WhatsAppAccountAliases ?? new());   // a copy: settings may change on another thread
         MuteAllWhatsAppGroups = settings.MuteAllWhatsAppGroups;
@@ -146,18 +154,18 @@ public class GowaService : IWhatsAppClient
         }
     }
 
-    private static string? CurrentAuthHeader(bool remote)
+    private string? CurrentAuthHeader(bool remote)
     {
-        if (!remote) return null;
+        if (!remote) return MochiDock.Core.GowaRemotePolicy.BasicAuthHeader(MochiDock.Core.GowaLocalEngine.User, _localPassword);
         var credentials = GowaCredentialStore.Load();
         return credentials is { } c ? MochiDock.Core.GowaRemotePolicy.BasicAuthHeader(c.User, c.Password) : null;
     }
 
     /// <summary>True when the saved server credentials differ from the ones this service is using (they live outside the settings file).</summary>
-    public bool RemoteCredentialsChanged => !string.Equals(CurrentAuthHeader(UseRemoteServer), _authHeader, StringComparison.Ordinal);
+    public bool RemoteCredentialsChanged => UseRemoteServer && !string.Equals(CurrentAuthHeader(remote: true), _authHeader, StringComparison.Ordinal);
 
-    // A shared GOWA server is protected with --basic-auth; local GOWA is bound to 127.0.0.1 and needs none.
-    private void ApplyRemoteAuth()
+    // A shared GOWA server has the login the user saved; the local engine has the one it was started with (see GowaLocalEngine).
+    private void ApplyAuth()
     {
         var header = CurrentAuthHeader(UseRemoteServer);
         _authHeader = header;
@@ -741,6 +749,11 @@ public class GowaService : IWhatsAppClient
             _serviceStartedUtc = DateTime.UtcNow;
             _cts = new CancellationTokenSource();
 
+            // A new password and webhook token for every start, before the engine and the listener that use them.
+            _localPassword = MochiDock.Core.GowaLocalEngine.NewSecret();
+            _localWebhookToken = MochiDock.Core.GowaLocalEngine.NewSecret();
+            ApplyAuth();
+
             // Remote mode starts no local GOWA process. It still listens for the server's read receipts (message.ack),
             // which is the only way a message read on the phone or another PC clears its notification here.
             if (!UseRemoteServer) StartGowaProcess();
@@ -866,7 +879,7 @@ public class GowaService : IWhatsAppClient
 
         try
         {
-            string args = $"rest --host=127.0.0.1 --port={GowaPort} --webhook=http://127.0.0.1:{WebhookPort}/webhook --webhook-events=\"message,message.ack\" --auto-download-media=false";
+            string args = LocalEngineArguments;   // holds the password and token: never logged
             if (DeElevatedProcessLauncher.IsElevated())
             {
                 using var launched = DeElevatedProcessLauncher.LaunchDeElevated(exePath, args, persistentWorkDir);
@@ -1176,10 +1189,13 @@ public class GowaService : IWhatsAppClient
     public DateTime? LastReceiptAtUtc => _lastReceiptTicks == 0 ? null : new DateTime(Interlocked.Read(ref _lastReceiptTicks), DateTimeKind.Utc);
     public int RejectedWebhookCount => Volatile.Read(ref _rejectedWebhookCount);
 
-    private bool TokenMatches(string? presented) =>
-        !string.IsNullOrEmpty(RemoteWebhookToken) && presented != null &&
-        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(presented), Encoding.UTF8.GetBytes(RemoteWebhookToken));
+    private bool TokenMatches(string? presented)
+    {
+        string expected = UseRemoteServer ? RemoteWebhookToken : _localWebhookToken;
+        return !string.IsNullOrEmpty(expected) && presented != null &&
+            System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(presented), Encoding.UTF8.GetBytes(expected));
+    }
 
     /// <summary>The webhook address to give the shared server (this PC's address on the route to it, plus the secret), or "" when unknown.</summary>
     public string BuildReadSyncUrl()
@@ -1203,7 +1219,8 @@ public class GowaService : IWhatsAppClient
             var listener = new HttpListener();
             _httpListener = listener;
             // Local GOWA talks to loopback. A shared server is on another PC, so the listener must be reachable
-            // from the network; requests are accepted only with this PC's secret token (see ProcessWebhookRequestAsync).
+            // from the network. Both need a secret token (see ProcessWebhookRequestAsync): any web page open on this PC can
+            // send a request to loopback too.
             string host = UseRemoteServer ? "+" : "127.0.0.1";
             listener.Prefixes.Add($"http://{host}:{WebhookPort}/");
             listener.Start();
@@ -1289,7 +1306,7 @@ public class GowaService : IWhatsAppClient
     {
         try
         {
-            if (UseRemoteServer && !TokenMatches(context.Request.QueryString["token"]))
+            if (!TokenMatches(context.Request.QueryString["token"]))
             {
                 Interlocked.Increment(ref _rejectedWebhookCount);
                 LogProblem("[Webhook] Rejected a request without the correct token.");

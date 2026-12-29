@@ -432,7 +432,7 @@ public sealed class UpdatesViewModel : INotifyPropertyChanged
             _downloadPercent = null;
             _updateStatus = "Installing, MochiDock will restart in a moment…";
             NotifyState();
-            if (!UpdateInstaller.Launch(setup))
+            if (!await Task.Run(() => UpdateInstaller.Launch(setup)))
             {
                 _updateStatus = "The update installer could not be started.";
                 return;

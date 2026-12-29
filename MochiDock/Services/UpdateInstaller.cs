@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using MochiDock.Core;
 using Microsoft.Win32;
@@ -10,8 +9,9 @@ namespace MochiDock.Services;
 
 public sealed record VerifiedUpdateSetup
 {
-    internal VerifiedUpdateSetup(string path) => Path = path;
+    internal VerifiedUpdateSetup(string path, string sha256) { Path = path; Sha256 = sha256; }
     public string Path { get; }
+    public string Sha256 { get; }
 }
 
 /// <summary>The downloaded setup did not match what the release says it should be; it was deleted and not run.</summary>
@@ -32,7 +32,11 @@ public sealed class UpdateInstaller
 
     private static readonly TimeSpan ReadChunkTimeout = TimeSpan.FromSeconds(30);
 
-    public static string Folder => Path.Combine(AppDataPaths.ProgramData, "Updates");
+    /// <summary>Every update gets a folder of its own, %ProgramData%\MochiDock-Update-&lt;random&gt;, see <see cref="CreateStagingFolder"/>.</summary>
+    internal const string StagingPrefix = "MochiDock-Update-";
+
+    /// <summary>Where versions up to 0.38.0 put the setup; only cleaned up now.</summary>
+    internal static string LegacyFolder => Path.Combine(AppDataPaths.ProgramData, "Updates");
 
     private readonly HttpClient _http;
 
@@ -59,8 +63,8 @@ public sealed class UpdateInstaller
     }
 
     /// <summary>
-    /// Downloads the setup to the Updates folder, hashing as it goes, and returns its path once its size and SHA-256 match the release.
-    /// A mismatch deletes the file and throws <see cref="UpdateVerificationException"/>; a cancel or failure leaves no partial file.
+    /// Downloads the setup to a new locked folder, hashing as it goes, and returns its path once its size and SHA-256 match the release.
+    /// A mismatch throws <see cref="UpdateVerificationException"/>; a mismatch, cancel or failure deletes the folder.
     /// </summary>
     public async Task<VerifiedUpdateSetup> DownloadAsync(UpdateInstallerAsset asset, IProgress<(long Done, long Total)>? progress, CancellationToken ct)
     {
@@ -72,8 +76,8 @@ public sealed class UpdateInstaller
             asset.Size <= 0 || asset.Size > UpdateFeed.MaxInstallerBytes ||
             asset.Sha256.Length != 64 || !asset.Sha256.All(Uri.IsHexDigit))
             throw new UpdateVerificationException("The update does not come from MochiDock's releases, so it was not downloaded.");
-        EnsureProtectedStagingFolder();
-        string path = Path.Combine(Folder, asset.Name), partial = path + ".part";
+        string folder = CreateStagingFolder();
+        string path = Path.Combine(folder, asset.Name), partial = path + ".part";
         try
         {
             using var response = await _http.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -83,7 +87,7 @@ public sealed class UpdateInstaller
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             long done = 0;
             await using (var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            await using (var target = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
                 var buffer = new byte[81920];
                 int read;
@@ -110,37 +114,52 @@ public sealed class UpdateInstaller
             if (done != asset.Size) throw new UpdateVerificationException("The download was incomplete, so it was not installed. Try again.");
             if (!string.Equals(Convert.ToHexString(hash.GetHashAndReset()), asset.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new UpdateVerificationException("The download didn't match the release's checksum, so it was not installed.");
-            File.Move(partial, path, overwrite: true);
-            return new VerifiedUpdateSetup(path);
+            File.Move(partial, path);
+            return new VerifiedUpdateSetup(path, asset.Sha256);
         }
         catch
         {
-            TryDelete(partial);
+            TryDeleteFolder(folder);
             throw;
         }
     }
 
-    /// <summary>Starts the verified setup silently; it closes MochiDock, installs over it and starts it again.</summary>
+    /// <summary>
+    /// Starts the verified setup silently; it closes MochiDock, installs over it and starts it again. The file is checked once more
+    /// while it is held open against changes, so what runs is what was checked. Reads the whole file: not for the UI thread.
+    /// </summary>
     public static bool Launch(VerifiedUpdateSetup setup)
     {
         string fullSetup = Path.GetFullPath(setup.Path);
-        string expectedDir = Path.GetFullPath(Folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!fullSetup.StartsWith(expectedDir, StringComparison.OrdinalIgnoreCase))
+        string? folder = Path.GetDirectoryName(fullSetup);
+        if (!IsStagingFolder(folder))
             throw new UpdateVerificationException("Refusing to launch an update outside the protected staging folder.");
-        if (!AppDataPaths.IsRedirected && (IsReparsePoint(Path.GetDirectoryName(Folder)) || IsReparsePoint(Folder) || IsReparsePoint(fullSetup)))
-            throw new UpdateVerificationException("Refusing to launch an update through a symbolic link or junction.");
-        using var process = Process.Start(new ProcessStartInfo(fullSetup, SetupArguments) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(fullSetup) });
+        if (!IsTrustedFolder(folder!) || IsReparsePoint(fullSetup))
+            throw new UpdateVerificationException("Refusing to launch an update from a folder that other programs can change.");
+        using var held = new FileStream(fullSetup, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (!string.Equals(Convert.ToHexString(SHA256.HashData(held)), setup.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new UpdateVerificationException("The downloaded update was changed after it was checked, so it was not installed.");
+        using var process = Process.Start(new ProcessStartInfo(fullSetup, SetupArguments) { UseShellExecute = false, WorkingDirectory = folder });
         return process != null;
     }
 
     /// <summary>Removes setups left from an earlier update (run at startup; the running copy is already the new one).</summary>
     public static void CleanUp()
     {
-        foreach (string dir in new[] { Folder, Path.Combine(AppDataPaths.Local, "Updates") })
+        try
+        {
+            if (Directory.Exists(AppDataPaths.ProgramDataRoot))
+                foreach (string dir in Directory.EnumerateDirectories(AppDataPaths.ProgramDataRoot, StagingPrefix + "*"))
+                    if (IsTrustedFolder(dir)) TryDeleteFolder(dir);   // any other program can make a folder with such a name: leave those alone
+        }
+        catch (Exception ex) { AppLog.Warn("Update", ex); }
+
+        foreach (string dir in new[] { LegacyFolder, Path.Combine(AppDataPaths.Local, "Updates") })
         {
             try
             {
                 if (!Directory.Exists(dir)) continue;
+                if (dir == LegacyFolder && !(IsTrustedFolder(AppDataPaths.ProgramData) && IsTrustedFolder(dir))) continue;
                 if (IsReparsePoint(Path.GetDirectoryName(dir)) || IsReparsePoint(dir)) continue;
                 foreach (var file in Directory.EnumerateFiles(dir))
                 {
@@ -156,57 +175,32 @@ public sealed class UpdateInstaller
     private static bool IsReparsePoint(string? path) =>
         !string.IsNullOrEmpty(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
-    private static void EnsureProtectedStagingFolder()
-    {
-        Directory.CreateDirectory(Folder);
-        if (AppDataPaths.IsRedirected) return;
-        if (IsReparsePoint(Path.GetDirectoryName(Folder)) || IsReparsePoint(Folder))
-            throw new UpdateVerificationException("The update staging folder cannot be a symbolic link or junction.");
-        if (!OperatingSystem.IsWindows()) return;
+    private static bool IsStagingFolder(string? path) =>
+        path != null &&
+        string.Equals(Path.GetDirectoryName(path), Path.GetFullPath(AppDataPaths.ProgramDataRoot).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) &&
+        Path.GetFileName(path).StartsWith(StagingPrefix, StringComparison.OrdinalIgnoreCase);
 
-        // Protect the staging folder with Administrators as owner and Administrators + SYSTEM Full Control only.
-        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW("O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)", 1 /* SDDL_REVISION_1 */, out IntPtr sd, out _))
-            throw new UpdateVerificationException($"Could not build ACL for update staging folder ({Marshal.GetLastWin32Error()}).");
-        try
-        {
-            if (!GetSecurityDescriptorOwner(sd, out IntPtr owner, out _) || owner == IntPtr.Zero)
-                throw new UpdateVerificationException("Could not extract owner for update staging folder.");
-            if (!GetSecurityDescriptorDacl(sd, out bool daclPresent, out IntPtr dacl, out _) || !daclPresent)
-                throw new UpdateVerificationException("Could not extract DACL for update staging folder.");
-            uint err = SetNamedSecurityInfoW(
-                Folder,
-                1 /* SE_FILE_OBJECT */,
-                0x00000001u /* OWNER_SECURITY_INFORMATION */ | 0x00000004u /* DACL_SECURITY_INFORMATION */ | 0x80000000u /* PROTECTED_DACL_SECURITY_INFORMATION */,
-                owner,
-                IntPtr.Zero,
-                dacl,
-                IntPtr.Zero);
-            if (err != 0)
-                throw new UpdateVerificationException($"Could not secure update staging folder (Win32 {err}).");
-        }
-        finally
-        {
-            LocalFree(sd);
-        }
+    // Tests run without Administrator rights in a scratch folder, so there only links are refused.
+    private static bool IsTrustedFolder(string path) =>
+        AppDataPaths.IsRedirected ? !IsReparsePoint(path) : ProtectedFolder.IsAdministratorOwned(path);
+
+    /// <summary>
+    /// A new, locked folder for one update. Its name is random and it sits directly in %ProgramData%, where other programs cannot
+    /// rename or replace it; a fixed folder could have been made, or filled, by another program before the first update.
+    /// </summary>
+    private static string CreateStagingFolder()
+    {
+        string path = Path.Combine(AppDataPaths.ProgramDataRoot, StagingPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant());
+        if (AppDataPaths.IsRedirected) Directory.CreateDirectory(path);
+        else ProtectedFolder.CreateNew(path);
+        return path;
     }
 
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(string stringSecurityDescriptor, uint stringSDRevision, out IntPtr securityDescriptor, out uint securityDescriptorSize);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetSecurityDescriptorOwner(IntPtr pSecurityDescriptor, out IntPtr pOwner, [MarshalAs(UnmanagedType.Bool)] out bool lpbOwnerDefaulted);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetSecurityDescriptorDacl(IntPtr pSecurityDescriptor, [MarshalAs(UnmanagedType.Bool)] out bool lpbDaclPresent, out IntPtr pDacl, [MarshalAs(UnmanagedType.Bool)] out bool lpbDaclDefaulted);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
-    private static extern uint SetNamedSecurityInfoW(string pObjectName, int objectType, uint securityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
-
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr LocalFree(IntPtr hMem);
+    private static void TryDeleteFolder(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
+        catch (Exception ex) { AppLog.Warn("Update", ex); }
+    }
 
     private static void TryDelete(string path)
     {

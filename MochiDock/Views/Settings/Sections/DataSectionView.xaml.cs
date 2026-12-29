@@ -128,7 +128,7 @@ public partial class DataSectionView : SettingsSectionBase
             // Read and check everything in the file first, so a bad task list leaves the settings untouched too.
             var import = SettingsService.ReadImport(dialog.FileName);
             var tasks = import.Tasks is { } list ? TasksService.ParseTasks(list) : null;
-            SettingsService.CommitImport(import.Settings);
+            var signInAgain = SettingsService.CommitImport(import);
             settingsCommitted = true;
             await ViewModel.ApplyImportedSettings(import.Settings);
             if (tasks != null) TasksService.Current?.ImportTasks(tasks);
@@ -138,6 +138,7 @@ public partial class DataSectionView : SettingsSectionBase
             ImportRow.Note = what + "."
                 + (import.HasTaskbar ? "" : " This file was made before 0.27.1 and has no taskbar settings, so your taskbar stays as it is.")
                 + (import.FromThisPc ? "" : " This PC keeps its own monitors, positions, ports and folders.")
+                + (signInAgain.Count == 0 ? "" : $" The file changes the server for {string.Join(", ", signInAgain)}, so the saved password was removed. Check the server, then enter the password again.")
                 + " Passwords, calendar links and the privacy screen PIN are never in the file: if they are missing here, enter them again.";
         }
         catch (Exception ex)

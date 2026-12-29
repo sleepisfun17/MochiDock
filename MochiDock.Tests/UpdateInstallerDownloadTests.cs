@@ -21,7 +21,11 @@ public class UpdateInstallerDownloadTests
     static UpdateInstallerAsset AssetFor(byte[] body, string? sha = null, long? size = null) =>
         new("MochiDock-Setup-0.2.0-beta.exe", Url, sha ?? Convert.ToHexString(SHA256.HashData(body)).ToLowerInvariant(), size ?? body.Length);
 
-    static string Target => Path.Combine(UpdateInstaller.Folder, "MochiDock-Setup-0.2.0-beta.exe");
+    // Only the folders this test made: a program another test started may still keep its own folder for a moment.
+    readonly string[] _earlier = AllStagingFolders();
+    string[] StagingFolders() => AllStagingFolders().Except(_earlier).ToArray();
+    static string[] AllStagingFolders() => Directory.Exists(AppDataPaths.ProgramDataRoot)
+        ? Directory.GetDirectories(AppDataPaths.ProgramDataRoot, UpdateInstaller.StagingPrefix + "*") : [];
 
     [Fact]
     public async Task AMatchingDownloadIsKeptAndProgressIsReported()
@@ -31,11 +35,34 @@ public class UpdateInstallerDownloadTests
         var installer = new UpdateInstaller(new HttpClient(new FakeServer(body)));
         var setup = await installer.DownloadAsync(AssetFor(body), new SyncProgress(p => reports.Add(p.Done)), CancellationToken.None);
         string path = setup.Path;
-        Assert.Equal(Target, path);
+        Assert.Equal("MochiDock-Setup-0.2.0-beta.exe", Path.GetFileName(path));
+        Assert.Equal(StagingFolders().Single(), Path.GetDirectoryName(path));
         Assert.Equal(body, await File.ReadAllBytesAsync(path));
         Assert.Equal(body.Length, reports.Last());
         Assert.StartsWith(Path.GetTempPath(), path, StringComparison.OrdinalIgnoreCase);   // the test scratch folder, never the real one
-        File.Delete(path);
+
+        var second = await installer.DownloadAsync(AssetFor(body), null, CancellationToken.None);
+        Assert.NotEqual(Path.GetDirectoryName(path), Path.GetDirectoryName(second.Path));   // a new folder every time, with a name nobody can guess
+        Assert.Matches("^MochiDock-Update-[0-9a-f]{32}$", Path.GetFileName(Path.GetDirectoryName(second.Path)));
+        UpdateInstaller.CleanUp();
+        Assert.Empty(StagingFolders());
+    }
+
+    [Fact]
+    public async Task ASetupThatWasSwappedAfterItsCheckDoesNotRun()
+    {
+        // A real, harmless program: it ignores the setup's arguments, prints the PC's name and ends.
+        var body = await File.ReadAllBytesAsync(Path.Combine(Environment.SystemDirectory, "hostname.exe"));
+        var installer = new UpdateInstaller(new HttpClient(new FakeServer(body)));
+        var setup = await installer.DownloadAsync(AssetFor(body), null, CancellationToken.None);
+
+        Assert.True(UpdateInstaller.Launch(setup));   // unchanged: starts, also while the file is held open for the check
+
+        var other = await installer.DownloadAsync(AssetFor(body), null, CancellationToken.None);
+        body[^1] ^= 1;
+        await File.WriteAllBytesAsync(other.Path, body);
+        var ex = Assert.Throws<UpdateVerificationException>(() => UpdateInstaller.Launch(other));
+        Assert.Contains("changed after it was checked", ex.Message);
     }
 
     [Fact]
@@ -45,8 +72,7 @@ public class UpdateInstallerDownloadTests
         var installer = new UpdateInstaller(new HttpClient(new FakeServer(body)));
         var ex = await Assert.ThrowsAsync<UpdateVerificationException>(() => installer.DownloadAsync(AssetFor(body, sha: new string('0', 64)), null, CancellationToken.None));
         Assert.Contains("checksum", ex.Message);
-        Assert.False(File.Exists(Target));
-        Assert.False(File.Exists(Target + ".part"));
+        Assert.Empty(StagingFolders());
     }
 
     [Theory]
@@ -57,7 +83,7 @@ public class UpdateInstallerDownloadTests
         var body = Body(200_000);
         var installer = new UpdateInstaller(new HttpClient(new FakeServer(body)));
         await Assert.ThrowsAsync<UpdateVerificationException>(() => installer.DownloadAsync(AssetFor(body, size: claimed), null, CancellationToken.None));
-        Assert.False(File.Exists(Target + ".part"));
+        Assert.Empty(StagingFolders());
     }
 
     [Fact]
@@ -67,7 +93,7 @@ public class UpdateInstallerDownloadTests
         using var cts = new CancellationTokenSource();
         var installer = new UpdateInstaller(new HttpClient(new FakeServer(body, async ct => { cts.Cancel(); await Task.Delay(50, ct); })));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => installer.DownloadAsync(AssetFor(body), null, cts.Token));
-        Assert.False(File.Exists(Target + ".part"));
+        Assert.Empty(StagingFolders());
     }
 
     [Fact]

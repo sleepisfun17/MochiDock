@@ -51,18 +51,24 @@ public class Batch4SecurityDownloadsTests
     }
 
     [Fact]
-    public void UpdateInstallerStagesUnderProgramDataAndRejectsOutsidePathsOnLaunch()
+    public void UpdateInstallerRejectsOutsidePathsOnLaunchAndCleansUpEveryStagingFolder()
     {
-        Assert.StartsWith(AppDataPaths.ProgramData, UpdateInstaller.Folder, StringComparison.OrdinalIgnoreCase);
-        Assert.Throws<UpdateVerificationException>(() => UpdateInstaller.Launch(new VerifiedUpdateSetup(Path.Combine(Path.GetTempPath(), "evil.exe"))));
+        string planted = Path.Combine(UpdateInstaller.LegacyFolder, "MochiDock-Setup-9.9.9.exe");   // the fixed folder of older versions
+        foreach (string path in new[] { Path.Combine(Path.GetTempPath(), "evil.exe"), planted, Path.Combine(AppDataPaths.ProgramDataRoot, "evil.exe"),
+                                        Path.Combine(AppDataPaths.ProgramDataRoot, UpdateInstaller.StagingPrefix + "x", "sub", "evil.exe") })
+            Assert.Throws<UpdateVerificationException>(() => UpdateInstaller.Launch(new VerifiedUpdateSetup(path, new string('0', 64))));
 
-        string legacyUpdates = Path.Combine(AppDataPaths.Local, "Updates");
-        Directory.CreateDirectory(legacyUpdates);
-        string stale = Path.Combine(legacyUpdates, "old-setup.exe");
-        File.WriteAllText(stale, "old");
+        string left = Path.Combine(AppDataPaths.ProgramDataRoot, UpdateInstaller.StagingPrefix + "left", "setup.exe");
+        string[] stale = [planted, left, Path.Combine(AppDataPaths.Local, "Updates", "old-setup.exe")];
+        foreach (string file in stale)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, "old");
+        }
 
         UpdateInstaller.CleanUp();
-        Assert.False(File.Exists(stale));
+        Assert.All(stale, file => Assert.False(File.Exists(file), file));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(left)));
     }
 
     [Fact]

@@ -95,7 +95,14 @@ public static class SettingsService
     /// A validated import that has not been saved yet. <see cref="Tasks"/> is null for a plain settings.json. <see cref="FromThisPc"/>:
     /// the PC's own values came from the file too. <see cref="HasTaskbar"/>: the file holds the taskbar's items and look.
     /// </summary>
-    public sealed record ImportedSettings(AppSettings Settings, JsonArray? Tasks, bool FromThisPc = false, bool HasTaskbar = true);
+    public sealed record ImportedSettings(AppSettings Settings, JsonArray? Tasks, bool FromThisPc = false, bool HasTaskbar = true)
+    {
+        /// <summary>Mail addresses the file signs in to another server; their saved passwords must not go there.</summary>
+        public IReadOnlyList<string> MovedMailAccounts { get; init; } = [];
+
+        /// <summary>The file names another WhatsApp server than the one the saved login is for.</summary>
+        public bool WhatsAppServerMoved { get; init; }
+    }
 
     /// <summary>
     /// Reads an export file or an older plain settings.json, keeps this PC's values for the local-only keys (or takes them from the file when this PC wrote it), then validates
@@ -113,7 +120,18 @@ public static class SettingsService
         var settings = ReadChecked(imported);
         // The user's own days are joined with the ones here, so an older file (or one without any) loses none.
         settings.MyDays = MochiDock.Core.MyDays.Add(DaysOf(current), settings.MyDays, DateTimeOffset.UtcNow).Days;
-        return new ImportedSettings(settings, tasks, thisPc != null, hasTaskbar);
+        return new ImportedSettings(settings, tasks, thisPc != null, hasTaskbar)
+        {
+            MovedMailAccounts = MochiDock.Core.SavedLoginPolicy.MovedMailAccounts(MailAccountsOf(current), settings.ImapAccounts),
+            WhatsAppServerMoved = MochiDock.Core.SavedLoginPolicy.ServerMoved(
+                current?[nameof(AppSettings.RemoteGowaUrl)] is JsonValue value && value.TryGetValue<string>(out var url) ? url : null, settings.RemoteGowaUrl),
+        };
+    }
+
+    private static List<MochiDock.Core.ImapAccount?> MailAccountsOf(JsonObject? settings)
+    {
+        try { return settings?[nameof(AppSettings.ImapAccounts)]?.Deserialize<List<MochiDock.Core.ImapAccount?>>() ?? new(); }
+        catch (JsonException) { return new(); }
     }
 
     /// <summary>Reads one of this PC's own copies of settings.json with every value it holds. Nothing is written.</summary>
@@ -183,11 +201,36 @@ public static class SettingsService
         AtomicJsonStore.SaveJson(SettingsPath, JsonSerializer.Serialize(settings), explicitImport: true);
     }
 
+    /// <summary>
+    /// Saves an import, after forgetting the saved passwords of every server it changes (see <see cref="MochiDock.Core.SavedLoginPolicy"/>).
+    /// Returns what has to be signed in to again. When a password cannot be deleted it throws and the settings stay as they are.
+    /// </summary>
+    public static IReadOnlyList<string> CommitImport(ImportedSettings import)
+    {
+        var signInAgain = new List<string>();
+        foreach (string address in import.MovedMailAccounts)
+        {
+            bool saved = MailCredentialStore.Default.Load(address) != null;
+            if (MailCredentialStore.Default.RemoveOrError(address) is { } error)
+                throw new IOException($"The file changes the mail server of {address}, and its saved password could not be deleted: {error}");
+            if (saved) signInAgain.Add(address);
+        }
+        if (import.WhatsAppServerMoved)
+        {
+            bool saved = GowaCredentialStore.Load() != null;
+            if (GowaCredentialStore.ClearOrError() is { } error)
+                throw new IOException("The file changes the WhatsApp server, and its saved login could not be deleted: " + error);
+            if (saved) signInAgain.Add("the WhatsApp server");
+        }
+        CommitImport(import.Settings);
+        return signInAgain;
+    }
+
     /// <summary>Reads and saves an import in one step. Returns the saved settings and the file's tasks (not applied here).</summary>
     public static ImportedSettings Import(string path)
     {
         var import = ReadImport(path);
-        CommitImport(import.Settings);
+        CommitImport(import);
         return import;
     }
 

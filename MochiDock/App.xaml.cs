@@ -115,6 +115,9 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // First of all: MochiDock runs as Administrator, so no DLL may come from the current folder or PATH.
+        NativeLibrarySearch.Restrict();
+
         if (AmdCustomResolutionService.HandleCliArgs(e.Args) is { } amdCliExitCode)
         {
             Shutdown(amdCliExitCode);

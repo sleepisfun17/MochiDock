@@ -4,6 +4,15 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-29
+
+### Security
+
+- **Local WhatsApp is closed to web pages.** The WhatsApp engine on this PC had no password, so a website open in your browser could read your chats from it. It now gets a new random password at every start, and no other website may read its answers. The QR dashboard still opens without asking for the password. A website can also no longer fake a WhatsApp notification. Only Local mode was affected.
+- **DLL files are only loaded from MochiDock's own folder and Windows.** On a PC without an NVIDIA card, Windows looked for the NVIDIA library in every folder on PATH, so another program could put its own file there and have it run as Administrator.
+- **Each update downloads to a new, locked folder** and is checked again right before it starts, so no other program can swap the installer.
+- **Importing settings no longer sends a saved password to another server.** When the file changes the server of a mail account or of WhatsApp, the saved password is removed and the import tells you to enter it again.
+
 ## [0.38.0] - 2026-12-29
 
 ### Added

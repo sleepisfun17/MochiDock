@@ -590,9 +590,6 @@ public sealed class HardwareMonitorService : IDisposable
         @"\Wuthering Waves"
     };
 
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-    private static extern IntPtr LoadLibrary(string lpFileName);
-
     // NVML P/Invoke
     [DllImport("nvml.dll", EntryPoint = "nvmlInit_v2")]
     private static extern int nvmlInit();
@@ -1020,24 +1017,12 @@ private float _lastGpuUsage;
         return res;
     }
 
-    private static string? FindNvmlPath()
-    {
-        try
-        {
-            // 1. Standard System32
-            string systemPath = Path.Combine(Environment.SystemDirectory, "nvml.dll");
-            if (File.Exists(systemPath)) return systemPath;
-
-            // 2. NVIDIA Corporation NVSMI
-            string nvsmiPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "NVIDIA Corporation", "NVSMI", "nvml.dll");
-            if (File.Exists(nvsmiPath)) return nvsmiPath;
-        }
-        catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-
-        return null;
-    }
+    // The only two places the NVIDIA driver installs NVML to; both need Administrator rights to write to.
+    private static string[] NvmlPaths() =>
+    [
+        Path.Combine(Environment.SystemDirectory, "nvml.dll"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll"),
+    ];
 
     private static float GetTotalVramFromRegistry()
     {
@@ -1110,19 +1095,12 @@ private float _lastGpuUsage;
         // Query Total VRAM from registry early (universal across all GPUs)
         _totalVramGb = GetTotalVramFromRegistry();
 
-        // 1. Initialize NVML (NVIDIA GeForce/RTX)
+        // 1. Initialize NVML (NVIDIA GeForce/RTX). Without the driver's own copy nothing of NVML is called: Windows would search for it.
         try
         {
-            string? nvmlPath = FindNvmlPath();
-            if (!string.IsNullOrEmpty(nvmlPath))
+            if (NativeLibrarySearch.LoadFirst(NvmlPaths()) && nvmlInit() == 0)
             {
-                LoadLibrary(nvmlPath);
-            }
-
-            int res = nvmlInit();
-            if (res == 0)
-            {
-                res = nvmlDeviceGetHandleByIndex(0, out IntPtr nvmlDevice);
+                int res = nvmlDeviceGetHandleByIndex(0, out IntPtr nvmlDevice);
                 if (res == 0 && nvmlDevice != IntPtr.Zero)
                 {
                     var sb = new StringBuilder(64);

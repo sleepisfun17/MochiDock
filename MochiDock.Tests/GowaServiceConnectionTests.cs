@@ -10,7 +10,9 @@ public class GowaServiceConnectionTests
     {
         readonly HttpListener _listener = new();
         readonly Dictionary<string, (int Status, string Body)> _routes;
-        public List<string> Paths { get; } = new();
+        readonly List<string> _paths = new();
+        /// <summary>A copy: the service may still be sending background requests while a test looks.</summary>
+        public string[] Paths { get { lock (_paths) return _paths.ToArray(); } }
         public string Url { get; }
 
         public FakeServer(Dictionary<string, (int, string)> routes)
@@ -33,7 +35,7 @@ public class GowaServiceConnectionTests
                 HttpListenerContext context;
                 try { context = await _listener.GetContextAsync(); } catch { return; }
                 string path = context.Request.Url!.AbsolutePath;
-                lock (Paths) Paths.Add(path);
+                lock (_paths) _paths.Add(path);
                 var (status, body) = _routes.TryGetValue(path, out var route) ? route : (404, "{}");
                 var bytes = System.Text.Encoding.UTF8.GetBytes(body);
                 context.Response.StatusCode = status;
