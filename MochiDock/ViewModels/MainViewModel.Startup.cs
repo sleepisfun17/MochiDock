@@ -120,6 +120,7 @@ public partial class MainViewModel
         // A connected dashboard client (the local dashboard pipe) also needs readings, as the hardware alerts do.
         bool alerts = EnableHardwareAlerts || HasExternalStatsConsumer;
         bool sessionSummary = _settings.EnableGameSessionSummary;
+        bool lowResource = IsLowResourceMode;
 
         // Readings are taken whenever something needs them (Stats open, readout pinned, a game, or hardware alerts, which are
         // on by default); each one also feeds the 2-minute Stats charts, so they keep recording while the card is closed.
@@ -131,7 +132,7 @@ public partial class MainViewModel
             bool canCapture = !locked && awake && (gamingMode || sessionSummary) && !_isWorkstationLocked && _displayAwake;
             var capture = _hardwareService.UpdateGameCapture(isGaming, canCapture);
             bool sample = MochiDock.Core.LocalFeaturePolicy.SampleHardware(locked, awake, statsVisible, pinned, isGaming && gamingMode, alerts);
-            HardwareStats? stats = sample ? _hardwareService.GetCurrentStats(includeHeavy: statsVisible, isGamingActiveOverride: isGaming) : null;
+            HardwareStats? stats = sample ? _hardwareService.GetCurrentStats(includeHeavy: statsVisible, isGamingActiveOverride: isGaming, lowResource: lowResource) : null;
             return (isGaming, stats, capture, sampleSeq);
         }).ContinueWith(t =>
         {
@@ -151,9 +152,9 @@ public partial class MainViewModel
                     }
                     bool gamingStateChanged = _wasGaming != isGaming;
 
-                    // Adaptive polling frequency: 300ms during games, 1000ms while stats card open or active, 2000ms idle
+                    // Adaptive polling frequency: 1s during games or Stats open, 3s idle (2s / 8s in Low-Resource Mode)
                     bool nowStatsVisible = _isExpanded && _activeCardType == IslandCardType.Hardware;
-                    var targetInterval = isGaming ? TimeSpan.FromMilliseconds(300) : (nowStatsVisible ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(2));
+                    var targetInterval = MochiDock.Core.PerformancePolicy.HardwarePollInterval(isGaming, nowStatsVisible, IsLowResourceMode);
                     if (_hardwarePollTimer.Interval != targetInterval)
                     {
                         _hardwarePollTimer.Interval = targetInterval;

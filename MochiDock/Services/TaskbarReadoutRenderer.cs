@@ -38,6 +38,29 @@ public static class TaskbarReadoutRenderer
     static readonly Color DarkPlate = Color.FromArgb(240, 32, 32, 32);
     const byte StaleAlpha = 128;
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Family, bool Bold), Typeface> TextFaceCache = new();
+    static readonly Lazy<Typeface> IconFaceCache = new(() => new Typeface(new FontFamily(SegoeIcons), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal));
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<Color, SolidColorBrush> BrushCache = new();
+
+    static Typeface GetTextFace(string? familyName, bool bold)
+    {
+        string key = familyName?.Trim() ?? "";
+        if (TextFaceCache.Count >= 16) TextFaceCache.Clear();
+        return TextFaceCache.GetOrAdd((key, bold), static k =>
+            new Typeface(ResolveFontFamily(k.Family), FontStyles.Normal, k.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal));
+    }
+
+    static SolidColorBrush GetFrozenBrush(Color color)
+    {
+        if (BrushCache.Count >= 64) BrushCache.Clear();
+        return BrushCache.GetOrAdd(color, static c =>
+        {
+            var brush = new SolidColorBrush(c);
+            brush.Freeze();
+            return brush;
+        });
+    }
+
     /// <summary>The Windows taskbar's default text colour for a light or dark taskbar (the harness uses it to check contrast).</summary>
     public static Color TextColor(bool darkTaskbar) => darkTaskbar ? DarkText : LightText;
     public static Color WarnColor(bool darkTaskbar) => darkTaskbar ? DarkWarn : LightWarn;
@@ -99,10 +122,8 @@ public static class TaskbarReadoutRenderer
         double heightDip = heightPx / scale;
         bool oneLine = heightDip < SmallTaskbarDip;
 
-        var fontFamily = ResolveFontFamily(style?.FontFamily);
-        var weight = style?.Bold == true ? FontWeights.Bold : FontWeights.Normal;
-        var textFace = new Typeface(fontFamily, FontStyles.Normal, weight, FontStretches.Normal);
-        var iconFace = new Typeface(new FontFamily(SegoeIcons), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        var textFace = GetTextFace(style?.FontFamily, style?.Bold == true);
+        var iconFace = IconFaceCache.Value;
         var culture = CultureInfo.InvariantCulture;
 
         double sample = new FormattedText("Ag", culture, FlowDirection.LeftToRight, textFace, 12.0, Brushes.Black, scale).Height;
@@ -115,8 +136,8 @@ public static class TaskbarReadoutRenderer
         var warnBase = WarnColor(darkTaskbar);
         var activeBase = darkTaskbar ? DarkActive : LightActive;
 
-        FormattedText Text(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, textFace, size, new SolidColorBrush(color), scale);
-        FormattedText Icon(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, iconFace, size, new SolidColorBrush(color), scale);
+        FormattedText Text(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, textFace, size, GetFrozenBrush(color), scale);
+        FormattedText Icon(string text, Color color, double size) => new(text, culture, FlowDirection.LeftToRight, iconFace, size, GetFrozenBrush(color), scale);
         static Color Shade(Color c, bool dim) => dim ? Color.FromArgb(StaleAlpha, c.R, c.G, c.B) : c;
 
         double emojiSize = Math.Max(8, fontSize * 1.05);

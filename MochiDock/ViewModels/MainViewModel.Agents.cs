@@ -22,7 +22,14 @@ public partial class MainViewModel
     public AgentIndicatorStyle AgentIndicatorStyle
     {
         get => AgentsBubble.ParseStyle(_settings.AgentIndicatorStyle);
-        set { UpdateSettings(x => x.AgentIndicatorStyle = value.ToString()); NotifyAgentIndicator(); }
+        set { UpdateSettings(x => x.AgentIndicatorStyle = value.ToString()); SyncAiAgentActivityService(); NotifyAgentIndicator(); }
+    }
+
+    internal void SyncAiAgentActivityService()
+    {
+        bool needed = AgentIndicatorStyle != AgentIndicatorStyle.Off || _settings.EnableAiUsageAlerts || _settings.ShowAiUsageTab;
+        if (needed) _aiAgentActivityService.Start();
+        else _aiAgentActivityService.Stop();
     }
 
     /// <summary>Say in the capsule what the working agent does.</summary>

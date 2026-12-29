@@ -795,6 +795,7 @@
                                                             <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
                                                             <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
                                                             <Condition Binding="{Binding Path=(controls:MotionPause.IsRunning)}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:MotionPause.IsLowResource)}" Value="False" />
                                                         </MultiDataTrigger.Conditions>
                                                         <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim1">
@@ -825,6 +826,7 @@
                                                             <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
                                                             <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
                                                             <Condition Binding="{Binding Path=(controls:MotionPause.IsRunning)}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:MotionPause.IsLowResource)}" Value="False" />
                                                         </MultiDataTrigger.Conditions>
                                                         <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim2">
@@ -855,6 +857,7 @@
                                                             <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
                                                             <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
                                                             <Condition Binding="{Binding Path=(controls:MotionPause.IsRunning)}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:MotionPause.IsLowResource)}" Value="False" />
                                                         </MultiDataTrigger.Conditions>
                                                         <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim3">
@@ -885,6 +888,7 @@
                                                             <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
                                                             <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
                                                             <Condition Binding="{Binding Path=(controls:MotionPause.IsRunning)}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:MotionPause.IsLowResource)}" Value="False" />
                                                         </MultiDataTrigger.Conditions>
                                                         <MultiDataTrigger.EnterActions>
                                                             <BeginStoryboard x:Name="EqAnim4">

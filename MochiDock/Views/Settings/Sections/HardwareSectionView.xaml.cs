@@ -49,7 +49,18 @@ public partial class HardwareSectionView : SettingsSectionBase
             var unit = TaskbarStyle.ParseNetworkUnit(vm.Taskbar.NetworkUnit);
             UnitBytesRadio.IsChecked = unit == TaskbarNetworkUnit.Bytes;
             UnitBitsRadio.IsChecked = unit == TaskbarNetworkUnit.Bits;
+            string perfTag = vm.PerformanceMode.ToString();
+            PerformanceModeCombo.SelectedItem = PerformanceModeCombo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Tag as string, perfTag, StringComparison.OrdinalIgnoreCase))
+                ?? PerformanceModeCombo.Items[0];
         }
+    }
+
+    private void PerformanceMode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (PerformanceModeCombo.SelectedItem is ComboBoxItem { Tag: string tag })
+            ViewModel.PerformanceMode = PerformancePolicy.ParseMode(tag);
     }
 
     private void NetUnit_Checked(object sender, RoutedEventArgs e)

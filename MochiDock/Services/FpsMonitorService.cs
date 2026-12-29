@@ -244,9 +244,9 @@ public class FpsMonitorService : IDisposable
             if (nowTicks - lastDxgi > Stopwatch.Frequency / 2)
             {
                 if ((int)data.ID == 184 ||
-                    (data.EventName != null &&
-                     data.EventName.StartsWith("Present/", StringComparison.OrdinalIgnoreCase) &&
-                     (data.Opcode == TraceEventOpcode.Info || data.Opcode == TraceEventOpcode.Start)))
+                    ((data.Opcode == TraceEventOpcode.Info || data.Opcode == TraceEventOpcode.Start) &&
+                     data.EventName != null &&
+                     data.EventName.StartsWith("Present/", StringComparison.OrdinalIgnoreCase)))
                 {
                     isFrameStart = true;
                 }

@@ -424,6 +424,7 @@ public partial class MainViewModel : INotifyPropertyChanged
 
         _settings = initialSettings ?? SettingsService.Load();
         _hardwareService.SetGpuSensorsEnabled(_settings.EnableGpuHardwareSensors);
+        RefreshPerformanceMode();
         MochiDock.Core.DateDisplay.Set(MochiDock.Core.DateDisplay.Parse(_settings.DateFormat));
         Controls.MascotControl.CurrentBadgeStyle = MochiDock.Core.MascotBadge.ParseStyle(_settings.MascotBadgeStyle);
         Controls.MascotControl.CurrentShowCatMouth = _settings.ShowCatMouth;
@@ -437,7 +438,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _aiUsageService.QuotaResetDetected += OnAiQuotaReset;
         _aiAgentActivityService.SessionsChanged += OnAiAgentSessionsChanged;
         _aiAgentActivityService.TransitionsDetected += OnAiAgentTransitions;
-        _aiAgentActivityService.Start();
+        SyncAiAgentActivityService();
         SoundService.Enabled = _settings.EnableSounds;
 
         _weatherPollTimer = new DispatcherTimer
@@ -509,6 +510,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 _isExpanded = value;
                 if(!value)IsAutoCollapseDeferred=false;
                 OnPropertyChanged();
+                SyncMediaTimelineActive();
                 UpdateActivityFace();
                 RefreshHistoryCharts(force: true);
                 if (!_isExpanded && !_isPinned)
@@ -604,6 +606,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public event Action<MochiDock.Core.PowerNoticeKind,int>? PowerNoticeRequested;
     public void OnPowerState(MochiDock.Core.PowerState? state)
     {
+        RefreshPerformanceMode();
         if(state is not {} s) return;
         Battery.UpdateSystemPower(s);
         _mascotBatteryLow = MochiDock.Core.MascotTriggers.BatteryLow(s, _mascotBatteryLow);
@@ -674,7 +677,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public bool AiUsageAlertsEnabled
     {
         get => _settings.EnableAiUsageAlerts;
-        set { _aiUsageService.AlertsEnabled = value; UpdateSettings(x => x.EnableAiUsageAlerts = value); OnPropertyChanged(); }
+        set { _aiUsageService.AlertsEnabled = value; UpdateSettings(x => x.EnableAiUsageAlerts = value); SyncAiAgentActivityService(); OnPropertyChanged(); }
     }
 
     public bool IsAiProviderEnabled(string id) =>

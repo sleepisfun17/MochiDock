@@ -214,7 +214,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         _audioPulseTimer.Tick += AudioPulseTimer_Tick;
 
         // Lightweight cursor-movement check when gaze has converged so CompositionTarget.Rendering stays unhooked at idle
-        _cursorWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _cursorWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _cursorWatchTimer.Tick += CursorWatchTimer_Tick;
 
         Loaded += (s, e) =>
@@ -225,8 +225,11 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             CatMouthChanged += OnCatMouthChanged;
             MotionPause.IsRunningChanged -= OnMotionPauseChanged;
             MotionPause.IsRunningChanged += OnMotionPauseChanged;
+            MotionPause.IsLowResourceChanged -= OnLowResourceChanged;
+            MotionPause.IsLowResourceChanged += OnLowResourceChanged;
             ApplyCatParts();
             ApplyBadge(Mood);
+            ApplyLowResourceEffects();
             UpdateActivityTimers();
 
         };
@@ -240,6 +243,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             AccessoryChanged -= OnAccessoryChanged;
             CatMouthChanged -= OnCatMouthChanged;
             MotionPause.IsRunningChanged -= OnMotionPauseChanged;
+            MotionPause.IsLowResourceChanged -= OnLowResourceChanged;
             StopRenderingHook();
 
             _cursorWatchTimer.Stop();
@@ -268,6 +272,24 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     {
         if (!MotionPause.IsRunning && _spinning) EndSpin(landing: false);
         UpdateActivityTimers();
+    }
+
+    private void OnLowResourceChanged(object? sender, EventArgs e)
+    {
+        ApplyLowResourceEffects();
+        UpdateActivityTimers();
+    }
+
+    /// <summary>Detaches GPU drop-shadow/glow shader effects in Low-Resource Mode (and whenever a shadow's opacity is 0).</summary>
+    private void ApplyLowResourceEffects()
+    {
+        bool low = MotionPause.IsLowResource;
+        if (low) StopCrackle();
+        if (MochiBodyBorder != null) MochiBodyBorder.Effect = (!low && BodyShadow != null && BodyShadow.Opacity > 0) ? BodyShadow : null;
+        if (KuroEars != null) KuroEars.Effect = (!low && EarGlow != null && EarGlow.Opacity > 0) ? EarGlow : null;
+        if (TailShape != null) TailShape.Effect = (!low && TailGlow != null && TailGlow.Opacity > 0) ? TailGlow : null;
+        if (PenguinWings != null) PenguinWings.Effect = (!low && PenguGlow != null && PenguGlow.Opacity > 0) ? PenguGlow : null;
+        if (BodyGlow != null) BodyGlow.Effect = (!low && BodyGlowFx != null && BodyGlowFx.Opacity > 0) ? BodyGlowFx : null;
     }
 
     private void UpdateActivityTimers()
@@ -307,10 +329,16 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         UpdateAudioPulseTimer();
         UpdateElectricCrackle();
         if (MusicNote.Visibility == Visibility.Visible && !_spinning) StartMusicNote();   // shown again (or just loaded): the note floats
-        if (IsStill(Mood))
+        if (IsStill(Mood) || MotionPause.IsLowResource)
         {
             StopRenderingHook();
             _cursorWatchTimer.Stop();
+            if (MotionPause.IsLowResource)
+            {
+                _audioPulseTimer.Stop();
+                _audioPulse.Reset();
+                if (FaceTransform != null) { FaceTransform.X = 0; FaceTransform.Y = 0; }
+            }
         }
         else
         {
@@ -715,7 +743,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     public static Func<float?>? AudioPeakReader { get; set; }
 
     private bool ShouldRunAudioPulse() =>
-        AudioReactiveMusic && AnimationsEnabled && IsLoaded && IsVisible && !_spinning && Mood == MascotMood.Music && AudioPeakReader != null;
+        AudioReactiveMusic && AnimationsEnabled && !MotionPause.IsLowResource && IsLoaded && IsVisible && !_spinning && Mood == MascotMood.Music && AudioPeakReader != null;
 
     private void UpdateAudioPulseTimer()
     {
@@ -2157,6 +2185,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
             if (_onLightGround) UseShadow(PenguGlow, System.Windows.Media.Colors.Black, 4, 1, 0.25);
             else UseShadow(PenguGlow, PenguIce, 4.5, 0, 0.5);
         }
+        ApplyLowResourceEffects();
         if (!cat) TailSwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         if (!penguin) { StopPenguinExtras(); StopScarfSway(); }
         StopHabits();
@@ -2200,6 +2229,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
         EarLeft.Fill = EarRight.Fill = body;
         TailShape.Fill = body;
         CatOutline.Stroke = CatEarOutlineLeft.Stroke = CatEarOutlineRight.Stroke = TailShape.Stroke = rim;
+        ApplyLowResourceEffects();
     }
 
     // ---- Kuro, the electric cat: his glow and rim crackle like static ----
@@ -2209,7 +2239,7 @@ public partial class MascotControl : System.Windows.Controls.UserControl
     // (the Electric face). A habit (MascotHabit.StaticCrackle), on every pet, and continuous while the Electric face is worn.
     private void CrackleGlow(bool loop = false)
     {
-        if (!_isKuro || !AnimationsEnabled || !IsVisible) return;
+        if (!_isKuro || !AnimationsEnabled || !IsVisible || MotionPause.IsLowResource) return;
         int end = loop ? 1200 : 350;
         if (_kuroGlows)
         {

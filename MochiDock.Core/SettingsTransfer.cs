@@ -34,6 +34,7 @@ public static class SettingsTransfer
         "PrayerAudioWavPath", "DownloadDirectory", "MyDaysFolder", "LinkedGroups", "GowaPort", "WebhookPort", "EnableDashboardPipe",
         "PowerComponents", "HiddenDeviceBatteryKeys", "AudioCycleDeviceIds", "CompanionLeft", "CompanionTop",
         "PrivacyScreenOtherDisplays", "DeskScenes", "TaskbarMonitor", "TaskbarOffsetPx", "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
+        "PerformanceMode",
     ];
 
     /// <summary>Everything another PC's export never changes here.</summary>

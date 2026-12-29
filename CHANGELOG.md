@@ -4,6 +4,21 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-29
+
+### Added
+
+- **Performance mode** (Settings > Hardware & Power). Choose **Auto** (default), **Normal**, or **Low resource** for this PC. Auto switches to Low resource when Windows Battery Saver is on or on software/low-tier GPUs: it turns off mascot drop shadows, eye tracking and idle equalizer loops, and slows background hardware polling so older laptops and integrated GPUs stay quiet.
+
+### Changed
+
+- **Lower idle CPU, GPU and battery use.** MochiDock now skips Windows PDH GPU wildcard queries when NVIDIA NVML already supplies GPU load and Stats is closed, stops background `1.1.1.1` pings when Stats is closed and no game is being recorded, pauses the 20 Hz media timeline timer while the dock is collapsed, slows hardware polling to 1 s in games and 3 s at idle (2 s / 8 s in Low resource), caches taskbar fonts and brushes, and no longer preloads the Stats card on startup.
+
+### Fixed
+
+- **AI agent watcher polling on PCs without AI tools.** Missing agent folders are now checked every 30 seconds instead of every 2 seconds, and agent polling stops when the indicator, AI alerts and AI tab are all off.
+- **Stats Top Processes spike.** Icons and file descriptions are now loaded only for the top displayed processes instead of every running process on the PC, with a bounded cache.
+
 ## [0.37.0] - 2026-12-29
 
 ### Added

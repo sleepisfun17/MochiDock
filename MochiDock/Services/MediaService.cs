@@ -17,7 +17,7 @@ public sealed class MediaService : IDisposable
     private readonly LyricClock _lyricClock = new();
     private PendingMediaSeek? _pendingSeek;
     private long _generation, _refreshVersion, _seekVersion, _startTicks;
-    private bool _suspended, _disposed;
+    private bool _suspended, _disposed, _timelineActive;
     private DispatcherTimer? _refreshTimer;
     private double _lastRefresh;
     private static double MonoNow => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -71,13 +71,13 @@ public sealed class MediaService : IDisposable
                 uiDispatcher);
             _sessionPollTimer.Start();
 
-            // Extrapolate locally; this timer does not poll metadata or the network.
+            // Extrapolate locally; this timer does not poll metadata or the network, and only runs while a consumer (Media card) is visible.
             _timelineTickTimer = new DispatcherTimer(
                 TimeSpan.FromMilliseconds(50),
                 DispatcherPriority.Normal,
                 (s, e) => OnTimelineTick(),
                 uiDispatcher);
-            if (_isPlaying) _timelineTickTimer.Start();
+            if (_isPlaying && _timelineActive && !_suspended) _timelineTickTimer.Start();
         }
         catch (Exception ex)
         {
@@ -246,7 +246,7 @@ public sealed class MediaService : IDisposable
                 if(_pendingSeek is {} pending){if(pending.Holds(report,MonoNow))return;_pendingSeek=null;}
                 _snapshot=report;_startTicks=timeline.StartTime.Ticks;_isPlaying=report.Playing;
                 _basePosition=TimeSpan.FromSeconds(report.At(MonoNow));_totalDuration=TimeSpan.FromSeconds(report.Duration);
-                if(_isPlaying&&!_suspended)_timelineTickTimer?.Start();else _timelineTickTimer?.Stop();
+                if(_isPlaying&&_timelineActive&&!_suspended)_timelineTickTimer?.Start();else _timelineTickTimer?.Stop();
 
                 _lastMediaInfo.Position = _basePosition;
                 _lastMediaInfo.Duration = _totalDuration;
@@ -395,7 +395,7 @@ public sealed class MediaService : IDisposable
             if (success)
             {
                 _pendingSeek=new(position.TotalSeconds,MonoNow);_snapshot=_snapshot with{Position=position.TotalSeconds,SampledAt=MonoNow};_lyricClock.Reset();
-                _timelineTickTimer?.Start();
+                if(_timelineActive&&!_suspended)_timelineTickTimer?.Start();
                 _basePosition = position;
                 _lastTimelineUpdate = DateTime.UtcNow;
                 _lastMediaInfo.Position = position;
@@ -410,6 +410,22 @@ public sealed class MediaService : IDisposable
             return MediaSeekResult.Rejected;
         }
     }
+
+    /// <summary>Starts or stops the 50 ms playback-position extrapolation timer so collapsed docks do zero UI ticks during playback.</summary>
+    public void SetTimelineActive(bool active) => OnUI(() =>
+    {
+        if (_timelineActive == active) return;
+        _timelineActive = active;
+        if (active && _isPlaying && !_suspended && !_disposed)
+        {
+            _timelineTickTimer?.Start();
+            OnTimelineTick();
+        }
+        else
+        {
+            _timelineTickTimer?.Stop();
+        }
+    });
 
     public void SetSuspended(bool value)=>OnUI(()=>{_suspended=value;_lyricClock.Reset();if(value){_timelineTickTimer?.Stop();_refreshTimer?.Stop();}else{UpdateTimelineFromSession();ScheduleRefresh();}});
     public void Dispose(){if(_disposed)return;_generation++;_seekVersion++;_sessionPollTimer?.Stop();_timelineTickTimer?.Stop();_refreshTimer?.Stop();UpdateCurrentSession(null);_disposed=true;_seekExecutor.Dispose();if(_sessionManager!=null){_sessionManager.CurrentSessionChanged-=SessionManager_CurrentSessionChanged;_sessionManager.SessionsChanged-=SessionManager_SessionsChanged;}}

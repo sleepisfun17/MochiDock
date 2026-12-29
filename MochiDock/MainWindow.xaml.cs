@@ -267,7 +267,7 @@ public partial class MainWindow : Window
         UpdateBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
         WhatsNewBanner.IsVisibleChanged += (_, _) => ResizeForBanners();
         WhatsNewBanner.SizeChanged += (_, e) => { if (e.HeightChanged) ResizeForBanners(); };
-        Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();_ = Task.Delay(3000).ContinueWith(_ => { if (_windowClosed || Dispatcher.HasShutdownStarted) return; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => { if (!_windowClosed && _settings.ShowStatsTab) CardTransitions.Preload("Hardware"); }); });};
+        Loaded += (_,_)=>{if(_powerNotifications!=null)return;_powerNotifications=new(new WindowInteropHelper(this).Handle);_powerNotifications.DisplayChanged+=OnConsoleDisplayChanged;_powerNotifications.PowerChanged+=OnSystemPowerChanged;_viewModel.PowerNoticeRequested+=ShowPowerNotice;_viewModel.OnPowerState(MochiDock.Services.BatteryStatus.Read());_policyTimer.Tick+=PolicyTick;_policyTimer.Start();_topEdgePeekTimer.Tick+=TopEdgePeekTick;_topEdgePeekTimer.Start();};
         Closed += (_,_)=>{_privacyScreen.Dispose();_companionWindow?.Close();_companionWindow=null;_batteryWidget?.Dispose();_batteryWidget=null;_powerNoticeTimer?.Stop();_viewModel.PowerNoticeRequested-=ShowPowerNotice;_viewModel.AudioService.MasterVolumeChanged-=OnMasterVolumeChanged;_viewModel.AudioService.DefaultPlaybackDeviceChanged-=OnDefaultPlaybackDeviceChanged;_viewModel.AudioService.Dispose();HeaderPillOverlay.Cancel();_viewModel.StopPresentationTimers();_windowClosed=true;_expansionTransition.Invalidate();_hoverExpandTimer.Stop();_mouseLeaveTimer.Stop();_shrinkGraceTimer.Stop();_takeoverTimeoutTimer.Stop();_volumeOverlayTimer?.Stop();_topmostWatchdogTimer?.Stop();SystemEvents.SessionSwitch-=SystemEvents_SessionSwitch;SystemEvents.DisplaySettingsChanged-=SystemEvents_DisplaySettingsChanged;_resolutionNoticeTimer?.Stop();_viewModel.IsDockInteractionActive=null;_viewModel.StopHardwareCapture();_policyTimer.Stop();_policyTimer.Tick-=PolicyTick;_topEdgePeekTimer.Stop();_topEdgePeekTimer.Tick-=TopEdgePeekTick;if(_powerNotifications!=null){_powerNotifications.DisplayChanged-=OnConsoleDisplayChanged;_powerNotifications.PowerChanged-=OnSystemPowerChanged;_powerNotifications.Dispose();_powerNotifications=null;}};
         Loaded += (_, _) => SyncOledCare();
         Closed += (_, _) => StopOledCare();
@@ -1992,7 +1992,8 @@ public partial class MainWindow : Window
         if (visibilityMode is not (MochiDock.Core.DockVisibilityMode.Always or MochiDock.Core.DockVisibilityMode.MinimalDot) && !_topEdgePeekTimer.IsEnabled)
             _topEdgePeekTimer.Start();
         bool isNoticeActive = _viewModel.IsNotificationInMainPill || _viewModel.IsPrayerArrivalVisible || _viewModel.IsPrayerReminderVisible || _viewModel.IsHardwareNoticeVisible || CapsuleResolutionOverlay.Visibility == Visibility.Visible;
-        bool isForegroundMaximized = visibilityMode == MochiDock.Core.DockVisibilityMode.AutoHideMaximized
+        bool checkWindowState = MochiDock.Core.PerformancePolicy.ShouldCheckWindowState(_viewModel.HideInFullscreen, visibilityMode, _privacyScreen.IsActive);
+        bool isForegroundMaximized = checkWindowState && visibilityMode == MochiDock.Core.DockVisibilityMode.AutoHideMaximized
             && MochiDock.Services.FullscreenPolicy.IsMaximizedOnMonitor(ownHwnd, _settings.TargetMonitor);
         bool hideByVisibilityMode = MochiDock.Core.DockVisibilityPolicy.ShouldHideCompactDock(
             visibilityMode,
@@ -2000,7 +2001,7 @@ public partial class MainWindow : Window
             _topEdgePeeking,
             isForegroundMaximized,
             isNoticeActive);
-        bool instantHide = _privacyScreen.IsActive || MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(ownHwnd,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule);
+        bool instantHide = _privacyScreen.IsActive || (checkWindowState && MochiDock.Core.LocalFeaturePolicy.Hide(_viewModel.HideInFullscreen,MochiDock.Services.FullscreenPolicy.IsFullscreen(ownHwnd,_settings.TargetMonitor),_viewModel.IsGamingSessionActive||_viewModel.IsStatsPinnedToCapsule));
         bool hide = instantHide || hideByVisibilityMode;
         ApplyPolicyVisibility(hide, instantHide);
         if(!_policyHidden&&_viewModel.IsGamingSessionActive)EnsureWindowTopmost();

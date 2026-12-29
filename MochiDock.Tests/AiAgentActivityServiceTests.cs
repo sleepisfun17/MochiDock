@@ -171,11 +171,24 @@ public sealed class AiAgentActivityServiceTests : IDisposable
     }
 
     [Fact]
+    public void EnsureWatchers_ThrottlesWhenNoAgentFoldersExist()
+    {
+        using var service = Create();
+        service.StartWatchingWithoutTimer();
+
+        Assert.Empty(service.ScanAll());
+        Assert.Empty(service.ScanAll());
+        Assert.Empty(service.ScanAll());
+
+        Assert.Equal(1, service.WatcherCheckCount);
+    }
+
+    [Fact]
     public async Task WatcherReportsNewTranscripts_AlsoAfterTheFolderIsRecreated()
     {
         string root = Path.Combine(_home, ".claude", "projects");
         Directory.CreateDirectory(root);
-        using var service = Create();
+        using var service = new AiAgentActivityService(_home, Path.Combine(_home, "roaming"), watcherRetryInterval: TimeSpan.FromMilliseconds(50));
         service.StartWatchingWithoutTimer();
         Assert.Empty(service.ScanAll());
 

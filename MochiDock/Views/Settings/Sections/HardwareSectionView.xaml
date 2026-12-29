@@ -4,6 +4,19 @@
              xmlns:s="clr-namespace:MochiDock.Views.Settings"
              xmlns:controls="clr-namespace:MochiDock.Controls">
     <StackPanel>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Performance" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}" Margin="0,0,0,18">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Performance mode" Description="Auto switches to Low resource when Windows Battery Saver is on or on software/low-tier GPUs. Low resource turns off mascot shadows, eye tracking and idle EQ loops, and polls hardware less often. Kept on this PC only.">
+                    <ComboBox x:Name="PerformanceModeCombo" Style="{StaticResource ModernDarkComboBox}" Width="180" Margin="0" SelectionChanged="PerformanceMode_Changed" AutomationProperties.Name="Performance mode">
+                        <ComboBoxItem Content="Auto (recommended)" Tag="Auto"/>
+                        <ComboBoxItem Content="Normal" Tag="Normal"/>
+                        <ComboBoxItem Content="Low resource" Tag="LowResource"/>
+                    </ComboBox>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Alerts" Margin="0,0,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

@@ -53,6 +53,7 @@ public sealed class AiAgentActivityService : IDisposable
     private readonly HashSet<string> _claudeWithoutLog = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase); // by root
     private DateTime _lastWatcherCheckUtc;
+    internal int WatcherCheckCount { get; private set; }
     private volatile bool _initialScanDone;
 
     private readonly string _cursorDb;
@@ -60,6 +61,7 @@ public sealed class AiAgentActivityService : IDisposable
     private readonly string _claudeProjectsDir;
     private readonly string _claudeSessionsDir;
     private readonly string[] _antigravityRoots;
+    private readonly TimeSpan _watcherRetryInterval;
 
     public AiAgentActivityService()
         : this(
@@ -70,8 +72,9 @@ public sealed class AiAgentActivityService : IDisposable
     {
     }
 
-    internal AiAgentActivityService(string home, string roaming, string? claudeConfigDir = null, string? codexHome = null)
+    internal AiAgentActivityService(string home, string roaming, string? claudeConfigDir = null, string? codexHome = null, TimeSpan? watcherRetryInterval = null)
     {
+        _watcherRetryInterval = watcherRetryInterval ?? WatcherRetryInterval;
         _cursorDb = Path.Combine(roaming, "Cursor", "User", "globalStorage", "state.vscdb");
         _codexDir = codexHome ?? Path.Combine(home, ".codex");
         _claudeProjectsDir = Path.Combine(claudeConfigDir ?? Path.Combine(home, ".claude"), "projects");
@@ -114,6 +117,7 @@ public sealed class AiAgentActivityService : IDisposable
             _timer?.Dispose();
             _timer = null;
             _initialScanDone = false;
+            _lastWatcherCheckUtc = default;
             DisposeWatchersLocked();
             _transitions.Reset();
         }
@@ -161,8 +165,9 @@ public sealed class AiAgentActivityService : IDisposable
         lock (_gate)
         {
             if (_disposed || !_running) return;
-            if (_watchers.Count > 0 && now - _lastWatcherCheckUtc < WatcherRetryInterval) return;
+            if (_lastWatcherCheckUtc != default && now - _lastWatcherCheckUtc < _watcherRetryInterval) return;
             _lastWatcherCheckUtc = now;
+            WatcherCheckCount++;
 
             foreach (var (root, filter, bucket) in targets)
             {

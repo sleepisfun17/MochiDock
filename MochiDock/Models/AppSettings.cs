@@ -98,6 +98,8 @@ public class AppSettings
     public Dictionary<string, string> LowDiskToldOn { get; set; } = new();
     /// <summary>Poll GPU temperature, clock and power through LibreHardwareMonitorLib (AMD ADL / GPU driver APIs). Turn off if a display driver or another monitor (HWiNFO64, FanControl) conflicts; GPU load and VRAM still use Windows counters / NVML.</summary>
     public bool EnableGpuHardwareSensors { get; set; } = true;
+    /// <summary>Performance profile for this PC: "Auto" (enables Low-Resource mode on Battery Saver or tier-0/1 GPUs), "Normal", or "LowResource".</summary>
+    public string PerformanceMode { get; set; } = "Auto";
     // Silent capsule notices when the charger is connected / removed and when the battery runs low (laptops only).
     public bool EnablePowerAlerts { get; set; } = true;
     public double? IslandHorizontalRatio { get; set; } = null;
@@ -632,6 +634,7 @@ public class AppSettings
         TargetMonitor ??= "";
         DockStyle = string.IsNullOrWhiteSpace(DockStyle) ? "Floating" : DockStyle;
         DockVisibilityMode = string.IsNullOrWhiteSpace(DockVisibilityMode) ? "Always" : DockVisibilityMode;
+        PerformanceMode = MochiDock.Core.PerformancePolicy.ParseMode(PerformanceMode).ToString();
         ActiveSystemModule = string.IsNullOrWhiteSpace(ActiveSystemModule) ? "CPU" : ActiveSystemModule;
         LastActiveCardType = string.IsNullOrWhiteSpace(LastActiveCardType) ? "Media" : LastActiveCardType;
         FxHistorySpan = string.IsNullOrWhiteSpace(FxHistorySpan) ? "7D" : FxHistorySpan;

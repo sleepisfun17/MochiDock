@@ -936,9 +936,8 @@ private float _lastGpuUsage;
 
     }
 
-    private static (string DisplayName, ImageSource? Icon) GetProcessMeta(Process p)
+    private static (string DisplayName, ImageSource? Icon) GetProcessMeta(int pid, string name)
     {
-        string name = p.ProcessName;
         if (_processMetaCache.TryGetValue(name, out var cached))
         {
             return cached;
@@ -950,7 +949,7 @@ private float _lastGpuUsage;
         try
         {
             string? exePath = null;
-            IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, p.Id);
+            IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (hProc != IntPtr.Zero)
             {
                 try
@@ -1013,6 +1012,10 @@ private float _lastGpuUsage;
         }
 
         var res = (displayName, icon);
+        if (_processMetaCache.Count >= MochiDock.Core.PerformancePolicy.ProcessMetaCacheLimit)
+        {
+            _processMetaCache.Clear();
+        }
         _processMetaCache[name] = res;
         return res;
     }
@@ -1617,7 +1620,7 @@ private float _lastGpuUsage;
 
     private readonly object _statsGate = new();
 
-    public HardwareStats GetCurrentStats(bool includeHeavy = true, bool? isGamingActiveOverride = null)
+    public HardwareStats GetCurrentStats(bool includeHeavy = true, bool? isGamingActiveOverride = null, bool lowResource = false)
     {
         lock (_statsGate)
         {
@@ -1638,8 +1641,8 @@ private float _lastGpuUsage;
 
             SampleCpu(stats, sensors, sensorsFresh);
             SampleMemory(stats);
-            SampleGpu(stats, sensors, sensorsFresh);
-            SampleDrivesAndNetwork(stats);
+            SampleGpu(stats, sensors, sensorsFresh, includeHeavy, lowResource);
+            SampleDrivesAndNetwork(stats, includeHeavy);
             SampleGamingFps(stats);
             // Every reading, light or full, goes into the 2-minute chart history, so the Stats charts are already filled
             // when the card opens; only building the chart shapes waits for the card.
@@ -1755,11 +1758,12 @@ private float _lastGpuUsage;
         catch (Exception ex) { AppLog.Warn("Hardware", ex); }
     }
 
-    private void SampleGpu(HardwareStats stats, MochiDock.Core.SensorSnapshot sensors, bool sensorsFresh)
+    private void SampleGpu(HardwareStats stats, MochiDock.Core.SensorSnapshot sensors, bool sensorsFresh, bool includeHeavy, bool lowResource)
     {
         bool vramPopulated = false;
+        bool nvmlAvailable = _nvmlLoaded && _nvmlDevice != IntPtr.Zero;
 
-        if (_nvmlLoaded && _nvmlDevice != IntPtr.Zero)
+        if (nvmlAvailable)
         {
             try
             {
@@ -1792,9 +1796,10 @@ private float _lastGpuUsage;
             try
             {
                 // PDH GPU Engine wildcard queries enumerate every process's GPU engines across Windows.
-                // Throttle to at most once per second so 300ms gaming ticks reuse the last sample instead of burning CPU.
+                // Skip completely when NVML already supplies GPU load and Stats is closed; throttle otherwise.
                 long nowTicks = Stopwatch.GetTimestamp();
-                if (_lastPdhGpuTicks == 0 || nowTicks - _lastPdhGpuTicks >= Stopwatch.Frequency)
+                double elapsedSeconds = _lastPdhGpuTicks == 0 ? double.PositiveInfinity : (nowTicks - _lastPdhGpuTicks) / (double)Stopwatch.Frequency;
+                if (MochiDock.Core.PerformancePolicy.ShouldQueryPdhGpu(nvmlAvailable, includeHeavy, lowResource, elapsedSeconds))
                 {
                     _lastPdhGpuTicks = nowTicks;
                     bool pdhCollected = PdhCollectQueryData(_pdhGpuQuery) == 0;
@@ -1919,7 +1924,7 @@ private float _lastGpuUsage;
         }
     }
 
-    private void SampleDrivesAndNetwork(HardwareStats stats)
+    private void SampleDrivesAndNetwork(HardwareStats stats, bool includeHeavy)
     {
         UpdateDiskBandwidth();
         stats.DiskReadBytesPerSec = _cachedDiskReadBytesPerSec;
@@ -1946,7 +1951,7 @@ private float _lastGpuUsage;
         stats.NetPeakDownloadText = stats.FormatNetRate(_peakDownloadMbps * 1024.0 * 1024.0);
         stats.NetPeakUploadText = stats.FormatNetRate(_peakUploadMbps * 1024.0 * 1024.0);
 
-        if ((!stats.IsGamingActive || _capturing) && (DateTime.UtcNow - _lastPingTime).TotalSeconds >= 3.0 &&
+        if (MochiDock.Core.PerformancePolicy.ShouldPingNetwork(includeHeavy, _capturing) && (DateTime.UtcNow - _lastPingTime).TotalSeconds >= 3.0 &&
             Interlocked.CompareExchange(ref _pingInFlight, 1, 0) == 0)
         {
             _lastPingTime = DateTime.UtcNow;
@@ -2174,7 +2179,7 @@ private float _lastGpuUsage;
                 var livePids = new HashSet<int>();
                 var sampleSeconds = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
                 var allProcs = Process.GetProcesses();
-                var procMetaList = new List<(string Name, (string DisplayName, ImageSource? Icon) Meta, ulong IoRate, double? Cpu, long Memory)>(allProcs.Length);
+                var procList = new List<(int Pid, string Name, ulong IoRate, double? Cpu, long Memory)>(allProcs.Length);
                 try
                 {
                     foreach (var p in allProcs)
@@ -2190,7 +2195,6 @@ private float _lastGpuUsage;
                             catch (System.ComponentModel.Win32Exception) { }
                             catch (System.InvalidOperationException) { }
                             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-                            var meta = GetProcessMeta(p);
                             ulong ioRate = 0;
                             try
                             {
@@ -2211,7 +2215,7 @@ private float _lastGpuUsage;
                                 }
                             }
                             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
-                            procMetaList.Add((name, meta, ioRate, procCpu, memory));
+                            procList.Add((p.Id, name, ioRate, procCpu, memory));
                         }
                     }
                 }
@@ -2222,43 +2226,56 @@ private float _lastGpuUsage;
                     if (!livePids.Contains(stalePid)) _lastProcIoTotal.TryRemove(stalePid, out _);
                 _processCpu.Retain(liveCpu);
 
-                _cachedTopProcesses = procMetaList
+                // Resolve display names and icons only for the top displayed processes, not all ~200+ processes on the machine.
+                _cachedTopProcesses = procList
                     .OrderByDescending(p => p.Cpu)
                     .Take(TopProcessCount)
-                    .Select(p => new ProcessMetricItem
+                    .Select(p =>
                     {
-                        Name = p.Name,
-                        DisplayName = p.Meta.DisplayName,
-                        Icon = p.Meta.Icon,
-                        CpuPercent = p.Cpu,
-                        ValueText = p.Cpu.HasValue ? $"{p.Cpu.Value:0.0}%" : "—",
-                        MemoryUsageText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB"
+                        var meta = GetProcessMeta(p.Pid, p.Name);
+                        return new ProcessMetricItem
+                        {
+                            Name = p.Name,
+                            DisplayName = meta.DisplayName,
+                            Icon = meta.Icon,
+                            CpuPercent = p.Cpu,
+                            ValueText = p.Cpu.HasValue ? $"{p.Cpu.Value:0.0}%" : "—",
+                            MemoryUsageText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB"
+                        };
                     }).ToList();
 
-                _cachedTopMemoryProcesses = procMetaList
+                _cachedTopMemoryProcesses = procList
                     .OrderByDescending(p => p.Memory)
                     .Take(TopProcessCount)
-                    .Select(p => new ProcessMetricItem
+                    .Select(p =>
                     {
-                        Name = p.Name,
-                        DisplayName = p.Meta.DisplayName,
-                        Icon = p.Meta.Icon,
-                        CpuPercent = p.Cpu,
-                        ValueText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB",
-                        MemoryUsageText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB"
+                        var meta = GetProcessMeta(p.Pid, p.Name);
+                        return new ProcessMetricItem
+                        {
+                            Name = p.Name,
+                            DisplayName = meta.DisplayName,
+                            Icon = meta.Icon,
+                            CpuPercent = p.Cpu,
+                            ValueText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB",
+                            MemoryUsageText = $"{Math.Round(p.Memory / (1024.0 * 1024.0), 0)} MB"
+                        };
                     }).ToList();
 
-                _cachedTopDiskProcesses = procMetaList
+                _cachedTopDiskProcesses = procList
                     .OrderByDescending(p => p.IoRate)
                     .Take(TopProcessCount)
-                    .Select(p => new ProcessMetricItem
+                    .Select(p =>
                     {
-                        Name = p.Name,
-                        DisplayName = p.Meta.DisplayName,
-                        Icon = p.Meta.Icon,
-                        FormattedDiskRate = HardwareStats.FormatRate(p.IoRate / 2.5),
-                        ValueText = HardwareStats.FormatRate(p.IoRate / 2.5),
-                        MemoryUsageText = HardwareStats.FormatRate(p.IoRate / 2.5)
+                        var meta = GetProcessMeta(p.Pid, p.Name);
+                        return new ProcessMetricItem
+                        {
+                            Name = p.Name,
+                            DisplayName = meta.DisplayName,
+                            Icon = meta.Icon,
+                            FormattedDiskRate = HardwareStats.FormatRate(p.IoRate / 2.5),
+                            ValueText = HardwareStats.FormatRate(p.IoRate / 2.5),
+                            MemoryUsageText = HardwareStats.FormatRate(p.IoRate / 2.5)
+                        };
                     }).ToList();
             }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
