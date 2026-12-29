@@ -38,12 +38,40 @@ public static class AgentWindowFocus
     }
 
     /// <summary>False when no window fits, or Windows does not let it come forward. Call it from a click: Windows then allows the change.</summary>
-    public static async Task<bool> ShowAsync(AiAgentSession session)
+    /// <param name="fromOutside">The click was on another device (a dashboard), which Windows does not know about.</param>
+    public static async Task<bool> ShowAsync(AiAgentSession session, bool fromOutside = false)
     {
         var found = await Task.Run(() => AgentWindowMatch.Pick(session, Windows(), session.ProcessId is { } id ? Ancestors(id) : []));
         if (found is not { } window) return false;
         if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
+        if (fromOutside) ActLikeLastInput();
         return SetForegroundWindow(window);
+    }
+
+    // Only the program that got the last input may bring a window forward. An empty mouse event (no movement, no button) counts as input
+    // and changes nothing else.
+    private static void ActLikeLastInput()
+    {
+        var nothing = new INPUT[1];
+        SendInput(1, nothing, Marshal.SizeOf<INPUT>());
+    }
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, INPUT[] inputs, int size);
+
+    /// <summary>All zero is a mouse event that does nothing.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INPUT
+    {
+        public uint Type;
+        public MOUSEINPUT Mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MOUSEINPUT
+    {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public UIntPtr ExtraInfo;
     }
 
     private static List<DesktopWindow> Windows()

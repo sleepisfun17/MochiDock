@@ -27,9 +27,38 @@ public partial class MainViewModel
 
     internal void SyncAiAgentActivityService()
     {
-        bool needed = AgentIndicatorStyle != AgentIndicatorStyle.Off || _settings.EnableAiUsageAlerts || _settings.ShowAiUsageTab;
+        bool needed = AgentIndicatorStyle != AgentIndicatorStyle.Off || _settings.EnableAiUsageAlerts || _settings.ShowAiUsageTab || _externalAgentsConsumer;
         if (needed) _aiAgentActivityService.Start();
         else _aiAgentActivityService.Stop();
+    }
+
+    private readonly RecentAgents _recentAgents = new();
+    private bool _externalAgentsConsumer;
+
+    /// <summary>A dashboard client (the local dashboard pipe) shows the agents, so they are watched also while MochiDock itself shows none.</summary>
+    public bool HasExternalAgentsConsumer
+    {
+        get => _externalAgentsConsumer;
+        set
+        {
+            if (_externalAgentsConsumer == value) return;
+            _externalAgentsConsumer = value;
+            SyncAiAgentActivityService();
+        }
+    }
+
+    internal DashboardAgents AgentsForDashboard() => DashboardAgentList.Build(AgentSessions, _recentAgents.At(DateTimeOffset.UtcNow));
+
+    /// <summary>A tap on an agent in a dashboard: shows its window, or takes it off the list. Returns null on success or the error for the ack.</summary>
+    internal async Task<string?> RunAgentActionAsync(bool open, string id)
+    {
+        var ended = _recentAgents.At(DateTimeOffset.UtcNow).Select(e => e.Session).ToList();
+        if (AgentSessions.Concat(ended).FirstOrDefault(s => DashboardAgentList.IdOf(s).Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } session) return "unknown agent";
+        bool shown = !open || await Services.AgentWindowFocus.ShowAsync(session, fromOutside: true);
+        // One that ended has been seen now, also when its window is gone.
+        _recentAgents.Forget(session);
+        if (!open && session.IsActive) DismissAgentSession(session);
+        return shown ? null : "window not found";
     }
 
     /// <summary>Say in the capsule what the working agent does.</summary>

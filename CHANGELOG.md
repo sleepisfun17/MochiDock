@@ -4,8 +4,13 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **The local dashboard pipe sends the AI agents**: which project each one works on, what it does, whether it needs you, and for 10 minutes that it finished or failed. A dashboard can bring an agent's window forward (`agent:open:<id>`) or take it off the list (`agent:dismiss:<id>`). Chat titles and file paths are never sent.
+
 ### Changed
 
+- **The local dashboard pipe sends album art once per picture** to a dashboard that asks for it (`{"cmd":"art_once"}`), instead of with every update. The art was about 80% of each update. Other dashboards get it every time, as before; a new `artId` field names the picture.
 - **While a song plays, the logo of a working agent takes the place of the music bars** in the capsule. The bars come back when the agent is done. With one agent the capsule no longer changes its width.
 
 ### Fixed

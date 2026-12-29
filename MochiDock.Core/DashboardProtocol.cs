@@ -8,7 +8,9 @@ namespace MochiDock.Core;
 // Outbound, MochiDock sends one "state" object per line; inbound, the client sends one command object per line and gets an "ack".
 // Pure code (no pipes, no WPF), so the wire format is unit-tested in MochiDock.Tests.
 
-public sealed record DashboardMedia(bool IsPlaying, string Title, string Artist, string Album, double PositionSec, double DurationSec, string? ThumbnailBase64);
+/// <summary><paramref name="ArtId"/> names the picture and changes with it; null without one. See <see cref="DashboardLine"/>.</summary>
+public sealed record DashboardMedia(bool IsPlaying, string Title, string Artist, string Album, double PositionSec, double DurationSec, string? ThumbnailBase64,
+    string? ArtId = null);
 
 /// <summary>Null values mean "no reading", never zero: GPU load is null without a GPU counter, RAM is null before the first sample.</summary>
 public sealed record DashboardSystem(double? CpuPercent, double? GpuPercent, double? RamUsedGb, double? RamTotalGb, int? VolumePercent, bool? IsMuted);
@@ -56,13 +58,41 @@ public sealed record DashboardState(
     DashboardPrayer? Prayer = null,
     DashboardToday? Today = null,
     DashboardAi? Ai = null,
-    DashboardPomodoro? Pomodoro = null)
+    DashboardPomodoro? Pomodoro = null,
+    DashboardAgents? Agents = null)
 {
     [JsonPropertyOrder(-1)]
     public string Type => "state";
 }
 
-public enum DashboardCommandKind { PlayPause, NextTrack, PrevTrack, ToggleMute, SetVolume, CustomAction }
+/// <summary>
+/// One state ready to send: with the album art, or without it for a client that asked for "art_once" and already has this picture
+/// (thumbnailBase64 is then null while artId still names it). The art is most of a state's size.
+/// </summary>
+public sealed class DashboardLine
+{
+    readonly Lazy<string> _full;
+
+    public DashboardLine(string line) { WithoutArt = line; ArtId = ""; _full = new Lazy<string>(line); }
+
+    public DashboardLine(DashboardState state)
+    {
+        ArtId = state.Media.ThumbnailBase64 is { Length: > 0 } ? state.Media.ArtId ?? "" : "";
+        // Without an id a client could not tell which picture is meant, so such a state is only ever sent whole.
+        WithoutArt = DashboardProtocol.Serialize(ArtId.Length > 0 ? state with { Media = state.Media with { ThumbnailBase64 = null } } : state);
+        string whole = WithoutArt;
+        _full = ArtId.Length > 0 ? new Lazy<string>(() => DashboardProtocol.Serialize(state)) : new Lazy<string>(whole);
+    }
+
+    /// <summary>Also what tells two states apart: a new picture has a new id.</summary>
+    public string WithoutArt { get; }
+    public string ArtId { get; }
+
+    public string For(bool artOnce, string lastArtId) =>
+        artOnce && ArtId.Length > 0 && ArtId == lastArtId ? WithoutArt : _full.Value;
+}
+
+public enum DashboardCommandKind { PlayPause, NextTrack, PrevTrack, ToggleMute, SetVolume, CustomAction, ArtOnce }
 
 public sealed record DashboardCommand(DashboardCommandKind Kind, int? Value = null, string? ActionId = null);
 
@@ -98,7 +128,7 @@ public static class DashboardProtocol
     public static double? RoundOne(double? value) => value is { } v && double.IsFinite(v) ? Math.Round(v, 1) : null;
 
     /// <summary>
-    /// Parses one inbound line. Accepted: {"cmd":"play_pause"}, "next_track", "prev_track", "toggle_mute",
+    /// Parses one inbound line. Accepted: {"cmd":"play_pause"}, "next_track", "prev_track", "toggle_mute", "art_once" (see DashboardLine),
     /// {"cmd":"set_volume","value":0-100} and {"cmd":"custom_action","actionId":"..."}. "type" is accepted as an alias of "cmd".
     /// </summary>
     public static bool TryParseCommand(string? line, out DashboardCommand? command, out string error)
@@ -119,6 +149,7 @@ public static class DashboardProtocol
                 case "next_track": command = new(DashboardCommandKind.NextTrack); return true;
                 case "prev_track": command = new(DashboardCommandKind.PrevTrack); return true;
                 case "toggle_mute": command = new(DashboardCommandKind.ToggleMute); return true;
+                case "art_once": command = new(DashboardCommandKind.ArtOnce); return true;
                 case "set_volume":
                     if (!TryReadVolume(root, out int volume)) { error = "set_volume needs a numeric value 0-100"; return false; }
                     command = new(DashboardCommandKind.SetVolume, Value: volume);
@@ -167,7 +198,7 @@ public static class DashboardProtocol
 
     /// <summary>
     /// Custom action ids the dock understands: "show:&lt;Card&gt;" (Media, Hardware, Weather, ... as in IslandCardType, ignoring case)
-    /// "clear_media", "pomodoro:toggle" (start 25 min / pause / resume), "pomodoro:reset" and "fx:chart:&lt;pair&gt;:&lt;7D|1M|1Y&gt;" / "fx:chart:off".
+    /// "agent:open:&lt;id&gt;" / "agent:dismiss:&lt;id&gt;" (see DashboardAgentList), "clear_media", "pomodoro:toggle" (start 25 min / pause / resume), "pomodoro:reset" and "fx:chart:&lt;pair&gt;:&lt;7D|1M|1Y&gt;" / "fx:chart:off".
     /// Returns the card name for "show:", null otherwise.
     /// </summary>
     public static string? ShowCardTarget(string actionId) =>

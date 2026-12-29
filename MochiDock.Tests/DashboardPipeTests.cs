@@ -150,13 +150,64 @@ public class DashboardPipeServerTests
     public async Task NewClientGetsTheSnapshotThenPublishedStates()
     {
         string name = UniqueName();
-        using var server = new DashboardPipeServer(name) { SnapshotOnConnect = _ => Task.FromResult<string?>("{\"type\":\"state\",\"n\":0}") };
+        using var server = new DashboardPipeServer(name) { SnapshotOnConnect = _ => Task.FromResult<DashboardLine?>(new("{\"type\":\"state\",\"n\":0}")) };
         server.Start();
         using var pipe = await ConnectAsync(name);
         using var reader = new StreamReader(pipe, Encoding.UTF8);
         Assert.Equal("{\"type\":\"state\",\"n\":0}", await ReadLineAsync(reader));
         server.Publish("{\"type\":\"state\",\"n\":1}");
         Assert.Equal("{\"type\":\"state\",\"n\":1}", await ReadLineAsync(reader));
+    }
+
+    static DashboardLine ArtState(string title, string? thumb, string? artId) => new(new DashboardState(
+        new DashboardMedia(true, title, "", "", 1, 200, thumb, artId),
+        new DashboardSystem(null, null, null, null, null, null),
+        new DashboardStatus("Media", 0, "")));
+
+    static async Task<(string? Thumb, string? ArtId)> ReadArtAsync(StreamReader reader)
+    {
+        while (true)
+        {
+            using var doc = JsonDocument.Parse((await ReadLineAsync(reader))!);
+            if (doc.RootElement.GetProperty("type").GetString() != "state") continue;
+            var media = doc.RootElement.GetProperty("media");
+            return (media.GetProperty("thumbnailBase64").GetString(), media.GetProperty("artId").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task ArtIsRepeatedUnlessTheClientAskedForItOnce()
+    {
+        string name = UniqueName();
+        bool handled = false;
+        using var server = new DashboardPipeServer(name)
+        {
+            SnapshotOnConnect = _ => Task.FromResult<DashboardLine?>(ArtState("a", "AAAA", "1")),
+            CommandHandler = _ => { handled = true; return Task.FromResult<string?>(null); },
+        };
+        server.Start();
+        using var plain = await ConnectAsync(name);
+        using var plainReader = new StreamReader(plain, Encoding.UTF8);
+        using var once = await ConnectAsync(name);
+        using var onceReader = new StreamReader(once, Encoding.UTF8);
+        using var writer = new StreamWriter(once, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+        Assert.Equal(("AAAA", "1"), await ReadArtAsync(plainReader));
+        Assert.Equal(("AAAA", "1"), await ReadArtAsync(onceReader));
+        await writer.WriteLineAsync("{\"cmd\":\"art_once\"}");
+        using (var ack = JsonDocument.Parse((await ReadLineAsync(onceReader))!))
+            Assert.True(ack.RootElement.GetProperty("ok").GetBoolean());
+
+        async Task Expect(DashboardLine line, (string?, string?) whole, (string?, string?) slim)
+        {
+            server.Publish(line);
+            Assert.Equal(whole, await ReadArtAsync(plainReader));
+            Assert.Equal(slim, await ReadArtAsync(onceReader));
+        }
+        await Expect(ArtState("a2", "AAAA", "1"), ("AAAA", "1"), (null, "1"));   // same picture: only named
+        await Expect(ArtState("b", "BBBB", "2"), ("BBBB", "2"), ("BBBB", "2"));  // a new one is sent
+        await Expect(ArtState("c", null, null), (null, null), (null, null));     // no art
+        await Expect(ArtState("d", "BBBB", "2"), ("BBBB", "2"), ("BBBB", "2"));  // sent again, the client dropped it
+        Assert.False(handled);
     }
 
     [Fact]

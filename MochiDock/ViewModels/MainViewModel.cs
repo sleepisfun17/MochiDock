@@ -731,6 +731,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 ?? sessions.FirstOrDefault(s => s.IsWorking);
             AiAgentStatusText = primary is null ? "" : $"{primary.ProviderName}: {primary.Detail}";
             OnPropertyChanged(nameof(AiAgentStatusText));
+            _recentAgents.Follow(sessions);
             ShowAgentSessions(sessions);
             DropAnsweredAgentNotice(sessions);
         });
@@ -755,6 +756,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         if (dispatcher == null) return;
         dispatcher.BeginInvoke(() =>
         {
+            _recentAgents.Note(transitions, DateTimeOffset.UtcNow);
             if (transitions.Any(t => t.Kind != MochiDock.Core.AiAgentTransitionKind.NeedsInput))
                 _ = _aiUsageService.RefreshAllAsync(force: false);
             if (!_settings.EnableAiUsageAlerts || _hardwarePresentationSuppressed || _wasGaming || _isWorkstationLocked || !_displayAwake ||

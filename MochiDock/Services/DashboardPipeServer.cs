@@ -30,7 +30,7 @@ public sealed class DashboardPipeServer : IDisposable
     readonly ConcurrentDictionary<int, Client> _clients = new();
     readonly CancellationTokenSource _cts = new();
     Task? _acceptLoop;
-    string? _latest;
+    DashboardLine? _latest;
     int _nextClientId, _disposed;
 
     public DashboardPipeServer(string? pipeName = null, int maxClients = 4)
@@ -41,9 +41,9 @@ public sealed class DashboardPipeServer : IDisposable
     }
 
     /// <summary>Builds the state sent first to a new client. Null or a failure falls back to the last published state.</summary>
-    public Func<CancellationToken, Task<string?>>? SnapshotOnConnect { get; init; }
+    public Func<CancellationToken, Task<DashboardLine?>>? SnapshotOnConnect { get; init; }
 
-    /// <summary>Runs one parsed command; returns null on success or an error text for the ack. Called on a pipe thread.</summary>
+    /// <summary>Runs one parsed command (all but "art_once", which only concerns the connection); returns null on success or an error text for the ack. Called on a pipe thread.</summary>
     public Func<DashboardCommand, Task<string?>>? CommandHandler { get; init; }
 
     /// <summary>Raised on a pipe thread whenever a client connects or leaves, with the new count.</summary>
@@ -58,9 +58,12 @@ public sealed class DashboardPipeServer : IDisposable
     }
 
     /// <summary>Hands one JSON line (no newline) to every connected client; only the newest unsent state is kept per client.</summary>
-    public void Publish(string line)
+    public void Publish(string line) { if (!string.IsNullOrEmpty(line)) Publish(new DashboardLine(line)); }
+
+    /// <inheritdoc cref="Publish(string)"/>
+    public void Publish(DashboardLine line)
     {
-        if (Volatile.Read(ref _disposed) != 0 || string.IsNullOrEmpty(line)) return;
+        if (Volatile.Read(ref _disposed) != 0) return;
         Volatile.Write(ref _latest, line);
         foreach (var client in _clients.Values) client.OfferState(line);
     }
@@ -108,7 +111,7 @@ public sealed class DashboardPipeServer : IDisposable
         try
         {
             // The immediate snapshot: fresh from the owner when possible, else the last state sent to anyone.
-            string? snapshot = null;
+            DashboardLine? snapshot = null;
             if (SnapshotOnConnect is { } build)
             {
                 try
@@ -151,7 +154,11 @@ public sealed class DashboardPipeServer : IDisposable
         {
             while (client.Signal.Reader.TryRead(out _)) { }
             while (client.Acks.Reader.TryRead(out var ack)) await WriteLineAsync(client, ack, ct).ConfigureAwait(false);
-            if (client.TakeState() is { } state) await WriteLineAsync(client, state, ct).ConfigureAwait(false);
+            if (client.TakeState() is { } state)
+            {
+                await WriteLineAsync(client, state.For(client.ArtOnce, client.SentArtId), ct).ConfigureAwait(false);
+                client.SentArtId = state.ArtId;
+            }
         }
     }
 
@@ -198,6 +205,12 @@ public sealed class DashboardPipeServer : IDisposable
             client.OfferAck(DashboardProtocol.Ack(name, ok: false, error));
             return;
         }
+        if (command.Kind == DashboardCommandKind.ArtOnce)
+        {
+            client.ArtOnce = true;
+            client.OfferAck(DashboardProtocol.Ack(name, ok: true));
+            return;
+        }
         string? failure = null;
         try { failure = CommandHandler == null ? "no handler" : await CommandHandler(command).ConfigureAwait(false); }
         catch (Exception ex) { failure = "command failed"; AppLog.Warn("Dashboard", $"Command {name} failed: {ex.GetType().Name}: {ex.Message}"); }
@@ -241,7 +254,8 @@ public sealed class DashboardPipeServer : IDisposable
     sealed class Client : IDisposable
     {
         readonly CancellationTokenSource _cts;
-        string? _state;
+        DashboardLine? _state;
+        volatile bool _artOnce;
         public Client(int id, NamedPipeServerStream pipe, CancellationToken serverToken)
         {
             Id = id;
@@ -252,11 +266,15 @@ public sealed class DashboardPipeServer : IDisposable
         public int Id { get; }
         public NamedPipeServerStream Pipe { get; }
         public CancellationToken Token { get; }
+        /// <summary>The client keeps the album art, so it is sent only when it changes.</summary>
+        public bool ArtOnce { get => _artOnce; set => _artOnce = value; }
+        /// <summary>The picture in the last state sent ("" without one). Only the write loop uses it.</summary>
+        public string SentArtId { get; set; } = "";
         public Channel<string> Acks { get; } = Channel.CreateBounded<string>(new BoundedChannelOptions(32) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
         public Channel<bool> Signal { get; } = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
-        public void OfferState(string line) { Volatile.Write(ref _state, line); Signal.Writer.TryWrite(true); }
+        public void OfferState(DashboardLine line) { Volatile.Write(ref _state, line); Signal.Writer.TryWrite(true); }
         public void OfferAck(string line) { Acks.Writer.TryWrite(line); Signal.Writer.TryWrite(true); }
-        public string? TakeState() => Interlocked.Exchange(ref _state, null);
+        public DashboardLine? TakeState() => Interlocked.Exchange(ref _state, null);
         public void Cancel() { try { _cts.Cancel(); } catch (ObjectDisposedException) { } try { Pipe.Dispose(); } catch { /* already closed */ } }
         public void Dispose() { Cancel(); _cts.Dispose(); }
     }

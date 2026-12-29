@@ -27,7 +27,7 @@ public sealed class DashboardBridge : IDisposable
     readonly object _volumeGate = new();
     int? _volumePercent;
     bool? _muted;
-    string? _lastSent;   // the last JSON line sent; compared as text because records compare their lists by reference
+    string? _lastSent;   // the last state sent, without its album art (artId stands for it); compared as text because records compare their lists by reference
     // Album art cache: encoded once per track and picture, never per state.
     string _thumbKey = "";
     BitmapSource? _thumbSource;
@@ -68,7 +68,7 @@ public sealed class DashboardBridge : IDisposable
     {
         var server = new DashboardPipeServer(_pipeName)
         {
-            SnapshotOnConnect = _ => _dispatcher.InvokeAsync(() => _disposed ? null : DashboardProtocol.Serialize(BuildState()), DispatcherPriority.Normal).Task,
+            SnapshotOnConnect = _ => _dispatcher.InvokeAsync(() => _disposed ? null : new DashboardLine(BuildState()), DispatcherPriority.Normal).Task,
             CommandHandler = command => _dispatcher.InvokeAsync(() => RunCommandAsync(command), DispatcherPriority.Normal).Task.Unwrap(),
         };
         // Counts from a pipe that was closed in the meantime are ignored.
@@ -93,6 +93,7 @@ public sealed class DashboardBridge : IDisposable
         _audio.MasterVolumeChanged -= OnMasterVolumeChanged;
         _viewModel.HasExternalStatsConsumer = false;
         _viewModel.AiUsageService.HasExternalConsumer = false;
+        _viewModel.HasExternalAgentsConsumer = false;
         _lastSent = null;
         _chartPair = ""; _chartSpan = "";
         _thumbKey = ""; _thumbSource = null; _thumbBase64 = null; _thumbGeneration++;
@@ -116,6 +117,7 @@ public sealed class DashboardBridge : IDisposable
         bool any = count > 0;
         _viewModel.HasExternalStatsConsumer = any;
         _viewModel.AiUsageService.HasExternalConsumer = any;
+        _viewModel.HasExternalAgentsConsumer = any;
         if (any && !_timer.IsEnabled) { _lastSent = null; _timer.Start(); }
         else if (!any) _timer.Stop();
     }
@@ -125,9 +127,9 @@ public sealed class DashboardBridge : IDisposable
         if (_disposed || _server is not { ClientCount: > 0 } server) return;
         try
         {
-            string line = DashboardProtocol.Serialize(BuildState());
-            if (line == _lastSent) return;
-            _lastSent = line;
+            var line = new DashboardLine(BuildState());
+            if (line.WithoutArt == _lastSent) return;
+            _lastSent = line.WithoutArt;
             server.Publish(line);
         }
         catch (Exception ex) { AppLog.Warn("Dashboard", ex); }
@@ -142,7 +144,8 @@ public sealed class DashboardBridge : IDisposable
         string thumb = hasMedia ? ThumbnailFor(media.SessionIdentity, media.Title, media.Artist, media.Album, media.AlbumArt) ?? "" : "";
         var mediaDto = hasMedia
             ? new DashboardMedia(media.IsPlaying, media.Title ?? "", media.Artist ?? "", media.Album ?? "",
-                DashboardProtocol.RoundSeconds(media.Position.TotalSeconds), DashboardProtocol.RoundSeconds(media.Duration.TotalSeconds), thumb.Length > 0 ? thumb : null)
+                DashboardProtocol.RoundSeconds(media.Position.TotalSeconds), DashboardProtocol.RoundSeconds(media.Duration.TotalSeconds), thumb.Length > 0 ? thumb : null,
+                thumb.Length > 0 ? _thumbGeneration.ToString(CultureInfo.InvariantCulture) : null)
             : new DashboardMedia(false, "", "", "", 0, 0, null);
 
         var stats = _viewModel.HardwareStats;
@@ -224,7 +227,7 @@ public sealed class DashboardBridge : IDisposable
             RemainingSec: (int)Math.Max(0, Math.Ceiling(remaining.TotalSeconds)),
             TotalSec: (int)Math.Max(0, Math.Round(total.TotalSeconds)));
 
-        return new DashboardState(mediaDto, system, status, weather, fx, prayer, today, ai, pomodoro);
+        return new DashboardState(mediaDto, system, status, weather, fx, prayer, today, ai, pomodoro, _viewModel.AgentsForDashboard());
     }
 
     /// <summary>The history a dashboard asked for, downsampled to at most MaxChartPoints values; null until it has been fetched.</summary>
@@ -319,6 +322,8 @@ public sealed class DashboardBridge : IDisposable
             case DashboardCommandKind.PrevTrack: await _viewModel.SkipPreviousAsync(); return null;
             case DashboardCommandKind.ToggleMute: _audio.ToggleMute(); return null;
             case DashboardCommandKind.SetVolume: _audio.SetMasterVolume(command.Value ?? 0); return null;
+            case DashboardCommandKind.CustomAction when DashboardAgentList.Target(command.ActionId ?? "") is { } agent:
+                return await _viewModel.RunAgentActionAsync(agent.Open, agent.Id);
             case DashboardCommandKind.CustomAction: return RunCustomAction(command.ActionId ?? "");
             default: return "unknown cmd";
         }
