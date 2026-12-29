@@ -12,7 +12,7 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.38.2)
+### New features to try (0.15.0 to 0.39.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -39,7 +39,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Drag across the bars, also past the edge of the dock: the dock stays open and every time follows. The arrow keys do the same, and Now goes back.
 - [ ] Leave it on World clock and close the dock: it opens on Calendar. Click a reminder while on World clock: the calendar shows.
 
-**Agents beside a song and the focus timer (unreleased)**
+**Agents beside a song and the focus timer (0.39.0)**
 
 - [ ] Play a song with synced lyrics and start an agent: the logo fades in where the green bars were, the lyric stays in the middle and the capsule keeps its width. When the agent is done the bars fade back in. Pause and resume the song meanwhile: the logo and the weather swap without a jump.
 - [ ] The same with three agents (the capsule grows on both sides), with a Japanese song (two lines), and with Mochi hidden (the album art shows).

@@ -4,6 +4,8 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-30
+
 ### Added
 
 - **The local dashboard pipe sends the AI agents**: which project each one works on, what it does, whether it needs you, and for 10 minutes that it finished or failed. A dashboard can bring an agent's window forward (`agent:open:<id>`) or take it off the list (`agent:dismiss:<id>`). Chat titles and file paths are never sent.
