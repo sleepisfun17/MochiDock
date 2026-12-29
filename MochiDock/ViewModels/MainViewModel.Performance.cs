@@ -44,8 +44,8 @@ public partial class MainViewModel
         IsLowResourceMode = PerformancePolicy.IsLowResource(PerformanceMode, _batterySaverOn, renderTier);
     }
 
-    internal void SyncMediaTimelineActive()
-    {
-        _mediaService?.SetTimelineActive(_isExpanded && _activeCardType == IslandCardType.Media);
-    }
+    /// <summary>Sets how often the playback position moves on. The collapsed capsule shows the synced lyric line, so it still needs the clock.</summary>
+    internal void SyncMediaTimeline() =>
+        _mediaService?.SetTimelineInterval(PerformancePolicy.MediaTimelineInterval(
+            _isExpanded && _activeCardType == IslandCardType.Media, HasLyrics && !_wasGaming));
 }

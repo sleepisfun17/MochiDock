@@ -408,6 +408,8 @@ public class AppSettings
     public bool EnableSyncedLyrics { get; set; } = true;
     // Short UI sounds (notification pop, mascot). Prayer audio has its own Tone / Silent setting.
     public bool EnableSounds { get; set; } = true;
+    // Level of those sounds in percent, on top of the Windows volume mixer. Clamped to 0-100 on load.
+    public int NotificationVolume { get; set; } = 100;
     /// <summary>A new notification shows in the capsule for a few seconds, then settles into a small bubble until it is read or cleared.</summary>
     public bool AutoSettleNotifications { get; set; } = true;
 
@@ -677,6 +679,7 @@ public class AppSettings
         PrayerCalculationMethod = string.IsNullOrWhiteSpace(PrayerCalculationMethod) ? "Kemenag" : PrayerCalculationMethod;
         PrayerAudioWavPath ??= "";
         PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
+        NotificationVolume = Math.Clamp(NotificationVolume, 0, 100);
         PrayerSoundMode ??= "Tone";
         ImsakReminderMinutes = MochiDock.Core.RamadanClock.NormalizeReminder(ImsakReminderMinutes);
         SecondClockCity = MochiDock.Core.SecondClock.Normalize(SecondClockCity);

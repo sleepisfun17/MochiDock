@@ -18,7 +18,7 @@ $beforeStage=[Enum]::Parse($reminderType.GetProperty('Stage').PropertyType,'Befo
 $eventType=$reminderType.Assembly.GetType('MochiDock.Core.AgendaEvent')
 $occurrenceType=$reminderType.Assembly.GetType('MochiDock.Core.AgendaOccurrence')
 $feedType=$assembly.GetType('MochiDock.Services.CalendarFeedService')
-foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming','Meeting')){
+foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach($mode in @('Idle','Weather','Timer','Prayer','Media','Notification','TwoLine','Gaming','GamingNotice','Meeting')){
  $vm=New-Model ($mode -in @('Weather','Gaming')) 'Maghrib'
  $settings=$vmType.GetField('_settings',$flags).GetValue($vm);$settings.EnablePrayerPreNotification=$mode -eq 'Prayer';$settings.ShowPrayerInCapsule=$mode -eq 'Prayer'
  if($mode -ne 'Timer'){Set-Field $vm '_pomodoroService' $null}
@@ -38,13 +38,14 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
   $noticeTimer.Stop()
  }
  $grid=[Windows.Markup.XamlReader]::Parse($normal,$context);$grid.DataContext=$vm
- $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} Meeting{240}}
- $height=if($mode -in @('Notification','TwoLine','Meeting')){48}elseif($mode -eq 'Gaming'){32}else{36}
- if($mode -eq 'Gaming'){
+ $width=switch($mode){Idle{125} Weather{195} Timer{260} Prayer{260} Media{340} Notification{315} TwoLine{380} Gaming{430} GamingNotice{200} Meeting{240}}
+ $height=if($mode -in @('Notification','TwoLine','Meeting')){48}elseif($mode -in @('Gaming','GamingNotice')){32}else{36}
+ if($mode -in @('Gaming','GamingNotice')){
   $markup=$window.SelectSingleNode('//*[@*[local-name()="Name"]="GamingCapsuleContent"]').OuterXml.Replace('clr-namespace:MochiDock.Controls"','clr-namespace:MochiDock.Controls;assembly=MochiDock"')
   $grid=[Windows.Markup.XamlReader]::Parse($markup,$context);$grid.Visibility=[Windows.Visibility]::Visible;$grid.DataContext=$vm
   $stats=$vmType.GetField('_hardwareStats',$flags).GetValue($vm);$stats.CurrentFps=144;$stats.GpuUsage=97;$stats.CpuUsage=38;$stats.GpuTemp=71
   $grid.FindName('CompactGamingReadout').Update($stats,$vm.WeatherInfo,$thresholds)
+  if($mode -eq 'GamingNotice'){$grid.FindName('CompactGamingReadout').Visibility=[Windows.Visibility]::Collapsed;$notice=$grid.FindName('CompactGamingNotice');$notice.Text='Asr in 10 min';$notice.Visibility=[Windows.Visibility]::Visible}
  }
  $surface=[Activator]::CreateInstance($assembly.GetType('MochiDock.Controls.IslandChrome'));$surface.Width=$width;$surface.Height=$height;$surface.Child=$grid;$surface.CornerRadius=[Windows.CornerRadius]::new(18)
  $surface.SetResourceReference([Windows.Documents.TextElement]::FontFamilyProperty,'IslandUiFont');[Windows.Controls.TextBlock]::SetFontSize($surface,12)

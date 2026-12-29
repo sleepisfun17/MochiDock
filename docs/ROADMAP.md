@@ -12,9 +12,18 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.38.1)
+### New features to try (0.15.0 to 0.38.2)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Game capsule, sounds and 0.38.0 fixes (0.38.2)**
+
+- [ ] Settings > Notifications > Notification volume: moving it plays one pop at the new level, 0% is silent, and the level is kept after a restart and on another speaker or headset.
+- [ ] In a game, 10 minutes before a prayer: "Asr in 10 min" shows for about 8 seconds without a sound, then the FPS readout is back. Leave the game before the prayer: the countdown with OK shows, and OK works.
+- [ ] In a game, a message from someone on the let-through list shows its text in the capsule.
+- [ ] Play a song with synced lyrics and leave the dock closed: the line changes in time with the music.
+- [ ] Open and close Stats, then start a game: the GPU load in the capsule keeps changing about once a second.
+- [ ] Performance mode on Low resource: Stats keeps a measured CPU temperature (with PawnIO), and a CPU alert still shows under load.
 
 **Security fixes (0.38.1)**
 

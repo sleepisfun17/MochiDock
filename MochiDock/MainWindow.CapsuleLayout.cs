@@ -261,6 +261,11 @@ public partial class MainWindow
             _viewModel.IsWeatherInGamingReadout ? _viewModel.WeatherInfo : null,
             new MochiDock.Core.TemperatureThresholds(s.CpuTempWarmThreshold, s.CpuTempHotThreshold, s.GpuTempWarmThreshold, s.GpuTempHotThreshold));
 
+        string gamingNotice = gaming ? (_viewModel.GamingCapsuleNotice ?? "").ReplaceLineEndings(" ") : "";
+        CompactGamingNotice.Text = gamingNotice;
+        CompactGamingNotice.Visibility = gamingNotice.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CompactGamingReadout.Visibility = gamingNotice.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+
         if (_isAdjustingVolume)
         {
             GamingCapsuleContent.Visibility = Visibility.Collapsed;

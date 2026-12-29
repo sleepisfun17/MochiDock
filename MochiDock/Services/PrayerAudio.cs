@@ -82,7 +82,7 @@ public static class PrayerAudio
         }
 
         // Fall back to the synthesised Tone chime when mode is Tone or the Adzan file is missing.
-        await PlayToneAsync(clampedVol / 100.0, generation);
+        await PlayToneAsync(clampedVol, generation);
     }
 
     private static Task PlayFileAsync(string path, double volume, long generation)
@@ -147,9 +147,9 @@ public static class PrayerAudio
         return tcs.Task;
     }
 
-    private static async Task PlayToneAsync(double volume, long generation)
+    private static async Task PlayToneAsync(int volumePercent, long generation)
     {
-        byte[] wav = ScalePcm16Wav(MochiDock.Core.UiSounds.Pop(), volume);
+        byte[] wav = MochiDock.Core.UiSounds.AtVolume(MochiDock.Core.UiSounds.Pop(), volumePercent);
         var player = new SoundPlayer(new MemoryStream(wav));
         try
         {
@@ -162,20 +162,6 @@ public static class PrayerAudio
             }
         }
         catch { player.Dispose(); throw; }
-    }
-
-    private static byte[] ScalePcm16Wav(byte[] wav, double volume)
-    {
-        if (volume >= 0.999 || wav.Length < 44) return wav;
-        var copy = (byte[])wav.Clone();
-        for (int i = 44; i + 1 < copy.Length; i += 2)
-        {
-            short sample = (short)(copy[i] | (copy[i + 1] << 8));
-            int scaled = (int)Math.Clamp(Math.Round(sample * volume), short.MinValue, short.MaxValue);
-            copy[i] = (byte)(scaled & 0xFF);
-            copy[i + 1] = (byte)((scaled >> 8) & 0xFF);
-        }
-        return copy;
     }
 
     private static void NotifyState()

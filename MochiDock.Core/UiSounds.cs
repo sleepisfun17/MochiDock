@@ -39,6 +39,20 @@ public static class UiSounds
         return ToWav(samples);
     }
 
+    /// <summary>A copy of a sound made by this class at <paramref name="percent"/> (0 to 100) of its level.</summary>
+    public static byte[] AtVolume(byte[] wav, int percent)
+    {
+        double volume = Math.Clamp(percent, 0, 100) / 100.0;
+        var copy = (byte[])wav.Clone();
+        for (int i = 44; i + 1 < copy.Length; i += 2)
+        {
+            short scaled = (short)Math.Round((short)(copy[i] | (copy[i + 1] << 8)) * volume);
+            copy[i] = (byte)scaled;
+            copy[i + 1] = (byte)(scaled >> 8);
+        }
+        return copy;
+    }
+
     // A sine with a soft second harmonic, a 6 ms attack and an exponential decay over its duration.
     static void AddBell(double[] samples, double frequency, double start, double duration)
     {

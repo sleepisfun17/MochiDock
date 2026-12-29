@@ -1134,6 +1134,9 @@
                             <controls:MascotStatusBadge Width="14" Height="14" Mood="{Binding MascotMood}" IsOverlay="True" />
                         </Grid>
                         <controls:GamingReadout x:Name="CompactGamingReadout"/>
+                        <!-- A short line in place of the readout for a few seconds (GamingCapsuleNotice). -->
+                        <TextBlock x:Name="CompactGamingNotice" Visibility="Collapsed" FontSize="{StaticResource IslandBodyFontSize}" MaxWidth="340" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   FontWeight="{DynamicResource IslandPrimaryReadingWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
                     </StackPanel>
                     <!-- Interactive iOS-style Volume Slider Overlay (Shows while scrolling wheel or external volume change) -->
 

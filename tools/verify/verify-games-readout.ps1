@@ -68,13 +68,14 @@ foreach($game in 'Valorant','PUBG: BATTLEGROUNDS'){$record=[Activator]::CreateIn
   if($vm.IsStatsShownInCapsule -ne $pin){throw 'Game exit did not restore pin-dependent presentation'}
   if(!$pin -and $vm.CompactCapsuleIconType -eq 'Gaming'){throw 'Unpinned readout remained in FPS mode'}
  }
- # A new notification takes the main pill (a take-over; it settles into the bubble later). Prayer remains eligible during a game.
+ # A new notification takes the main pill (a take-over; it settles into the bubble later). The prayer reminder never takes the game readout: a click-through capsule cannot be answered.
  Set-Field $vm '_isStatsPinnedToCapsule' $false
  $queue=$vmType.GetField('_notificationQueue',$flags).GetValue($vm);$queue.Add([Enum]::Parse($assembly.GetType('MochiDock.ViewModels.IslandCardType'),'Email'))
  Set-Field $vm '_isNotificationTakeover' $true;if(!$vm.IsNotificationInMainPill){throw 'Notification priority lost'};Set-Field $vm '_wasGaming' $true
  if(!$vm.IsNotificationInMainPill -or $vm.IsPrayerReminderVisible){throw 'Gaming notification takeover priority lost'};$queue.Clear();Set-Field $vm '_isNotificationTakeover' $false
  $settings.EnablePrayerPreNotification=$true;$settings.ShowPrayerInCapsule=$true;Set-Field $vm '_wasGaming' $true
- if(!$vm.IsPrayerReminderVisible){throw 'Prayer reminder lost priority during gaming'}
+ if($vm.IsPrayerReminderVisible){throw 'The prayer reminder hides the game readout'}
+ Set-Field $vm '_wasGaming' $false;if(!$vm.IsPrayerReminderVisible){throw 'The prayer reminder did not come back after the game'}
 }}}
 Write-Output 'Verified Games panel pin states, contrast/bounds/no overlap/no scrolling at four scales, legacy preference independence and automatic/pinned presentation states.'
 $app.Shutdown()

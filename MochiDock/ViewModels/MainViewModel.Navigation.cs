@@ -52,7 +52,7 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(HeaderBadgeBrush));
                 NotifyActiveCardState(oldType);
                 NotifyActiveCardState(value);
-                SyncMediaTimelineActive();
+                SyncMediaTimeline();
                 UpdateActivityFace();
                 RefreshHistoryCharts(force: true);
             }

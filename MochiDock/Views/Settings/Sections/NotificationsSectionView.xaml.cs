@@ -22,12 +22,16 @@ public partial class NotificationsSectionView : SettingsSectionBase
 {
     private readonly DispatcherTimer _snoozeTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
+    // Plays one sample once the volume slider rests, so the level can be heard.
+    private readonly DispatcherTimer _volumeSample = new() { Interval = TimeSpan.FromMilliseconds(300) };
+
     public NotificationsSectionView()
     {
         InitializeComponent();
         _snoozeTimer.Tick += (s, e) => UpdateSnoozeText();
         Loaded += (s, e) => _snoozeTimer.Start();
-        Unloaded += (s, e) => _snoozeTimer.Stop();
+        Unloaded += (s, e) => { _snoozeTimer.Stop(); _volumeSample.Stop(); };
+        _volumeSample.Tick += (s, e) => { _volumeSample.Stop(); Services.SoundService.PlayNotificationSound(); };
     }
 
     private static void SetText(TextBox box, string text) { if (!box.IsKeyboardFocused) box.Text = text; }
@@ -38,6 +42,11 @@ public partial class NotificationsSectionView : SettingsSectionBase
         if (vm == null) return;
         var settings = vm.Settings;
         {
+            if (!NotificationVolumeSlider.IsMouseCaptureWithin)
+            {
+                NotificationVolumeSlider.Value = vm.NotificationVolume;
+                NotificationVolumeText.Text = $"{vm.NotificationVolume}%";
+            }
             MuteEmailCheck.IsChecked = settings.MuteEmail;
             MuteDiscordCheck.IsChecked = settings.MuteDiscord;
             MuteAppsCheck.IsChecked = settings.MuteApps;
@@ -95,6 +104,16 @@ public partial class NotificationsSectionView : SettingsSectionBase
             x.ShowQuietSummary = quietSummary;
             x.EnableGamingDnd = dnd;
         }, SettingsApply.Reposition | SettingsApply.CapsuleRefresh);
+    }
+
+    private void NotificationVolume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        int percent = (int)Math.Round(NotificationVolumeSlider.Value);
+        NotificationVolumeText.Text = $"{percent}%";
+        if (!IsLoaded || Loading || ViewModel == null || ViewModel.NotificationVolume == percent) return;
+        ViewModel.NotificationVolume = percent;
+        _volumeSample.Stop();
+        _volumeSample.Start();
     }
 
     // ---- Notifications while gaming: the let-through list ---------------------------------------------------------------

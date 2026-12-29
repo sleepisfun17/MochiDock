@@ -4,6 +4,22 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.38.2] - 2026-12-29
+
+### Added
+
+- **Notification volume** (Settings > Notifications). One slider for notification and mascot sounds that holds on every speaker and headset; Windows keeps its own mixer level per device, so a new one started at 100%. Let go of the slider to hear the level. It starts at 100%, so nothing changes until you move it.
+
+### Fixed
+
+- **The prayer reminder no longer covers the FPS readout.** In a game the countdown and its OK button took the capsule for up to 10 minutes, and OK could not be clicked. Now a short line such as "Asr in 10 min" shows for a few seconds and the readout comes back.
+- **Short lines in the gaming capsule are visible.** Messages you let through, meeting and break reminders and connection problems played their sound in a game, but their text was never drawn.
+- **Synced lyrics move again in the collapsed capsule.** Since 0.38.0 the line stood still until the dock was opened.
+- **The GPU load is live again.** Since 0.38.0 it could stick at an old value on NVIDIA cards after Stats had been open, and on other cards it changed only every 5 seconds in games.
+- **Low resource mode keeps alerts and temperatures.** Its background readings were too far apart for CPU and GPU alerts to ever fire or for a measured CPU temperature to count. They are now 4 seconds apart instead of 8.
+- **One sound for a reminder while the dock is hidden.** The Windows notification added its own sound, which ignored MochiDock's volume and its Sounds switch.
+- An old ping is no longer shown as the current one, turning on the AI usage tab starts the agent check at once, and importing settings applies the performance mode at once.
+
 ## [0.38.1] - 2026-12-29
 
 ### Security

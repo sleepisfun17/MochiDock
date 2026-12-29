@@ -144,13 +144,14 @@ foreach($theme in @('Dark','Matcha')){foreach($scale in @(1,1.25,1.5,2)){foreach
  }
  Set-Field $vm '_pomodoroService' $runningPomodoro
  $vm.CurrentPrayerSchedule.NowUtc=[DateTimeOffset]'2026-11-07T12:09:00Z';$vmType.GetMethod('NotifyPrayerPresentation',$flags).Invoke($vm,@())
- # Weather remains available while the reminder overrides media or gaming.
+ # Weather remains available while the reminder overrides media. In a game the reminder leaves the capsule to the readout.
  foreach($activity in @('Media','Gaming')){
   if($activity -eq 'Media'){$vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$true}else{Set-Field $vm '_wasGaming' $true}
   $vm.RaiseCapsuleStateChanged();$surface.UpdateLayout()
-  if(!$vm.IsPrayerReminderVisible -or $vm.IsWeatherInPrayerReminder -ne ($weatherEnabled -and $available)){throw "$activity displaced reminder/weather"}
+  $expected=$activity -eq 'Media'
+  if($vm.IsPrayerReminderVisible -ne $expected -or $vm.IsWeatherInPrayerReminder -ne ($expected -and $weatherEnabled -and $available)){throw "$activity displaced reminder/weather"}
  }
- $vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$false;Set-Field $vm '_wasGaming' $false
+ $vmType.GetField('_currentMedia',$flags).GetValue($vm).IsPlaying=$false;Set-Field $vm '_wasGaming' $false;$vm.RaiseCapsuleStateChanged();$surface.UpdateLayout()
  # Weather setting changes collapse the slot and reclaim its exact measured space.
  $settings.ShowWeatherInCapsule=$false;$vm.RaiseCapsuleStateChanged();$surface.UpdateLayout();$without=$row.MeasureCapsuleWidth()
  $settings.ShowWeatherInCapsule=$true;$vm.RaiseCapsuleStateChanged();$surface.UpdateLayout();$with=$row.MeasureCapsuleWidth()

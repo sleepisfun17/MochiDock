@@ -861,6 +861,7 @@ public sealed class HardwareMonitorService : IDisposable
     }
     private bool _isGamingMode = true;
     private long _cachedPing = -1;
+    private long _cachedPingTicks;
     private string _cachedPingHost = "";
     private int _pingInFlight;
     private DateTime _lastPingTime = DateTime.MinValue;
@@ -1598,7 +1599,7 @@ private float _lastGpuUsage;
 
     private readonly object _statsGate = new();
 
-    public HardwareStats GetCurrentStats(bool includeHeavy = true, bool? isGamingActiveOverride = null, bool lowResource = false)
+    public HardwareStats GetCurrentStats(bool includeHeavy = true, bool? isGamingActiveOverride = null)
     {
         lock (_statsGate)
         {
@@ -1615,11 +1616,11 @@ private float _lastGpuUsage;
 
             var sensors = _sensors.Latest(_detectedGpuName);
             var sensorAge = DateTimeOffset.UtcNow - sensors.CapturedAt;
-            bool sensorsFresh = sensors.CapturedAt != DateTimeOffset.MinValue && sensorAge < TimeSpan.FromSeconds(5);
+            bool sensorsFresh = sensors.CapturedAt != DateTimeOffset.MinValue && sensorAge < MochiDock.Core.PerformancePolicy.ReadingFreshness;
 
             SampleCpu(stats, sensors, sensorsFresh);
             SampleMemory(stats);
-            SampleGpu(stats, sensors, sensorsFresh, includeHeavy, lowResource);
+            SampleGpu(stats, sensors, sensorsFresh, includeHeavy);
             SampleDrivesAndNetwork(stats, includeHeavy);
             SampleGamingFps(stats);
             // Every reading, light or full, goes into the 2-minute chart history, so the Stats charts are already filled
@@ -1736,7 +1737,7 @@ private float _lastGpuUsage;
         catch (Exception ex) { AppLog.Warn("Hardware", ex); }
     }
 
-    private void SampleGpu(HardwareStats stats, MochiDock.Core.SensorSnapshot sensors, bool sensorsFresh, bool includeHeavy, bool lowResource)
+    private void SampleGpu(HardwareStats stats, MochiDock.Core.SensorSnapshot sensors, bool sensorsFresh, bool includeHeavy)
     {
         bool vramPopulated = false;
         bool nvmlAvailable = _nvmlLoaded && _nvmlDevice != IntPtr.Zero;
@@ -1769,15 +1770,15 @@ private float _lastGpuUsage;
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Hardware", logEx); }
         }
 
-        if (_pdhGpuQuery != IntPtr.Zero)
+        if (_pdhGpuQuery != IntPtr.Zero && MochiDock.Core.PerformancePolicy.UsesPdhGpu(nvmlAvailable, includeHeavy))
         {
             try
             {
                 // PDH GPU Engine wildcard queries enumerate every process's GPU engines across Windows.
-                // Skip completely when NVML already supplies GPU load and Stats is closed; throttle otherwise.
+                // Skipped, with their last value, when NVML already supplies GPU load and Stats is closed.
                 long nowTicks = Stopwatch.GetTimestamp();
                 double elapsedSeconds = _lastPdhGpuTicks == 0 ? double.PositiveInfinity : (nowTicks - _lastPdhGpuTicks) / (double)Stopwatch.Frequency;
-                if (MochiDock.Core.PerformancePolicy.ShouldQueryPdhGpu(nvmlAvailable, includeHeavy, lowResource, elapsedSeconds))
+                if (MochiDock.Core.PerformancePolicy.ShouldQueryPdhGpu(nvmlAvailable, includeHeavy, elapsedSeconds))
                 {
                     _lastPdhGpuTicks = nowTicks;
                     bool pdhCollected = PdhCollectQueryData(_pdhGpuQuery) == 0;
@@ -1943,6 +1944,7 @@ private float _lastGpuUsage;
                     long ping = answer?.Milliseconds ?? -1;
                     Volatile.Write(ref _cachedPingHost, answer?.Host ?? "");
                     Volatile.Write(ref _cachedPing, ping);
+                    Volatile.Write(ref _cachedPingTicks, Stopwatch.GetTimestamp());
                     capture?.AddPing(ping >= 0 ? ping : null);
                 }
                 catch { }
@@ -1952,7 +1954,9 @@ private float _lastGpuUsage;
                 }
             });
         }
-        stats.NetworkPingMs = Volatile.Read(ref _cachedPing);
+        // Nothing pings while Stats is closed and no game runs, so an old answer is not the current ping.
+        bool pingFresh = Stopwatch.GetElapsedTime(Volatile.Read(ref _cachedPingTicks)) < MochiDock.Core.PerformancePolicy.PingFreshness;
+        stats.NetworkPingMs = pingFresh ? Volatile.Read(ref _cachedPing) : -1;
         stats.NetworkPingHost = Volatile.Read(ref _cachedPingHost);
     }
 

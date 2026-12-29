@@ -12,11 +12,11 @@ public partial class MainViewModel
     private string _gamingPassText = "";
     private DateTime _gamingPassUntilUtc;
 
-    private void ShowGamingPassThrough(string text)
+    private void ShowGamingPassThrough(string text, bool sound = true)
     {
         _gamingPassText = text;
         _gamingPassUntilUtc = DateTime.UtcNow.AddSeconds(8);
-        SoundService.PlayNotificationSound();   // does nothing while notification sounds are off
+        if (sound) SoundService.PlayNotificationSound();   // does nothing while notification sounds are off
         OnPropertyChanged(nameof(CompactCapsuleText));
     }
 
@@ -29,7 +29,7 @@ public partial class MainViewModel
     }
 
     // The text shown in the gaming capsule instead of the readout: a pass-through message, else the break reminder.
-    private string? GamingCapsuleNotice() =>
+    public string? GamingCapsuleNotice =>
         _gamingPassText.Length > 0 && DateTime.UtcNow < _gamingPassUntilUtc ? _gamingPassText : BreakNoticeText();
 
     /// <summary>Adds the chat of the latest WhatsApp notification to the list. Returns a message to show, or "" when it worked.</summary>

@@ -16,6 +16,17 @@ public class UiSoundsTests
     }
 
     [Theory, MemberData(nameof(Sounds))]
+    public void AtVolumeScalesOnlyTheSamples(string name)
+    {
+        var full = Make(name);
+        var half = UiSounds.AtVolume(full, 50);
+        Assert.Equal(full[..44], half[..44]);
+        Assert.All(Samples(full).Zip(Samples(half)), p => Assert.InRange(p.Second - p.First / 2.0, -0.5, 0.5));
+        Assert.Equal(full, UiSounds.AtVolume(full, 100));
+        Assert.All(Samples(UiSounds.AtVolume(full, 0)), s => Assert.Equal(0, s));
+    }
+
+    [Theory, MemberData(nameof(Sounds))]
     public void IsAPlayablePcmWave(string name)
     {
         var wav = Make(name);

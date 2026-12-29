@@ -10,6 +10,12 @@
                 <s:SettingRow Label="Notification sounds" Description="Play a sound with notifications.">
                     <CheckBox IsChecked="{Binding EnableSounds, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>
+                <s:SettingRow x:Name="NotificationVolumeRow" Label="Notification volume" Description="For notification and mascot sounds, on every speaker and headset. MochiDock's level in the Windows volume mixer still applies on top. Prayer sounds have their own volume." IsEnabled="{Binding EnableSounds}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="NotificationVolumeSlider" Style="{StaticResource ModernDarkSlider}" Width="180" Minimum="0" Maximum="100" ValueChanged="NotificationVolume_Changed" AutomationProperties.Name="Notification volume"/>
+                        <TextBlock x:Name="NotificationVolumeText" Style="{StaticResource CardCaptionText}" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </s:SettingRow>
                 <s:SettingRow Label="Network status alerts" Description="A capsule notice when the internet connection is lost, comes back or keeps timing out. Uses the ping hosts from Gaming, and a Windows connectivity check before it calls a loss. Tap it to open Network.">
                     <CheckBox IsChecked="{Binding NetworkStatusAlerts, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}"/>
                 </s:SettingRow>

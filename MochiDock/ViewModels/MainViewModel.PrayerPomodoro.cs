@@ -416,8 +416,18 @@ public partial class MainViewModel
     public bool IsPrayerSoundSilent => PrayerSoundMode == "Silent";
 
     private readonly MochiDock.Core.PrayerCountdownState _prayerCountdown = new();
-    public bool IsPrayerReminderVisible => _settings.EnablePrayerTimes && _settings.EnablePrayerPreNotification && _settings.ShowPrayerInCapsule && !_isWorkstationLocked && !IsNotificationInMainPill && ShouldShowNotification("Prayer") && CurrentPrayerSchedule?.NextPrayerInstant is { } at && _prayerCountdown.Evaluate($"{CurrentPrayerSchedule.Latitude}|{CurrentPrayerSchedule.Longitude}|{CurrentPrayerSchedule.NextPrayer?.Name}|{at:O}", at, CurrentPrayerSchedule.NowUtc);
+    /// <summary>
+    /// The countdown with its OK button. Never during a game: it would hide the FPS readout for up to 10 minutes, and the click-through
+    /// capsule leaves OK out of reach. A short line says it there instead (<see cref="AnnouncePrayerInGame"/>).
+    /// </summary>
+    public bool IsPrayerReminderVisible => _settings.EnablePrayerTimes && _settings.EnablePrayerPreNotification && _settings.ShowPrayerInCapsule && !_isWorkstationLocked && !_wasGaming && !IsNotificationInMainPill && ShouldShowNotification("Prayer") && CurrentPrayerSchedule?.NextPrayerInstant is { } at && _prayerCountdown.Evaluate($"{CurrentPrayerSchedule.Latitude}|{CurrentPrayerSchedule.Longitude}|{CurrentPrayerSchedule.NextPrayer?.Name}|{at:O}", at, CurrentPrayerSchedule.NowUtc);
     public string PrayerReminderText => CurrentPrayerSchedule?.NextPrayerInstant is { } at ? $"{NextPrayerLabel} {MochiDock.Core.PrayerCountdownState.Minutes(at, CurrentPrayerSchedule.NowUtc)} min" : "";
+    // Silent, like the reminder it stands in for; the line goes away by itself after a few seconds.
+    private void AnnouncePrayerInGame()
+    {
+        if (!_wasGaming || !_settings.EnablePrayerTimes || !_settings.ShowPrayerInCapsule || CurrentPrayerSchedule?.NextPrayerInstant is not { } at) return;
+        ShowGamingPassThrough($"{NextPrayerLabel} in {MochiDock.Core.PrayerCountdownState.Minutes(at, CurrentPrayerSchedule.NowUtc)} min", sound: false);
+    }
     public void AcknowledgePrayerCountdown() { _prayerCountdown.Acknowledge(); NotifyPrayerPresentation(); }
 
     private DateTimeOffset _prayerArrivalUntil;
@@ -600,7 +610,7 @@ public partial class MainViewModel
         {
             string key = $"{schedule.Latitude}|{schedule.Longitude}|{prayer.Name}|{prayer.At:O}";
             if (_settings.EnablePrayerPreNotification && _prayerReminders.Due(key + "-pre", prayer.At.AddMinutes(-10), now) && ShouldShowNotification("Prayer"))
-            { OnPropertyChanged(nameof(IsPrayerReminderVisible)); }
+            { OnPropertyChanged(nameof(IsPrayerReminderVisible)); AnnouncePrayerInGame(); }
             if (_prayerReminders.Due(key, prayer.At, now))
             {
                 _ = PlayPrayerEventAsync();

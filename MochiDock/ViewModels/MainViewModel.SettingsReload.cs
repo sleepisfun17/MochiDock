@@ -158,6 +158,9 @@ public partial class MainViewModel
         FxAlertsChanged?.Invoke();
         OnPropertyChanged(nameof(EnableGpuHardwareSensors));
         _hardwareService.SetGpuSensorsEnabled(_settings.EnableGpuHardwareSensors);
+        OnPropertyChanged(nameof(PerformanceMode));
+        RefreshPerformanceMode();
+        SyncAiAgentActivityService();
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
         OnPropertyChanged(nameof(PersistPinnedClipboard));
@@ -175,6 +178,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(EnableSyncedLyrics));OnPropertyChanged(nameof(EnableSounds));OnPropertyChanged(nameof(EnablePowerAlerts));
         OnPropertyChanged(nameof(LyricsOffsetMs));OnPropertyChanged(nameof(LyricsOffsetText));
         SoundService.Enabled = _settings.EnableSounds;
+        SoundService.Volume = _settings.NotificationVolume;
+        OnPropertyChanged(nameof(NotificationVolume));
         OnPropertyChanged(nameof(IsPrayerBesideClock));
 
         if ((ActiveCardType == IslandCardType.Hardware && !ShowStatsTab) ||

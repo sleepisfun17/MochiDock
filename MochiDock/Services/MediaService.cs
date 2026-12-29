@@ -17,7 +17,8 @@ public sealed class MediaService : IDisposable
     private readonly LyricClock _lyricClock = new();
     private PendingMediaSeek? _pendingSeek;
     private long _generation, _refreshVersion, _seekVersion, _startTicks;
-    private bool _suspended, _disposed, _timelineActive;
+    private bool _suspended, _disposed;
+    private TimeSpan _timelineInterval = MochiDock.Core.PerformancePolicy.MediaTimelineInterval(mediaCardVisible: false, lyricLineShown: false);
     private DispatcherTimer? _refreshTimer;
     private double _lastRefresh;
     private static double MonoNow => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -71,13 +72,13 @@ public sealed class MediaService : IDisposable
                 uiDispatcher);
             _sessionPollTimer.Start();
 
-            // Extrapolate locally; this timer does not poll metadata or the network, and only runs while a consumer (Media card) is visible.
+            // Extrapolate locally; this timer does not poll metadata or the network. Its pace follows what shows the position (SetTimelineInterval).
             _timelineTickTimer = new DispatcherTimer(
-                TimeSpan.FromMilliseconds(50),
+                _timelineInterval,
                 DispatcherPriority.Normal,
                 (s, e) => OnTimelineTick(),
                 uiDispatcher);
-            if (_isPlaying && _timelineActive && !_suspended) _timelineTickTimer.Start();
+            if (_isPlaying && !_suspended) _timelineTickTimer.Start(); else _timelineTickTimer.Stop();
         }
         catch (Exception ex)
         {
@@ -246,7 +247,7 @@ public sealed class MediaService : IDisposable
                 if(_pendingSeek is {} pending){if(pending.Holds(report,MonoNow))return;_pendingSeek=null;}
                 _snapshot=report;_startTicks=timeline.StartTime.Ticks;_isPlaying=report.Playing;
                 _basePosition=TimeSpan.FromSeconds(report.At(MonoNow));_totalDuration=TimeSpan.FromSeconds(report.Duration);
-                if(_isPlaying&&_timelineActive&&!_suspended)_timelineTickTimer?.Start();else _timelineTickTimer?.Stop();
+                if(_isPlaying&&!_suspended)_timelineTickTimer?.Start();else _timelineTickTimer?.Stop();
 
                 _lastMediaInfo.Position = _basePosition;
                 _lastMediaInfo.Duration = _totalDuration;
@@ -395,7 +396,7 @@ public sealed class MediaService : IDisposable
             if (success)
             {
                 _pendingSeek=new(position.TotalSeconds,MonoNow);_snapshot=_snapshot with{Position=position.TotalSeconds,SampledAt=MonoNow};_lyricClock.Reset();
-                if(_timelineActive&&!_suspended)_timelineTickTimer?.Start();
+                if(!_suspended)_timelineTickTimer?.Start();
                 _basePosition = position;
                 _lastTimelineUpdate = DateTime.UtcNow;
                 _lastMediaInfo.Position = position;
@@ -411,20 +412,13 @@ public sealed class MediaService : IDisposable
         }
     }
 
-    /// <summary>Starts or stops the 50 ms playback-position extrapolation timer so collapsed docks do zero UI ticks during playback.</summary>
-    public void SetTimelineActive(bool active) => OnUI(() =>
+    /// <summary>Sets how often the playback position moves on while something plays (see PerformancePolicy.MediaTimelineInterval).</summary>
+    public void SetTimelineInterval(TimeSpan interval) => OnUI(() =>
     {
-        if (_timelineActive == active) return;
-        _timelineActive = active;
-        if (active && _isPlaying && !_suspended && !_disposed)
-        {
-            _timelineTickTimer?.Start();
-            OnTimelineTick();
-        }
-        else
-        {
-            _timelineTickTimer?.Stop();
-        }
+        if (_disposed || _timelineInterval == interval) return;
+        _timelineInterval = interval;
+        if (_timelineTickTimer != null) _timelineTickTimer.Interval = interval;
+        if (_isPlaying && !_suspended) OnTimelineTick();   // the Media card opens at the current position, not at the last slow tick
     });
 
     public void SetSuspended(bool value)=>OnUI(()=>{_suspended=value;_lyricClock.Reset();if(value){_timelineTickTimer?.Stop();_refreshTimer?.Stop();}else{UpdateTimelineFromSession();ScheduleRefresh();}});

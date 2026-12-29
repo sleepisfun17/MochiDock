@@ -18,6 +18,7 @@ public sealed class Win32TrayIcon : IDisposable
     private const uint NIM_MODIFY = 0x00000001;
     private const uint NIM_DELETE = 0x00000002;
     private const uint NIIF_INFO = 0x00000001;
+    private const uint NIIF_NOSOUND = 0x00000010;
     private const uint IMAGE_ICON = 1;
     private const uint LR_LOADFROMFILE = 0x00000010;
     private const uint LR_DEFAULTSIZE = 0x00000040;
@@ -142,7 +143,7 @@ public sealed class Win32TrayIcon : IDisposable
         data.uFlags = NIF_INFO;
         data.szInfoTitle = title.Length > 63 ? title[..63] : title;
         data.szInfo = text.Length > 255 ? text[..255] : text;
-        data.dwInfoFlags = NIIF_INFO;
+        data.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;   // MochiDock plays its own sound; Windows' one ignores its volume and its sound switch
         data.uTimeoutOrVersion = (uint)Math.Clamp(timeoutMs, 1000, 30000);
         Shell_NotifyIconW(NIM_MODIFY, ref data);
     }

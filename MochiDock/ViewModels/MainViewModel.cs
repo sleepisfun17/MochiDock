@@ -440,6 +440,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         _aiAgentActivityService.TransitionsDetected += OnAiAgentTransitions;
         SyncAiAgentActivityService();
         SoundService.Enabled = _settings.EnableSounds;
+        SoundService.Volume = _settings.NotificationVolume;
 
         _weatherPollTimer = new DispatcherTimer
         {
@@ -510,7 +511,7 @@ public partial class MainViewModel : INotifyPropertyChanged
                 _isExpanded = value;
                 if(!value)IsAutoCollapseDeferred=false;
                 OnPropertyChanged();
-                SyncMediaTimelineActive();
+                SyncMediaTimeline();
                 UpdateActivityFace();
                 RefreshHistoryCharts(force: true);
                 if (!_isExpanded && !_isPinned)
@@ -793,7 +794,7 @@ public partial class MainViewModel : INotifyPropertyChanged
         });
     }
 
-    public bool ShowAiUsageTab { get => _settings.ShowAiUsageTab; set { UpdateSettings(x => x.ShowAiUsageTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.AiUsage) ActiveCardType = IslandCardType.Media; } }
+    public bool ShowAiUsageTab { get => _settings.ShowAiUsageTab; set { UpdateSettings(x => x.ShowAiUsageTab = value); SyncAiAgentActivityService(); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.AiUsage) ActiveCardType = IslandCardType.Media; } }
     public bool ShowScriptTab { get => _settings.ShowScriptTab; set { UpdateSettings(x => x.ShowScriptTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Script) ActiveCardType = IslandCardType.Media; } }
     public bool ShowDownloadsTab { get => _settings.ShowDownloadsTab; set { UpdateSettings(x => x.ShowDownloadsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Downloads) ActiveCardType = IslandCardType.Media; } }
     public bool ShowCountdownsTab { get => _settings.ShowCountdownsTab; set { UpdateSettings(x => x.ShowCountdownsTab = value); OnPropertyChanged(); if (!value && ActiveCardType == IslandCardType.Countdowns) ActiveCardType = IslandCardType.Media; } }
@@ -988,6 +989,19 @@ public partial class MainViewModel : INotifyPropertyChanged
             if (_settings == null || _settings.EnableSounds == value) return;
             SoundService.Enabled = value;
             UpdateSettings(x => x.EnableSounds = value);
+            OnPropertyChanged();
+        }
+    }
+
+    public int NotificationVolume
+    {
+        get => _settings?.NotificationVolume ?? 100;
+        set
+        {
+            int percent = Math.Clamp(value, 0, 100);
+            if (_settings == null || _settings.NotificationVolume == percent) return;
+            SoundService.Volume = percent;
+            UpdateSettings(x => x.NotificationVolume = percent);
             OnPropertyChanged();
         }
     }

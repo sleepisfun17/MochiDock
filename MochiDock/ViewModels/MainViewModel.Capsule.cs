@@ -108,7 +108,7 @@ public partial class MainViewModel
             if(IsHardwareNoticeVisible)return HardwareNoticeText;
             if (_wasGaming || (_isStatsPinnedToCapsule && _hardwareStats.IsGamingMode))
             {
-                if (GamingCapsuleNotice() is { } gamingNotice) return gamingNotice;
+                if (GamingCapsuleNotice is { } gamingNotice) return gamingNotice;
                 // Compact game readout: [FPS fps | GPU X% · Y° | CPU Z%]
                 string pingPart = _settings.ShowPingInGameCapsule && _hardwareStats.NetworkPingMs >= 0 ? $"{_hardwareStats.NetworkPingMs} ms  |  " : "";
                 string fpsPart = (_hardwareStats.CurrentFps > 0 ? $"{_hardwareStats.CurrentFps} fps  |  " : "") + pingPart;
