@@ -161,6 +161,24 @@ public sealed class AgentsBubbleTests
     }
 
     [Theory]
+    [InlineData(15, 48, 0)]     // one logo fits where the music bars were, so the capsule keeps its width
+    [InlineData(28, 48, 0)]
+    [InlineData(27, 48, 0)]     // one logo and the dot of "needs you"
+    [InlineData(41, 61, 26)]    // three: both sides grow, so the lyric stays centered
+    public void WhileASongPlaysTheLogosTakeThePlaceOfTheBars(double logos, double side, double extra) =>
+        Assert.Equal(new CapsuleAgentsSides(side, side, extra), CapsuleAgentsSlot.InBarsPlace(logos));
+
+    [Theory]
+    [InlineData(22, 15, 48, 260, 65, 65, 0)]        // the timer has room enough: the capsule keeps its width
+    [InlineData(22, 41, 48, 260, 91, 91, 26)]
+    [InlineData(22, 41, 102, 308, 102, 102, 0)]     // beside the weather
+    [InlineData(0, 15, 48, 226, 48, 48, 0)]         // without Mochi
+    [InlineData(0, 41, 48, 226, 61, 61, 0)]
+    [InlineData(0, 15, 102, 220, 48, 102, 34)]      // without Mochi the weather's wide column is not mirrored
+    public void TheFocusTimerStaysCenteredBesideTheLogos(double mochi, double logos, double rightColumn, double capsule, double left, double right, double extra) =>
+        Assert.Equal(new CapsuleAgentsSides(left, right, extra), CapsuleAgentsSlot.BesideFocusTimer(mochi, logos, rightColumn, 90, 14, capsule));
+
+    [Theory]
     [InlineData(15, 48, 0, 16.5)]    // fits in the empty column beside the clock
     [InlineData(41, 48, 17, 12)]
     [InlineData(15, 12, 27, 12)]

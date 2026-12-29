@@ -39,6 +39,12 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Drag across the bars, also past the edge of the dock: the dock stays open and every time follows. The arrow keys do the same, and Now goes back.
 - [ ] Leave it on World clock and close the dock: it opens on Calendar. Click a reminder while on World clock: the calendar shows.
 
+**Agents beside a song and the focus timer (unreleased)**
+
+- [ ] Play a song with synced lyrics and start an agent: the logo fades in where the green bars were, the lyric stays in the middle and the capsule keeps its width. When the agent is done the bars fade back in. Pause and resume the song meanwhile: the logo and the weather swap without a jump.
+- [ ] The same with three agents (the capsule grows on both sides), with a Japanese song (two lines), and with Mochi hidden (the album art shows).
+- [ ] Start a focus timer with an agent working, with and without the weather: the logo sits beside Mochi, the timer is in the middle and the tomato does not move. Point at the logo in both cases: the list opens under it.
+
 **What the agent is doing (0.36.0)**
 
 - [ ] Start one Claude Code request with the weather in the capsule: the weather makes room for Thinking, Reading, Editing or Running, the capsule keeps its size as the word changes, and the weather returns at the end.
@@ -50,7 +56,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Start a Claude Code request: the capsule widens smoothly, the logo pulses between Mochi and the clock, and the clock stays centered and does not flicker. When it ends the capsule shrinks back, and "finished" shows once if it took 10 seconds or more.
 - [ ] Let an agent ask something: the edge turns orange, "needs you" takes the weather's place and stays past 15 seconds, and no notice shows as well. Answer it: the weather comes back.
 - [ ] Point at the logo: the list opens under it instead of the card, the time counts, and moving into the list keeps it open. Move on to the clock: the card opens as usual. Click a session in Windows Terminal, VS Code, Cursor and T3 Code: its window comes to the front, also from minimized. Dismiss a waiting one: it stays away until it asks again.
-- [ ] With lyrics, a focus timer, and a message in the capsule: only the logo shows at the right, with an orange dot when one needs you. Change the volume meanwhile: the logo leaves and comes back. Try Notch style, 125% interface size and Mochi hidden.
+- [ ] With lyrics, a focus timer, and a message in the capsule: only the logo shows, without words, with an orange dot when one needs you. Change the volume meanwhile: the logo leaves and comes back. Try Notch style, 125% interface size and Mochi hidden.
 - [ ] Settings > AI Usage: Off, Dot only and Logo switch at once. With the desktop companion on, turn on its bubble, drag the companion, and click the bubble: the AI usage card opens.
 
 **Desk scenes (0.35.0)**

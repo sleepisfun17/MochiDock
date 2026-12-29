@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- **While a song plays, the logo of a working agent takes the place of the music bars** in the capsule. The bars come back when the agent is done. With one agent the capsule no longer changes its width.
+
+### Fixed
+
+- **Lyrics, song titles and the focus timer stay centered while an agent works.** The logo made the capsule wider on the right only, so the text sat too far left, more with every agent. Beside the focus timer the logo is now next to Mochi.
+
 ## [0.38.2] - 2026-12-29
 
 ### Added

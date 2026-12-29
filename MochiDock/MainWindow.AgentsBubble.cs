@@ -20,8 +20,9 @@ public partial class MainWindow
     private bool _agentsReadoutShown;
     private double _agentsExtra;                 // what the logos add to the capsule, also while it still shrinks after they left
     private double _agentsWidthWithout;          // the capsule without them
-    // When they sit beside Mochi: the side columns without and with them.
+    // When the text stays centered (beside Mochi, or in the place of the music bars): the side columns without and with them.
     private (double Left, double Right, double LeftWith, double RightWith)? _agentsColumns;
+    private bool _agentsInBarsPlace;
     private bool _agentsPopoverOpen;
 
     private bool IsPointerOnAgents => AgentsReadout.IsMouseOver || AgentsWords.IsMouseOver;
@@ -45,8 +46,11 @@ public partial class MainWindow
     private bool HasAgentsSlot() => _viewModel.IsAgentsBubbleVisible && !_isAdjustingVolume && !UseCompactGamingReadout() && !_viewModel.IsPrayerArrivalVisible &&
         CapsuleResolutionOverlay.Visibility != Visibility.Visible && CapsulePowerOverlay.Visibility != Visibility.Visible;
 
-    /// <summary>Where the logos go. <paramref name="Clock"/>: the resting capsule when they sit beside Mochi, across from a badge or the <paramref name="Words"/>-wide words ("needs you", "Thinking").</summary>
-    private readonly record struct AgentsPlace(double Extra, double RightMargin = 0, CapsuleClockLayoutResult? Clock = null, double Words = 0);
+    /// <summary>
+    /// Where the logos go. <paramref name="Clock"/>: the resting capsule when they sit beside Mochi, across from a badge or the <paramref name="Words"/>-wide words ("needs you", "Thinking").
+    /// <paramref name="Sides"/>: the columns while a song plays (<paramref name="Bars"/>: in the place of the music bars) or the focus timer runs (beside Mochi).
+    /// </summary>
+    private readonly record struct AgentsPlace(double Extra, double RightMargin = 0, CapsuleClockLayoutResult? Clock = null, double Words = 0, CapsuleAgentsSides? Sides = null, bool Bars = false);
 
     private AgentsPlace MeasureAgentsSlot()
     {
@@ -57,6 +61,20 @@ public partial class MainWindow
         bool words = text.Length > 0 && _viewModel.IsRestingClockPill;
         double logos = AgentsReadout.ShowLogos(state, words);
         double wordsWidth = words ? AgentsWords.ShowWords(state, text) : 0;
+
+        // The rotation position ("1/3") needs the right side for itself.
+        if (_viewModel.IsAudioWaveformVisible && !_viewModel.ShowRotationPosition)
+        {
+            var sides = CapsuleAgentsSlot.InBarsPlace(logos);
+            return new(sides.Extra, (sides.Right - logos) / 2, Sides: sides, Bars: true);
+        }
+        if (_viewModel.IsPomodoroInMainPill)
+        {
+            var sides = CapsuleAgentsSlot.BesideFocusTimer(_viewModel.ShowMascot ? PillMascotHost.Width : 0, logos,
+                _viewModel.IsWeatherInMainPill ? FocusWeatherSideColumn : CapsuleAgentsSlot.SideColumn,
+                Math.Max(MeasureCapsuleText(FocusTimerSample), MeasureCapsuleText(_viewModel.CompactCapsuleText)), TickerChrome, CompactWidthWithoutAgents());
+            return new(sides.Extra, Sides: sides);
+        }
 
         double clock, right;
         if (MeasureClockWeatherLayout() is { } badge) (clock, right) = (badge.ClockColumn - CapsuleClockLayout.ClockSafety, CapsuleAgentsSlot.RightWidth(badge));
@@ -92,6 +110,7 @@ public partial class MainWindow
         if (_windowClosed) return;
         var state = _viewModel.AgentsBubbleState;
         bool shown = HasAgentsSlot();
+        bool wasCentered = _agentsColumns is not null, inBarsPlace = false;
         _agentsWidthWithout = CompactWidthWithoutAgents();
         _agentsColumns = null;
         if (shown)
@@ -99,10 +118,12 @@ public partial class MainWindow
             var place = MeasureAgentsSlot();
             _agentsExtra = place.Extra;
             PlaceAgentsReadout(place);
+            inBarsPlace = place.Bars;
         }
-        // Beside Mochi the clock is centered all the time, so nothing is held back for logos that leave.
-        else if (PillNormalContent.Visibility != Visibility.Visible || AgentsReadout.HorizontalAlignment == System.Windows.HorizontalAlignment.Left) _agentsExtra = 0;
+        // A centered text stays centered all the time, so nothing is held back for logos that leave.
+        else if (PillNormalContent.Visibility != Visibility.Visible || wasCentered) _agentsExtra = 0;
         ApplyAgentsReserve();
+        GiveBarsPlaceToAgents(inBarsPlace);
         FadeAgentsReadout(shown);
 
         bool asks = _viewModel.IsAgentsBubbleVisible && state.Mode == AgentsBubbleMode.NeedsInput;
@@ -111,9 +132,26 @@ public partial class MainWindow
         _agentsShown = _viewModel.IsAgentsBubbleVisible ? state : AgentsBubbleState.Idle;
     }
 
+    /// <summary>The logos replace the music bars; the bars fade in again while the logos fade out.</summary>
+    private void GiveBarsPlaceToAgents(bool give)
+    {
+        if (give == _agentsInBarsPlace) return;
+        _agentsInBarsPlace = give;
+        PillRightAnchors.BeginAnimation(OpacityProperty, null);
+        if (give)
+        {
+            PillRightAnchors.Visibility = Visibility.Hidden;   // hidden, so the bars do not animate either
+            return;
+        }
+        PillRightAnchors.ClearValue(VisibilityProperty);   // back to its style
+        if (MotionTokens.AnimationsEnabled && CompactContainer.IsVisible)
+            PillRightAnchors.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, MotionTokens.EnterDuration) { EasingFunction = MotionTokens.EaseOut, FillBehavior = FillBehavior.Stop });
+    }
+
     private void PlaceAgentsReadout(AgentsPlace place)
     {
-        var side = place.Clock is null ? System.Windows.HorizontalAlignment.Right : System.Windows.HorizontalAlignment.Left;
+        bool besideMochi = place.Clock is not null || (place.Sides is not null && !place.Bars);
+        var side = besideMochi ? System.Windows.HorizontalAlignment.Left : System.Windows.HorizontalAlignment.Right;
         if (AgentsReadout.HorizontalAlignment != side)
         {
             AgentsReadout.HorizontalAlignment = side;
@@ -122,6 +160,19 @@ public partial class MainWindow
             AgentsReadout.Opacity = 0;
         }
         AgentsWords.Visibility = place.Words > 0 ? Visibility.Visible : Visibility.Collapsed;
+        double besideMochiLeft = CapsuleAgentsSlot.Edge + (_viewModel.ShowMascot ? PillMascotHost.Width + CapsuleAgentsSlot.Gap : 0) - AgentsCapsuleReadout.HitPadding;
+        if (place.Sides is { } sides)
+        {
+            _agentsColumns = (PillCol0.Width.Value, PillCol2.Width.Value, sides.Left, sides.Right);
+            if (!place.Bars)
+            {
+                KeepRightAnchorsInPlace();
+                PillMascotHost.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                PillMascotHost.Margin = new Thickness(CapsuleAgentsSlot.Edge, 0, 0, 0);
+                AgentsReadout.Margin = new Thickness(besideMochiLeft, 0, 0, 0);
+                return;
+            }
+        }
         if (place.Clock is not { } layout)
         {
             AgentsReadout.Margin = new Thickness(0, 0, Math.Max(0, place.RightMargin - AgentsCapsuleReadout.HitPadding), 0);
@@ -133,12 +184,21 @@ public partial class MainWindow
         _agentsColumns = badge ? (PillCol0.Width.Value, PillCol2.Width.Value, layout.LeftColumn, layout.RightColumn)
             : (restingColumn, restingColumn, layout.LeftColumn, layout.RightColumn);
         CapsuleClockWeatherArranger.Apply(layout, PillCol0, PillCol2, PillMascotHost, PillRightAnchors, PillWeatherBadge, PillTickerContent);
-        double left = layout.Edge + (_viewModel.ShowMascot ? PillMascotHost.Width + CapsuleAgentsSlot.Gap : 0);
-        AgentsReadout.Margin = new Thickness(left - AgentsCapsuleReadout.HitPadding, 0, 0, 0);
+        AgentsReadout.Margin = new Thickness(besideMochiLeft, 0, 0, 0);
         if (badge) return;
         AgentsWords.Margin = new Thickness(0, 0, layout.Edge - AgentsCapsuleReadout.HitPadding, 0);
         var icons = PillRightAnchors.Margin;
         PillRightAnchors.Margin = new Thickness(0, 0, icons.Right + place.Words + CapsuleAgentsSlot.Gap, 0);
+    }
+
+    /// <summary>The tomato (and the weather) keep their distance from the rim when their column gets wider.</summary>
+    private void KeepRightAnchorsInPlace()
+    {
+        PillRightAnchors.InvalidateMeasure();
+        PillRightAnchors.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double rim = Math.Max(0, (PillCol2.Width.Value - PillRightAnchors.DesiredSize.Width) / 2);
+        PillRightAnchors.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+        PillRightAnchors.Margin = new Thickness(0, 0, rim, 0);
     }
 
     private void ApplyAgentsReserve()

@@ -58,7 +58,7 @@ pwsh -NoProfile -STA -File tools/verify/verify-typography.ps1
 | `verify-navigation.ps1` | Tab order and deliberate card/Stats selection retention |
 | `verify-island-chrome.ps1` | Capsule and expanded body chrome in both themes and docking modes |
 | `verify-compact-typography.ps1` | Compact capsule modes, digit centering, role transitions and meeting reminder Join at its production width |
-| `verify-agents-capsule.ps1` | Running AI agents inside the capsule: logos and status words touch nothing, the clock keeps its width while the capsule grows, and another word does not resize it |
+| `verify-agents-capsule.ps1` | Running AI agents inside the capsule: logos and status words touch nothing, the clock keeps its width while the capsule grows, a lyric, song title and the focus timer stay centered, and another word does not resize it |
 | `verify-clock-weather-balance.ps1` | Resting clock + weather capsule: clock centered, equal gaps to Mochi and weather, no clipping |
 | `verify-prayer-capsule.ps1` | Prayer reminder capsule widths, gaps and state handling |
 | `verify-power-chart.ps1` | Battery page power panel: desktop stacked chart, laptop single area and empty state in both themes at four scales (right-anchored fill, no clipping or overlap) |
