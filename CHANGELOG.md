@@ -11,6 +11,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 ### Fixed
 
 - **Lyrics, song titles and the focus timer stay centered while an agent works.** The logo made the capsule wider on the right only, so the text sat too far left, more with every agent. Beside the focus timer the logo is now next to Mochi.
+- **AI logos in the taskbar no longer stay blank after Remote Desktop was disconnected.** Windows has no display then, so a logo first drawn at that time came out empty and was kept until MochiDock was restarted.
 
 ## [0.38.2] - 2026-12-29
 

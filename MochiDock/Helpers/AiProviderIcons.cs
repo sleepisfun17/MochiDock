@@ -17,7 +17,7 @@ public static class AiProviderIcons
         if (string.IsNullOrWhiteSpace(providerId)) return null;
         string key = providerId.Trim().ToLowerInvariant();
         uint tintKey = monochromeTint is { } t ? ((uint)t.A << 24) | ((uint)t.R << 16) | ((uint)t.G << 8) | t.B : 0u;
-        return BitmapCache.GetOrAdd((key, size, tintKey), k =>
+        return Keep((key, size, tintKey), k =>
         {
             if (Get(k.Id) is not { } info) return null;
             var color = monochromeTint ?? (string.IsNullOrEmpty(info.HexColor)
@@ -42,6 +42,22 @@ public static class AiProviderIcons
             bmp.Freeze();
             return bmp;
         });
+    }
+
+    // Windows has no display while Remote Desktop is disconnected, and WPF then draws nothing at all. Such an empty picture is not kept,
+    // or the logo would stay blank until the next start.
+    internal static BitmapSource? Keep((string Id, int Size, uint Tint) key, Func<(string Id, int Size, uint Tint), BitmapSource?> draw)
+    {
+        if (BitmapCache.TryGetValue(key, out var kept)) return kept;
+        var drawn = draw(key);
+        return drawn is null || !IsEmpty(drawn) ? BitmapCache.GetOrAdd(key, drawn) : drawn;
+    }
+
+    private static bool IsEmpty(BitmapSource picture)
+    {
+        var pixels = new byte[picture.PixelWidth * picture.PixelHeight * 4];
+        picture.CopyPixels(pixels, picture.PixelWidth * 4, 0);
+        return !pixels.AsSpan().ContainsAnyExcept((byte)0);
     }
     public static (string Path, string HexColor)? Get(string? providerId) => providerId?.ToLowerInvariant() switch
     {

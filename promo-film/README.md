@@ -33,7 +33,7 @@ The videos land in `out/`. Render one at a time. Without `MOCHIDOCK_FILM` the fi
 | --- | --- |
 | `../MochiDock.AppTests/PromoFilm.cs` | The scenes and their sample data |
 | `../MochiDock.AppTests/PromoStage.cs` | The off-screen dock, its clock, the desktop behind it and the film itself |
-| `../MochiDock.AppTests/OffscreenRender.cs` | Lets WPF draw without a display, only while filming |
+| `../MochiDock.AppTests/OffscreenRender.cs` | Lets WPF draw without a display, for the film and the tests |
 | `app.mjs`, `build.mjs` | Texts, order, camera and render (HyperFrames and GSAP) |
 | `sounds.mjs` | The sounds, made from sine waves and noise |
 | `video/` | Look, motion, font and icon |
