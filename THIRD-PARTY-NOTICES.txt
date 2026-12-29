@@ -321,7 +321,7 @@ HyperFrames promo tooling (separate from the app)
 
 - HyperFrames, Apache License 2.0. Source: https://github.com/heygen-com/hyperframes
 - GSAP, GSAP Standard License. Source: https://gsap.com/standard-license/
-- The promo reuses the Quicksand font files credited above.
+- The promos (promo-hyperframes and promo-film) reuse the Quicksand font files credited above.
 - The expanded Media demo shows the track artwork and lyrics for
   “青と夏” by Mrs. GREEN APPLE.
 

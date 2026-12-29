@@ -18,7 +18,8 @@ Short developer reference: layout, build commands, verification harnesses, featu
 | `.github/workflows/` | `ci.yml` (build and unit tests on push and pull request), `docs.yml` (link and whitespace check for documentation) and `release.yml` (installer and release on a `v*` tag) |
 | `tools/` | Render harnesses (`verify/verify-*.ps1`), icon/capture scripts, GOWA server and relay helpers |
 | `docs/` | This file, [`ROADMAP.md`](ROADMAP.md) (open work, pending runtime checks, known limits), [`USER_GUIDE.md`](USER_GUIDE.md), README pictures (`images/`) and demos (`media/`) |
-| `promo/`, `promo-hyperframes/` | Promo video projects (not part of the app build; recorded clips and renders stay local) |
+| [`promo-film/`](../promo-film/README.md) | The current promo videos: scenes drawn off-screen by `MochiDock.AppTests/PromoFilm.cs` with made-up data, so the app is never launched |
+| `promo/`, `promo-hyperframes/` | Earlier promo video projects (not part of the app build; recorded clips and renders stay local) |
 | `notes/` | Working notes |
 | `MochiDock.sln`, `global.json` | Solution with the five projects; SDK pin used locally and by CI |
 
