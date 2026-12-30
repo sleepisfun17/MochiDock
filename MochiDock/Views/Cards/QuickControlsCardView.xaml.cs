@@ -81,9 +81,9 @@ public partial class QuickControlsCardView : UserControl
         var status = new TextBlock { Style = (Style)FindResource("CardCaptionText"), TextTrimming = TextTrimming.CharacterEllipsis };
         status.SetResourceReference(TextBlock.ForegroundProperty, "IslandMutedInkBrush");
         var icon = new ContentControl { Content = FindResource(iconKey), Focusable = false, IsTabStop = false, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        var title = new TextBlock { Text = label, Style = (Style)FindResource("CardBodyText") };
+        var title = new TextBlock { Text = label, Style = (Style)FindResource("CardBodyText"), TextTrimming = TextTrimming.CharacterEllipsis };
         title.SetResourceReference(TextBlock.FontWeightProperty, "IslandPrimaryReadingWeight");
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 2, 0, 0) };
         text.Children.Add(title);
         text.Children.Add(status);
 
@@ -97,8 +97,8 @@ public partial class QuickControlsCardView : UserControl
 
         var card = new Border
         {
-            Margin = new Thickness(0, 0, 6, 6),
-            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 6, 5),
+            Padding = new Thickness(9, 6, 9, 6),
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
             Child = grid,

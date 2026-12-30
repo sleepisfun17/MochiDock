@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.4] - 2026-12-31
+
+### Fixed
+
+- **Controls tab toggle tiles no longer clip their titles.** Increased the Controls card height (`365` DIPs, or `401` with desk scenes) and tightened tile padding so all seven toggle tiles (`Wi-Fi`, `Bluetooth`, `Hotspot`, `Mic mute`, `Dark mode`, `Keep awake`, `Music off`) have clean breathing room above the audio output and master volume box.
+
 ## [0.40.3] - 2026-12-31
 
 ### Fixed

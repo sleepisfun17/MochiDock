@@ -12,18 +12,35 @@ public sealed class ControlCenterTests(WpfFixture wpf)
     public void QuickControlsCardIncludesAudioSwitcherAndAppVolumeMixerWithinHeight() => wpf.Run(() =>
     {
         AppResources.Load();
-        var view = new QuickControlsCardView { Width = 620, Height = 335 };
-        view.Measure(new Size(620, 335));
-        view.Arrange(new Rect(0, 0, 620, 335));
+        // Content area height inside the 365 DIP expanded card (minus ~60 DIP dock header & padding).
+        const double contentHeight = 305;
+        var view = new QuickControlsCardView { Width = 592, Height = contentHeight };
+        view.Measure(new Size(592, contentHeight));
+        view.Arrange(new Rect(0, 0, 592, contentHeight));
         view.UpdateLayout();
 
-        Assert.True(view.DesiredSize.Height <= 335, $"The card wants {view.DesiredSize.Height} DIPs.");
+        Assert.True(view.DesiredSize.Height <= contentHeight, $"The card wants {view.DesiredSize.Height} DIPs.");
         var audioButton = Assert.IsType<AudioOutputButton>(view.FindName("AudioOutputButton"));
         Assert.True(audioButton.ShowPickerButton);
         Assert.NotNull(audioButton.FindName("PickerButton"));
         Assert.NotNull(view.FindName("DisplaysTabButton"));
         Assert.NotNull(view.FindName("AppVolumeTabButton"));
         Assert.NotNull(view.FindName("AppVolumeMixer"));
+
+        // Every toggle tile must have enough vertical room so the title never clips into the top icon/toggle row.
+        var tilesGrid = Assert.IsType<System.Windows.Controls.Primitives.UniformGrid>(view.FindName("TilesGrid"));
+        Assert.Equal(7, tilesGrid.Children.Count);
+        foreach (System.Windows.Controls.Border tile in tilesGrid.Children)
+        {
+            var grid = Assert.IsType<System.Windows.Controls.Grid>(tile.Child);
+            var toggle = grid.Children.OfType<System.Windows.Controls.CheckBox>().Single();
+            var textPanel = grid.Children.OfType<System.Windows.Controls.StackPanel>().Single();
+            var toggleBottom = toggle.TranslatePoint(new Point(0, toggle.ActualHeight), grid).Y;
+            var textTop = textPanel.TranslatePoint(new Point(0, 0), grid).Y;
+            var textBottom = textPanel.TranslatePoint(new Point(0, textPanel.ActualHeight), grid).Y;
+            Assert.True(textTop >= toggleBottom - 0.5, $"Tile text top ({textTop:F1}) overlaps toggle bottom ({toggleBottom:F1}).");
+            Assert.True(textBottom <= grid.ActualHeight + 0.5, $"Tile text bottom ({textBottom:F1}) overflows grid height ({grid.ActualHeight:F1}).");
+        }
     });
 
     [Fact]
