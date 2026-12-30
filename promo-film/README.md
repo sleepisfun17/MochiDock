@@ -1,6 +1,6 @@
 # MochiDock promo film
 
-Makes two videos from the real dock with made-up data: a vertical short (1080 × 1920, about 41 s) and a wide tour (1920 × 1080, about 80 s).
+Makes two videos from the real dock with made-up data: a vertical short (1080 × 1920, about 41 s) and a wide tour (1920 × 1080, about 80 s), each with English or Japanese captions.
 
 `MochiDock.exe` is never started. The scenes in `MochiDock.AppTests/PromoFilm.cs` load the app's own XAML and draw it off-screen, one frame at a time, so your running dock, settings and accounts are not touched or shown.
 
@@ -19,6 +19,7 @@ npm ci
 node build.mjs short --draft   # half size, to look at first
 node build.mjs short
 node build.mjs tour
+node build.mjs tour --ja        # Japanese captions, also for the short
 ```
 
 The videos land in `out/`. Render one at a time. Without `MOCHIDOCK_FILM` the film tests do nothing, so the normal test run stays fast.
@@ -41,7 +42,8 @@ The videos land in `out/`. Render one at a time. Without `MOCHIDOCK_FILM` the fi
 ## Good to know
 
 - The pointer, click marks and camera moves are added in the build, so they can change without filming again.
-- The header always shows Tue 29 Dec 10:24 and December 2026, but the calendar grid and tasks use today's date. Before filming on another day, update those fixed texts in `PromoFilm.cs`.
+- The scenes take place at 10:24 on the day you film them. Film all scenes on the same day, so the dates match.
+- The app is English only, so the Japanese videos show the same scenes with other captions (the end card says so). They use Noto Sans JP, which comes with Windows 11.
 - The song, lyrics and people are invented. Keep it that way: no real accounts, messages or music.
-- After a change, check the result for black frames and sound level (peak around -16 dB).
-- `clips/`, `out/`, `.work/` and `node_modules/` stay out of git. The finished videos are on the website (`dist/video/mochidock-tour.mp4` and `mochidock-short.mp4`).
+- After a change, check the result for black frames, for single empty frames (compare each frame with the ones around it; sampled stills miss them) and for sound level (peak around -16 dB).
+- `clips/`, `out/`, `.work/` and `node_modules/` stay out of git. The finished videos are on the website (`dist/video/mochidock-tour.mp4` and `mochidock-short.mp4`, with `-ja` for Japanese).

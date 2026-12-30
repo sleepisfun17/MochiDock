@@ -64,7 +64,12 @@ public sealed class PromoFilm(WpfFixture wpf)
         stage.Desktop.Margin = new Thickness(Dx, 0, 0, 0);
         return stage;
     }
-    private static readonly DateTimeOffset Now = new(2026, 12, 29, 10, 24, 0, TimeSpan.FromHours(9));
+    // The calendar and the tasks follow the real day, so the film takes place today, at 10:24 in Tokyo.
+    private static readonly DateTimeOffset Midnight = new(DateTime.Today, TimeSpan.FromHours(9));
+    private static readonly DateTimeOffset Now = Midnight.AddHours(10).AddMinutes(24);
+    private static readonly string Day = Now.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>"Gym every Monday 7:00", seen from now.</summary>
+    private static readonly string UntilGym = $"in {(((int)DayOfWeek.Monday - (int)Now.DayOfWeek + 6) % 7 + 1) * 24 - 4}h 36m";
     private static AiAgentSession Claude(AiAgentState state, AiAgentStep step) => Session("claude", "Claude Code", state, step, 12, "recipe-app", "Add a shopping list");
     private static AiAgentSession Codex => Session("codex", "Codex", AiAgentState.Working, AiAgentStep.Running, 4, "garden-site", "Speed up the photo page");
 
@@ -264,7 +269,7 @@ public sealed class PromoFilm(WpfFixture wpf)
         Set(s.Model, "_activeCardType", card);
         Set(s.Model, "_isExpanded", true);
         s.Changed("ActiveCardType", "IsExpanded", "IsTodayActive", "IsMediaActive", "IsQuickControlsActive", "IsHardwareActive", "IsFileShelfActive");
-        s.Header("Tue 29 Dec", "10:24");
+        s.Header(Day, "10:24");
     }
 
     [Fact]
@@ -332,7 +337,7 @@ public sealed class PromoFilm(WpfFixture wpf)
             double hour = Math.Round((x - At(0).X) / (At(24).X - At(0).X) * 96) / 4;
             if (hour == shown) return;
             shown = hour;
-            Show(new DateTimeOffset(2026, 12, 29, 0, 0, 0, TimeSpan.FromHours(9)).AddHours(hour));
+            Show(Midnight.AddHours(hour));
         }
         s.Move(At(21.5).X, start.Y, 2.1, (x, _) => Drag(x));
         s.Cue("enter");
@@ -409,6 +414,8 @@ public sealed class PromoFilm(WpfFixture wpf)
         s.Expanded.Visibility = Visibility.Visible;
         s.Expanded.Width = 620; s.Expanded.Height = 234;
         var mascot = new MascotControl { Width = 190, Height = 165, Mood = MascotMood.Music, ShowCornerBadge = false };
+        // The body cuts its own shadow off at a square, which shows on a light desktop at this size.
+        ((Border)mascot.FindName("MochiBodyBorder")).ClipToBounds = false;
         Canvas.SetLeft(mascot, (660 - 190) / 2); Canvas.SetTop(mascot, s_wide ? 310 : 340);
         s.Desktop.Children.Add(mascot);
         (string Theme, string Mascot)[] looks = [(ThemePolicy.Default, "Mochi"), (ThemePolicy.Matcha, "MatchaMochi"), (ThemePolicy.KuroNight, "Kuro"), (ThemePolicy.Penguin, "PenguinMochi"), (ThemePolicy.Hojicha, "Shiba")];
@@ -463,11 +470,11 @@ public sealed class PromoFilm(WpfFixture wpf)
                 card.InvalidateMeasure(); card.Measure(new Size(589, 328)); card.Arrange(new Rect(0, 0, 589, 328));
                 card.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
                 card.UpdateLayout();
-                ((TextBlock)card.FindName("MonthLabel")).Text = "December 2026";
+                ((TextBlock)card.FindName("MonthLabel")).Text = Now.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
                 ((TextBlock)card.FindName("SecondClockText")).Text = "London 01:24";
                 ((TextBlock)card.FindName("CalendarStatusText")).Text = "";
                 foreach (var line in CardPicture.Descendants(card).OfType<TextBlock>().Where(l => System.Text.RegularExpressions.Regex.IsMatch(l.Text, @"in \d+h \d+m")).ToList())
-                    line.Text = System.Text.RegularExpressions.Regex.Replace(line.Text, @"in (\d+)h \d+m", m => int.Parse(m.Groups[1].Value) < 48 ? "in 23h 36m" : "in 140h 36m");
+                    line.Text = System.Text.RegularExpressions.Regex.Replace(line.Text, @"in (\d+)h \d+m", m => int.Parse(m.Groups[1].Value) < 48 ? "in 23h 36m" : UntilGym);
             }
             s.ShowCard(card, 620, 392);
         }
@@ -635,7 +642,7 @@ public sealed class PromoFilm(WpfFixture wpf)
             frame.Measure(new Size(1280, frame.Height)); frame.Arrange(new Rect(0, 0, 1280, frame.Height)); frame.UpdateLayout();
             view.Stop();
             ((TextBlock)view.FindName("ClockText")).Text = "10:24";
-            ((TextBlock)view.FindName("DateText")).Text = "Tue 29 Dec";
+            ((TextBlock)view.FindName("DateText")).Text = Day;
             return s.Cover(frame, 1280, frame.Height);
         }
         var screen = Draw(0, 0.28);
