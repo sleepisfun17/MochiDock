@@ -20,6 +20,32 @@ public sealed record AppAudioSessionInfo(
 public static class AudioMixer
 {
     public const string DefaultSwitchHotkey = "Ctrl+Alt+A";
+    public const int DefaultVolumeScrollStep = 5;
+    public static readonly int[] VolumeScrollSteps = [1, 2, 5, 10];
+
+    /// <summary>Snaps a volume scroll step to one of the supported presets (1, 2, 5, or 10%); non-positive values return the default (5%).</summary>
+    public static int NormalizeVolumeScrollStep(int step)
+    {
+        if (step <= 0) return DefaultVolumeScrollStep;
+        int best = VolumeScrollSteps[0];
+        int bestDiff = Math.Abs(step - best);
+        foreach (int candidate in VolumeScrollSteps)
+        {
+            int diff = Math.Abs(step - candidate);
+            if (diff < bestDiff)
+            {
+                best = candidate;
+                bestDiff = diff;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Formats the Control Center tray icon hover tooltip with the live master volume or Muted state.</summary>
+    public static string FormatControlCenterTooltip(float volumePercent, bool muted) =>
+        muted
+            ? "MochiDock Control Center — Muted (scroll: volume, middle-click: mute)"
+            : $"MochiDock Control Center — {ClampVolumePercent((int)Math.Round(volumePercent))}% (scroll: volume, middle-click: mute)";
 
     public static int ClampVolumePercent(int percent) => Math.Clamp(percent, 0, 100);
 

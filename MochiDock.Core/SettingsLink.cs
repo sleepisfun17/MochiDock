@@ -78,7 +78,7 @@ public static class LinkGroups
         "InterfaceScalePercent", "TaskbarMonitorModes", "OledCareEnabled", "OledDimAfterMinutes", "OledCareTaskbar", "EnableDeviceBatteries", "EnablePowerLogging",
         "BrightnessPresets", "LowDiskLimitGb", "EnableGpuHardwareSensors", "CpuAlertThreshold", "GpuAlertThreshold", "SustainedHeatThreshold", "SustainedHeatMinutes",
         "TemperatureAlertThreshold", "CpuTempWarmThreshold", "CpuTempHotThreshold", "GpuTempWarmThreshold", "GpuTempHotThreshold", "RecordStatsHistory",
-        "PrayerAudioVolume", "NotificationVolume", "LyricsOffsetMs", "EnableDesktopCompanion", "CompanionSize", "CompanionLockPosition", "CompanionSpeechBubbles", "AgentsBubbleOnCompanion", "PingHost", "PingBackupHosts",
+        "PrayerAudioVolume", "NotificationVolume", "VolumeScrollStep", "LyricsOffsetMs", "EnableDesktopCompanion", "CompanionSize", "CompanionLockPosition", "CompanionSpeechBubbles", "AgentsBubbleOnCompanion", "PingHost", "PingBackupHosts",
         // Games.
         "GameShortcuts", "IsHardwareGamingMode", "GameOverlayReadoutPeeks", "EnableGamingClickThrough", "ShowPingInGameCapsule", "EnableLolMatchStats", "EnablePubgStats",
         "PubgPlayerName", "PubgPlatform", "GameProfiles", "NotGameProcesses", "EnableRiotSwitcher", "RiotLeagueIconPath", "RiotValorantIconPath", "GamingAllowList",

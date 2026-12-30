@@ -112,7 +112,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <WrapPanel x:Name="PresetsPanel" Grid.Row="0" Margin="0,0,6,2"/>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
                         <StackPanel>
                             <StackPanel x:Name="DisplaysPanel"/>
                             <TextBlock x:Name="DisplaysHint" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>

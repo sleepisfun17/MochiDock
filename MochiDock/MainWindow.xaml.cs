@@ -1484,7 +1484,8 @@ public partial class MainWindow : Window
         CompactPillBorder.BeginAnimation(HeightProperty, null);
         CompactPillBorder.Height = GetCurrentCompactTargetHeight();
 
-        float delta = e.Delta > 0 ? 2f : -2f;
+        float step = _viewModel.VolumeScrollStep;
+        float delta = e.Delta > 0 ? step : -step;
         float newVol = _viewModel.AudioService.AdjustMasterVolume(delta);
         ShowCapsuleVolume(newVol, _viewModel.AudioService.IsMuted());
     }

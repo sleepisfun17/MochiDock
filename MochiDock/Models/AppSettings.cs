@@ -227,6 +227,8 @@ public class AppSettings
     public bool EnableAudioSwitchHotkey { get; set; } = false;
     public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
     public List<string> AudioCycleDeviceIds { get; set; } = new();
+    /// <summary>Mouse-wheel volume change per notch (1, 2, 5, or 10%) across the dock capsule, Media, Controls, mixer, and tray icon.</summary>
+    public int VolumeScrollStep { get; set; } = MochiDock.Core.AudioMixer.DefaultVolumeScrollStep;
     /// <summary>Per-app volume and mute locks enforced across app launches, Store updates and output device switches. Local per PC.</summary>
     public List<MochiDock.Core.AppVolumeLock> PinnedAppVolumes { get; set; } = new();
 
@@ -690,6 +692,7 @@ public class AppSettings
         PrayerAudioWavPath ??= "";
         PrayerAudioVolume = MochiDock.Core.PrayerTime.ClampVolumePercent(PrayerAudioVolume);
         NotificationVolume = Math.Clamp(NotificationVolume, 0, 100);
+        VolumeScrollStep = MochiDock.Core.AudioMixer.NormalizeVolumeScrollStep(VolumeScrollStep);
         PrayerSoundMode ??= "Tone";
         ImsakReminderMinutes = MochiDock.Core.RamadanClock.NormalizeReminder(ImsakReminderMinutes);
         SecondClockCity = MochiDock.Core.SecondClock.Normalize(SecondClockCity);

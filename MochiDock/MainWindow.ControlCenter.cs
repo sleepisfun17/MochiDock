@@ -8,15 +8,18 @@ using MochiDock.Views;
 namespace MochiDock;
 
 /// <summary>
-/// Hosts the separate Control Center system tray icon, the tray-anchored <see cref="ControlCenterWindow"/> flyout,
+/// Hosts the separate Control Center system tray icon (left-click flyout, right-click quick menu, middle-click mute,
+/// hover mouse-wheel volume scroll), the tray-anchored <see cref="ControlCenterWindow"/> flyout,
 /// and the optional global shortcut to toggle it from anywhere.
 /// </summary>
 public partial class MainWindow
 {
     private const int HOTKEY_ID_CONTROL_CENTER = 9011;
     private Win32TrayIcon? _controlCenterTrayIcon;
+    private TrayScrollHook? _controlCenterTrayScroll;
     private ControlCenterWindow? _controlCenterWindow;
     private ContextMenu? _controlCenterTrayMenu;
+    private long _lastTrayRectCheckTick;
 
     private void InitControlCenterTray()
     {
@@ -30,8 +33,15 @@ public partial class MainWindow
         {
             Visible = _viewModel.ShowControlCenterTrayIcon,
         };
+        _controlCenterTrayScroll = new TrayScrollHook(Dispatcher);
+        _controlCenterTrayScroll.WheelScrolled += OnControlCenterTrayWheel;
+
         _controlCenterTrayIcon.LeftClick += () => ToggleControlCenterFlyout(anchorToTray: true);
+        _controlCenterTrayIcon.MiddleClick += OnControlCenterTrayMiddleClick;
         _controlCenterTrayIcon.RightClick += ShowControlCenterTrayMenu;
+        _controlCenterTrayIcon.HoverMoved += OnControlCenterTrayHover;
+
+        _viewModel.AudioService.MasterVolumeChanged += OnControlCenterTrayVolumeChanged;
     }
 
     private void AttachControlCenterTray(IntPtr hwnd)
@@ -45,7 +55,70 @@ public partial class MainWindow
         if (_windowClosed || _controlCenterTrayIcon == null) return;
         bool show = _viewModel.ShowControlCenterTrayIcon;
         _controlCenterTrayIcon.Visible = show;
-        if (!show) _controlCenterWindow?.HideFlyout();
+        if (show)
+        {
+            UpdateControlCenterTrayTooltip(_viewModel.AudioService.GetMasterVolume(), _viewModel.AudioService.IsMuted());
+        }
+        else
+        {
+            _controlCenterTrayScroll?.Deactivate();
+            _controlCenterWindow?.HideFlyout();
+        }
+    }
+
+    private void OnControlCenterTrayHover()
+    {
+        if (_windowClosed || _controlCenterTrayIcon == null || _controlCenterTrayScroll == null || !_controlCenterTrayIcon.Visible)
+            return;
+        long now = Environment.TickCount64;
+        if (now - _lastTrayRectCheckTick < 250) return;
+        _lastTrayRectCheckTick = now;
+
+        if (_controlCenterTrayIcon.TryGetRect(out int left, out int top, out int right, out int bottom))
+            _controlCenterTrayScroll.Activate(left, top, right, bottom);
+    }
+
+    private void OnControlCenterTrayWheel(int wheelDelta)
+    {
+        if (_windowClosed || _privacyScreen.IsActive) return;
+        float step = _viewModel.VolumeScrollStep;
+        float delta = wheelDelta > 0 ? step : -step;
+        float newVol = _viewModel.AudioService.AdjustMasterVolume(delta);
+        bool muted = _viewModel.AudioService.IsMuted();
+        UpdateControlCenterTrayTooltip(newVol, muted);
+        ShowVolumeFeedbackFromTray(newVol, muted);
+    }
+
+    private void OnControlCenterTrayMiddleClick()
+    {
+        if (_windowClosed || _privacyScreen.IsActive) return;
+        bool muted = _viewModel.AudioService.ToggleMute();
+        float vol = _viewModel.AudioService.GetMasterVolume();
+        UpdateControlCenterTrayTooltip(vol, muted);
+        ShowVolumeFeedbackFromTray(vol, muted);
+    }
+
+    private void OnControlCenterTrayVolumeChanged(float vol, bool muted)
+    {
+        if (_windowClosed || _controlCenterTrayIcon == null || !_controlCenterTrayIcon.Visible) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_windowClosed) UpdateControlCenterTrayTooltip(vol, muted);
+        });
+    }
+
+    private void UpdateControlCenterTrayTooltip(float vol, bool muted) =>
+        _controlCenterTrayIcon?.SetTooltip(AudioMixer.FormatControlCenterTooltip(vol, muted));
+
+    private void ShowVolumeFeedbackFromTray(float vol, bool muted)
+    {
+        if (_windowClosed || _policyHidden || _viewModel.IsExpanded) return;
+        _hoverExpandTimer.Stop();
+        _isHoverNudged = false;
+        _isAdjustingVolume = true;
+        CompactPillBorder.BeginAnimation(HeightProperty, null);
+        CompactPillBorder.Height = GetCurrentCompactTargetHeight();
+        ShowCapsuleVolume(vol, muted);
     }
 
     private void ApplyControlCenterHotkey() => ApplyHotkey(
@@ -122,6 +195,12 @@ public partial class MainWindow
 
     private void DisposeControlCenter()
     {
+        _viewModel.AudioService.MasterVolumeChanged -= OnControlCenterTrayVolumeChanged;
+        if (_controlCenterTrayScroll != null)
+        {
+            _controlCenterTrayScroll.Dispose();
+            _controlCenterTrayScroll = null;
+        }
         if (_controlCenterWindow != null)
         {
             try { _controlCenterWindow.CloseForExit(); }

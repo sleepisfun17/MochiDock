@@ -216,8 +216,9 @@ public partial class AppVolumeMixerControl : UserControl
     {
         if (sender is Slider slider)
         {
-            double step = e.Delta > 0 ? 5 : -5;
-            slider.Value = Math.Clamp(slider.Value + step, 0, 100);
+            double step = Vm?.VolumeScrollStep ?? MochiDock.Core.AudioMixer.DefaultVolumeScrollStep;
+            double delta = e.Delta > 0 ? step : -step;
+            slider.Value = Math.Clamp(slider.Value + delta, 0, 100);
             e.Handled = true;
         }
     }

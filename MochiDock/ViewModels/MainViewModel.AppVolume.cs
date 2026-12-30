@@ -37,6 +37,18 @@ public partial class MainViewModel
         }
     }
 
+    public int VolumeScrollStep
+    {
+        get => AudioMixer.NormalizeVolumeScrollStep(_settings?.VolumeScrollStep ?? AudioMixer.DefaultVolumeScrollStep);
+        set
+        {
+            int clean = AudioMixer.NormalizeVolumeScrollStep(value);
+            if (_settings == null || _settings.VolumeScrollStep == clean) return;
+            UpdateSettings(x => x.VolumeScrollStep = clean, SettingsApply.None);
+            OnPropertyChanged();
+        }
+    }
+
     public IReadOnlyList<AppVolumeLock> GetPinnedAppVolumes() =>
         AppVolumePolicy.NormalizeLocks(_settings?.PinnedAppVolumes);
 

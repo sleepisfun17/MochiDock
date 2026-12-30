@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using MochiDock.Controls;
+using System.Windows.Threading;
 using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.ViewModels;
@@ -16,7 +16,8 @@ namespace MochiDock.Views;
 
 /// <summary>
 /// Tray-anchored Control Center flyout: audio output rotation/picker, master volume, per-app volume mixer with
-/// persistent locks (solving WhatsApp and other Store/Electron resets), quick toggles, display brightness presets, and desk scenes.
+/// persistent locks (solving WhatsApp and other Store/Electron resets), quick toggles with vector icons,
+/// display brightness presets &amp; live brightness sliders (WMI + DDC/CI), and desk scenes.
 /// Owns radio/display services only while visible and hides cleanly on click-away or Escape.
 /// </summary>
 public partial class ControlCenterWindow : Window
@@ -35,15 +36,33 @@ public partial class ControlCenterWindow : Window
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     private const string Wifi = "wifi", Bluetooth = "bluetooth", Mic = "mic", Theme = "theme", Awake = "awake", MusicOff = "musicoff";
-    private sealed record QuickTile(Button Button, Ellipse Dot);
+    private sealed record QuickTile(Button Button, Path Icon, Ellipse Dot);
+
+    private static readonly Geometry SunIconGeometry = CreateFrozenGeometry(
+        "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 L12,4 M12,20 L12,22 M4.93,4.93 L6.34,6.34 M17.66,17.66 L19.07,19.07 M2,12 L4,12 M20,12 L22,12 M4.93,19.07 L6.34,17.66 M17.66,6.34 L19.07,4.93");
+
+    private static Geometry CreateFrozenGeometry(string data)
+    {
+        var g = Geometry.Parse(data);
+        g.Freeze();
+        return g;
+    }
 
     private readonly MainViewModel _viewModel;
     private readonly Dictionary<string, QuickTile> _tiles = [];
     private readonly Dictionary<string, bool> _tileStates = [];
     private readonly HashSet<string> _busyTiles = [];
+    private readonly Dictionary<string, Slider> _displaySliders = [];
+    private readonly Dictionary<string, TextBlock> _displayTexts = [];
+    private readonly Dictionary<string, string> _displayNames = [];
+    private readonly Dictionary<string, int> _pendingDisplays = [];
+    private readonly DispatcherTimer _displayWriteTimer;
     private QuickControlsService? _radioService;
+    private ExternalMonitorService? _monitors;
     private CancellationTokenSource? _cts;
+    private int _displayVersion;
     private bool _updating;
+    private bool _writingDisplays;
     private bool _masterMuted;
     private bool _menuOpen;
     private bool _allowClose;
@@ -59,6 +78,8 @@ public partial class ControlCenterWindow : Window
         DataContext = viewModel;
         InitializeComponent();
         BuildQuickTiles();
+        _displayWriteTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
+        _displayWriteTimer.Tick += (_, _) => { _displayWriteTimer.Stop(); UiAsync.Fire(FlushDisplaysAsync, "ControlCenter"); };
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -129,6 +150,7 @@ public partial class ControlCenterWindow : Window
         StopSession();
         _cts = new CancellationTokenSource();
         _radioService = new QuickControlsService();
+        _monitors = new ExternalMonitorService();
         _radioService.RadioStateChanged += OnRadioStateChanged;
         _viewModel.AudioService.MasterVolumeChanged += OnMasterVolumeChanged;
         _viewModel.AudioService.DefaultPlaybackDeviceChanged += OnDefaultDeviceChanged;
@@ -142,10 +164,12 @@ public partial class ControlCenterWindow : Window
         BuildPresets();
         UiAsync.Fire(RefreshRadiosAsync, "ControlCenter");
         UiAsync.Fire(RefreshTogglesAsync, "ControlCenter");
+        UiAsync.Fire(RefreshDisplaysAsync, "ControlCenter");
     }
 
     private void StopSession()
     {
+        _displayWriteTimer.Stop();
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
@@ -155,11 +179,17 @@ public partial class ControlCenterWindow : Window
             _radioService.Dispose();
             _radioService = null;
         }
+        var monitors = _monitors;
+        _monitors = null;
+        if (monitors != null) _ = Task.Run(monitors.Dispose);
+
         _viewModel.AudioService.MasterVolumeChanged -= OnMasterVolumeChanged;
         _viewModel.AudioService.DefaultPlaybackDeviceChanged -= OnDefaultDeviceChanged;
         _viewModel.MicMuteChanged -= OnMicMuteChanged;
         _viewModel.SleepTimersChanged -= RefreshSleepTiles;
         _busyTiles.Clear();
+        _pendingDisplays.Clear();
+        _displayVersion++;
     }
 
     private void PositionWindow()
@@ -178,7 +208,7 @@ public partial class ControlCenterWindow : Window
         double workBottom = wa.Bottom / dpiY;
 
         double w = ActualWidth > 0 ? ActualWidth : Width;
-        double h = ActualHeight > 0 ? ActualHeight : 440;
+        double h = ActualHeight > 0 ? ActualHeight : 480;
         double? ax = _anchorPhysical is { } a ? a.X / dpiX : null;
         double? ay = _anchorPhysical is { } b ? b.Y / dpiY : null;
 
@@ -325,8 +355,9 @@ public partial class ControlCenterWindow : Window
 
     private void MasterVolume_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        double step = e.Delta > 0 ? 4 : -4;
-        MasterVolumeSlider.Value = Math.Clamp(MasterVolumeSlider.Value + step, 0, 100);
+        double step = _viewModel.VolumeScrollStep;
+        double delta = e.Delta > 0 ? step : -step;
+        MasterVolumeSlider.Value = Math.Clamp(MasterVolumeSlider.Value + delta, 0, 100);
         e.Handled = true;
     }
 
@@ -336,7 +367,7 @@ public partial class ControlCenterWindow : Window
         if (IsVisible) ShowMasterVolume((float)MasterVolumeSlider.Value, muted);
     }, "ControlCenter");
 
-    // ---- Quick Controls & Displays drawer ------------------------------------------------------------------------------
+    // ---- Quick Controls (with monochrome vector icons) -----------------------------------------------------------------
 
     private void QuickDrawerToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -349,17 +380,39 @@ public partial class ControlCenterWindow : Window
     {
         QuickTilesGrid.Children.Clear();
         _tiles.Clear();
-        AddQuickTile(Wifi, "Wi-Fi");
-        AddQuickTile(Bluetooth, "Bluetooth");
-        AddQuickTile(Mic, "Mic mute");
-        AddQuickTile(Theme, "Dark");
-        AddQuickTile(Awake, "Awake");
-        AddQuickTile(MusicOff, "Music off");
+        AddQuickTile(Wifi, "Wi-Fi", "M12 20h.01 M2 8.8a15 15 0 0 1 20 0 M5 12.9a10 10 0 0 1 14 0 M8.5 16.4a5 5 0 0 1 7 0");
+        AddQuickTile(Bluetooth, "Bluetooth", "M7 7l10 10-5 5V2l5 5L7 17");
+        AddQuickTile(Mic, "Mic mute", "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3");
+        AddQuickTile(Theme, "Dark", "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z");
+        AddQuickTile(Awake, "Awake", "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M12 17v4 M8 21h8");
+        AddQuickTile(MusicOff, "Music off", "M14 15.5V4c2.6.6 4.5 2.3 4.5 5 M8 16.5a3 2.6 0 1 0 6 0a3 2.6 0 1 0 -6 0");
     }
 
-    private void AddQuickTile(string key, string label)
+    private void AddQuickTile(string key, string label, string iconPathData)
     {
-        var dot = new Ellipse { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center };
+        var iconPath = new Path
+        {
+            Data = CreateFrozenGeometry(iconPathData),
+            StrokeThickness = 2,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+        };
+        iconPath.SetResourceReference(Shape.StrokeProperty, "IslandSecondaryInkBrush");
+
+        var iconCanvas = new Canvas { Width = 24, Height = 24 };
+        iconCanvas.Children.Add(iconPath);
+        var iconBox = new Viewbox
+        {
+            Width = 13,
+            Height = 13,
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(0, 0, 5, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = iconCanvas,
+        };
+
+        var dot = new Ellipse { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         dot.SetResourceReference(Shape.FillProperty, "IslandMutedInkBrush");
 
         var text = new TextBlock
@@ -373,7 +426,9 @@ public partial class ControlCenterWindow : Window
         text.SetResourceReference(TextBlock.ForegroundProperty, "IslandInkBrush");
 
         var row = new DockPanel();
+        DockPanel.SetDock(iconBox, Dock.Left);
         DockPanel.SetDock(dot, Dock.Right);
+        row.Children.Add(iconBox);
         row.Children.Add(dot);
         row.Children.Add(text);
 
@@ -383,7 +438,7 @@ public partial class ControlCenterWindow : Window
             Content = row,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
-            Padding = new Thickness(8, 6, 8, 6),
+            Padding = new Thickness(7, 6, 7, 6),
             Margin = new Thickness(2),
             Tag = key,
             IsEnabled = false,
@@ -391,7 +446,7 @@ public partial class ControlCenterWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(btn, label);
         btn.Click += QuickTile_Click;
         QuickTilesGrid.Children.Add(btn);
-        _tiles[key] = new QuickTile(btn, dot);
+        _tiles[key] = new QuickTile(btn, iconPath, dot);
         _tileStates[key] = false;
     }
 
@@ -400,6 +455,7 @@ public partial class ControlCenterWindow : Window
         if (!_tiles.TryGetValue(key, out var tile)) return;
         _tileStates[key] = isOn;
         tile.Button.IsEnabled = enabled;
+        tile.Icon.SetResourceReference(Shape.StrokeProperty, isOn ? "IslandGreenBrush" : "IslandSecondaryInkBrush");
         tile.Dot.SetResourceReference(Shape.FillProperty, isOn ? "IslandGreenBrush" : "IslandMutedInkBrush");
         tile.Button.SetResourceReference(Button.BorderBrushProperty, isOn ? "IslandSelectionBorderBrush" : "IslandSubCardBorderBrush");
     }
@@ -487,57 +543,262 @@ public partial class ControlCenterWindow : Window
         else await RefreshTogglesAsync();
     }, "ControlCenter");
 
+    // ---- Displays: presets + live brightness sliders -------------------------------------------------------------------
+
+    private async Task RefreshDisplaysAsync()
+    {
+        var monitors = _monitors;
+        var cts = _cts;
+        if (monitors == null || cts == null) return;
+        int version = ++_displayVersion;
+        try
+        {
+            var list = await Task.Run(() =>
+            {
+                var found = new List<DisplayControlInfo>();
+                if (QuickControlsService.ReadBrightness() is { } builtIn)
+                    found.Add(new DisplayControlInfo(DisplayControlInfo.BuiltInId, BrightnessPresetWriter.BuiltInName, true, builtIn, null));
+                found.AddRange(monitors.Scan());
+                return found;
+            }, cts.Token);
+            if (version != _displayVersion || _monitors != monitors) return;
+            ShowDisplays(list);
+            BuildPresets();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
+    }
+
+    private void ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
+    {
+        _updating = true;
+        try
+        {
+            DisplaysPanel.Children.Clear();
+            _displaySliders.Clear();
+            _displayTexts.Clear();
+            _displayNames.Clear();
+
+            var adjustable = displays.Where(d => d.Brightness.HasValue).ToList();
+            for (int i = 0; i < adjustable.Count; i++)
+            {
+                var d = adjustable[i];
+                int pct = d.Brightness!.Value;
+                _displayNames[d.Id] = d.Name;
+
+                var sunPath = new Path
+                {
+                    Data = SunIconGeometry,
+                    StrokeThickness = 1.9,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                };
+                sunPath.SetResourceReference(Shape.StrokeProperty, "IslandOrangeBrush");
+                var sunCanvas = new Canvas { Width = 24, Height = 24 };
+                sunCanvas.Children.Add(sunPath);
+                var sunIcon = new Viewbox
+                {
+                    Width = 12,
+                    Height = 12,
+                    Stretch = Stretch.Uniform,
+                    Margin = new Thickness(0, 0, 5, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = sunCanvas,
+                };
+
+                var pctText = new TextBlock
+                {
+                    Text = QuickControlsPolicy.BrightnessText(pct),
+                    Style = (Style)FindResource("CardCaptionText"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                    MinWidth = 32,
+                    TextAlignment = TextAlignment.Right,
+                };
+                pctText.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
+                System.Windows.Documents.Typography.SetNumeralAlignment(pctText, FontNumeralAlignment.Tabular);
+
+                var nameText = new TextBlock
+                {
+                    Text = d.Name,
+                    Style = (Style)FindResource("CardCaptionText"),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                nameText.SetResourceReference(TextBlock.ForegroundProperty, "IslandSecondaryInkBrush");
+
+                var header = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+                DockPanel.SetDock(sunIcon, Dock.Left);
+                DockPanel.SetDock(pctText, Dock.Right);
+                header.Children.Add(sunIcon);
+                header.Children.Add(pctText);
+                header.Children.Add(nameText);
+
+                var slider = new Slider
+                {
+                    Minimum = 0,
+                    Maximum = 100,
+                    SmallChange = 5,
+                    LargeChange = 10,
+                    Value = pct,
+                    IsMoveToPointEnabled = true,
+                    Style = (Style)FindResource("ModernDarkSlider"),
+                    Tag = d.Id,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                System.Windows.Automation.AutomationProperties.SetName(slider, $"{d.Name} brightness");
+                slider.ValueChanged += DisplaySlider_Changed;
+                slider.PreviewMouseWheel += DisplaySlider_PreviewMouseWheel;
+
+                _displaySliders[d.Id] = slider;
+                _displayTexts[d.Id] = pctText;
+
+                var block = new StackPanel { Margin = i < adjustable.Count - 1 ? new Thickness(0, 0, 2, 6) : new Thickness(0, 0, 2, 0) };
+                block.Children.Add(header);
+                block.Children.Add(slider);
+                DisplaysPanel.Children.Add(block);
+            }
+
+            UpdateDisplaysCardVisibility();
+        }
+        finally { _updating = false; }
+    }
+
+    private void DisplaySlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updating || sender is not Slider { Tag: string displayId }) return;
+        int value = QuickControlsPolicy.ClampBrightness(e.NewValue);
+        _pendingDisplays[displayId] = value;
+        if (_displayTexts.TryGetValue(displayId, out var text))
+            text.Text = QuickControlsPolicy.BrightnessText(value);
+        _displayWriteTimer.Stop();
+        _displayWriteTimer.Start();
+        BuildPresets();
+    }
+
+    private void DisplaySlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not Slider slider) return;
+        double delta = e.Delta > 0 ? 5 : -5;
+        slider.Value = Math.Clamp(slider.Value + delta, 0, 100);
+        e.Handled = true;
+    }
+
+    private async Task FlushDisplaysAsync()
+    {
+        if (_writingDisplays) { _displayWriteTimer.Start(); return; }
+        var monitors = _monitors;
+        if (monitors == null || _pendingDisplays.Count == 0) return;
+
+        var batch = _pendingDisplays.ToList();
+        _pendingDisplays.Clear();
+        _writingDisplays = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var (id, brightness) in batch)
+                {
+                    if (id == DisplayControlInfo.BuiltInId) QuickControlsService.SetBrightness(brightness);
+                    else monitors.SetBrightness(id, brightness);
+                }
+            });
+        }
+        catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
+        finally { _writingDisplays = false; }
+
+        if (_pendingDisplays.Count > 0 && _monitors != null) _displayWriteTimer.Start();
+    }
+
+    private List<(string Name, int Brightness, int? Contrast)> CurrentDisplayLevels()
+    {
+        var levels = new List<(string, int, int?)>();
+        foreach (var (id, slider) in _displaySliders)
+        {
+            if (_displayNames.TryGetValue(id, out var name))
+                levels.Add((name, QuickControlsPolicy.ClampBrightness(slider.Value), null));
+        }
+        return levels;
+    }
+
     private void BuildPresets()
     {
         PresetsPanel.Children.Clear();
         var presets = BrightnessPresets.Normalize(_viewModel.Settings?.BrightnessPresets);
-        if (presets.Count == 0)
-        {
-            PresetsRow.Visibility = Visibility.Collapsed;
-            return;
-        }
-        PresetsRow.Visibility = Visibility.Visible;
+        var levels = CurrentDisplayLevels();
         foreach (var preset in presets)
         {
+            bool active = levels.Count > 0 && BrightnessPresets.Matches(preset, levels);
             var btn = new Button
             {
                 Content = preset.Name,
-                Style = (Style)FindResource("IslandChipButtonStyle"),
-                Margin = new Thickness(0, 0, 5, 4),
+                Style = (Style)FindResource(active ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle"),
+                Margin = new Thickness(4, 0, 0, 2),
+                Padding = new Thickness(8, 2, 8, 2),
                 Tag = preset.Name,
                 ToolTip = BrightnessPresets.Summary(preset),
             };
             btn.Click += Preset_Click;
             PresetsPanel.Children.Add(btn);
         }
+        UpdateDisplaysCardVisibility();
     }
 
-    private void Preset_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
+    private void UpdateDisplaysCardVisibility()
+    {
+        bool anyContent = _displaySliders.Count > 0 || PresetsPanel.Children.Count > 0;
+        DisplaysCard.Visibility = anyContent ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string name }) return;
         var preset = BrightnessPresets.Normalize(_viewModel.Settings?.BrightnessPresets).FirstOrDefault(p => p.Name == name);
         if (preset == null) return;
 
-        foreach (var b in PresetsPanel.Children.OfType<Button>())
-            b.Style = (Style)FindResource(b.Tag as string == name ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle");
-
-        await Task.Run(() =>
+        if (_displaySliders.Count > 0)
         {
+            _updating = true;
             try
             {
-                var (builtInB, _) = BrightnessPresets.LevelFor(preset, BrightnessPresetWriter.BuiltInName);
-                if (builtInB is { } b && QuickControlsService.ReadBrightness() != null)
-                    QuickControlsService.SetBrightness(b);
-
-                using var monitors = new ExternalMonitorService();
-                foreach (var d in monitors.Scan())
+                foreach (var (id, slider) in _displaySliders)
                 {
-                    var (br, co) = BrightnessPresets.LevelFor(preset, d.Name);
-                    if (br is { } bv) monitors.SetBrightness(d.Id, bv);
-                    if (co is { } cv) monitors.SetContrast(d.Id, cv);
+                    if (!_displayNames.TryGetValue(id, out var dispName)) continue;
+                    var (brightness, _) = BrightnessPresets.LevelFor(preset, dispName);
+                    slider.Value = brightness;
+                    _pendingDisplays[id] = brightness;
+                    if (_displayTexts.TryGetValue(id, out var text))
+                        text.Text = QuickControlsPolicy.BrightnessText(brightness);
                 }
             }
-            catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
-        });
-    }, "ControlCenter");
+            finally { _updating = false; }
+            _displayWriteTimer.Stop();
+            _displayWriteTimer.Start();
+            BuildPresets();
+            return;
+        }
+
+        // Fallback if display scan has not finished yet.
+        UiAsync.Fire(async () =>
+        {
+            var monitors = _monitors;
+            if (monitors == null) return;
+            await Task.Run(() =>
+            {
+                try
+                {
+                    var (builtInB, _) = BrightnessPresets.LevelFor(preset, BrightnessPresetWriter.BuiltInName);
+                    if (QuickControlsService.ReadBrightness() != null)
+                        QuickControlsService.SetBrightness(builtInB);
+                    foreach (var d in monitors.Scan())
+                    {
+                        var (br, co) = BrightnessPresets.LevelFor(preset, d.Name);
+                        monitors.SetBrightness(d.Id, br);
+                        if (co is { } cv) monitors.SetContrast(d.Id, cv);
+                    }
+                }
+                catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
+            });
+        }, "ControlCenter");
+    }
 }

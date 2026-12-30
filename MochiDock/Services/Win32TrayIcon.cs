@@ -27,9 +27,11 @@ public sealed class Win32TrayIcon : IDisposable
     private const uint IMAGE_ICON = 1;
     private const uint LR_LOADFROMFILE = 0x00000010;
     private const uint LR_DEFAULTSIZE = 0x00000040;
+    private const int WM_MOUSEMOVE = 0x0200;
     private const int WM_LBUTTONUP = 0x0202;
     private const int WM_LBUTTONDBLCLK = 0x0203;
     private const int WM_RBUTTONUP = 0x0205;
+    private const int WM_MBUTTONUP = 0x0208;
     private const int WM_CONTEXTMENU = 0x007B;
 
     private static readonly uint TaskbarCreatedMessage = RegisterWindowMessageW("TaskbarCreated");
@@ -134,7 +136,7 @@ public sealed class Win32TrayIcon : IDisposable
 
     private readonly uint _iconId;
     private readonly int _callbackMessage;
-    private readonly string _tooltip;
+    private string _tooltip;
     private readonly IntPtr _iconHandle;
     private readonly bool _ownsIcon;
     private IntPtr _hwnd;
@@ -145,6 +147,8 @@ public sealed class Win32TrayIcon : IDisposable
     public event Action? LeftClick;
     public event Action? DoubleClick;
     public event Action? RightClick;
+    public event Action? MiddleClick;
+    public event Action? HoverMoved;
 
     public Win32TrayIcon(string? iconPath, string tooltip, uint iconId = 1, int callbackMessage = CallbackMessage)
     {
@@ -276,8 +280,23 @@ public sealed class Win32TrayIcon : IDisposable
         if (_visible) AddOrUpdate();
     }
 
-    /// <summary>Returns the physical-pixel center of this tray icon (or cursor position as fallback) for anchoring a flyout.</summary>
-    public bool TryGetAnchorPoint(out int x, out int y)
+    /// <summary>Updates the hover tooltip text without re-adding the tray icon.</summary>
+    public void SetTooltip(string tooltip)
+    {
+        if (_disposed || string.IsNullOrEmpty(tooltip)) return;
+        string clamped = tooltip.Length > 127 ? tooltip[..127] : tooltip;
+        if (string.Equals(_tooltip, clamped, StringComparison.Ordinal)) return;
+        _tooltip = clamped;
+        if (_added && _hwnd != IntPtr.Zero)
+        {
+            var data = CreateBaseData();
+            data.uFlags = NIF_TIP;
+            Shell_NotifyIconW(NIM_MODIFY, ref data);
+        }
+    }
+
+    /// <summary>Returns the physical-pixel bounding rectangle of this tray icon, when available from Windows.</summary>
+    public bool TryGetRect(out int left, out int top, out int right, out int bottom)
     {
         if (!_disposed && _hwnd != IntPtr.Zero && _added)
         {
@@ -289,10 +308,25 @@ public sealed class Win32TrayIcon : IDisposable
             };
             if (Shell_NotifyIconGetRect(ref id, out var rect) == 0 && rect.Right > rect.Left && rect.Bottom > rect.Top)
             {
-                x = (rect.Left + rect.Right) / 2;
-                y = (rect.Top + rect.Bottom) / 2;
+                left = rect.Left;
+                top = rect.Top;
+                right = rect.Right;
+                bottom = rect.Bottom;
                 return true;
             }
+        }
+        left = top = right = bottom = 0;
+        return false;
+    }
+
+    /// <summary>Returns the physical-pixel center of this tray icon (or cursor position as fallback) for anchoring a flyout.</summary>
+    public bool TryGetAnchorPoint(out int x, out int y)
+    {
+        if (TryGetRect(out int left, out int top, out int right, out int bottom))
+        {
+            x = (left + right) / 2;
+            y = (top + bottom) / 2;
+            return true;
         }
         if (GetCursorPos(out var pt))
         {
@@ -318,11 +352,17 @@ public sealed class Win32TrayIcon : IDisposable
         int notifyMsg = unchecked((int)(lParam.ToInt64() & 0xFFFF));
         switch (notifyMsg)
         {
+            case WM_MOUSEMOVE:
+                HoverMoved?.Invoke();
+                return true;
             case WM_LBUTTONUP:
                 LeftClick?.Invoke();
                 return true;
             case WM_LBUTTONDBLCLK:
                 DoubleClick?.Invoke();
+                return true;
+            case WM_MBUTTONUP:
+                MiddleClick?.Invoke();
                 return true;
             case WM_RBUTTONUP:
             case WM_CONTEXTMENU:

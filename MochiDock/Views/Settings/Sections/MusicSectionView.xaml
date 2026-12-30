@@ -38,6 +38,9 @@
                 <s:SettingRow Label="Switch audio output" Description="Cycle to the next playback device immediately.">
                     <Button Style="{StaticResource ActionButton}" Content="Switch output" Click="SwitchAudio_Click" Margin="0"/>
                 </s:SettingRow>
+                <s:SettingRow Label="Volume scroll step" Description="How much each mouse-wheel notch changes volume on the capsule, Media card, Controls tab, app mixer and Control Center tray icon.">
+                    <ComboBox x:Name="VolumeScrollStepCombo" Style="{StaticResource ModernDarkComboBox}" Width="120" SelectionChanged="VolumeScrollStep_Changed" AutomationProperties.Name="Volume scroll step"/>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
         <TextBlock Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Text="Also in" Margin="0,18,0,4"/>

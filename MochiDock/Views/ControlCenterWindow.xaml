@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:MochiDock.Controls"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
-        Topmost="True" ShowInTaskbar="False" Width="376" SizeToContent="Height" MaxHeight="700"
+        Topmost="True" ShowInTaskbar="False" Width="376" SizeToContent="Height" MaxHeight="760"
         FontFamily="{DynamicResource IslandUiFont}"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
         SnapsToDevicePixels="True" UseLayoutRounding="True"
@@ -108,7 +108,7 @@
                 <TextBlock DockPanel.Dock="Right" Text="Pin locks across restarts &amp; outputs" FontSize="{StaticResource IslandBadgeFontSize}" Foreground="{DynamicResource IslandGreenBrush}" VerticalAlignment="Center"/>
                 <TextBlock Text="APP VOLUME" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
             </DockPanel>
-            <controls:AppVolumeMixerControl x:Name="AppVolumeMixer" MaxHeight="260" />
+            <controls:AppVolumeMixerControl x:Name="AppVolumeMixer" MaxHeight="220" />
 
             <!-- Collapsible Quick Controls & Displays drawer -->
             <Border BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
@@ -128,10 +128,19 @@
                     <StackPanel x:Name="QuickDrawerBody">
                         <UniformGrid x:Name="QuickTilesGrid" Columns="3"/>
                         <controls:SceneChips x:Name="Scenes" Margin="0,6,0,0"/>
-                        <DockPanel x:Name="PresetsRow" Margin="0,7,0,0" Visibility="Collapsed">
-                            <TextBlock DockPanel.Dock="Left" Text="Displays" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <WrapPanel x:Name="PresetsPanel"/>
-                        </DockPanel>
+
+                        <!-- Displays sub-card: presets + live brightness sliders -->
+                        <Border x:Name="DisplaysCard" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="9,7" Margin="0,7,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,5">
+                                    <TextBlock DockPanel.Dock="Left" Text="Displays" Style="{StaticResource CardCaptionText}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <WrapPanel x:Name="PresetsPanel" HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <ScrollViewer Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Focusable="False">
+                                    <StackPanel x:Name="DisplaysPanel"/>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
             </Border>

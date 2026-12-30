@@ -114,4 +114,27 @@ public sealed class AppVolumePolicyTests
         var sorted = AudioMixer.SortSessions(input, pinned);
         Assert.Equal(new[] { "WhatsApp", "System Sounds", "Mailspring", "Zen Browser" }, sorted.Select(s => s.DisplayName));
     }
+
+    [Theory]
+    [InlineData(-1, 5)]
+    [InlineData(0, 5)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(3, 2)]
+    [InlineData(4, 5)]
+    [InlineData(5, 5)]
+    [InlineData(8, 10)]
+    [InlineData(10, 10)]
+    [InlineData(50, 10)]
+    public void NormalizeVolumeScrollStep_SnapsToPresetsWithFivePercentDefault(int input, int expected)
+    {
+        Assert.Equal(expected, AudioMixer.NormalizeVolumeScrollStep(input));
+    }
+
+    [Fact]
+    public void FormatControlCenterTooltip_ShowsPercentOrMuted()
+    {
+        Assert.Contains("42%", AudioMixer.FormatControlCenterTooltip(42.2f, muted: false));
+        Assert.Contains("Muted", AudioMixer.FormatControlCenterTooltip(42f, muted: true));
+    }
 }

@@ -143,6 +143,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowGamesTab));
         OnPropertyChanged(nameof(ShowQuickControlsTab));
         OnPropertyChanged(nameof(ShowControlCenterTrayIcon));
+        OnPropertyChanged(nameof(VolumeScrollStep));
         ApplyPinnedAppVolumesFromSettings();
         RefreshCountdowns();
         OnPropertyChanged(nameof(WornAccessory));

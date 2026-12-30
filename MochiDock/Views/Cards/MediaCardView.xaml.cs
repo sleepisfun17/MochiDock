@@ -73,7 +73,8 @@ public partial class MediaCardView : UserControl
         if (MixerPanel.Visibility == Visibility.Visible && IsInsideMixerPanel(e.OriginalSource as DependencyObject))
             return;
         e.Handled = true;
-        float delta = e.Delta > 0 ? 2f : -2f;
+        float step = ViewModel.VolumeScrollStep;
+        float delta = e.Delta > 0 ? step : -step;
         ViewModel.AdjustMasterVolume(delta);
     }
 

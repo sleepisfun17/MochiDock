@@ -340,8 +340,9 @@ public partial class QuickControlsCardView : UserControl
     private void VolumeSlider_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
         if (_audio == null) return;
-        double step = e.Delta > 0 ? 4 : -4;
-        VolumeSlider.Value = Math.Clamp(VolumeSlider.Value + step, 0, 100);
+        double step = Vm?.VolumeScrollStep ?? AudioMixer.DefaultVolumeScrollStep;
+        double delta = e.Delta > 0 ? step : -step;
+        VolumeSlider.Value = Math.Clamp(VolumeSlider.Value + delta, 0, 100);
         e.Handled = true;
     }
 

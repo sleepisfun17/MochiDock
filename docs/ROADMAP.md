@@ -12,9 +12,15 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.40.0)
+### New features to try (0.15.0 to 0.40.1)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Control Center tray scroll, icons, display sliders & volume scroll step (0.40.1)**
+
+- [ ] Hover over the Control Center tray icon and scroll the mouse wheel: master volume changes by 5% per notch (or the chosen step), the capsule volume bar appears when collapsed, and the tray tooltip updates with the live percentage. Middle-click toggles mute.
+- [ ] Settings > Music & Lyrics > Volume scroll step: switch between 1%, 2%, 5%, and 10% and verify scrolling on the compact capsule, Media card, Controls tab, app mixer, and Control Center tray icon all follow it.
+- [ ] Open the Control Center flyout: all 6 quick toggle tiles show crisp vector icons that tint green when active, and the Displays card below them shows live brightness sliders for each adjustable monitor (dragging or scrolling updates brightness; clicking a preset updates the sliders too).
 
 **Control Center tray flyout, Controls audio switcher & per-app volume lock (0.40.0)**
 

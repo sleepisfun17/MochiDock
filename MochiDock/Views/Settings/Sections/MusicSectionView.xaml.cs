@@ -7,12 +7,28 @@ namespace MochiDock.Views.Settings.Sections;
 /// <summary>Lyrics and audio output options.</summary>
 public partial class MusicSectionView : SettingsSectionBase
 {
-    public MusicSectionView() => InitializeComponent();
+    public MusicSectionView()
+    {
+        InitializeComponent();
+        foreach (int step in AudioMixer.VolumeScrollSteps)
+            VolumeScrollStepCombo.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = $"{step}%", Tag = step });
+    }
 
     protected override void LoadFromSettings()
     {
         if (ViewModel == null) return;
         RefreshCycleDevices();
+        int current = ViewModel.VolumeScrollStep;
+        VolumeScrollStepCombo.SelectedItem = VolumeScrollStepCombo.Items
+            .OfType<System.Windows.Controls.ComboBoxItem>()
+            .FirstOrDefault(i => i.Tag is int v && v == current);
+    }
+
+    private void VolumeScrollStep_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || Loading || ViewModel == null) return;
+        if (VolumeScrollStepCombo.SelectedItem is System.Windows.Controls.ComboBoxItem { Tag: int step })
+            ViewModel.VolumeScrollStep = step;
     }
 
     private void RefreshAudioDevices_Click(object sender, RoutedEventArgs e) => RefreshCycleDevices();

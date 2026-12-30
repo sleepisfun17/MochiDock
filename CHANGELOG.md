@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-30
+
+### Added
+
+- **Scroll & middle-click on the Control Center tray icon**: hovering over the Control Center tray icon and scrolling the mouse wheel adjusts master volume without opening the flyout (the hook attaches only while hovered and detaches as soon as the pointer leaves), middle-click toggles mute, and the tray tooltip shows the live volume percentage.
+- **Volume scroll step setting** (Settings > Music & Lyrics > Audio output): choose **1%**, **2%**, **5%** (new default), or **10%** per mouse-wheel notch across the compact capsule, Media card, Controls tab, app volume mixer, and Control Center tray icon.
+- **Quick-toggle icons and live display brightness sliders** inside the Control Center flyout: monochrome vector icons on all six quick toggles (`Wi-Fi`, `Bluetooth`, `Mic mute`, `Dark`, `Awake`, `Music off`) and per-monitor brightness sliders (built-in display + external DDC/CI monitors) right under the brightness preset chips.
+
 ## [0.40.0] - 2026-12-30
 
 ### Added
