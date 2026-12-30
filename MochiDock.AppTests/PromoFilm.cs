@@ -65,7 +65,7 @@ public sealed class PromoFilm(WpfFixture wpf)
         return stage;
     }
     // The calendar and the tasks follow the real day, so the film takes place today, at 10:24 in Tokyo.
-    private static readonly DateTimeOffset Midnight = new(DateTime.Today, TimeSpan.FromHours(9));
+    private static readonly DateTimeOffset Midnight = new(DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Unspecified), TimeSpan.FromHours(9));
     private static readonly DateTimeOffset Now = Midnight.AddHours(10).AddMinutes(24);
     private static readonly string Day = Now.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
     /// <summary>"Gym every Monday 7:00", seen from now.</summary>
