@@ -12,9 +12,14 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.40.1)
+### New features to try (0.15.0 to 0.40.2)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Control Center non-blocking taskbar dismissal (0.40.2)**
+
+- [ ] Open the Control Center flyout from the tray, then click another app or tray icon on the Windows taskbar: the flyout closes and the clicked taskbar app/icon activates on that same first click without needing to close the flyout first.
+- [ ] Click the Control Center tray icon again while the flyout is open: it toggles closed cleanly without reopening.
 
 **Control Center tray scroll, icons, display sliders & volume scroll step (0.40.1)**
 

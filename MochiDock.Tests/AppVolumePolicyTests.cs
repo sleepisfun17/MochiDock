@@ -137,4 +137,14 @@ public sealed class AppVolumePolicyTests
         Assert.Contains("42%", AudioMixer.FormatControlCenterTooltip(42.2f, muted: false));
         Assert.Contains("Muted", AudioMixer.FormatControlCenterTooltip(42f, muted: true));
     }
+
+    [Theory]
+    [InlineData(1388, 760)]
+    [InlineData(672, 656)]
+    [InlineData(300, 284)]
+    [InlineData(200, 240)]
+    public void ClampFlyoutMaxHeight_StaysInsideWorkArea(double workHeight, double expected)
+    {
+        Assert.Equal(expected, AppVolumePolicy.ClampFlyoutMaxHeight(workHeight));
+    }
 }

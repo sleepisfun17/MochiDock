@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.2] - 2026-12-30
+
+### Fixed
+
+- **Clicking another taskbar program or tray icon while the Control Center flyout is open works on the first click.** The flyout no longer steals elevated foreground focus (`WS_EX_NOACTIVATE`), closes asynchronously on any outside click without swallowing the click, and clamps its maximum height inside the monitor's working area so it never overlaps the taskbar.
+
 ## [0.40.1] - 2026-12-30
 
 ### Added

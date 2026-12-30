@@ -3,12 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:MochiDock.Controls"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
-        Topmost="True" ShowInTaskbar="False" Width="376" SizeToContent="Height" MaxHeight="760"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" Width="376" SizeToContent="Height" MaxHeight="760"
         FontFamily="{DynamicResource IslandUiFont}"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
         SnapsToDevicePixels="True" UseLayoutRounding="True"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Deactivated="Window_Deactivated"
         SizeChanged="Window_SizeChanged">
     <Grid x:Name="Root" Margin="12,10,12,14">
         <!-- Shadow on its own layer so text stays sharp -->

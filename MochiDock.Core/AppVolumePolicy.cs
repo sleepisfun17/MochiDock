@@ -156,6 +156,13 @@ public static class AppVolumePolicy
 
         return (Math.Round(left), Math.Round(top));
     }
+
+    /// <summary>Clamps the flyout's maximum height so it always stays inside the monitor's working area and never overlaps the taskbar.</summary>
+    public static double ClampFlyoutMaxHeight(double workHeight, double preferredMax = 760, double margin = 16)
+    {
+        double available = Math.Max(240, workHeight - Math.Max(0, margin));
+        return Math.Min(preferredMax, available);
+    }
 }
 
 /// <summary>

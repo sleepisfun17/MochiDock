@@ -24,6 +24,10 @@ public partial class ControlCenterWindow : Window
 {
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_TOOLWINDOW = 0x00000080;
+    private const long WS_EX_NOACTIVATE = 0x08000000;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr GetWindowLongPtrW(IntPtr hwnd, int nIndex);
@@ -31,9 +35,9 @@ public partial class ControlCenterWindow : Window
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int nIndex, IntPtr dwNewLong);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     private const string Wifi = "wifi", Bluetooth = "bluetooth", Mic = "mic", Theme = "theme", Awake = "awake", MusicOff = "musicoff";
     private sealed record QuickTile(Button Button, Path Icon, Ellipse Dot);
@@ -57,6 +61,7 @@ public partial class ControlCenterWindow : Window
     private readonly Dictionary<string, string> _displayNames = [];
     private readonly Dictionary<string, int> _pendingDisplays = [];
     private readonly DispatcherTimer _displayWriteTimer;
+    private readonly FlyoutDismissHook _dismissHook;
     private QuickControlsService? _radioService;
     private ExternalMonitorService? _monitors;
     private CancellationTokenSource? _cts;
@@ -66,7 +71,7 @@ public partial class ControlCenterWindow : Window
     private bool _masterMuted;
     private bool _menuOpen;
     private bool _allowClose;
-    private DateTime _lastDeactivatedUtc = DateTime.MinValue;
+    private DateTime _lastDismissUtc = DateTime.MinValue;
     private (int X, int Y)? _anchorPhysical;
 
     /// <summary>Raised when the user clicks the top-right pop-out button to open Controls in the main top dock.</summary>
@@ -80,6 +85,8 @@ public partial class ControlCenterWindow : Window
         BuildQuickTiles();
         _displayWriteTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _displayWriteTimer.Tick += (_, _) => { _displayWriteTimer.Stop(); UiAsync.Fire(FlushDisplaysAsync, "ControlCenter"); };
+        _dismissHook = new FlyoutDismissHook(Dispatcher);
+        _dismissHook.OutsideClicked += OnOutsideClicked;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -88,7 +95,7 @@ public partial class ControlCenterWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
         long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW));
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -107,10 +114,11 @@ public partial class ControlCenterWindow : Window
     {
         _allowClose = true;
         StopSession();
+        _dismissHook.Dispose();
         Close();
     }
 
-    /// <summary>Toggles the flyout open or closed, debouncing clicks on the tray icon that just deactivated the window.</summary>
+    /// <summary>Toggles the flyout open or closed, debouncing clicks on the tray icon that just dismissed the flyout.</summary>
     public void Toggle((int X, int Y)? anchorPhysical = null)
     {
         if (IsVisible)
@@ -118,8 +126,8 @@ public partial class ControlCenterWindow : Window
             HideFlyout();
             return;
         }
-        // Clicking the tray icon while the flyout is open triggers Deactivated right before WM_LBUTTONUP arrives.
-        if (anchorPhysical != null && (DateTime.UtcNow - _lastDeactivatedUtc).TotalMilliseconds < 280)
+        // Clicking the tray icon while open triggers WM_LBUTTONDOWN (outside dismiss) right before WM_LBUTTONUP arrives.
+        if (anchorPhysical != null && (DateTime.UtcNow - _lastDismissUtc).TotalMilliseconds < 350)
             return;
 
         ShowFlyout(anchorPhysical);
@@ -133,16 +141,30 @@ public partial class ControlCenterWindow : Window
         Show();
         UpdateLayout();
         PositionWindow();
-        Activate();
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
+        SyncDismissBounds();
+        _dismissHook.Start();
     }
 
     public void HideFlyout()
     {
+        _dismissHook.Stop();
         if (!IsVisible) return;
         StopSession();
         Hide();
+    }
+
+    private void OnOutsideClicked()
+    {
+        if (!IsVisible || _menuOpen) return;
+        _lastDismissUtc = DateTime.UtcNow;
+        HideFlyout();
+    }
+
+    private void SyncDismissBounds()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out var rc))
+            _dismissHook.UpdateBounds(rc.Left, rc.Top, rc.Right, rc.Bottom);
     }
 
     private void StartSession()
@@ -207,26 +229,22 @@ public partial class ControlCenterWindow : Window
         double workRight = wa.Right / dpiX;
         double workBottom = wa.Bottom / dpiY;
 
+        MaxHeight = AppVolumePolicy.ClampFlyoutMaxHeight(workBottom - workTop, preferredMax: 760, margin: 16);
+
         double w = ActualWidth > 0 ? ActualWidth : Width;
-        double h = ActualHeight > 0 ? ActualHeight : 480;
+        double h = Math.Min(MaxHeight, ActualHeight > 0 ? ActualHeight : 480);
         double? ax = _anchorPhysical is { } a ? a.X / dpiX : null;
         double? ay = _anchorPhysical is { } b ? b.Y / dpiY : null;
 
-        var (left, top) = AppVolumePolicy.ComputeFlyoutPosition(workLeft, workTop, workRight, workBottom, w, h, ax, ay, margin: 4);
+        var (left, top) = AppVolumePolicy.ComputeFlyoutPosition(workLeft, workTop, workRight, workBottom, w, h, ax, ay, margin: 8);
         Left = MultiMonitorHelper.RoundToDevicePixel(left, dpiX);
         Top = MultiMonitorHelper.RoundToDevicePixel(top, dpiY);
+        SyncDismissBounds();
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (IsVisible) PositionWindow();
-    }
-
-    private void Window_Deactivated(object? sender, EventArgs e)
-    {
-        if (_menuOpen) return;
-        _lastDeactivatedUtc = DateTime.UtcNow;
-        HideFlyout();
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -303,11 +321,7 @@ public partial class ControlCenterWindow : Window
             choose.Click += (_, _) => { HideFlyout(); App.OpenSettings(SettingsSections.Music); };
             menu.Items.Add(choose);
 
-            menu.Closed += (_, _) =>
-            {
-                _menuOpen = false;
-                if (IsVisible) Activate();
-            };
+            menu.Closed += (_, _) => _menuOpen = false;
             menu.IsOpen = true;
         }
         catch (Exception ex)
