@@ -25,6 +25,9 @@ public partial class ControlCenterWindow : Window
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_TOOLWINDOW = 0x00000080;
     private const long WS_EX_NOACTIVATE = 0x08000000;
+    private const uint WDA_NONE = 0x00000000;
+    private const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
+    private const double BaseWidth = 376;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
@@ -39,8 +42,12 @@ public partial class ControlCenterWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
     private const string Wifi = "wifi", Bluetooth = "bluetooth", Mic = "mic", Theme = "theme", Awake = "awake", MusicOff = "musicoff";
-    private sealed record QuickTile(Button Button, Path Icon, Ellipse Dot);
+    private sealed record QuickTile(Button Button, Path Icon, Ellipse Dot, TextBlock Label);
 
     private static readonly Geometry SunIconGeometry = CreateFrozenGeometry(
         "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 L12,4 M12,20 L12,22 M4.93,4.93 L6.34,6.34 M17.66,17.66 L19.07,19.07 M2,12 L4,12 M20,12 L22,12 M4.93,19.07 L6.34,17.66 M17.66,6.34 L19.07,4.93");
@@ -87,6 +94,9 @@ public partial class ControlCenterWindow : Window
         _displayWriteTimer.Tick += (_, _) => { _displayWriteTimer.Stop(); UiAsync.Fire(FlushDisplaysAsync, "ControlCenter"); };
         _dismissHook = new FlyoutDismissHook(Dispatcher);
         _dismissHook.OutsideClicked += OnOutsideClicked;
+        _dismissHook.EscapePressed += OnEscapePressed;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ApplyInterfaceScale();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -96,6 +106,34 @@ public partial class ControlCenterWindow : Window
         if (hwnd == IntPtr.Zero) return;
         long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+        ApplyScreenCaptureExclusion();
+    }
+
+    private void ApplyScreenCaptureExclusion()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        uint affinity = _viewModel.ExcludeFromScreenCapture ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE;
+        if (!SetWindowDisplayAffinity(hwnd, affinity))
+            AppLog.Warn("ControlCenter", $"SetWindowDisplayAffinity({affinity}) failed: {Marshal.GetLastWin32Error()}");
+    }
+
+    private void ApplyInterfaceScale()
+    {
+        double scale = Math.Clamp(_viewModel.EffectiveInterfaceScalePercent / 100.0, 0.8, 2.0);
+        InterfaceScaleTransform.ScaleX = scale;
+        InterfaceScaleTransform.ScaleY = scale;
+        Width = Math.Round(BaseWidth * scale);
+        MasterVolumeSlider.SmallChange = _viewModel.VolumeScrollStep;
+        if (IsVisible) PositionWindow();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ExcludeFromScreenCapture))
+            Dispatcher.BeginInvoke(ApplyScreenCaptureExclusion);
+        else if (e.PropertyName is nameof(MainViewModel.EffectiveInterfaceScalePercent) or nameof(MainViewModel.VolumeScrollStep))
+            Dispatcher.BeginInvoke(ApplyInterfaceScale);
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -113,6 +151,7 @@ public partial class ControlCenterWindow : Window
     public void CloseForExit()
     {
         _allowClose = true;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         StopSession();
         _dismissHook.Dispose();
         Close();
@@ -157,6 +196,12 @@ public partial class ControlCenterWindow : Window
     {
         if (!IsVisible || _menuOpen) return;
         _lastDismissUtc = DateTime.UtcNow;
+        HideFlyout();
+    }
+
+    private void OnEscapePressed()
+    {
+        if (!IsVisible || _menuOpen) return;
         HideFlyout();
     }
 
@@ -273,56 +318,25 @@ public partial class ControlCenterWindow : Window
         AppVolumeMixer.RefreshRows();
     }
 
-    private void AudioSwitch_RightClick(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        OpenDevicePicker(OutputDeviceButton);
-    }
-
-    private void AudioPicker_Click(object sender, RoutedEventArgs e) => OpenDevicePicker(OutputPickerButton);
+    private void AudioPicker_Requested(object? sender, FrameworkElement anchor) => OpenDevicePicker(anchor);
 
     private void OpenDevicePicker(FrameworkElement anchor)
     {
         _menuOpen = true;
         try
         {
-            var devices = _viewModel.GetAudioDevices();
-            if (devices.Count == 0) { _menuOpen = false; return; }
-
-            var menu = new ContextMenu
-            {
-                PlacementTarget = anchor,
-                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-            };
-            if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
-            var itemStyle = TryFindResource("ModernTrayMenuItemStyle") as Style;
-            var sepStyle = TryFindResource("ModernTraySeparatorStyle") as Style;
-
-            foreach (var device in devices)
-            {
-                var check = new TextBlock { Text = device.IsDefault ? "✓" : "", FontWeight = FontWeights.Bold, FontSize = 12 };
-                check.SetResourceReference(TextBlock.ForegroundProperty, "IslandGreenBrush");
-                var item = new MenuItem { Header = device.Name, Icon = check };
-                if (itemStyle != null) item.Style = itemStyle;
-                string id = device.Id;
-                item.Click += (_, _) =>
+            bool opened = Controls.AudioDevicePickerMenu.Show(
+                anchor,
+                _viewModel,
+                System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                onSelected: () =>
                 {
-                    _viewModel.SelectAudioDevice(id);
                     RefreshMasterVolume();
                     AppVolumeMixer.RefreshRows();
-                };
-                menu.Items.Add(item);
-            }
-            var sep = new Separator();
-            if (sepStyle != null) sep.Style = sepStyle;
-            menu.Items.Add(sep);
-            var choose = new MenuItem { Header = "Choose cycle devices…" };
-            if (itemStyle != null) choose.Style = itemStyle;
-            choose.Click += (_, _) => { HideFlyout(); App.OpenSettings(SettingsSections.Music); };
-            menu.Items.Add(choose);
-
-            menu.Closed += (_, _) => _menuOpen = false;
-            menu.IsOpen = true;
+                },
+                onChooseSettings: HideFlyout,
+                onClosed: () => _menuOpen = false);
+            if (!opened) _menuOpen = false;
         }
         catch (Exception ex)
         {
@@ -387,22 +401,45 @@ public partial class ControlCenterWindow : Window
     {
         bool collapsing = QuickDrawerBody.Visibility == Visibility.Visible;
         QuickDrawerBody.Visibility = collapsing ? Visibility.Collapsed : Visibility.Visible;
-        QuickDrawerChevron.Text = collapsing ? "▸" : "▾";
+        QuickDrawerChevronRotate.Angle = collapsing ? -90 : 0;
     }
 
     private void BuildQuickTiles()
     {
         QuickTilesGrid.Children.Clear();
         _tiles.Clear();
-        AddQuickTile(Wifi, "Wi-Fi", "M12 20h.01 M2 8.8a15 15 0 0 1 20 0 M5 12.9a10 10 0 0 1 14 0 M8.5 16.4a5 5 0 0 1 7 0");
-        AddQuickTile(Bluetooth, "Bluetooth", "M7 7l10 10-5 5V2l5 5L7 17");
-        AddQuickTile(Mic, "Mic mute", "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3");
-        AddQuickTile(Theme, "Dark", "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z");
-        AddQuickTile(Awake, "Awake", "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M12 17v4 M8 21h8");
-        AddQuickTile(MusicOff, "Music off", "M14 15.5V4c2.6.6 4.5 2.3 4.5 5 M8 16.5a3 2.6 0 1 0 6 0a3 2.6 0 1 0 -6 0");
+        AddQuickTile(Wifi, "Wi-Fi", "M12 20h.01 M2 8.8a15 15 0 0 1 20 0 M5 12.9a10 10 0 0 1 14 0 M8.5 16.4a5 5 0 0 1 7 0", "Toggle Wi-Fi");
+        AddQuickTile(Bluetooth, "Bluetooth", "M7 7l10 10-5 5V2l5 5L7 17", "Toggle Bluetooth");
+        AddQuickTile(Mic, "Mic mute", "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3", "Mute or unmute microphone");
+        AddQuickTile(Theme, "Dark", "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z", "Switch Windows Dark / Light mode");
+        AddQuickTile(Awake, "Awake", "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M12 17v4 M8 21h8",
+            $"Keeps the PC and its display on for {SleepTimers.LengthText((int)SleepTimers.DefaultAwake.TotalMinutes)}. Right-click for another length.");
+        AddQuickTile(MusicOff, "Music off", "M14 15.5V4c2.6.6 4.5 2.3 4.5 5 M8 16.5a3 2.6 0 1 0 6 0a3 2.6 0 1 0 -6 0",
+            $"Pauses what is playing in {SleepTimers.LengthText((int)SleepTimers.DefaultMusic.TotalMinutes)}. Right-click for another length.");
+        AttachSleepLengthMenu(Awake, SleepTimers.AwakeChoices, d => { _viewModel.KeepAwake(d); RefreshSleepTiles(); });
+        AttachSleepLengthMenu(MusicOff, SleepTimers.MusicChoices, d => { _viewModel.PauseMusicIn(d); RefreshSleepTiles(); });
     }
 
-    private void AddQuickTile(string key, string label, string iconPathData)
+    private void AttachSleepLengthMenu(string key, IReadOnlyList<int> minutes, Action<TimeSpan> start)
+    {
+        if (!_tiles.TryGetValue(key, out var tile)) return;
+        var menu = new ContextMenu();
+        if (TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
+        var itemStyle = TryFindResource("ModernTrayMenuItemStyle") as Style;
+        foreach (int length in minutes)
+        {
+            var item = new MenuItem { Header = SleepTimers.LengthText(length) };
+            if (itemStyle != null) item.Style = itemStyle;
+            int mins = length;
+            item.Click += (_, _) => start(TimeSpan.FromMinutes(mins));
+            menu.Items.Add(item);
+        }
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) => _menuOpen = false;
+        tile.Button.ContextMenu = menu;
+    }
+
+    private void AddQuickTile(string key, string label, string iconPathData, string tooltip)
     {
         var iconPath = new Path
         {
@@ -455,16 +492,17 @@ public partial class ControlCenterWindow : Window
             Padding = new Thickness(7, 6, 7, 6),
             Margin = new Thickness(2),
             Tag = key,
+            ToolTip = tooltip,
             IsEnabled = false,
         };
         System.Windows.Automation.AutomationProperties.SetName(btn, label);
         btn.Click += QuickTile_Click;
         QuickTilesGrid.Children.Add(btn);
-        _tiles[key] = new QuickTile(btn, iconPath, dot);
+        _tiles[key] = new QuickTile(btn, iconPath, dot, text);
         _tileStates[key] = false;
     }
 
-    private void SetTileState(string key, bool isOn, bool enabled)
+    private void SetTileState(string key, bool isOn, bool enabled, string? labelOverride = null, string? tooltipOverride = null)
     {
         if (!_tiles.TryGetValue(key, out var tile)) return;
         _tileStates[key] = isOn;
@@ -472,6 +510,13 @@ public partial class ControlCenterWindow : Window
         tile.Icon.SetResourceReference(Shape.StrokeProperty, isOn ? "IslandGreenBrush" : "IslandSecondaryInkBrush");
         tile.Dot.SetResourceReference(Shape.FillProperty, isOn ? "IslandGreenBrush" : "IslandMutedInkBrush");
         tile.Button.SetResourceReference(Button.BorderBrushProperty, isOn ? "IslandSelectionBorderBrush" : "IslandSubCardBorderBrush");
+        if (labelOverride != null)
+        {
+            tile.Label.Text = labelOverride;
+            System.Windows.Automation.AutomationProperties.SetName(tile.Button, labelOverride);
+        }
+        if (tooltipOverride != null)
+            tile.Button.ToolTip = tooltipOverride;
     }
 
     private void OnRadioStateChanged() => Dispatcher.BeginInvoke(() =>
@@ -508,11 +553,17 @@ public partial class ControlCenterWindow : Window
         {
             var (mic, light) = await Task.Run(() => (SystemTogglesService.GetMicMuted(), SystemTogglesService.GetLightTheme()), cts.Token);
             if (_cts != cts) return;
-            if (!_busyTiles.Contains(Theme)) SetTileState(Theme, isOn: !light, enabled: true);
+            if (!_busyTiles.Contains(Theme))
+                SetTileState(Theme, isOn: !light, enabled: true,
+                    labelOverride: light ? "Light" : "Dark",
+                    tooltipOverride: light ? "Windows theme: Light (click for Dark)" : "Windows theme: Dark (click for Light)");
             if (!_busyTiles.Contains(Mic))
             {
-                if (mic is { } muted) SetTileState(Mic, isOn: muted, enabled: true);
-                else SetTileState(Mic, isOn: false, enabled: false);
+                if (mic is { } muted)
+                    SetTileState(Mic, isOn: muted, enabled: true,
+                        tooltipOverride: muted ? "Microphone is muted (click to unmute)" : "Microphone is live (click to mute)");
+                else
+                    SetTileState(Mic, isOn: false, enabled: false, tooltipOverride: "No microphone found");
             }
         }
         catch (OperationCanceledException) { }
@@ -521,8 +572,31 @@ public partial class ControlCenterWindow : Window
 
     private void RefreshSleepTiles()
     {
-        SetTileState(Awake, _viewModel.AwakeLeft > TimeSpan.Zero, enabled: true);
-        SetTileState(MusicOff, _viewModel.MusicLeft > TimeSpan.Zero, enabled: true);
+        if (_viewModel.AwakeLeft is { } awake && awake > TimeSpan.Zero)
+        {
+            SetTileState(Awake, true, enabled: true,
+                labelOverride: $"Awake · {SleepTimers.LeftText(awake)}",
+                tooltipOverride: $"Keeping PC awake ({SleepTimers.LeftText(awake)}). Click to cancel or right-click to change length.");
+        }
+        else
+        {
+            SetTileState(Awake, false, enabled: true,
+                labelOverride: "Awake",
+                tooltipOverride: $"Keeps the PC and its display on for {SleepTimers.LengthText((int)SleepTimers.DefaultAwake.TotalMinutes)}. Right-click for another length.");
+        }
+
+        if (_viewModel.MusicLeft is { } music && music > TimeSpan.Zero)
+        {
+            SetTileState(MusicOff, true, enabled: true,
+                labelOverride: $"Off · {SleepTimers.LeftText(music)}",
+                tooltipOverride: $"Pausing music ({SleepTimers.LeftText(music)}). Click to cancel or right-click to change length.");
+        }
+        else
+        {
+            SetTileState(MusicOff, false, enabled: true,
+                labelOverride: "Music off",
+                tooltipOverride: $"Pauses what is playing in {SleepTimers.LengthText((int)SleepTimers.DefaultMusic.TotalMinutes)}. Right-click for another length.");
+        }
     }
 
     private void QuickTile_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
@@ -565,6 +639,11 @@ public partial class ControlCenterWindow : Window
         var cts = _cts;
         if (monitors == null || cts == null) return;
         int version = ++_displayVersion;
+        if (_displaySliders.Count == 0)
+        {
+            DisplaysLoadingText.Visibility = Visibility.Visible;
+            UpdateDisplaysCardVisibility();
+        }
         try
         {
             var list = await Task.Run(() =>
@@ -576,11 +655,16 @@ public partial class ControlCenterWindow : Window
                 return found;
             }, cts.Token);
             if (version != _displayVersion || _monitors != monitors) return;
+            DisplaysLoadingText.Visibility = Visibility.Collapsed;
             ShowDisplays(list);
             BuildPresets();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
+        catch (Exception ex)
+        {
+            DisplaysLoadingText.Visibility = Visibility.Collapsed;
+            AppLog.Warn("ControlCenter", ex);
+        }
     }
 
     private void ShowDisplays(IReadOnlyList<DisplayControlInfo> displays)
@@ -760,7 +844,7 @@ public partial class ControlCenterWindow : Window
 
     private void UpdateDisplaysCardVisibility()
     {
-        bool anyContent = _displaySliders.Count > 0 || PresetsPanel.Children.Count > 0;
+        bool anyContent = _displaySliders.Count > 0 || PresetsPanel.Children.Count > 0 || DisplaysLoadingText.Visibility == Visibility.Visible;
         DisplaysCard.Visibility = anyContent ? Visibility.Visible : Visibility.Collapsed;
     }
 

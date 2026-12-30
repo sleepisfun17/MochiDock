@@ -9,6 +9,10 @@
         SnapsToDevicePixels="True" UseLayoutRounding="True"
         PreviewKeyDown="Window_PreviewKeyDown"
         SizeChanged="Window_SizeChanged">
+    <Grid x:Name="ScaleRoot">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="InterfaceScaleTransform" ScaleX="1" ScaleY="1"/>
+        </Grid.LayoutTransform>
     <Grid x:Name="Root" Margin="12,10,12,14">
         <!-- Shadow on its own layer so text stays sharp -->
         <Border Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="14" IsHitTestVisible="False">
@@ -23,49 +27,16 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <Button x:Name="OutputDeviceButton" Grid.Column="0"
-                        Style="{StaticResource IslandSecondaryButtonStyle}"
-                        Padding="8,5" Margin="0"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        Click="AudioSwitch_Click"
-                        MouseRightButtonUp="AudioSwitch_RightClick"
-                        AutomationProperties.Name="{Binding CurrentAudioDeviceName, StringFormat='Audio output: {0}'}">
-                    <Button.ToolTip>
-                        <TextBlock Text="{Binding CurrentAudioDeviceName, StringFormat='{}{0}&#x0a;Click to rotate output device. Right-click or use the arrow to choose from all outputs.'}" />
-                    </Button.ToolTip>
-                    <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Path Grid.Column="0" Width="13" Height="11" Stretch="Uniform"
-                              Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="1.7"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              VerticalAlignment="Center"
-                              Data="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7"/>
-                        <TextBlock Grid.Column="1" Margin="7,0,5,0" Text="{Binding CurrentAudioDeviceName, FallbackValue='Audio output'}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="↻" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Button>
+                <controls:AudioOutputButton x:Name="OutputDeviceButton" Grid.Column="0"
+                                            ButtonPadding="8,5"
+                                            LabelFontSize="{StaticResource IslandBodyFontSize}"
+                                            PickerWidth="28" PickerHeight="28"
+                                            SwitchClicked="AudioSwitch_Click"
+                                            PickerRequested="AudioPicker_Requested"/>
 
-                <Button x:Name="OutputPickerButton" Grid.Column="1"
-                        Style="{StaticResource IslandIconButton}"
-                        Width="28" Height="28" Margin="5,0,0,0"
-                        Click="AudioPicker_Click"
-                        ToolTip="Choose audio output"
-                        AutomationProperties.Name="Choose audio output">
-                    <Path Width="9" Height="6" Stretch="Uniform"
-                          Stroke="{DynamicResource IslandSecondaryInkBrush}" StrokeThickness="1.8"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M1,1 L5,5 L9,1"/>
-                </Button>
-
-                <Button x:Name="OpenInDockButton" Grid.Column="2"
+                <Button x:Name="OpenInDockButton" Grid.Column="1"
                         Style="{StaticResource IslandIconButton}"
                         Width="28" Height="28" Margin="5,0,0,0"
                         Click="OpenInDock_Click"
@@ -93,7 +64,7 @@
                             <TextBlock x:Name="MasterVolumeValue" DockPanel.Dock="Right" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}" Typography.NumeralAlignment="Tabular"/>
                             <TextBlock Text="Master volume" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}"/>
                         </DockPanel>
-                        <Slider x:Name="MasterVolumeSlider" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
+                        <Slider x:Name="MasterVolumeSlider" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10"
                                 IsMoveToPointEnabled="True"
                                 ValueChanged="MasterVolume_Changed"
                                 PreviewMouseWheel="MasterVolume_PreviewMouseWheel"
@@ -119,13 +90,21 @@
                             Click="QuickDrawerToggle_Click"
                             AutomationProperties.Name="Toggle quick controls and displays">
                         <DockPanel>
-                            <TextBlock x:Name="QuickDrawerChevron" DockPanel.Dock="Right" Text="▾" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                            <Path x:Name="QuickDrawerChevronPath" DockPanel.Dock="Right" Width="9" Height="6" Stretch="Uniform"
+                                  Stroke="{DynamicResource IslandMutedInkBrush}" StrokeThickness="1.7"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
+                                  Data="M1,1 L5,5 L9,1">
+                                <Path.RenderTransform>
+                                    <RotateTransform x:Name="QuickDrawerChevronRotate" Angle="0"/>
+                                </Path.RenderTransform>
+                            </Path>
                             <TextBlock Text="Quick controls &amp; displays" Style="{StaticResource CardCaptionText}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
                         </DockPanel>
                     </Button>
 
                     <StackPanel x:Name="QuickDrawerBody">
-                        <UniformGrid x:Name="QuickTilesGrid" Columns="3"/>
+                        <UniformGrid x:Name="QuickTilesGrid" Columns="3" Margin="-2,0,-2,0"/>
                         <controls:SceneChips x:Name="Scenes" Margin="0,6,0,0"/>
 
                         <!-- Displays sub-card: presets + live brightness sliders -->
@@ -135,6 +114,7 @@
                                     <TextBlock DockPanel.Dock="Left" Text="Displays" Style="{StaticResource CardCaptionText}" FontWeight="{DynamicResource IslandPrimaryReadingWeight}" Foreground="{DynamicResource IslandInkBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <WrapPanel x:Name="PresetsPanel" HorizontalAlignment="Right"/>
                                 </DockPanel>
+                                <TextBlock x:Name="DisplaysLoadingText" Text="Scanning displays…" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,2" Visibility="Collapsed"/>
                                 <ScrollViewer Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Focusable="False">
                                     <StackPanel x:Name="DisplaysPanel"/>
                                 </ScrollViewer>
@@ -144,5 +124,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+    </Grid>
     </Grid>
 </Window>

@@ -1,4 +1,4 @@
-param([string]$Configuration = "Release")
+﻿param([string]$Configuration = "Release")
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationFramework
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -160,7 +160,7 @@ function Read-Glyphs($drawing,$card){
   $glyphEvidence.Add([pscustomobject]@{Card=$card;Theme=$script:fixtureTheme;Scale=$script:fixtureScale;Font=$uri;Family=($run.GlyphTypeface.FamilyNames.Values -join ", ");Latin=$latin})
  }elseif($drawing -is [Windows.Media.DrawingGroup]){foreach($child in $drawing.Children){Read-Glyphs $child $card}}
 }
-$events='PreviewMouseDown|PreviewMouseUp|LostKeyboardFocus|LostFocus|Click|Checked|Unchecked|SelectionChanged|TextChanged|ValueChanged|PreviewMouseWheel|MouseLeftButtonDown|MouseRightButtonUp|MouseRightButtonDown|MouseLeftButtonUp|MouseDown|MouseUp|MouseMove|MouseEnter|MouseLeave|PreviewMouseLeftButtonDown|PreviewMouseLeftButtonUp|PreviewMouseMove|PreviewKeyDown|KeyDown|LostMouseCapture|DragStarted|DragCompleted|DragDelta|Loaded|Unloaded|SizeChanged|DataContextChanged|IsVisibleChanged|Drop|DragOver|CycleCompleted|GotKeyboardFocus|GotFocus|PasswordChanged|PreviewTextInput|KeyUp|PreviewKeyUp|DragLeave|DragEnter|Expanded|Collapsed'
+$events='PreviewMouseDown|PreviewMouseUp|LostKeyboardFocus|LostFocus|Click|Checked|Unchecked|SelectionChanged|TextChanged|ValueChanged|PreviewMouseWheel|MouseLeftButtonDown|MouseRightButtonUp|MouseRightButtonDown|MouseLeftButtonUp|MouseDown|MouseUp|MouseMove|MouseEnter|MouseLeave|PreviewMouseLeftButtonDown|PreviewMouseLeftButtonUp|PreviewMouseMove|PreviewKeyDown|KeyDown|LostMouseCapture|DragStarted|DragCompleted|DragDelta|Loaded|Unloaded|SizeChanged|DataContextChanged|IsVisibleChanged|Drop|DragOver|CycleCompleted|SwitchClicked|PickerRequested|GotKeyboardFocus|GotFocus|PasswordChanged|PreviewTextInput|KeyUp|PreviewKeyUp|DragLeave|DragEnter|Expanded|Collapsed'
 # The navigation icons (the Apps card uses the bell); x:Shared only works in compiled dictionaries.
 $application.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse(((Get-Content (Join-Path $repo 'MochiDock/Views/NavigationIconResources.xaml') -Raw) -replace ' x:Shared="False"','')))
 # App.xaml also merges the Settings styles (SettingsExpander and friends), used by the Settings card.
@@ -383,8 +383,10 @@ foreach($file in Get-ChildItem (Join-Path $repo "MochiDock/Views/Cards") -Filter
 
 # Menu templates are rendered as inert menu rows; never open a live tray menu or invoke actions.
 foreach($key in @("ModernTrayMenuItemStyle","ModernTraySeparatorStyle")){
- $node=$window.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$key+'"]')
- $application.Resources[$key]=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)
+ if(-not $application.Resources.Contains($key)){
+  $node=$window.SelectSingleNode('//*[local-name()="Style" and @*[local-name()="Key"]="'+$key+'"]')
+  $application.Resources[$key]=[Windows.Markup.XamlReader]::Parse($node.OuterXml,$context)
+ }
 }
 # Retain a real menu parent/child and tooltip across palette changes. Render the
 # submenu child as an inert row so glyph resolution is checked without a popup.

@@ -145,28 +145,12 @@
                     </Button>
 
                     <!-- Audio Output Switcher Chip -->
-                    <Button Grid.Column="3"
-                            Style="{StaticResource IslandSubCardActionButton}"
-                            Padding="7,4"
-                            Margin="0"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            Click="AudioSwitch_Click" 
-                            MouseRightButtonUp="AudioSwitch_RightClick"
-                            AutomationProperties.Name="{Binding CurrentAudioDeviceName, StringFormat='Audio output: {0}'}">
-                        <!-- The tooltip gives the full device name, which the chip trims beside a wide video tile. -->
-                        <Button.ToolTip>
-                            <TextBlock Text="{Binding CurrentAudioDeviceName, StringFormat='{}{0}&#x0a;Click to switch to the next audio output. Right-click to choose one from the list.'}" />
-                        </Button.ToolTip>
-                        <Grid VerticalAlignment="Center">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Image Grid.Column="0" Width="12" Height="12" Source="pack://application:,,,/Assets/Icons/headphone.png" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock Grid.Column="1" Margin="5,0,0,0" Text="{Binding CurrentAudioDeviceName}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                        </Grid>
-                    </Button>
+                    <controls:AudioOutputButton Grid.Column="3"
+                                                ShowPickerButton="False"
+                                                ButtonPadding="7,4"
+                                                LabelFontSize="{StaticResource IslandCaptionFontSize}"
+                                                SwitchClicked="AudioSwitch_Click"
+                                                PickerRequested="AudioPicker_Requested" />
 
                     <!-- Per-App Volume Mixer Toggle -->
                     <Button Grid.Column="4"
@@ -291,7 +275,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="APP VOLUME" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource ActionButton}" Content="↻" Padding="7,2" Click="MixerRefresh_Click" ToolTip="Refresh audio sessions" Margin="0,0,6,0" />
+                    <Button Style="{StaticResource ActionButton}" Content="↻" Padding="7,2" Click="MixerRefresh_Click" ToolTip="Refresh audio sessions" AutomationProperties.Name="Refresh audio sessions" Margin="0,0,6,0" />
                     <Button Style="{StaticResource ActionButton}" Content="Lyrics" Padding="8,2" Click="MixerToggle_Click" ToolTip="Back to lyrics" Margin="0" />
                 </StackPanel>
             </Grid>

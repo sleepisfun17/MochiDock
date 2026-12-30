@@ -56,14 +56,19 @@ public partial class MediaCardView : UserControl
         if (open) AppVolumeMixer.RefreshRows();
     }
 
-    private void MixerRefresh_Click(object sender, RoutedEventArgs e) => AppVolumeMixer.RefreshRows();
+    private void MixerRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button button)
+            MochiDock.Services.UiAsync.Fire(() => MochiDock.Controls.RefreshFeedback.RunAsync(button, () => { AppVolumeMixer.RefreshRows(); return Task.CompletedTask; }), "MediaCard");
+        else
+            AppVolumeMixer.RefreshRows();
+    }
 
     // Right-click lists every active output (the current one ticked) so one can be chosen directly instead of cycling.
-    private void AudioSwitch_RightClick(object sender, MouseButtonEventArgs e)
+    private void AudioPicker_Requested(object? sender, FrameworkElement anchor)
     {
-        if (ViewModel == null || sender is not System.Windows.Controls.Button button) return;
-        e.Handled = true;
-        MochiDock.Controls.AudioDevicePickerMenu.Show(button, ViewModel, System.Windows.Controls.Primitives.PlacementMode.Top,
+        if (ViewModel == null) return;
+        MochiDock.Controls.AudioDevicePickerMenu.Show(anchor, ViewModel, System.Windows.Controls.Primitives.PlacementMode.Top,
             () => { if (MixerPanel.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
     }
 

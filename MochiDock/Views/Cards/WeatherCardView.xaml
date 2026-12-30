@@ -155,7 +155,7 @@
             <ItemsControl ItemsSource="{Binding WeatherInfo.DailyList}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" />
+                        <UniformGrid Columns="3" Margin="-3,0" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

@@ -6,13 +6,20 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         SizeToContent="Height" Width="452" ShowInTaskbar="True" UseLayoutRounding="True"
         TextOptions.TextRenderingMode="Grayscale" TextOptions.TextFormattingMode="Ideal">
-    <Border x:Name="Card" Margin="16" CornerRadius="18" BorderThickness="1" Padding="20,18,20,16"
-            Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}"
-            MouseLeftButtonDown="Card_MouseLeftButtonDown">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.45" Color="Black"/>
-        </Border.Effect>
-        <!-- The list has the star row: with a MaxHeight on the window it shrinks and scrolls, and the buttons stay in view. -->
+    <Grid x:Name="DialogScaleRoot">
+        <!-- Shadow on its own text-free layer so dialog typography stays sharp -->
+        <Grid Margin="16">
+            <Border CornerRadius="18" BorderThickness="1"
+                    Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.45" Color="Black"/>
+                </Border.Effect>
+            </Border>
+            <Border x:Name="Card" CornerRadius="18" BorderThickness="1" Padding="20,18,20,16"
+                    Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}"
+                    MouseLeftButtonDown="Card_MouseLeftButtonDown">
+                <!-- The list has the star row: with a MaxHeight on the window it shrinks and scrolls, and the buttons stay in view. -->
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -78,5 +85,7 @@
                 <Button x:Name="ConfirmButton" Style="{StaticResource IslandPrimaryButtonStyle}" MinWidth="88" Padding="14,7" Margin="8,0,0,0" Click="Confirm_Click"/>
             </StackPanel>
         </Grid>
-    </Border>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>

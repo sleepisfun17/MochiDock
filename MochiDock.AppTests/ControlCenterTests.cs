@@ -18,11 +18,21 @@ public sealed class ControlCenterTests(WpfFixture wpf)
         view.UpdateLayout();
 
         Assert.True(view.DesiredSize.Height <= 335, $"The card wants {view.DesiredSize.Height} DIPs.");
-        Assert.NotNull(view.FindName("AudioOutputButton"));
-        Assert.NotNull(view.FindName("AudioOutputPickerButton"));
+        var audioButton = Assert.IsType<AudioOutputButton>(view.FindName("AudioOutputButton"));
+        Assert.True(audioButton.ShowPickerButton);
+        Assert.NotNull(audioButton.FindName("PickerButton"));
         Assert.NotNull(view.FindName("DisplaysTabButton"));
         Assert.NotNull(view.FindName("AppVolumeTabButton"));
         Assert.NotNull(view.FindName("AppVolumeMixer"));
+    });
+
+    [Fact]
+    public void ModernMenuStylesAreAvailableInApplicationResources() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        Assert.NotNull(Application.Current.TryFindResource("ModernTrayMenuStyle"));
+        Assert.NotNull(Application.Current.TryFindResource("ModernTrayMenuItemStyle"));
+        Assert.NotNull(Application.Current.TryFindResource("ModernTraySeparatorStyle"));
     });
 
     [Fact]
@@ -36,5 +46,24 @@ public sealed class ControlCenterTests(WpfFixture wpf)
 
         Assert.NotNull(mixer.FindName("RowsList"));
         Assert.NotNull(mixer.FindName("EmptyText"));
+    });
+
+    [Fact]
+    public void RestingCapsuleClockStaysNonEmptyWhileExpanded() => wpf.Run(() =>
+    {
+        var model = (ViewModels.MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ViewModels.MainViewModel));
+        static void Set(ViewModels.MainViewModel m, string field, object value) =>
+            typeof(ViewModels.MainViewModel).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(m, value);
+
+        Set(model, "_settings", new Models.AppSettings());
+        Set(model, "_notificationQueue", new List<ViewModels.IslandCardType>());
+        Set(model, "_currentMedia", new Models.MediaInfo());
+        Set(model, "_hardwareStats", new Services.HardwareStats());
+        Set(model, "_prayerCountdown", new Core.PrayerCountdownState());
+        Set(model, "_isExpanded", true);
+
+        Assert.False(string.IsNullOrEmpty(model.CurrentTimeText));
+        Assert.Equal(model.CurrentTimeText, model.CompactCapsuleText);
+        Assert.True(model.IsRestingClockPill);
     });
 }

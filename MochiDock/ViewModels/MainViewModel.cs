@@ -512,6 +512,11 @@ public partial class MainViewModel : INotifyPropertyChanged
                 _isExpanded = value;
                 if(!value)IsAutoCollapseDeferred=false;
                 OnPropertyChanged();
+                if (!value)
+                {
+                    OnPropertyChanged(nameof(CompactCapsuleText));
+                    OnPropertyChanged(nameof(IsRestingClockPill));
+                }
                 SyncMediaTimeline();
                 UpdateActivityFace();
                 RefreshHistoryCharts(force: true);

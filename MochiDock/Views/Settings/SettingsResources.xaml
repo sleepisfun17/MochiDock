@@ -8,7 +8,7 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="SettingsSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource CardHeadingText}">
-        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontSize" Value="{StaticResource IslandSectionTitleFontSize}"/>
     </Style>
 
     <!-- SettingsGroupHeader (the heading above a group of rows) is defined once, in App.xaml. -->

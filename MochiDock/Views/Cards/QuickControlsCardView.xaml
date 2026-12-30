@@ -28,49 +28,13 @@
             <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="9,7">
                 <StackPanel>
                     <!-- Audio output switcher row: click chip to rotate through cycle devices, click chevron or right-click to pick any device -->
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Button x:Name="AudioOutputButton" Grid.Column="0"
-                                Style="{StaticResource IslandSecondaryButtonStyle}"
-                                Padding="8,4" Margin="0"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch"
-                                Click="AudioSwitch_Click"
-                                MouseRightButtonUp="AudioSwitch_RightClick"
-                                AutomationProperties.Name="{Binding CurrentAudioDeviceName, StringFormat='Audio output: {0}'}">
-                            <Button.ToolTip>
-                                <TextBlock Text="{Binding CurrentAudioDeviceName, StringFormat='{}{0}&#x0a;Click to rotate to the next audio output. Right-click to choose from all outputs.'}" />
-                            </Button.ToolTip>
-                            <Grid VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Width="13" Height="11" Stretch="Uniform"
-                                      Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="1.7"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      VerticalAlignment="Center"
-                                      Data="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7"/>
-                                <TextBlock Grid.Column="1" Margin="7,0,4,0" Text="{Binding CurrentAudioDeviceName, FallbackValue='Audio output'}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Text="↻" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Button>
-                        <Button x:Name="AudioOutputPickerButton" Grid.Column="1"
-                                Style="{StaticResource IslandIconButton}"
-                                Width="26" Height="24" Margin="5,0,0,0"
-                                Click="AudioPicker_Click"
-                                ToolTip="Choose audio output"
-                                AutomationProperties.Name="Choose audio output">
-                            <Path Width="9" Height="6" Stretch="Uniform"
-                                  Stroke="{DynamicResource IslandSecondaryInkBrush}" StrokeThickness="1.8"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                  Data="M1,1 L5,5 L9,1"/>
-                        </Button>
-                    </Grid>
+                    <controls:AudioOutputButton x:Name="AudioOutputButton"
+                                                Margin="0,0,0,6"
+                                                ButtonPadding="8,4"
+                                                LabelFontSize="{StaticResource IslandCaptionFontSize}"
+                                                PickerWidth="26" PickerHeight="24"
+                                                SwitchClicked="AudioSwitch_Click"
+                                                PickerRequested="AudioPicker_Requested"/>
 
                     <!-- Master volume row -->
                     <Grid>
@@ -82,7 +46,7 @@
                         <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
                             <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
                         </Button>
-                        <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
+                        <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10"
                                 Margin="8,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="Output volume"
                                 ValueChanged="Volume_Changed" PreviewMouseWheel="VolumeSlider_PreviewMouseWheel"/>
                         <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>

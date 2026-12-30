@@ -11,14 +11,16 @@ namespace MochiDock.Controls;
 /// </summary>
 public static class AudioDevicePickerMenu
 {
-    public static void Show(
+    public static bool Show(
         FrameworkElement anchor,
         MainViewModel viewModel,
         PlacementMode placement = PlacementMode.Top,
-        Action? onSelected = null)
+        Action? onSelected = null,
+        Action? onChooseSettings = null,
+        Action? onClosed = null)
     {
         var devices = viewModel.GetAudioDevices();
-        if (devices.Count == 0) return;
+        if (devices.Count == 0) return false;
 
         var menu = new ContextMenu
         {
@@ -61,9 +63,17 @@ public static class AudioDevicePickerMenu
 
         var chooseItem = new MenuItem { Header = "Choose cycle devices…" };
         if (itemStyle != null) chooseItem.Style = itemStyle;
-        chooseItem.Click += (_, _) => App.OpenSettings(SettingsSections.Music);
+        chooseItem.Click += (_, _) =>
+        {
+            onChooseSettings?.Invoke();
+            App.OpenSettings(SettingsSections.Music);
+        };
         menu.Items.Add(chooseItem);
 
+        if (onClosed != null)
+            menu.Closed += (_, _) => onClosed();
+
         menu.IsOpen = true;
+        return true;
     }
 }

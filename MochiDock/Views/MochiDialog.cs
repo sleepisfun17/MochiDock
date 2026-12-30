@@ -74,7 +74,13 @@ public static class MochiDialog
     {
         try
         {
-            var window = new MochiDialogWindow(spec);
+            double scale = 1.0;
+            if (owner?.DataContext is ViewModels.MainViewModel ownerVm)
+                scale = ownerVm.EffectiveInterfaceScalePercent / 100.0;
+            else if (System.Windows.Application.Current?.MainWindow?.DataContext is ViewModels.MainViewModel mainVm)
+                scale = mainVm.EffectiveInterfaceScalePercent / 100.0;
+
+            var window = new MochiDialogWindow(spec, scale);
             // Centred on a normal window such as Settings; just under the open dock when the dock asks; otherwise mid-screen.
             if (owner is { IsVisible: true, Topmost: false })
             {

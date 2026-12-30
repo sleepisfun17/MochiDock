@@ -158,8 +158,9 @@ public partial class MainViewModel
                 return CurrentTimeText;   // the prayer badge sits beside the clock, like the weather
             }
 
-            // Resting state: the digital clock next to Mochi
-            if (!_isExpanded && !_wasGaming && !_isStatsPinnedToCapsule)
+            // Resting state: the digital clock next to Mochi. Never blanked while expanded: the compact container is
+            // already collapsed then, and returning "" left the capsule clock empty after collapsing until the next minute tick.
+            if (!_wasGaming && !_isStatsPinnedToCapsule)
             {
                 return CurrentTimeText;
             }

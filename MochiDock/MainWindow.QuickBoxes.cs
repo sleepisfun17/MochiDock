@@ -20,7 +20,8 @@ public partial class MainWindow
 
     private QuickBoxWindow NewQuickBox(string title, string? placeholder)
     {
-        var box = _quickBox = new QuickBoxWindow(title, placeholder, _viewModel.CapsuleTheme, _viewModel.Settings.ExcludeFromScreenCapture);
+        double scale = _viewModel.EffectiveInterfaceScalePercent / 100.0;
+        var box = _quickBox = new QuickBoxWindow(title, placeholder, _viewModel.CapsuleTheme, _viewModel.Settings.ExcludeFromScreenCapture, scale);
         box.Closed += (_, _) => { if (_quickBox == box) _quickBox = null; };
         return box;
     }

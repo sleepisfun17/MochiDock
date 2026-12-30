@@ -197,9 +197,9 @@
                             </StackPanel>
                             <TextBlock Grid.Row="2" Text="Size" Style="{StaticResource QuickRowLabel}"/>
                             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Height="28" Padding="0" Click="ScaleDown_Click" AutomationProperties.Name="Smaller interface" />
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="&#x2212;" Width="28" Height="28" Padding="0" Click="ScaleDown_Click" ToolTip="Smaller interface" AutomationProperties.Name="Smaller interface" />
                                 <TextBlock x:Name="QuickScaleText" Style="{StaticResource CardBodyText}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="+" Width="28" Height="28" Padding="0" Margin="8,0,0,0" Click="ScaleUp_Click" AutomationProperties.Name="Bigger interface" />
+                                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Content="+" Width="28" Height="28" Padding="0" Margin="8,0,0,0" Click="ScaleUp_Click" ToolTip="Bigger interface" AutomationProperties.Name="Bigger interface" />
                             </StackPanel>
                             <TextBlock Grid.Row="3" Text="Extras" Style="{StaticResource QuickRowLabel}"/>
                             <WrapPanel Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">

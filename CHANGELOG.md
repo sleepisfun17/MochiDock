@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.3] - 2026-12-31
+
+### Fixed
+
+- **Resting clock no longer goes blank in the capsule after collapsing the dock while an AI agent is working.** `CompactCapsuleText` keeps the clock value while expanded instead of clearing it to empty and leaving a blank gap between the agent logo and status word until the next minute tick.
+- **Control Center audio output picker now uses MochiDock's rounded themed menu** instead of falling back to an unstyled Win32 menu, by sharing the menu styles app-wide in `App.xaml`.
+- **Control Center flyout polish and privacy:** pressing `Esc` dismisses the non-activating flyout, `Exclude from screen capture` now hides the flyout from screen shares/recordings, quick tiles show tooltips, live `Dark` / `Light` state, remaining countdowns and right-click duration pickers for `Awake` / `Music off`, and the Displays section shows a subtle scanning state while DDC/CI loads.
+- **Crisp dialog text & consistent interface scaling:** moved `MochiDialogWindow`'s drop shadow onto a text-free sibling layer, applied the Interface Size zoom (`80%–200%`) to Control Center, Command Box, and confirmation dialogs, and removed duplicate scaling on the header `"⋯"` More tabs menu.
+- **Unified audio switcher & UI hygiene:** shared one `AudioOutputButton` across Media, Controls, and Control Center; replaced the last Segoe MDL2 font glyphs and text arrows in Battery, Hardware, and Settings with vector paths; flush-aligned Weather and Control Center tile rows; aligned master volume keyboard step (`SmallChange`), `FontSize` tokens, `RefreshFeedback` on mixer/prayer refresh, OLED dim reduced-motion handling, and `UiAsync.Fire` error safety.
+
 ## [0.40.2] - 2026-12-30
 
 ### Fixed

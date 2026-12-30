@@ -28,10 +28,11 @@ public partial class MochiDialogWindow : Window
 {
     // Release notes with more changes than this get the wider window.
     private const int WideAboveChanges = 4;
+    private const double BaseWidth = 452;
     private const double WideWidth = 580;
     private readonly DialogSpec _spec;
 
-    public MochiDialogWindow(DialogSpec spec)
+    public MochiDialogWindow(DialogSpec spec, double interfaceScale = 1.0)
     {
         InitializeComponent();
         _spec = spec;
@@ -45,6 +46,7 @@ public partial class MochiDialogWindow : Window
             ListItems.ItemsSource = spec.List;
             ListPanel.Visibility = Visibility.Visible;
         }
+        double targetWidth = BaseWidth;
         if (spec.Releases is { Count: > 0 } releases)
         {
             ListTitle.Text = spec.ListTitle;
@@ -53,7 +55,17 @@ public partial class MochiDialogWindow : Window
             // No fixed height: the list takes what the text needs, and scrolls only when the window reaches MaxHeight.
             ListScroller.MaxHeight = double.PositiveInfinity;
             MaxHeight = SystemParameters.WorkArea.Height;
-            if (releases.Sum(r => r.Changes.Count) > WideAboveChanges) Width = WideWidth;
+            if (releases.Sum(r => r.Changes.Count) > WideAboveChanges) targetWidth = WideWidth;
+        }
+        double scale = Math.Clamp(interfaceScale, 0.8, 2.0);
+        if (Math.Abs(scale - 1.0) > 0.001)
+        {
+            DialogScaleRoot.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
+            Width = Math.Min(Math.Round(targetWidth * scale), SystemParameters.WorkArea.Width);
+        }
+        else
+        {
+            Width = targetWidth;
         }
         if (spec.Note.Length > 0) { NoteText.Text = spec.Note; NoteText.Visibility = Visibility.Visible; }
 

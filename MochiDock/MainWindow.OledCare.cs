@@ -90,7 +90,7 @@ public partial class MainWindow
         if (_oledDimmed == dimmed && animate) return;
         _oledDimmed = dimmed;
         double target = dimmed ? OledCarePolicy.DimOpacity : 1.0;
-        if (!animate)
+        if (!animate || !SystemParameters.ClientAreaAnimation)
         {
             CompactContainer.BeginAnimation(OpacityProperty, null);
             CompactContainer.Opacity = target;

@@ -133,7 +133,7 @@ public partial class QuickControlsCardView : UserControl
             _model.Scenes.Applied += OnSceneApplied;
             _model.RefreshAudioDeviceName();
         }
-        VolumeSlider.IsEnabled = MuteButton.IsEnabled = AudioOutputButton.IsEnabled = AudioOutputPickerButton.IsEnabled = _audio != null;
+        VolumeSlider.IsEnabled = MuteButton.IsEnabled = AudioOutputButton.IsEnabled = _audio != null;
         // Here, not in the constructor, for the dock's menu styles.
         SetLengths(Awake, SleepTimers.AwakeChoices, length => _model?.KeepAwake(length));
         SetLengths(MusicOff, SleepTimers.MusicChoices, length => _model?.PauseMusicIn(length));
@@ -329,13 +329,13 @@ public partial class QuickControlsCardView : UserControl
         VolumeValue.Text = _muted ? "Muted" : QuickControlsPolicy.BrightnessText(value);
     }
 
-    private async void Mute_Click(object sender, RoutedEventArgs e)
+    private void Mute_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         var audio = _audio;
         if (audio == null) return;
         bool muted = await Task.Run(audio.ToggleMute);
         if (_audio == audio) ShowVolume((float)VolumeSlider.Value, muted);
-    }
+    }, "QuickControls");
 
     private void VolumeSlider_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
@@ -358,17 +358,9 @@ public partial class QuickControlsCardView : UserControl
         if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows();
     }
 
-    private void AudioSwitch_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void AudioPicker_Requested(object? sender, FrameworkElement anchor)
     {
-        if (Vm is not { } vm || sender is not FrameworkElement anchor) return;
-        e.Handled = true;
-        Controls.AudioDevicePickerMenu.Show(anchor, vm, System.Windows.Controls.Primitives.PlacementMode.Top,
-            () => { if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
-    }
-
-    private void AudioPicker_Click(object sender, RoutedEventArgs e)
-    {
-        if (Vm is not { } vm || sender is not FrameworkElement anchor) return;
+        if (Vm is not { } vm) return;
         Controls.AudioDevicePickerMenu.Show(anchor, vm, System.Windows.Controls.Primitives.PlacementMode.Top,
             () => { if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
     }

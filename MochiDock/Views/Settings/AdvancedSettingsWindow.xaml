@@ -100,11 +100,21 @@
             <StackPanel Grid.Row="0" Margin="32,26,32,10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BackButton" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Margin="0,0,4,0"
-                            Content="←" FontSize="14" IsEnabled="False" Click="BackButton_Click"
-                            ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back"/>
+                            IsEnabled="False" Click="BackButton_Click"
+                            ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
+                        <Path Width="11" Height="11" Stretch="Uniform"
+                              Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              Data="M15,4 L7,12 L15,20"/>
+                    </Button>
                     <Button x:Name="ForwardButton" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Margin="0,0,10,0"
-                            Content="→" FontSize="14" IsEnabled="False" Click="ForwardButton_Click"
-                            ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward"/>
+                            IsEnabled="False" Click="ForwardButton_Click"
+                            ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
+                        <Path Width="11" Height="11" Stretch="Uniform"
+                              Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              Data="M9,4 L17,12 L9,20"/>
+                    </Button>
                     <TextBlock x:Name="SectionTitle" Style="{StaticResource SettingsSectionTitle}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock x:Name="SectionDescription" Style="{StaticResource SettingsRowDescription}" Margin="0,4,0,0"/>

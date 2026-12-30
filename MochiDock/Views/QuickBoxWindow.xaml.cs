@@ -50,10 +50,18 @@ public partial class QuickBoxWindow : Window
     /// <summary>The window that was in use when the box opened.</summary>
     public IntPtr UsedBefore => _usedBefore;
 
-    public QuickBoxWindow(string title, string? placeholder, string theme, bool hideFromCapture)
+    private const double BaseWidth = 588;
+
+    public QuickBoxWindow(string title, string? placeholder, string theme, bool hideFromCapture, double interfaceScale = 1.0)
     {
         _hideFromCapture = hideFromCapture;
         InitializeComponent();
+        double scale = Math.Clamp(interfaceScale, 0.8, 2.0);
+        if (Math.Abs(scale - 1.0) > 0.001)
+        {
+            Root.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
+            Width = Math.Round(BaseWidth * scale);
+        }
         ThemeService.ApplyTheme(this, theme);
         List.ItemsSource = Rows;
         Title = Heading.Text = title;

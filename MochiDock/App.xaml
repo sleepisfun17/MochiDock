@@ -907,7 +907,106 @@
 <Style TargetType="PasswordBox" BasedOn="{StaticResource ModernDarkPasswordBox}"/>
 <Style TargetType="ComboBox" BasedOn="{StaticResource ModernDarkComboBox}"/>
 <Style TargetType="CheckBox" BasedOn="{StaticResource ModernDarkCheckBox}"/>
-<Style TargetType="ContextMenu"><Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/><Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}"/><Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}"/><Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}"/></Style>
+
+        <!-- Shared Modern Rounded ContextMenu / Tray Menu Styles (available to all windows, not only MainWindow) -->
+        <Style x:Key="ModernTrayMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
+            <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />
+            <Setter Property="FontSize" Value="{StaticResource IslandBodyFontSize}" />
+            <Setter Property="FontWeight" Value="{DynamicResource IslandSmallLabelWeight}" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="8" Margin="2,1" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22" SharedSizeGroup="IconGroup" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="ArrowGroup" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter x:Name="IconHost" Grid.Column="0" ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="CheckGlyph" Grid.Column="0" Text="✓" Foreground="{DynamicResource IslandAccentBrush}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallStrongWeight}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                                <TextBlock x:Name="Arrow" Grid.Column="2" Text="›" Foreground="{DynamicResource IslandMutedInkBrush}" FontSize="{StaticResource IslandSubheadingFontSize}" VerticalAlignment="Center" Margin="8,0,2,0" Visibility="Collapsed" />
+                                <Popup x:Name="SubMenuPopup" AllowsTransparency="True" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Grid Margin="4">
+                                        <Border Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1.2" CornerRadius="12" IsHitTestVisible="False">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.6" />
+                                            </Border.Effect>
+                                        </Border>
+                                        <Border Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1.2" CornerRadius="12" Padding="4">
+                                            <StackPanel IsItemsHost="True" />
+                                        </Border>
+                                    </Grid>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource IslandTabActiveBrush}" />
+                            </Trigger>
+                            <Trigger Property="HasItems" Value="True">
+                                <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModernTraySeparatorStyle" TargetType="Separator">
+            <Setter Property="Background" Value="{DynamicResource IslandSubCardBorderBrush}" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="6,4" />
+        </Style>
+
+        <Style x:Key="ModernTrayMenuStyle" TargetType="ContextMenu">
+            <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
+            <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Background" Value="{DynamicResource IslandSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandSubCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1.2" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" IsHitTestVisible="False">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.65" />
+                                </Border.Effect>
+                            </Border>
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="12"
+                                    Padding="{TemplateBinding Padding}">
+                                <StackPanel IsItemsHost="True" />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ContextMenu" BasedOn="{StaticResource ModernTrayMenuStyle}"/>
+        <Style TargetType="MenuItem" BasedOn="{StaticResource ModernTrayMenuItemStyle}"/>
 
         <!-- Rounded ToolTip: no default boxy chrome or system shadow -->
         <Style TargetType="ToolTip">

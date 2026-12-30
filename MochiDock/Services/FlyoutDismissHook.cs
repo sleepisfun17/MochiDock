@@ -11,11 +11,14 @@ namespace MochiDock.Services;
 public sealed class FlyoutDismissHook : IDisposable
 {
     private const int WH_MOUSE_LL = 14;
+    private const int WH_KEYBOARD_LL = 13;
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_RBUTTONDOWN = 0x0204;
     private const int WM_MBUTTONDOWN = 0x0207;
+    private const int WM_KEYDOWN = 0x0100;
+    private const uint VK_ESCAPE = 0x1B;
 
-    private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
+    private delegate IntPtr LowLevelHookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT { public int X, Y; }
@@ -30,8 +33,18 @@ public sealed class FlyoutDismissHook : IDisposable
         public IntPtr dwExtraInfo;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode;
+        public uint scanCode;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookExW(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
+    private static extern IntPtr SetWindowsHookExW(int idHook, LowLevelHookProc lpfn, IntPtr hMod, uint dwThreadId);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -44,18 +57,24 @@ public sealed class FlyoutDismissHook : IDisposable
     private static extern IntPtr GetModuleHandleW(string? lpModuleName);
 
     private readonly Dispatcher _dispatcher;
-    private readonly LowLevelMouseProc _proc;
-    private IntPtr _hook;
+    private readonly LowLevelHookProc _mouseProc;
+    private readonly LowLevelHookProc _keyProc;
+    private IntPtr _mouseHook;
+    private IntPtr _keyHook;
     private volatile int _left, _top, _right, _bottom;
     private bool _disposed;
 
     /// <summary>Raised asynchronously on the UI dispatcher when a mouse button is pressed outside the flyout bounds.</summary>
     public event Action? OutsideClicked;
 
+    /// <summary>Raised asynchronously on the UI dispatcher when Escape is pressed while the flyout is open.</summary>
+    public event Action? EscapePressed;
+
     public FlyoutDismissHook(Dispatcher dispatcher)
     {
         _dispatcher = dispatcher;
-        _proc = HookCallback;
+        _mouseProc = MouseHookCallback;
+        _keyProc = KeyHookCallback;
     }
 
     public void UpdateBounds(int left, int top, int right, int bottom)
@@ -68,23 +87,37 @@ public sealed class FlyoutDismissHook : IDisposable
 
     public void Start()
     {
-        if (_disposed || _hook != IntPtr.Zero) return;
+        if (_disposed) return;
         IntPtr hMod = GetModuleHandleW(null);
-        _hook = SetWindowsHookExW(WH_MOUSE_LL, _proc, hMod, 0);
-        if (_hook == IntPtr.Zero)
-            AppLog.Warn("FlyoutDismiss", $"SetWindowsHookExW(WH_MOUSE_LL) failed: {Marshal.GetLastWin32Error()}");
+        if (_mouseHook == IntPtr.Zero)
+        {
+            _mouseHook = SetWindowsHookExW(WH_MOUSE_LL, _mouseProc, hMod, 0);
+            if (_mouseHook == IntPtr.Zero)
+                AppLog.Warn("FlyoutDismiss", $"SetWindowsHookExW(WH_MOUSE_LL) failed: {Marshal.GetLastWin32Error()}");
+        }
+        if (_keyHook == IntPtr.Zero)
+        {
+            _keyHook = SetWindowsHookExW(WH_KEYBOARD_LL, _keyProc, hMod, 0);
+            if (_keyHook == IntPtr.Zero)
+                AppLog.Warn("FlyoutDismiss", $"SetWindowsHookExW(WH_KEYBOARD_LL) failed: {Marshal.GetLastWin32Error()}");
+        }
     }
 
     public void Stop()
     {
-        if (_hook != IntPtr.Zero)
+        if (_mouseHook != IntPtr.Zero)
         {
-            UnhookWindowsHookEx(_hook);
-            _hook = IntPtr.Zero;
+            UnhookWindowsHookEx(_mouseHook);
+            _mouseHook = IntPtr.Zero;
+        }
+        if (_keyHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_keyHook);
+            _keyHook = IntPtr.Zero;
         }
     }
 
-    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    private IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
         if (nCode >= 0 && lParam != IntPtr.Zero)
         {
@@ -97,7 +130,22 @@ public sealed class FlyoutDismissHook : IDisposable
                     _dispatcher.BeginInvoke(() => OutsideClicked?.Invoke());
             }
         }
-        return CallNextHookEx(_hook, nCode, wParam, lParam);
+        return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+    }
+
+    private IntPtr KeyHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0 && lParam != IntPtr.Zero)
+        {
+            int msg = unchecked((int)wParam.ToInt64());
+            if (msg == WM_KEYDOWN)
+            {
+                var data = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                if (data.vkCode == VK_ESCAPE && !_dispatcher.HasShutdownStarted)
+                    _dispatcher.BeginInvoke(() => EscapePressed?.Invoke());
+            }
+        }
+        return CallNextHookEx(_keyHook, nCode, wParam, lParam);
     }
 
     public void Dispose()
@@ -105,6 +153,7 @@ public sealed class FlyoutDismissHook : IDisposable
         if (_disposed) return;
         _disposed = true;
         OutsideClicked = null;
+        EscapePressed = null;
         Stop();
     }
 }

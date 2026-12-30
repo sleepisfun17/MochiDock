@@ -249,9 +249,9 @@
                         <TextBlock x:Name="RamadanOffsetText" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,1,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource ActionButton}" Content="−" Click="QadhaMinus_Click" Padding="7,2" Margin="0,0,4,0" ToolTip="Fewer fasts owed"/>
-                        <TextBox x:Name="QadhaInputBox" Style="{StaticResource ModernDarkTextBox}" Width="40" TextAlignment="Center" Padding="4,2" Margin="0,0,4,0" LostFocus="QadhaInput_LostFocus" KeyDown="QadhaInput_KeyDown" ToolTip="Type how many fasts you owe"/>
-                        <Button Style="{StaticResource ActionButton}" Content="+" Click="QadhaPlus_Click" Padding="7,2" ToolTip="More fasts owed"/>
+                        <Button Style="{StaticResource ActionButton}" Content="−" Click="QadhaMinus_Click" Padding="7,2" Margin="0,0,4,0" ToolTip="Fewer fasts owed" AutomationProperties.Name="Fewer fasts owed"/>
+                        <TextBox x:Name="QadhaInputBox" Style="{StaticResource ModernDarkTextBox}" Width="40" TextAlignment="Center" Padding="4,2" Margin="0,0,4,0" LostFocus="QadhaInput_LostFocus" KeyDown="QadhaInput_KeyDown" ToolTip="Type how many fasts you owe" AutomationProperties.Name="Fasts owed"/>
+                        <Button Style="{StaticResource ActionButton}" Content="+" Click="QadhaPlus_Click" Padding="7,2" ToolTip="More fasts owed" AutomationProperties.Name="More fasts owed"/>
                     </StackPanel>
                 </Grid>
             </Border>

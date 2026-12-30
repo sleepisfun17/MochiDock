@@ -282,10 +282,13 @@ public partial class PrayerCardView : UserControl
         MochiDock.Services.ShellLauncher.OpenUri("https://quran.com");
     }
 
-    private async void RetryPrayer_Click(object sender, RoutedEventArgs e)
+    private void RetryPrayer_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel == null) return;
-        await ViewModel.UpdatePrayerScheduleAsync();
+        if (ViewModel is not { } vm) return;
+        if (sender is System.Windows.Controls.Button button)
+            MochiDock.Services.UiAsync.Fire(() => MochiDock.Controls.RefreshFeedback.RunAsync(button, () => vm.UpdatePrayerScheduleAsync()), "PrayerCard");
+        else
+            MochiDock.Services.UiAsync.Fire(() => vm.UpdatePrayerScheduleAsync(), "PrayerCard");
     }
 
     private void SoundAdzan_Click(object sender, RoutedEventArgs e)

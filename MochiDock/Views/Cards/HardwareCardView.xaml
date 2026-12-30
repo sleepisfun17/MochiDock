@@ -174,7 +174,9 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="4"/></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Style="{StaticResource HardwareChipLabel}" Text="{Binding Battery.ChipLabel}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IslandBodyFontSize}" Text="&#xE945;" Foreground="{DynamicResource IslandGreenBrush}" VerticalAlignment="Center" Margin="0,0,2,0" Visibility="{Binding Battery.ChipCharging, Converter={StaticResource BoolToVisibility}}" />
+                        <Path Width="9" Height="11" Stretch="Uniform" Fill="{DynamicResource IslandGreenBrush}" VerticalAlignment="Center" Margin="0,0,3,0"
+                              Data="M11,21h-1l1-7H7.5c-0.88,0-0.33-0.75-0.31-0.78C8.48,10.94,10.42,7.54,13.01,3h1l-1,7h3.51c0.4,0,0.62,0.19,0.4,0.66C12.97,17.55,11,21,11,21z"
+                              Visibility="{Binding Battery.ChipCharging, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource HardwareChipValue}">
