@@ -252,6 +252,7 @@ public partial class MainWindow : Window
             try { ShowModernTrayMenu(); }
             catch (System.Exception logEx) { MochiDock.Services.AppLog.Warn("Window", logEx); }
         };
+        InitControlCenterTray();
         // A reminder the hidden dock cannot show (a fullscreen app is in front): a Windows notification from the tray icon.
         _viewModel.ReminderFallbackRequested += (title, text) =>
         {
@@ -417,9 +418,11 @@ public partial class MainWindow : Window
                 _hwndSource = HwndSource.FromHwnd(hwnd);
                 _hwndSource?.AddHook(HwndMessageHook);
                 _trayIcon.Attach(hwnd);
+                AttachControlCenterTray(hwnd);
                 ApplyResolutionHotkey();
                 ApplyPrivacyScreenHotkey();
                 ApplyAudioSwitchHotkey();
+                ApplyControlCenterHotkey();
                 ApplyCommandBoxHotkey();
                 ApplyClipboardPickerHotkey();
                 ApplyMicMuteHotkey();
@@ -494,6 +497,7 @@ public partial class MainWindow : Window
                     UnregisterHotKey(h.Handle, HOTKEY_ID_RESOLUTION);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_PRIVACY_SCREEN);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_AUDIO_SWITCH);
+                    UnregisterHotKey(h.Handle, HOTKEY_ID_CONTROL_CENTER);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_COMMAND_BOX);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_CLIPBOARD_PICKER);
                     UnregisterHotKey(h.Handle, HOTKEY_ID_MIC_MUTE);
@@ -508,6 +512,7 @@ public partial class MainWindow : Window
         }
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
+        DisposeControlCenter();
 
         // Last save of the live settings (pinned states were already saved when they changed).
         _viewModel.SaveSettings();
@@ -938,6 +943,11 @@ public partial class MainWindow : Window
             handled = true;
             return IntPtr.Zero;
         }
+        if (_controlCenterTrayIcon != null && _controlCenterTrayIcon.ProcessMessage(msg, wParam, lParam))
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
         long wp = wParam.ToInt64();
         // Device arrival/removal (DBT_DEVNODES_CHANGED) and resume (PBT_APMRESUMEAUTOMATIC) refresh the wireless battery list.
         if ((msg == 0x0219 && wp == 0x0007) || (msg == 0x0218 && wp == 0x0012))
@@ -989,6 +999,11 @@ public partial class MainWindow : Window
         {
             handled = true;
             PickColorFromScreen();
+        }
+        else if (msg == WM_HOTKEY && wp == HOTKEY_ID_CONTROL_CENTER)
+        {
+            handled = true;
+            ToggleControlCenterFlyout(anchorToTray: false);
         }
         else if (msg == WM_HOTKEY && wp == HOTKEY_ID_SCRIPT)
         {
@@ -1144,6 +1159,7 @@ public partial class MainWindow : Window
                 UnregisterHotKey(hwnd, HOTKEY_ID_RESOLUTION);
                 UnregisterHotKey(hwnd, HOTKEY_ID_PRIVACY_SCREEN);
                 UnregisterHotKey(hwnd, HOTKEY_ID_AUDIO_SWITCH);
+                UnregisterHotKey(hwnd, HOTKEY_ID_CONTROL_CENTER);
                 UnregisterHotKey(hwnd, HOTKEY_ID_COMMAND_BOX);
                 UnregisterHotKey(hwnd, HOTKEY_ID_CLIPBOARD_PICKER);
                 UnregisterHotKey(hwnd, HOTKEY_ID_MIC_MUTE);
@@ -1155,6 +1171,7 @@ public partial class MainWindow : Window
             ApplyResolutionHotkey();
             ApplyPrivacyScreenHotkey();
             ApplyAudioSwitchHotkey();
+            ApplyControlCenterHotkey();
             ApplyCommandBoxHotkey();
             ApplyClipboardPickerHotkey();
             ApplyMicMuteHotkey();
@@ -1168,6 +1185,7 @@ public partial class MainWindow : Window
         if (effects.HasFlag(SettingsApply.Reposition)) { PositionWindow(); PolicyTick(this, EventArgs.Empty); }
         if (effects.HasFlag(SettingsApply.CapsuleRefresh)) UpdateCompactPillDimensions();
         if (effects.HasFlag(SettingsApply.Companion)) SyncDesktopCompanion();
+        if (effects.HasFlag(SettingsApply.TrayIcon)) SyncControlCenterTray();
         if (effects.HasFlag(SettingsApply.Theme)) _companionWindow?.ApplyTheme(_viewModel.CapsuleTheme);
         if (effects.HasFlag(SettingsApply.OledCare)) { SyncOledCare(); _batteryWidget?.OnOledCareChanged(); }
         // Dock style (vertical shift allowed or not) and zoom change how many DIPs a device pixel is.

@@ -120,10 +120,20 @@ public partial class QuickControlsCardView : UserControl
         _monitors = new ExternalMonitorService();
         _service.RadioStateChanged += OnRadioStateChanged;
         _audio = (DataContext as MainViewModel)?.AudioService;
-        if (_audio != null) _audio.MasterVolumeChanged += OnVolumeChanged;
+        if (_audio != null)
+        {
+            _audio.MasterVolumeChanged += OnVolumeChanged;
+            _audio.DefaultPlaybackDeviceChanged += OnDefaultAudioDeviceChanged;
+        }
         _model = DataContext as MainViewModel;
-        if (_model != null) { _model.MicMuteChanged += OnMicMuteChanged; _model.SleepTimersChanged += ShowSleepTimers; _model.Scenes.Applied += OnSceneApplied; }
-        VolumeSlider.IsEnabled = MuteButton.IsEnabled = _audio != null;
+        if (_model != null)
+        {
+            _model.MicMuteChanged += OnMicMuteChanged;
+            _model.SleepTimersChanged += ShowSleepTimers;
+            _model.Scenes.Applied += OnSceneApplied;
+            _model.RefreshAudioDeviceName();
+        }
+        VolumeSlider.IsEnabled = MuteButton.IsEnabled = AudioOutputButton.IsEnabled = AudioOutputPickerButton.IsEnabled = _audio != null;
         // Here, not in the constructor, for the dock's menu styles.
         SetLengths(Awake, SleepTimers.AwakeChoices, length => _model?.KeepAwake(length));
         SetLengths(MusicOff, SleepTimers.MusicChoices, length => _model?.PauseMusicIn(length));
@@ -145,7 +155,11 @@ public partial class QuickControlsCardView : UserControl
         _cts = null;
         _service?.Dispose();
         _service = null;
-        if (_audio != null) _audio.MasterVolumeChanged -= OnVolumeChanged;
+        if (_audio != null)
+        {
+            _audio.MasterVolumeChanged -= OnVolumeChanged;
+            _audio.DefaultPlaybackDeviceChanged -= OnDefaultAudioDeviceChanged;
+        }
         _audio = null;
         if (_model != null) { _model.MicMuteChanged -= OnMicMuteChanged; _model.SleepTimersChanged -= ShowSleepTimers; _model.Scenes.Applied -= OnSceneApplied; }
         _model = null;
@@ -321,6 +335,52 @@ public partial class QuickControlsCardView : UserControl
         if (audio == null) return;
         bool muted = await Task.Run(audio.ToggleMute);
         if (_audio == audio) ShowVolume((float)VolumeSlider.Value, muted);
+    }
+
+    private void VolumeSlider_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (_audio == null) return;
+        double step = e.Delta > 0 ? 4 : -4;
+        VolumeSlider.Value = Math.Clamp(VolumeSlider.Value + step, 0, 100);
+        e.Handled = true;
+    }
+
+    private void OnDefaultAudioDeviceChanged(float _, bool __) => Dispatcher.BeginInvoke(new Action(() =>
+    {
+        _model?.RefreshAudioDeviceName();
+        if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows();
+    }));
+
+    private void AudioSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        Vm?.SwitchNextAudioDevice();
+        if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows();
+    }
+
+    private void AudioSwitch_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (Vm is not { } vm || sender is not FrameworkElement anchor) return;
+        e.Handled = true;
+        Controls.AudioDevicePickerMenu.Show(anchor, vm, System.Windows.Controls.Primitives.PlacementMode.Top,
+            () => { if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
+    }
+
+    private void AudioPicker_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || sender is not FrameworkElement anchor) return;
+        Controls.AudioDevicePickerMenu.Show(anchor, vm, System.Windows.Controls.Primitives.PlacementMode.Top,
+            () => { if (AppVolumeMixer.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
+    }
+
+    private void RightPaneTab_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string tab }) return;
+        bool showMixer = string.Equals(tab, "mixer", StringComparison.Ordinal);
+        DisplaysContainer.Visibility = showMixer ? Visibility.Collapsed : Visibility.Visible;
+        AppVolumeMixer.Visibility = showMixer ? Visibility.Visible : Visibility.Collapsed;
+        DisplaysTabButton.Style = (Style)FindResource(showMixer ? "IslandChipButtonStyle" : "IslandChipDoneButtonStyle");
+        AppVolumeTabButton.Style = (Style)FindResource(showMixer ? "IslandChipDoneButtonStyle" : "IslandChipButtonStyle");
+        if (showMixer) AppVolumeMixer.RefreshRows();
     }
 
     // ---- Presets ----------------------------------------------------------------------------------------------------------------------

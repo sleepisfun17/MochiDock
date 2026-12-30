@@ -12,9 +12,16 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.39.0)
+### New features to try (0.15.0 to 0.40.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Control Center tray flyout, Controls audio switcher & per-app volume lock (0.40.0)**
+
+- [ ] Settings > Tabs & Modules > Control Center tray icon: turn it on; a separate sliders icon appears in the system tray. Single left-click toggles the themed flyout right above the tray, clicking outside or pressing `Esc` closes it, and right-click shows the quick menu.
+- [ ] Controls tab in the dock: click the audio output chip to rotate through cycle devices, click the arrow or right-click to pick any device directly, and switch between Displays and App volume.
+- [ ] Pin WhatsApp (or another Store/Electron app) at e.g. 20%, close and relaunch it, trigger a notification sound, and switch audio outputs (speakers ↔ headphones): the app stays at 20% on every output. Unpinning lets Windows manage its volume again.
+- [ ] Settings > Shortcuts > Control Center shortcut (`Ctrl+Alt+X`): opens and closes the flyout from another app.
 
 **Game capsule, sounds and 0.38.0 fixes (0.38.2)**
 

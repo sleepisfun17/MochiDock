@@ -8,32 +8,14 @@ namespace MochiDock.Views.Cards;
 public partial class MediaCardView : UserControl
 {
     private bool _isDraggingSlider;
-    private readonly MochiDock.Services.AudioSessionService _audioSessions = new();
-    private readonly System.Windows.Threading.DispatcherTimer _mixerTimer = new() { Interval = TimeSpan.FromSeconds(2) };
-    private readonly System.Collections.ObjectModel.ObservableCollection<MixerSessionRow> _mixerRows = new();
-    private bool _isDraggingMixerSlider;
-    private bool _isSyncingMixerRows;
-
-    private static readonly System.Windows.Media.Geometry SpeakerOnGeometry = CreateFrozenGeometry(
-        "M2,5.5 L4.5,5.5 L8,2.5 L8,11.5 L4.5,8.5 L2,8.5 Z M10.2,4.8 A3.2,3.2 0 0 1 10.2,9.2 M12,3.1 A5.4,5.4 0 0 1 12,10.9");
-    private static readonly System.Windows.Media.Geometry SpeakerMutedGeometry = CreateFrozenGeometry(
-        "M2,5.5 L4.5,5.5 L8,2.5 L8,11.5 L4.5,8.5 L2,8.5 Z M10.2,5 L13.4,9 M13.4,5 L10.2,9");
-
-    private static System.Windows.Media.Geometry CreateFrozenGeometry(string data)
-    {
-        var g = System.Windows.Media.Geometry.Parse(data);
-        g.Freeze();
-        return g;
-    }
 
     public MediaCardView()
     {
         InitializeComponent();
-        MixerRowsList.ItemsSource = _mixerRows;
-        _mixerTimer.Tick += (_, _) => { if (MixerPanel.Visibility == Visibility.Visible && !_isDraggingMixerSlider) RefreshMixerRows(); };
+        AppVolumeMixer.SessionCountChanged += count => { if (ViewModel != null) ViewModel.MediaMixerSessionCount = count; };
         Loaded+=(_,_)=>{Detach();_owner=ViewModel;if(_owner!=null){_owner.PropertyChanged+=Changed;_owner.MediaPositionUpdated+=OnMediaPositionUpdated;}Sync();};
-        Unloaded+=(_,_)=>{_mixerTimer.Stop();Cancel();Detach();};
-        IsVisibleChanged+=(_,_)=>{if(IsVisible)Sync();else _mixerTimer.Stop();};
+        Unloaded+=(_,_)=>{Cancel();Detach();};
+        IsVisibleChanged+=(_,_)=>{if(IsVisible)Sync();};
     }
 
     private void RetryLyrics_Click(object sender,RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () => {if(ViewModel!=null)await ViewModel.RetryLyricsAsync();}, "MediaCard");
@@ -62,7 +44,7 @@ public partial class MediaCardView : UserControl
     private void AudioSwitch_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.SwitchNextAudioDevice();
-        if (MixerPanel.Visibility == Visibility.Visible) RefreshMixerRows();
+        if (MixerPanel.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows();
     }
 
     private void MixerToggle_Click(object sender, RoutedEventArgs e)
@@ -71,197 +53,18 @@ public partial class MediaCardView : UserControl
         MixerPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         LyricsPanel.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         if (ViewModel != null) ViewModel.IsMediaMixerOpen = open;
-        if (open)
-        {
-            RefreshMixerRows();
-            _mixerTimer.Start();
-        }
-        else
-        {
-            _mixerTimer.Stop();
-        }
+        if (open) AppVolumeMixer.RefreshRows();
     }
 
-    private void MixerRefresh_Click(object sender, RoutedEventArgs e) => RefreshMixerRows();
-
-    private void RefreshMixerRows()
-    {
-        var sessions = _audioSessions.GetSessions();
-        if (ViewModel != null) ViewModel.MediaMixerSessionCount = sessions.Count;
-        MixerEmptyText.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-
-        var activeKeys = new HashSet<string>(sessions.Count, StringComparer.Ordinal);
-        foreach (var s in sessions) activeKeys.Add(s.GroupKey);
-
-        for (int i = _mixerRows.Count - 1; i >= 0; i--)
-        {
-            if (!activeKeys.Contains(_mixerRows[i].GroupKey))
-                _mixerRows.RemoveAt(i);
-        }
-
-        _isSyncingMixerRows = true;
-        try
-        {
-            for (int i = 0; i < sessions.Count; i++)
-            {
-                var s = sessions[i];
-                int existingIdx = -1;
-                for (int j = 0; j < _mixerRows.Count; j++)
-                {
-                    if (string.Equals(_mixerRows[j].GroupKey, s.GroupKey, StringComparison.Ordinal))
-                    {
-                        existingIdx = j;
-                        break;
-                    }
-                }
-
-                if (existingIdx >= 0)
-                {
-                    var row = _mixerRows[existingIdx];
-                    if (existingIdx != i) _mixerRows.Move(existingIdx, i);
-                    row.DisplayName = s.DisplayName;
-                    row.IsMuted = s.IsMuted;
-                    if (!_isDraggingMixerSlider) row.VolumePercent = s.VolumePercent;
-                }
-                else
-                {
-                    _mixerRows.Insert(i, new MixerSessionRow(s.GroupKey, s.DisplayName, s.VolumePercent, s.IsMuted));
-                }
-            }
-        }
-        finally
-        {
-            _isSyncingMixerRows = false;
-        }
-    }
-
-    private void MixerMute_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: MixerSessionRow row })
-        {
-            bool nextMuted = !row.IsMuted;
-            _audioSessions.SetGroupMute(row.GroupKey, nextMuted);
-            row.IsMuted = nextMuted;
-        }
-    }
-
-    private void MixerSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _isDraggingMixerSlider = true;
-    private void MixerSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) => _isDraggingMixerSlider = false;
-    private void MixerSlider_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e) => _isDraggingMixerSlider = false;
-
-    private void MixerSlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Slider slider)
-        {
-            double step = e.Delta > 0 ? 5 : -5;
-            slider.Value = Math.Clamp(slider.Value + step, 0, 100);
-            e.Handled = true;
-        }
-    }
-
-    private void MixerSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_isSyncingMixerRows) return;
-        if (sender is System.Windows.Controls.Slider { DataContext: MixerSessionRow row })
-        {
-            int v = (int)Math.Round(e.NewValue);
-            row.VolumePercent = v;
-            _audioSessions.SetGroupVolume(row.GroupKey, v);
-        }
-    }
-
-    private sealed class MixerSessionRow : System.ComponentModel.INotifyPropertyChanged
-    {
-        private string _displayName;
-        private int _volumePercent;
-        private bool _isMuted;
-
-        public MixerSessionRow(string groupKey, string displayName, int volumePercent, bool isMuted)
-        {
-            GroupKey = groupKey;
-            _displayName = displayName;
-            _volumePercent = volumePercent;
-            _isMuted = isMuted;
-        }
-
-        public string GroupKey { get; }
-
-        public string DisplayName
-        {
-            get => _displayName;
-            set
-            {
-                if (_displayName == value) return;
-                _displayName = value;
-                OnPropertyChanged(nameof(DisplayName));
-                OnPropertyChanged(nameof(MuteAutomationName));
-            }
-        }
-
-        public int VolumePercent
-        {
-            get => _volumePercent;
-            set
-            {
-                if (_volumePercent == value) return;
-                _volumePercent = value;
-                OnPropertyChanged(nameof(VolumePercent));
-                OnPropertyChanged(nameof(VolumeText));
-            }
-        }
-
-        public bool IsMuted
-        {
-            get => _isMuted;
-            set
-            {
-                if (_isMuted == value) return;
-                _isMuted = value;
-                OnPropertyChanged(nameof(IsMuted));
-                OnPropertyChanged(nameof(SpeakerGeometry));
-                OnPropertyChanged(nameof(MuteToolTip));
-                OnPropertyChanged(nameof(MuteAutomationName));
-            }
-        }
-
-        public string VolumeText => $"{_volumePercent}%";
-        public System.Windows.Media.Geometry SpeakerGeometry => _isMuted ? SpeakerMutedGeometry : SpeakerOnGeometry;
-        public string MuteToolTip => _isMuted ? "Unmute" : "Mute";
-        public string MuteAutomationName => _isMuted ? $"Unmute {_displayName}" : $"Mute {_displayName}";
-
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-
-        private void OnPropertyChanged(string propertyName) =>
-            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));
-    }
+    private void MixerRefresh_Click(object sender, RoutedEventArgs e) => AppVolumeMixer.RefreshRows();
 
     // Right-click lists every active output (the current one ticked) so one can be chosen directly instead of cycling.
     private void AudioSwitch_RightClick(object sender, MouseButtonEventArgs e)
     {
         if (ViewModel == null || sender is not System.Windows.Controls.Button button) return;
         e.Handled = true;
-        var devices = ViewModel.GetAudioDevices();
-        if (devices.Count == 0) return;
-
-        var menu = new System.Windows.Controls.ContextMenu
-        {
-            Style = (Style)FindResource("ModernTrayMenuStyle"),
-            PlacementTarget = button,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Top,
-        };
-        var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
-        foreach (var device in devices)
-        {
-            var item = new System.Windows.Controls.MenuItem { Header = device.Name, IsCheckable = false, IsChecked = device.IsDefault, Style = itemStyle };
-            string id = device.Id;
-            item.Click += (s, args) => ViewModel?.SelectAudioDevice(id);
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new System.Windows.Controls.Separator { Style = (Style)FindResource("ModernTraySeparatorStyle") });
-        var chooseItem = new System.Windows.Controls.MenuItem { Header = "Choose cycle devices…", Style = itemStyle };
-        chooseItem.Click += (_, _) => App.OpenSettings(MochiDock.Core.SettingsSections.Music);
-        menu.Items.Add(chooseItem);
-        menu.IsOpen = true;
+        MochiDock.Controls.AudioDevicePickerMenu.Show(button, ViewModel, System.Windows.Controls.Primitives.PlacementMode.Top,
+            () => { if (MixerPanel.Visibility == Visibility.Visible) AppVolumeMixer.RefreshRows(); });
     }
 
     private void MediaCard_PreviewMouseWheel(object sender, MouseWheelEventArgs e)

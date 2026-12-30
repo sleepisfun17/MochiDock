@@ -142,6 +142,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowMascot));
         OnPropertyChanged(nameof(ShowGamesTab));
         OnPropertyChanged(nameof(ShowQuickControlsTab));
+        OnPropertyChanged(nameof(ShowControlCenterTrayIcon));
+        ApplyPinnedAppVolumesFromSettings();
         RefreshCountdowns();
         OnPropertyChanged(nameof(WornAccessory));
         Controls.MascotControl.CurrentAccessory = WornAccessory ?? "";

@@ -66,6 +66,8 @@ public class AppSettings
     public bool ShowGamesTab { get; set; } = false;
     /// <summary>The Controls tab: Wi-Fi and Bluetooth switches and the built-in display brightness. Off by default.</summary>
     public bool ShowQuickControlsTab { get; set; } = false;
+    /// <summary>Show a separate system tray icon that opens the Control Center flyout right above the tray. Local per PC.</summary>
+    public bool ShowControlCenterTrayIcon { get; set; } = false;
     public List<MochiDock.Core.BrightnessPreset> BrightnessPresets { get; set; } = MochiDock.Core.BrightnessPresets.Defaults();
     /// <summary>Named desktop presets (Settings > Scenes). The starter scenes are off until the user turns them on.</summary>
     public List<DeskScene> DeskScenes { get; set; } = MochiDock.Models.DeskScenes.Defaults();
@@ -225,6 +227,12 @@ public class AppSettings
     public bool EnableAudioSwitchHotkey { get; set; } = false;
     public string AudioSwitchHotkey { get; set; } = MochiDock.Core.AudioMixer.DefaultSwitchHotkey;
     public List<string> AudioCycleDeviceIds { get; set; } = new();
+    /// <summary>Per-app volume and mute locks enforced across app launches, Store updates and output device switches. Local per PC.</summary>
+    public List<MochiDock.Core.AppVolumeLock> PinnedAppVolumes { get; set; } = new();
+
+    // Control Center Flyout Hotkey
+    public bool EnableControlCenterHotkey { get; set; } = false;
+    public string ControlCenterHotkey { get; set; } = MochiDock.Core.AppVolumePolicy.DefaultControlCenterHotkey;
 
     // The command box; the names are from when this shortcut only added tasks (off by default)
     public bool EnableQuickAddTaskHotkey { get; set; } = false;
@@ -656,6 +664,8 @@ public class AppSettings
         PrivacyScreenOtherDisplays = MochiDock.Core.OtherDisplays.NormalizeMode(PrivacyScreenOtherDisplays);
         PrivacyScreenNotificationDetail = MochiDock.Core.PrivacyScreenPolicy.NormalizeNotificationDetail(PrivacyScreenNotificationDetail);
         AudioSwitchHotkey = string.IsNullOrWhiteSpace(AudioSwitchHotkey) ? MochiDock.Core.AudioMixer.DefaultSwitchHotkey : AudioSwitchHotkey;
+        ControlCenterHotkey = string.IsNullOrWhiteSpace(ControlCenterHotkey) ? MochiDock.Core.AppVolumePolicy.DefaultControlCenterHotkey : ControlCenterHotkey;
+        PinnedAppVolumes = MochiDock.Core.AppVolumePolicy.NormalizeLocks(PinnedAppVolumes);
         QuickAddTaskHotkey = string.IsNullOrWhiteSpace(QuickAddTaskHotkey) ? MochiDock.Core.CommandInput.DefaultHotkey : QuickAddTaskHotkey;
         ClipboardPickerHotkey = string.IsNullOrWhiteSpace(ClipboardPickerHotkey) ? MochiDock.Core.ClipboardPolicy.DefaultPickerHotkey : ClipboardPickerHotkey;
         MicMuteHotkey = string.IsNullOrWhiteSpace(MicMuteHotkey) ? MochiDock.Core.MicMute.DefaultHotkey : MicMuteHotkey;

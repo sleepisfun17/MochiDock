@@ -58,7 +58,7 @@ public static class LinkGroups
             "EnableResolutionHotkey", "ResolutionHotkey", "EnableWindowSizeShortcuts", "WindowSizePresets", "EnableWindowFlip", "WindowFlipHotkey",
             "EnablePrivacyScreenHotkey", "PrivacyScreenHotkey", "EnableAudioSwitchHotkey", "AudioSwitchHotkey", "EnableQuickAddTaskHotkey", "QuickAddTaskHotkey",
             "EnableMicMuteHotkey", "MicMuteHotkey", "ShowMicMutedIcon", "EnableScreenTextHotkey", "ScreenTextHotkey", "EnableColorPickerHotkey", "ColorPickerHotkey",
-            "EnableClipboardPickerHotkey", "ClipboardPickerHotkey",
+            "EnableClipboardPickerHotkey", "ClipboardPickerHotkey", "EnableControlCenterHotkey", "ControlCenterHotkey",
         ]),
         // Off until chosen: these hold names and phone numbers. "Only listed" goes with its lists, or a PC without them would hear nobody.
         new("chats", "WhatsApp chats", false,
@@ -84,6 +84,7 @@ public static class LinkGroups
         "PubgPlayerName", "PubgPlatform", "GameProfiles", "NotGameProcesses", "EnableRiotSwitcher", "RiotLeagueIconPath", "RiotValorantIconPath", "GamingAllowList",
         // What this PC shows of itself, keeps on disk or checks.
         "HideInFullscreen", "ExcludeFromScreenCapture", "HiddenAiProviders", "PersistPinnedClipboard", "KeepClipboardImages", "DownloadAudioFormat", "CheckForUpdates",
+        "ShowControlCenterTrayIcon",
         // Where the user left off, and records of what was done.
         "IsStatsPinnedToCapsule", "ActiveSystemModule", "IsExpandedPinned", "LastActiveCardType", "FxHistorySpan", "StatsChartSpan", "LowDiskToldOn", "OnboardingDismissed",
         "TaskbarItemsMigrated", "WhatsAppOptInMigrated", "TempThresholdsMigrated", "TasksTabMerged", "EnableAdhanAudio", "PrayerAudioVersion", "ExtensionData",

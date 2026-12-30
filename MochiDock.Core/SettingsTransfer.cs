@@ -32,7 +32,7 @@ public static class SettingsTransfer
     [
         "TargetMonitor", "TopMargin", "GamingTopOffset", "IslandHorizontalRatio", "PreferredGamingResolution",
         "PrayerAudioWavPath", "DownloadDirectory", "MyDaysFolder", "LinkedGroups", "GowaPort", "WebhookPort", "EnableDashboardPipe",
-        "PowerComponents", "HiddenDeviceBatteryKeys", "AudioCycleDeviceIds", "CompanionLeft", "CompanionTop",
+        "PowerComponents", "HiddenDeviceBatteryKeys", "AudioCycleDeviceIds", "PinnedAppVolumes", "CompanionLeft", "CompanionTop",
         "PrivacyScreenOtherDisplays", "DeskScenes", "TaskbarMonitor", "TaskbarOffsetPx", "TaskbarLeftOffsetPx", "TaskbarVerticalOffsetPx",
         "PerformanceMode",
     ];

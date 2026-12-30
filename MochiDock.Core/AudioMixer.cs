@@ -1,12 +1,20 @@
 namespace MochiDock.Core;
 
-/// <summary>Normalized per-application audio session state for the Media card mixer.</summary>
+/// <summary>Normalized per-application audio session state for the Media card, Controls card, and Control Center mixer.</summary>
 public sealed record AppAudioSessionInfo(
     string GroupKey,
     string DisplayName,
     int VolumePercent,
     bool IsMuted,
-    bool IsSystemSounds);
+    bool IsSystemSounds)
+{
+    /// <summary>Best-effort path to the app's executable or session icon resource, for rendering an icon in the mixer.</summary>
+    public string? IconPath { get; init; }
+    /// <summary>Representative process ID for icon extraction when <see cref="IconPath"/> is absent.</summary>
+    public uint ProcessId { get; init; }
+    /// <summary>True when this app's key is stable enough to pin across restarts.</summary>
+    public bool CanPin => AppVolumePolicy.CanPin(GroupKey);
+}
 
 /// <summary>Pure helpers for per-app audio session naming, volume clamping, and sorting.</summary>
 public static class AudioMixer
@@ -39,6 +47,19 @@ public static class AudioMixer
             .OrderBy(s => s.IsSystemSounds ? 1 : 0)
             .ThenBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    /// <summary>Sorts sessions with pinned apps first (alphabetically), then unpinned apps, with System Sounds last among unpinned.</summary>
+    public static IReadOnlyList<AppAudioSessionInfo> SortSessions(
+        IEnumerable<AppAudioSessionInfo> sessions,
+        IReadOnlySet<string>? pinnedKeys)
+    {
+        if (pinnedKeys == null || pinnedKeys.Count == 0) return SortSessions(sessions);
+        return sessions
+            .OrderBy(s => pinnedKeys.Contains(s.GroupKey) ? 0 : 1)
+            .ThenBy(s => s.IsSystemSounds ? 1 : 0)
+            .ThenBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
     public static double PreferredCardHeight(bool mixerOpen, int sessionCount)
     {

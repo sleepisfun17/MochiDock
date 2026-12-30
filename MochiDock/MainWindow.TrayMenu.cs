@@ -334,6 +334,7 @@ public partial class MainWindow
             menu.Items.Add(Item("Games", "NavGames", () => { _viewModel.ShowGames(); ActivateForKeyboard(); }));
         if (settings.ShowQuickControlsTab)
             menu.Items.Add(Item("Controls", "NavSliders", () => { _viewModel.ShowQuickControls(); ActivateForKeyboard(); }));
+        menu.Items.Add(Item("Control Center", "NavSliders", () => ToggleControlCenterFlyout(anchorToTray: false)));
         bool waEnabled = settings.EnableWhatsApp;
         menu.Items.Add(Item(MochiDock.Core.OnboardingPolicy.WhatsAppTrayHeader(waEnabled), "NavMessage", () =>
         {
@@ -371,6 +372,7 @@ public partial class MainWindow
         dockMenu.Items.Add(Check("Show mascot", _viewModel.ShowMascot, () => _viewModel.ShowMascot = !_viewModel.ShowMascot));
         dockMenu.Items.Add(Check("Pin stats to capsule", _viewModel.IsStatsPinnedToCapsule, () => _viewModel.IsStatsPinnedToCapsule = !_viewModel.IsStatsPinnedToCapsule));
         dockMenu.Items.Add(Check("Desktop companion", settings.EnableDesktopCompanion, () => _viewModel.UpdateSettings(x => x.EnableDesktopCompanion = !x.EnableDesktopCompanion, MochiDock.ViewModels.SettingsApply.Companion)));
+        dockMenu.Items.Add(Check("Control Center tray icon", _viewModel.ShowControlCenterTrayIcon, () => _viewModel.ShowControlCenterTrayIcon = !_viewModel.ShowControlCenterTrayIcon));
         menu.Items.Add(dockMenu);
 
         // Alerts submenu

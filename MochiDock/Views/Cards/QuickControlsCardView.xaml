@@ -4,8 +4,8 @@
              xmlns:controls="clr-namespace:MochiDock.Controls"
              FontFamily="{DynamicResource IslandUiFont}"
              Loaded="Card_Loaded" Unloaded="Card_Unloaded">
-    <!-- Left: a grid of toggle tiles (built in code, one per switch: icon and switch on top, name and state below) and the output volume row.
-         Right: the displays list, which gets the rest of the width and scrolls past four displays.
+    <!-- Left: a grid of toggle tiles (built in code, one per switch: icon and switch on top, name and state below) and the audio output + volume box.
+         Right: Displays or App volume mixer, switched from the header.
          Drawn from services the code-behind owns while the card is open. -->
     <DockPanel>
     <!-- Desk scenes. Takes no space until one is turned on (Settings > Scenes); the dock is then taller by its height. -->
@@ -25,20 +25,69 @@
             </Grid.RowDefinitions>
             <UniformGrid x:Name="TilesGrid" Columns="3"/>
 
-            <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="40"/>
-                    </Grid.ColumnDefinitions>
-                    <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
-                        <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
-                    </Button>
-                    <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
-                            Margin="10,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="Output volume" ValueChanged="Volume_Changed"/>
-                    <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
-                </Grid>
+            <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="9,7">
+                <StackPanel>
+                    <!-- Audio output switcher row: click chip to rotate through cycle devices, click chevron or right-click to pick any device -->
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="AudioOutputButton" Grid.Column="0"
+                                Style="{StaticResource IslandSecondaryButtonStyle}"
+                                Padding="8,4" Margin="0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Click="AudioSwitch_Click"
+                                MouseRightButtonUp="AudioSwitch_RightClick"
+                                AutomationProperties.Name="{Binding CurrentAudioDeviceName, StringFormat='Audio output: {0}'}">
+                            <Button.ToolTip>
+                                <TextBlock Text="{Binding CurrentAudioDeviceName, StringFormat='{}{0}&#x0a;Click to rotate to the next audio output. Right-click to choose from all outputs.'}" />
+                            </Button.ToolTip>
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Path Grid.Column="0" Width="13" Height="11" Stretch="Uniform"
+                                      Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      VerticalAlignment="Center"
+                                      Data="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7"/>
+                                <TextBlock Grid.Column="1" Margin="7,0,4,0" Text="{Binding CurrentAudioDeviceName, FallbackValue='Audio output'}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="↻" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="AudioOutputPickerButton" Grid.Column="1"
+                                Style="{StaticResource IslandIconButton}"
+                                Width="26" Height="24" Margin="5,0,0,0"
+                                Click="AudioPicker_Click"
+                                ToolTip="Choose audio output"
+                                AutomationProperties.Name="Choose audio output">
+                            <Path Width="9" Height="6" Stretch="Uniform"
+                                  Stroke="{DynamicResource IslandSecondaryInkBrush}" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M1,1 L5,5 L9,1"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Master volume row -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="40"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
+                            <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
+                        </Button>
+                        <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
+                                Margin="8,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="Output volume"
+                                ValueChanged="Volume_Changed" PreviewMouseWheel="VolumeSlider_PreviewMouseWheel"/>
+                        <TextBlock x:Name="VolumeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandSecondaryInkBrush}"/>
+                    </Grid>
+                </StackPanel>
             </Border>
         </Grid>
 
@@ -46,20 +95,33 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <DockPanel>
+                <DockPanel Margin="0,0,0,6">
                     <controls:CardSettingsButton DockPanel.Dock="Right" Section="tabs" Margin="6,0,6,0" ToolTip="Controls &amp; Tabs settings" AutomationProperties.Name="Controls &amp; Tabs settings"/>
-                    <TextBlock Text="Displays" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <WrapPanel x:Name="PresetsPanel" Grid.Row="1" Margin="0,6,6,2"/>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
-                    <StackPanel>
-                        <StackPanel x:Name="DisplaysPanel"/>
-                        <TextBlock x:Name="DisplaysHint" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="DisplaysTabButton" Content="Displays" Style="{StaticResource IslandChipDoneButtonStyle}" Margin="0,0,6,0" Click="RightPaneTab_Click" Tag="displays" AutomationProperties.Name="Displays"/>
+                        <Button x:Name="AppVolumeTabButton" Content="App volume" Style="{StaticResource IslandChipButtonStyle}" Margin="0" Click="RightPaneTab_Click" Tag="mixer" AutomationProperties.Name="App volume"/>
                     </StackPanel>
-                </ScrollViewer>
+                </DockPanel>
+
+                <!-- Displays view -->
+                <Grid x:Name="DisplaysContainer" Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel x:Name="PresetsPanel" Grid.Row="0" Margin="0,0,6,2"/>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,4,6,0" Focusable="False">
+                        <StackPanel>
+                            <StackPanel x:Name="DisplaysPanel"/>
+                            <TextBlock x:Name="DisplaysHint" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Per-app volume mixer view -->
+                <controls:AppVolumeMixerControl x:Name="AppVolumeMixer" Grid.Row="1" Compact="True" Visibility="Collapsed" Margin="0,2,4,0"/>
             </Grid>
         </Border>
 </Grid>

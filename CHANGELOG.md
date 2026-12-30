@@ -4,6 +4,14 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-30
+
+### Added
+
+- **Control Center tray icon & flyout** (Settings > Tabs & Modules > Control Center tray icon, and optional shortcut in Settings > Shortcuts, default `Ctrl+Alt+X`): a separate sliders icon in the system tray whose single left-click opens a themed Control Center flyout right above the tray with audio output rotation/picker, master volume, per-app volume mixer, quick toggles, display brightness presets, and desk scenes.
+- **Audio output switcher and per-app volume mixer on the Controls tab**: rotate through cycle devices or pick any active playback output right above the master volume slider, and switch the right panel between **Displays** and **App volume**.
+- **Per-app volume lock (pin)** in the shared app volume mixer (Control Center, Controls tab, and Media): pinning an app saves its volume and mute locally per PC and enforces it across all playback outputs, app launches, and Store/MSIX updates (solving apps like WhatsApp resetting to 100% on launch) via an event-driven WASAPI watcher that stays completely idle when no apps are pinned.
+
 ## [0.39.0] - 2026-12-30
 
 ### Added

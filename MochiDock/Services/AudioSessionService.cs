@@ -1,41 +1,84 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using MochiDock.Core;
 
 namespace MochiDock.Services;
 
 /// <summary>
 /// Clean-room Windows Core Audio per-application session reader and volume/mute controller
-/// using <c>IAudioSessionManager2</c> on the default render endpoint.
+/// using <c>IAudioSessionManager2</c> on the default render endpoints (<c>eMultimedia</c> and <c>eCommunications</c>).
+/// Resolves Store/MSIX Package Family Names so apps like WhatsApp keep a stable identity across updates and restarts.
 /// </summary>
 public sealed class AudioSessionService
 {
-    private const uint CLSCTX_ALL = 23;
-    private const int AudioSessionStateExpired = 2;
-    private static readonly Guid IID_IAudioSessionManager2 = typeof(IAudioSessionManager2).GUID;
-    private static readonly ERole[] s_roles = [ERole.eMultimedia, ERole.eCommunications];
+    internal const uint CLSCTX_ALL = 23;
+    internal const int AudioSessionStateExpired = 2;
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const int ERROR_INSUFFICIENT_BUFFER = 122;
+
+    /// <summary>
+    /// Event context passed to <c>ISimpleAudioVolume</c> whenever MochiDock changes a session's volume or mute,
+    /// so <see cref="AppVolumeGuardService"/> recognizes MochiDock's own writes and ignores them.
+    /// </summary>
+    public static readonly Guid MochiDockEventContext = new("7B63D4E1-39C4-4F0F-9D4A-5F3B781E9C21");
+
+    internal static readonly Guid IID_IAudioSessionManager2 = typeof(IAudioSessionManager2).GUID;
+    internal static readonly ERole[] Roles = [ERole.eMultimedia, ERole.eCommunications];
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint dwDesiredAccess, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle, uint dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetPackageFamilyName(IntPtr hProcess, ref uint packageFamilyNameLength, StringBuilder? packageFamilyName);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref uint lpdwSize);
 
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionManager2
+    internal interface IAudioSessionManager2
     {
         [PreserveSig] int GetAudioSessionControl(IntPtr AudioSessionGuid, uint StreamFlags, out IntPtr SessionControl);
         [PreserveSig] int GetSimpleAudioVolume(IntPtr AudioSessionGuid, uint StreamFlags, out IntPtr AudioVolume);
         [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator SessionEnum);
-        [PreserveSig] int RegisterSessionNotification(IntPtr SessionNotification);
-        [PreserveSig] int UnregisterSessionNotification(IntPtr SessionNotification);
+        [PreserveSig] int RegisterSessionNotification(IAudioSessionNotification SessionNotification);
+        [PreserveSig] int UnregisterSessionNotification(IAudioSessionNotification SessionNotification);
         [PreserveSig] int RegisterDuckNotification([MarshalAs(UnmanagedType.LPWStr)] string sessionID, IntPtr duckNotification);
         [PreserveSig] int UnregisterDuckNotification(IntPtr duckNotification);
     }
 
+    [ComImport, Guid("641DD20B-4D41-49CC-ABA3-174B9477BB08"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioSessionNotification
+    {
+        [PreserveSig] int OnSessionCreated(IAudioSessionControl NewSession);
+    }
+
+    [ComImport, Guid("24918ACC-64B3-37C1-8CA9-74A66E9957A8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioSessionEvents
+    {
+        [PreserveSig] int OnDisplayNameChanged([MarshalAs(UnmanagedType.LPWStr)] string NewDisplayName, ref Guid EventContext);
+        [PreserveSig] int OnIconPathChanged([MarshalAs(UnmanagedType.LPWStr)] string NewIconPath, ref Guid EventContext);
+        [PreserveSig] int OnSimpleVolumeChanged(float NewVolume, [MarshalAs(UnmanagedType.Bool)] bool NewMute, ref Guid EventContext);
+        [PreserveSig] int OnChannelVolumeChanged(uint ChannelCount, IntPtr NewChannelVolumeArray, uint ChangedChannel, ref Guid EventContext);
+        [PreserveSig] int OnGroupingParamChanged(ref Guid NewGroupingParam, ref Guid EventContext);
+        [PreserveSig] int OnStateChanged(int NewState);
+        [PreserveSig] int OnSessionDisconnected(int DisconnectReason);
+    }
+
     [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionEnumerator
+    internal interface IAudioSessionEnumerator
     {
         [PreserveSig] int GetCount(out int SessionCount);
         [PreserveSig] int GetSession(int SessionCount, out IAudioSessionControl Session);
     }
 
     [ComImport, Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionControl
+    internal interface IAudioSessionControl
     {
         [PreserveSig] int GetState(out int pRetVal);
         [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
@@ -44,12 +87,12 @@ public sealed class AudioSessionService
         [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string Value, ref Guid EventContext);
         [PreserveSig] int GetGroupingParam(out Guid pRetVal);
         [PreserveSig] int SetGroupingParam(ref Guid Override, ref Guid EventContext);
-        [PreserveSig] int RegisterAudioSessionNotification(IntPtr NewNotifications);
-        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr NewNotifications);
+        [PreserveSig] int RegisterAudioSessionNotification(IAudioSessionEvents NewNotifications);
+        [PreserveSig] int UnregisterAudioSessionNotification(IAudioSessionEvents NewNotifications);
     }
 
     [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionControl2
+    internal interface IAudioSessionControl2
     {
         [PreserveSig] int GetState(out int pRetVal);
         [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
@@ -58,8 +101,8 @@ public sealed class AudioSessionService
         [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string Value, ref Guid EventContext);
         [PreserveSig] int GetGroupingParam(out Guid pRetVal);
         [PreserveSig] int SetGroupingParam(ref Guid Override, ref Guid EventContext);
-        [PreserveSig] int RegisterAudioSessionNotification(IntPtr NewNotifications);
-        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr NewNotifications);
+        [PreserveSig] int RegisterAudioSessionNotification(IAudioSessionEvents NewNotifications);
+        [PreserveSig] int UnregisterAudioSessionNotification(IAudioSessionEvents NewNotifications);
         [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
         [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
         [PreserveSig] int GetProcessId(out uint pRetVal);
@@ -68,7 +111,7 @@ public sealed class AudioSessionService
     }
 
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface ISimpleAudioVolume
+    internal interface ISimpleAudioVolume
     {
         [PreserveSig] int SetMasterVolume(float fLevel, ref Guid EventContext);
         [PreserveSig] int GetMasterVolume(out float pfLevel);
@@ -76,19 +119,91 @@ public sealed class AudioSessionService
         [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
     }
 
-    public IReadOnlyList<AppAudioSessionInfo> GetSessions()
-    {
-        var grouped = new Dictionary<string, (string Name, float Volume, bool Muted, bool System)>(StringComparer.OrdinalIgnoreCase);
+    internal readonly record struct SessionMetadata(
+        string GroupKey,
+        string DisplayName,
+        bool IsSystemSounds,
+        uint ProcessId,
+        string? ExePath,
+        string? SessionIconPath);
 
-        ForEachSession((ctrl2, simpleVol, key, displayName, processName, isSystem) =>
+    internal static SessionMetadata ReadMetadata(IAudioSessionControl ctrl, IAudioSessionControl2 ctrl2)
+    {
+        bool isSystem = ctrl2.IsSystemSoundsSession() == 0;
+        uint pid = 0;
+        ctrl2.GetProcessId(out pid);
+        ctrl.GetDisplayName(out string? displayName);
+        ctrl.GetIconPath(out string? iconPath);
+
+        string? procName = null;
+        string? pkgFamily = null;
+        string? exePath = null;
+        if (!isSystem && pid > 0)
+        {
+            (procName, pkgFamily, exePath) = InspectProcess(pid);
+        }
+
+        string key = AppVolumePolicy.BuildAppKey(isSystem, pkgFamily, procName, pid);
+        string label = AudioMixer.NormalizeAppName(displayName, procName, isSystem);
+        return new SessionMetadata(key, label, isSystem, pid, exePath, iconPath);
+    }
+
+    private static (string? ProcessName, string? PackageFamilyName, string? ExePath) InspectProcess(uint pid)
+    {
+        string? procName = null;
+        string? pkgFamily = null;
+        string? exePath = null;
+
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc != IntPtr.Zero)
+        {
+            try
+            {
+                uint pfnLen = 0;
+                if (GetPackageFamilyName(hProc, ref pfnLen, null) == ERROR_INSUFFICIENT_BUFFER && pfnLen > 1 && pfnLen <= 256)
+                {
+                    var sb = new StringBuilder((int)pfnLen);
+                    if (GetPackageFamilyName(hProc, ref pfnLen, sb) == 0 && sb.Length > 0)
+                        pkgFamily = sb.ToString();
+                }
+
+                uint pathLen = 1024;
+                var pathBuf = new StringBuilder((int)pathLen);
+                if (QueryFullProcessImageNameW(hProc, 0, pathBuf, ref pathLen) && pathLen > 0)
+                {
+                    exePath = pathBuf.ToString();
+                    procName = System.IO.Path.GetFileNameWithoutExtension(exePath);
+                }
+            }
+            catch { }
+            finally
+            {
+                CloseHandle(hProc);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(procName))
+        {
+            try { using var p = Process.GetProcessById((int)pid); procName = p.ProcessName; }
+            catch { }
+        }
+
+        return (procName, pkgFamily, exePath);
+    }
+
+    public IReadOnlyList<AppAudioSessionInfo> GetSessions(IReadOnlySet<string>? pinnedKeys = null)
+    {
+        var grouped = new Dictionary<string, (string Name, float Volume, bool Muted, bool System, string? IconPath, uint Pid)>(StringComparer.OrdinalIgnoreCase);
+
+        ForEachSession((_, simpleVol, meta) =>
         {
             if (simpleVol.GetMasterVolume(out float vol) != 0) vol = 1f;
             if (simpleVol.GetMute(out bool muted) != 0) muted = false;
 
-            if (!grouped.ContainsKey(key))
+            if (!grouped.ContainsKey(meta.GroupKey))
             {
-                string label = AudioMixer.NormalizeAppName(displayName, processName, isSystem);
-                grouped[key] = (label, vol, muted, isSystem);
+                string? iconSource = !string.IsNullOrWhiteSpace(meta.ExePath) ? meta.ExePath : meta.SessionIconPath;
+                grouped[meta.GroupKey] = (meta.DisplayName, vol, muted, meta.IsSystemSounds, iconSource, meta.ProcessId);
             }
         });
 
@@ -97,38 +212,63 @@ public sealed class AudioSessionService
             kv.Value.Name,
             AudioMixer.ScalarToPercent(kv.Value.Volume),
             kv.Value.Muted,
-            kv.Value.System));
-        return AudioMixer.SortSessions(list);
+            kv.Value.System)
+        {
+            IconPath = kv.Value.IconPath,
+            ProcessId = kv.Value.Pid,
+        });
+        return AudioMixer.SortSessions(list, pinnedKeys);
     }
 
     public void SetGroupVolume(string groupKey, int percent)
     {
         float scalar = AudioMixer.PercentToScalar(percent);
-        var ctx = Guid.Empty;
-        ForEachSession((_, simpleVol, key, _, _, _) =>
+        ForEachSession((_, simpleVol, meta) =>
         {
-            if (string.Equals(key, groupKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(meta.GroupKey, groupKey, StringComparison.OrdinalIgnoreCase))
+            {
+                var ctx = MochiDockEventContext;
                 simpleVol.SetMasterVolume(scalar, ref ctx);
+            }
         });
     }
 
     public void SetGroupMute(string groupKey, bool muted)
     {
-        var ctx = Guid.Empty;
-        ForEachSession((_, simpleVol, key, _, _, _) =>
+        ForEachSession((_, simpleVol, meta) =>
         {
-            if (string.Equals(key, groupKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(meta.GroupKey, groupKey, StringComparison.OrdinalIgnoreCase))
+            {
+                var ctx = MochiDockEventContext;
                 simpleVol.SetMute(muted, ref ctx);
+            }
+        });
+    }
+
+    /// <summary>Applies a volume and mute lock to all currently active sessions matching <paramref name="locks"/>.</summary>
+    public void EnforceLocks(IReadOnlyDictionary<string, AppVolumeLock> locks)
+    {
+        if (locks.Count == 0) return;
+        ForEachSession((_, simpleVol, meta) =>
+        {
+            if (!locks.TryGetValue(meta.GroupKey, out var target)) return;
+            if (simpleVol.GetMasterVolume(out float vol) != 0) vol = 1f;
+            if (simpleVol.GetMute(out bool muted) != 0) muted = false;
+            int currentPct = AudioMixer.ScalarToPercent(vol);
+            if (!AppVolumePolicy.NeedsEnforcement(currentPct, muted, target)) return;
+
+            var ctx = MochiDockEventContext;
+            if (currentPct != target.VolumePercent)
+                simpleVol.SetMasterVolume(AudioMixer.PercentToScalar(target.VolumePercent), ref ctx);
+            if (muted != target.IsMuted)
+                simpleVol.SetMute(target.IsMuted, ref ctx);
         });
     }
 
     private delegate void SessionVisitor(
         IAudioSessionControl2 ctrl2,
         ISimpleAudioVolume volume,
-        string groupKey,
-        string? displayName,
-        string? processName,
-        bool isSystemSounds);
+        SessionMetadata meta);
 
     private static void ForEachSession(SessionVisitor visitor)
     {
@@ -138,7 +278,7 @@ public sealed class AudioSessionService
         try
         {
             enumerator = AudioEndpointService.CreateDeviceEnumerator();
-            foreach (var role in s_roles)
+            foreach (var role in Roles)
             {
                 AudioEndpointService.IMMDevice? device = null;
                 IAudioSessionManager2? manager = null;
@@ -184,23 +324,8 @@ public sealed class AudioSessionService
                             if (ctrl is not IAudioSessionControl2 ctrl2 || ctrl is not ISimpleAudioVolume simpleVol)
                                 continue;
 
-                            bool isSystem = ctrl2.IsSystemSoundsSession() == 0;
-                            uint pid = 0;
-                            ctrl2.GetProcessId(out pid);
-                            ctrl.GetDisplayName(out string? displayName);
-
-                            string? procName = null;
-                            if (!isSystem && pid > 0)
-                            {
-                                try { using var p = Process.GetProcessById((int)pid); procName = p.ProcessName; }
-                                catch { }
-                            }
-
-                            string key = isSystem
-                                ? "__system__"
-                                : (!string.IsNullOrWhiteSpace(procName) ? procName.Trim().ToLowerInvariant() : $"pid:{pid}");
-
-                            visitor(ctrl2, simpleVol, key, displayName, procName, isSystem);
+                            var meta = ReadMetadata(ctrl, ctrl2);
+                            visitor(ctrl2, simpleVol, meta);
                         }
                         catch { }
                         finally

@@ -43,6 +43,8 @@ public enum SettingsApply
     Companion = 1 << 13,
     /// <summary>Start, stop or reset OLED care (pixel shift and idle dim) on the compact dock.</summary>
     OledCare = 1 << 14,
+    /// <summary>Show or hide the separate Control Center tray icon.</summary>
+    TrayIcon = 1 << 15,
 }
 
 public partial class MainViewModel
@@ -84,6 +86,14 @@ public partial class MainViewModel
     {
         get => _audioSwitchHotkeyProblem;
         set { if (_audioSwitchHotkeyProblem == value) return; _audioSwitchHotkeyProblem = value; OnPropertyChanged(); }
+    }
+
+    private string _controlCenterHotkeyProblem = "";
+    /// <summary>Why the Control Center flyout shortcut is not active; empty when fine or off.</summary>
+    public string ControlCenterHotkeyProblem
+    {
+        get => _controlCenterHotkeyProblem;
+        set { if (_controlCenterHotkeyProblem == value) return; _controlCenterHotkeyProblem = value; OnPropertyChanged(); }
     }
 
     private string _micMuteHotkeyProblem = "";

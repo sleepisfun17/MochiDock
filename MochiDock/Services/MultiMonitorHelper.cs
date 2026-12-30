@@ -47,6 +47,12 @@ public static class MultiMonitorHelper
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromRect(ref RECT lprc, uint dwFlags);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool EnumDisplayDevicesW(string? lpDevice, uint iDevNum, ref DISPLAY_DEVICEW lpDisplayDevice, uint dwFlags);
 
@@ -147,6 +153,12 @@ public static class MultiMonitorHelper
     {
         if (hwnd == IntPtr.Zero) return null;
         IntPtr hMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        return hMon != IntPtr.Zero ? ReadMonitor(hMon) : null;
+    }
+
+    public static MonitorScreen? FromPoint(int x, int y)
+    {
+        IntPtr hMon = MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST);
         return hMon != IntPtr.Zero ? ReadMonitor(hMon) : null;
     }
 

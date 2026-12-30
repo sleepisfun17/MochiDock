@@ -78,6 +78,13 @@
                         <Button Style="{StaticResource ActionButton}" Content="Reset" Click="AudioReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the cycle audio output shortcut"/>
                     </StackPanel>
                 </s:SettingRow>
+                <s:SettingRow x:Name="ControlCenterRow" Label="Control Center shortcut" Description="Opens the Control Center flyout (audio output, master &amp; app volume mixer, quick controls) in the bottom-right corner from any app. Default Ctrl+Alt+X.">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="ControlCenterCheck" Style="{StaticResource ModernDarkCheckBox}" Checked="Toggle_Changed" Unchecked="Toggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Control Center shortcut on"/>
+                        <TextBox x:Name="ControlCenterBox" Style="{StaticResource ModernDarkTextBox}" Width="150" IsReadOnly="True" IsReadOnlyCaretVisible="False" PreviewKeyDown="ControlCenterBox_PreviewKeyDown" AutomationProperties.Name="Control Center shortcut keys"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Reset" Click="ControlCenterReset_Click" Margin="8,0,0,0" AutomationProperties.Name="Reset the Control Center shortcut"/>
+                    </StackPanel>
+                </s:SettingRow>
             </s:SettingsGroup>
         </Border>
 

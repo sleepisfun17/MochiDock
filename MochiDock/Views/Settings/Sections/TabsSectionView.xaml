@@ -14,6 +14,16 @@
                     VerticalAlignment="Center" Margin="0" Click="ResetTabOrder_Click" AutomationProperties.Name="Reset tab order to default"/>
         </Grid>
         <StackPanel x:Name="TabOrderList" Margin="0,0,0,6"/>
+
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Control Center" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Control Center tray icon" Description="Show a separate sliders icon in the system tray. Single-click opens the volume mixer, audio output switcher and quick controls right above the tray. Kept per PC.">
+                    <CheckBox Style="{StaticResource ModernDarkCheckBox}" IsChecked="{Binding ShowControlCenterTrayIcon, Mode=TwoWay}" AutomationProperties.Name="Control Center tray icon"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
+
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="FX rates" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

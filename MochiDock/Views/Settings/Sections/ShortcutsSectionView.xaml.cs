@@ -51,6 +51,11 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         AudioBox.IsEnabled = s.EnableAudioSwitchHotkey;
         AudioRow.Validation = vm.AudioSwitchHotkeyProblem;
 
+        ControlCenterCheck.IsChecked = s.EnableControlCenterHotkey;
+        ControlCenterBox.Text = HotkeyCapture.Display(s.ControlCenterHotkey);
+        ControlCenterBox.IsEnabled = s.EnableControlCenterHotkey;
+        ControlCenterRow.Validation = vm.ControlCenterHotkeyProblem;
+
         ResolutionCheck.IsChecked = s.EnableResolutionHotkey;
         ResolutionBox.Text = HotkeyCapture.Display(s.ResolutionHotkey);
         ResolutionBox.IsEnabled = s.EnableResolutionHotkey;
@@ -71,7 +76,7 @@ public partial class ShortcutsSectionView : SettingsSectionBase
     {
         if (!IsLoaded || Loading || ViewModel == null) return;
         bool quickAdd = QuickAddCheck.IsChecked == true, picker = PickerCheck.IsChecked == true, screenText = ScreenTextCheck.IsChecked == true, color = ColorCheck.IsChecked == true, mic = MicCheck.IsChecked == true,
-             audio = AudioCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
+             audio = AudioCheck.IsChecked == true, controlCenter = ControlCenterCheck.IsChecked == true, resolution = ResolutionCheck.IsChecked == true;
         ViewModel.UpdateSettings(x =>
         {
             x.EnableQuickAddTaskHotkey = quickAdd;
@@ -80,6 +85,7 @@ public partial class ShortcutsSectionView : SettingsSectionBase
             x.EnableColorPickerHotkey = color;
             x.EnableMicMuteHotkey = mic;
             x.EnableAudioSwitchHotkey = audio;
+            x.EnableControlCenterHotkey = controlCenter;
             x.EnableResolutionHotkey = resolution;
         }, SettingsApply.Hotkey);
     }
@@ -117,6 +123,10 @@ public partial class ShortcutsSectionView : SettingsSectionBase
         Record(e, text => ViewModel!.UpdateSettings(x => x.AudioSwitchHotkey = text, SettingsApply.Hotkey),
             ViewModel?.Settings.AudioSwitchHotkey, problem => AudioRow.Validation = problem);
 
+    private void ControlCenterBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        Record(e, text => ViewModel!.UpdateSettings(x => x.ControlCenterHotkey = text, SettingsApply.Hotkey),
+            ViewModel?.Settings.ControlCenterHotkey, problem => ControlCenterRow.Validation = problem);
+
     private void ResolutionBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
         Record(e, text => ViewModel!.UpdateSettings(x => x.ResolutionHotkey = text, SettingsApply.Hotkey),
             ViewModel?.Settings.ResolutionHotkey, problem => ViewModel!.ResolutionHotkeyProblem = problem);
@@ -148,6 +158,9 @@ public partial class ShortcutsSectionView : SettingsSectionBase
 
     private void AudioReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.AudioSwitchHotkey = AudioMixer.DefaultSwitchHotkey, SettingsApply.Hotkey);
+
+    private void ControlCenterReset_Click(object sender, RoutedEventArgs e) =>
+        ViewModel?.UpdateSettings(x => x.ControlCenterHotkey = AppVolumePolicy.DefaultControlCenterHotkey, SettingsApply.Hotkey);
 
     private void ResolutionReset_Click(object sender, RoutedEventArgs e) =>
         ViewModel?.UpdateSettings(x => x.ResolutionHotkey = HotkeyParser.Default, SettingsApply.Hotkey);
