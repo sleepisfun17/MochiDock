@@ -172,7 +172,7 @@ public partial class MainWindow : Window
             isDialogOpen: _viewModel.Updates.IsConfirming || MochiDock.Views.MochiDialog.IsOpen,
             isMouseOver: ExpandedBorder.IsMouseOver || CompactContainer.IsMouseOver,
             hasMouseCapture: IsMouseCaptureWithin || System.Windows.Input.Mouse.Captured != null,
-            hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false) || (_headerContextMenu?.IsOpen ?? false) || (_cardMenu?.IsOpen ?? false),
+            hasOpenMenu: (_trayContextMenu?.IsOpen ?? false) || (_headerMoreMenu?.IsOpen ?? false) || (_headerContextMenu?.IsOpen ?? false) || (_cardMenu?.IsOpen ?? false) || HasOpenComboBox(ExpandedBorder),
             isEditingInDock: _viewModel.IsEditingInDock,
             isWindowActive: IsActive,
             isEditableTextFocused: IsEditableTextInputFocused(),
@@ -1842,6 +1842,24 @@ public partial class MainWindow : Window
             node = (node is Visual ? VisualTreeHelper.GetParent(node) : null) ?? LogicalTreeHelper.GetParent(node);
         }
         return null;
+    }
+
+    private static bool HasOpenComboBox(DependencyObject? root)
+    {
+        if (root == null) return false;
+        if (Keyboard.FocusedElement is DependencyObject focused)
+        {
+            for (var n = focused; n != null; n = (n is Visual ? VisualTreeHelper.GetParent(n) : null) ?? LogicalTreeHelper.GetParent(n))
+                if (n is System.Windows.Controls.ComboBox { IsDropDownOpen: true }) return true;
+        }
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is System.Windows.Controls.ComboBox { IsDropDownOpen: true }) return true;
+            if (child is UIElement { Visibility: Visibility.Visible } && HasOpenComboBox(child)) return true;
+        }
+        return false;
     }
 
     private void CompanionBubble_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)

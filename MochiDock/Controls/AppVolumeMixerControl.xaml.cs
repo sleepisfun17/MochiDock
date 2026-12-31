@@ -214,6 +214,10 @@ public partial class AppVolumeMixerControl : UserControl
 
     private void Slider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        // When the mixer list overflows and scrolls, let the wheel scroll the list unless Shift is held.
+        if (MixerScroll.ScrollableHeight > 0.5 && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            return;
+
         if (sender is Slider slider)
         {
             double step = Vm?.VolumeScrollStep ?? MochiDock.Core.AudioMixer.DefaultVolumeScrollStep;

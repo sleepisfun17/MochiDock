@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.5] - 2027-01-01
+
+### Fixed
+
+- **Sliders now drag smoothly from anywhere on the track.** Pressing anywhere on a volume, brightness, contrast, or settings slider jumps to that value and immediately drags with the pointer in one motion instead of requiring a second grab on the thumb.
+- **No more accidental scroll-wheel hijacking in lists and Settings.** Closed dropdowns (`ComboBox`) forward mouse-wheel scrolling to the page instead of silently cycling settings, and scrollable per-app mixer / display lists scroll normally with the wheel (hold `Shift` to wheel-adjust a slider inside an overflowing list).
+- **Dock stays open while a dropdown is open.** Auto-collapse now checks for open `ComboBox` menus inside the dock so moving the pointer into a dropdown list never collapses the dock underneath it.
+- **Taskbar hover cards follow Interface Size zoom** (`80%–200%`) just like the dock, Control Center, Settings, Command Box, and dialogs.
+- **Safer async UI actions:** wrapped remaining unprotected `async void` click handlers in `UiAsync.Fire` so unexpected errors log cleanly instead of crashing the UI thread.
+
 ## [0.40.4] - 2026-12-31
 
 ### Fixed

@@ -776,6 +776,10 @@ public partial class ControlCenterWindow : Window
 
     private void DisplaySlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        // When the displays list overflows and scrolls, let the wheel scroll the list unless Shift is held.
+        if (DisplaysScroll.ScrollableHeight > 0.5 && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            return;
+
         if (sender is not Slider slider) return;
         double delta = e.Delta > 0 ? 5 : -5;
         slider.Value = Math.Clamp(slider.Value + delta, 0, 100);

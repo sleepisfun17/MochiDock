@@ -312,7 +312,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
                 + (remote ? " Not used now: WhatsApp runs on the remote server (Where WhatsApp runs, above)." : "");
     }
 
-    private async void DownloadEngine_Click(object sender, RoutedEventArgs e)
+    private void DownloadEngine_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         if (_engineBusy || ViewModel is not { } vm) return;
         if (!await DownloadLocalEngineWithFeedbackAsync()) return;
@@ -322,7 +322,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
             try { await vm.RestartWhatsAppAsync(); }
             catch (Exception ex) { AppLog.Warn("Gowa", ex); }
         }
-    }
+    }, "Gowa");
 
     private async void RemoveEngine_Click(object sender, RoutedEventArgs e)
     {

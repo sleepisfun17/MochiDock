@@ -477,20 +477,24 @@ public partial class GamingSectionView : SettingsSectionBase
         RefreshRiot();
     }
 
-    private async void RiotAdd_Click(object sender, RoutedEventArgs e)
+    private void RiotAdd_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         RiotAddButton.IsEnabled = false;
         try { RiotAddRow.Validation = await RiotAccountService.Instance.AddAnotherAsync(); }
         finally { RiotAddButton.IsEnabled = true; }
-    }
+    }, "GamingSettings");
 
-    private async void RiotLaunch_Click(object sender, RoutedEventArgs e)
+    private void RiotLaunch_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         if (sender is not Button { Tag: string tag } button || !Enum.TryParse(tag, out RiotGame game)) return;
         button.IsEnabled = false;
-        RiotRow(game).Validation = await RiotAccountService.Instance.LaunchAsync(game);
-        RefreshRiot();
-    }
+        try
+        {
+            RiotRow(game).Validation = await RiotAccountService.Instance.LaunchAsync(game);
+            RefreshRiot();
+        }
+        finally { button.IsEnabled = true; }
+    }, "GamingSettings");
 
     // ---- Not a game (user-excluded processes) ----
     private void AddNotGame_Click(object sender, RoutedEventArgs e) => AddNotGame(NotGameBox.Text);

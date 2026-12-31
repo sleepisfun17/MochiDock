@@ -804,7 +804,10 @@ public sealed class TaskbarReadoutWidget : IDisposable
         double dpi = rawDpi == 0 ? 96 : rawDpi;
 
         hoverCard ??= new Views.TaskbarHoverCardWindow();
-        hoverCard.ShowAt(info, anchorX, tbRect.Top, tbRect.Bottom, mon, dpi);
+        double uiScale = System.Windows.Application.Current?.MainWindow?.DataContext is ViewModels.MainViewModel vm
+            ? vm.EffectiveInterfaceScalePercent / 100.0
+            : 1.0;
+        hoverCard.ShowAt(info, anchorX, tbRect.Top, tbRect.Bottom, mon, dpi, uiScale);
         if (!hoverRefreshTimer.IsEnabled) hoverRefreshTimer.Start();
     }
 

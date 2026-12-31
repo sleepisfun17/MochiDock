@@ -61,9 +61,19 @@ public partial class TaskbarHoverCardWindow : Window
         }
     }
 
+    private double _appliedInterfaceScale = 1.0;
+
     /// <summary>Updates content if changed, reveals the card with a fade when hidden, and clamps placement inside <paramref name="monitorBounds"/>.</summary>
-    public void ShowAt(TaskbarHoverInfo info, int anchorX, int taskbarTop, int taskbarBottom, MonitorRect monitorBounds, double monitorDpi)
+    public void ShowAt(TaskbarHoverInfo info, int anchorX, int taskbarTop, int taskbarBottom, MonitorRect monitorBounds, double monitorDpi, double interfaceScale = 1.0)
     {
+        double clampedScale = Math.Clamp(interfaceScale, 0.8, 2.0);
+        if (Math.Abs(clampedScale - _appliedInterfaceScale) > 0.001)
+        {
+            _appliedInterfaceScale = clampedScale;
+            RootGrid.LayoutTransform = Math.Abs(clampedScale - 1.0) > 0.001
+                ? new System.Windows.Media.ScaleTransform(clampedScale, clampedScale)
+                : System.Windows.Media.Transform.Identity;
+        }
         string rowsKey = info.Rows.Count > 0
             ? string.Join("\n", info.Rows.Select(r => $"{(int)r.Kind}:{r.Highlight}:{r.IconKey}:{(int)r.Status}:{(int)r.Level}:{r.Label}={r.Value}"))
             : "";

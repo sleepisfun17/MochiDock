@@ -219,7 +219,7 @@ public partial class GamesCardView : UserControl
         return row;
     }
 
-    private async void Play(GameTile tile, Button button)
+    private void Play(GameTile tile, Button button) => UiAsync.Fire(async () =>
     {
         button.IsEnabled = false;
         Message.Visibility = Visibility.Collapsed;
@@ -230,7 +230,7 @@ public partial class GamesCardView : UserControl
             Message.Visibility = problem.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         finally { button.IsEnabled = true; }
-    }
+    }, "GamesCard");
 
     private static string LastPlayed(DateTime? day) =>
         day is not { } d ? "Not played yet"

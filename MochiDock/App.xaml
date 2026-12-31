@@ -672,6 +672,7 @@
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="controls:SliderDragAnywhere.Enabled" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
@@ -837,6 +838,7 @@
         <!-- Modern Dark ComboBox Style -->
         <Style x:Key="ModernDarkComboBox" TargetType="ComboBox">
             <Setter Property="FocusVisualStyle" Value="{StaticResource IslandFocusVisual}"/>
+            <Setter Property="controls:ComboBoxWheelGuard.Enabled" Value="True"/>
             <Setter Property="FontWeight" Value="{DynamicResource IslandBodyWeight}"/>
             <Setter Property="FontFamily" Value="{DynamicResource IslandUiFont}"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandInkBrush}" />

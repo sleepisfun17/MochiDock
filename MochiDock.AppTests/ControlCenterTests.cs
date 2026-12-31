@@ -83,4 +83,37 @@ public sealed class ControlCenterTests(WpfFixture wpf)
         Assert.Equal(model.CurrentTimeText, model.CompactCapsuleText);
         Assert.True(model.IsRestingClockPill);
     });
+
+    [Fact]
+    public void ModernDarkSliderEnablesDragAnywhereAndSnapsTicks() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        var slider = new System.Windows.Controls.Slider
+        {
+            Style = (Style)Application.Current.FindResource("ModernDarkSlider"),
+            Minimum = 0,
+            Maximum = 100,
+            IsSnapToTickEnabled = true,
+            TickFrequency = 5,
+        };
+        slider.ApplyTemplate();
+
+        Assert.True(SliderDragAnywhere.GetEnabled(slider));
+        Assert.Equal(35, SliderDragAnywhere.ClampAndSnap(slider, 33.8));
+        Assert.Equal(100, SliderDragAnywhere.ClampAndSnap(slider, 140));
+        Assert.Equal(0, SliderDragAnywhere.ClampAndSnap(slider, -12));
+    });
+
+    [Fact]
+    public void ModernDarkComboBoxEnablesWheelGuard() => wpf.Run(() =>
+    {
+        AppResources.Load();
+        var combo = new System.Windows.Controls.ComboBox
+        {
+            Style = (Style)Application.Current.FindResource("ModernDarkComboBox"),
+        };
+        combo.ApplyTemplate();
+
+        Assert.True(ComboBoxWheelGuard.GetEnabled(combo));
+    });
 }

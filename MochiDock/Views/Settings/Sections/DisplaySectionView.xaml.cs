@@ -258,17 +258,17 @@ public partial class DisplaySectionView : SettingsSectionBase
         SyncAmdUi();
     }
 
-    private async void AmdApply_Click(object sender, RoutedEventArgs e)
+    private void AmdApply_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         await _amdVm.ApplyAndRestartAsync();
         SyncAmdUi();
-    }
+    }, "DisplaySettings");
 
-    private async void AmdRestore_Click(object sender, RoutedEventArgs e)
+    private void AmdRestore_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>
     {
         await _amdVm.RestoreBackupAsync();
         SyncAmdUi();
-    }
+    }, "DisplaySettings");
 
     private void AmdSwitchMode_Click(object sender, RoutedEventArgs e)
     {

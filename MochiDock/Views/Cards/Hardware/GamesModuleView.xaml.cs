@@ -14,7 +14,7 @@ public partial class GamesModuleView : Grid
             vm.MarkCurrentGameAsNotGame();
     }
 
-    private async void RiotLaunch_Click(object sender, System.Windows.RoutedEventArgs e)
+    private void RiotLaunch_Click(object sender, System.Windows.RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (sender is not System.Windows.Controls.Button { Tag: string tag } button || !System.Enum.TryParse(tag, out MochiDock.Core.RiotGame game)) return;
         button.IsEnabled = false;
@@ -24,5 +24,5 @@ public partial class GamesModuleView : Grid
             if (problem.Length > 0) MochiDock.Views.MochiDialog.Notify("MochiDock", problem);
         }
         finally { button.IsEnabled = true; }
-    }
+    }, "GamesModule");
 }

@@ -115,7 +115,7 @@
                                     <WrapPanel x:Name="PresetsPanel" HorizontalAlignment="Right"/>
                                 </DockPanel>
                                 <TextBlock x:Name="DisplaysLoadingText" Text="Scanning displays…" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,2" Visibility="Collapsed"/>
-                                <ScrollViewer Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Focusable="False">
+                                <ScrollViewer x:Name="DisplaysScroll" Style="{StaticResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Focusable="False">
                                     <StackPanel x:Name="DisplaysPanel"/>
                                 </ScrollViewer>
                             </StackPanel>
