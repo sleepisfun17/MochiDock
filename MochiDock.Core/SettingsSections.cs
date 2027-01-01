@@ -69,8 +69,8 @@ public static class SettingsSections
             "discord other apps apps card windows notifications notification access permission denied allowed privacy all windows apps watch show notifications from line telegram slack teams recent add by name"),
         new(Location, "Weather & Prayer", "City, weather, rain alerts and prayer times.", GroupDaily,
             "location city weather check rain soon strong sun uv index poor air quality aqi forecast prayer prayer times calculation method sound silent tone adzan adhan volume audio mp3 wav file pre-prayer reminder log missed make up week fasting tracker reminder imsak iftar suhoor sahur before quiet ramadan start qadha utang puasa countdown"),
-        new(Calendar, "Calendar", "Linked calendars, week start, second clock, world clock, holidays, tasks and reminders.", GroupDaily,
-            "calendar second clock world time zone timezone cities city country rename order countdown count down google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia primary country holidays joint leave cuti bersama update dates my days own days add day off work day saturday company break vacation obon nenmatsu 年末年始 お盆 夏休み 有給推奨日 paid leave recommended every year weekday tasks follow copy paste code another pc link pcs shared folder sync onedrive syncthing reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks remove finished done clear clean up birthday party hat mochi"),
+        new(Calendar, "Calendar", "Linked calendars, week start, second clock, world clock, day log, holidays, tasks and reminders.", GroupDaily,
+            "calendar day log journal diary write down what did you do done today second clock world time zone timezone cities city country rename order countdown count down google calendar ical webcal secret address link connected add refresh colour color monday sunday week japan indonesia primary country holidays joint leave cuti bersama update dates my days own days add day off work day saturday company break vacation obon nenmatsu 年末年始 お盆 夏休み 有給推奨日 paid leave recommended every year weekday tasks follow copy paste code another pc link pcs shared folder sync onedrive syncthing reminders reminder event task due overdue lead minutes remind hidden dock sound notification starts tasks remove finished done clear clean up birthday party hat mochi"),
         new(Music, "Music & Lyrics", "Synced lyrics, pronunciation, furigana, timing and the audio output devices.", GroupDaily,
             "music lyrics synced spotify lrclib pronunciation romaji furigana japanese korean chinese offset timing earlier later audio output switch device devices cycle speakers headset readings volume scroll step wheel percent"),
         new(AiUsage, "AI Usage", "Which AI providers are tracked and usage alerts.", GroupDaily,
@@ -90,7 +90,7 @@ public static class SettingsSections
         new(WhatsNew, "What's New", "What changed in this version and every version before it.", GroupSystem,
             "whats new release notes changelog change log changes changed history versions version added fixed previous older"),
         new(Data, "Updates & Data", "Updates, linking your PCs, backup, reload, files and logs.", GroupSystem,
-            "updates update version release check automatically download link linked pcs sync share shared settings between computers work home onedrive syncthing folder mochi week care streak fasting records prayer log ticked look tabs taskbar notifications calendar and prayer lists shortcuts whatsapp chats stays this pc's city hardware games accounts secrets tasks habit ticks phone clipboard text send export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
+            "updates update version release check automatically download link linked pcs sync share shared settings between computers work home onedrive syncthing folder mochi week care streak fasting records prayer log day log entries ticked look tabs taskbar notifications calendar and prayer lists shortcuts whatsapp chats stays this pc's city hardware games accounts secrets tasks habit ticks phone clipboard text send export import backup restore daily copy reload settings file data folder logs diagnostic logs clear network usage totals reset traffic month year local dashboard pipe wigidash stream deck rainmeter script api"),
     };
 
     /// <summary>The row a deep link scrolls to, when it is not the top of its section.</summary>
@@ -99,6 +99,7 @@ public static class SettingsSections
         "focus-timer" => "Focus length",
         "taskbar-prayer" => "Next prayer display",
         "world-clock" => "World clock",
+        "day-log" => "Day log",
         _ => null,
     };
 
@@ -111,6 +112,7 @@ public static class SettingsSections
         ["weather-city"] = Location,
         ["calendar-connect"] = Calendar,
         ["world-clock"] = Calendar,
+        ["day-log"] = Calendar,
         ["gowa"] = WhatsApp,
         ["outlook"] = Email,
         ["logs"] = Data,

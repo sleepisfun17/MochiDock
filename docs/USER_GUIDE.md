@@ -60,7 +60,8 @@ A new install shows three tabs: **Media**, **Stats** and **Weather**. Everything
 - **Reminders** of a task have **Done** and **+10 min** in the capsule.
 - **Add as task** on an email, a message or a copied text opens a box with the text to edit. The sender and the message go into the task's note, and a date in the message is a second row you can choose. Tasks and their notes are kept unencrypted on this PC.
 - Settings > Calendar also has a second clock for another city.
-- **World clock** (Settings > Calendar, off by default) adds a second page to the Today card with up to 6 cities under your own time. Green is 9 to 18 on weekdays, lighter is awake (7 to 23), and faint is asleep; a thin line marks where the date changes. Drag across the bars, or use the arrow keys, to look at another time of the day, and press **Now** to go back. The bottom line says when everyone is awake. Public holidays in other countries are not taken into account.
+- **Day log** (Settings > Calendar, off by default) adds a **Log** page to the Today card for what you did. Pick a day in the calendar, type a line and press Enter; it gets the time it is now. Double-click a line, or use its **...** button, to edit, copy or delete it, and **Undo** brings a deleted one back. Tasks you finished that day are listed under it by themselves, for as long as they are in your task list (Settings > Calendar can remove old finished ones). Dots mark the days with something in them. The copy button puts the day on the clipboard as Markdown. The log is kept unencrypted on this PC and is not part of an export.
+- **World clock** (Settings > Calendar, off by default) adds another page to the Today card with up to 6 cities under your own time. Green is 9 to 18 on weekdays, lighter is awake (7 to 23), and faint is asleep; a thin line marks where the date changes. Drag across the bars, or use the arrow keys, to look at another time of the day, and press **Now** to go back. The bottom line says when everyone is awake. Public holidays in other countries are not taken into account.
 
 ## Focus and quick timers
 
@@ -181,7 +182,7 @@ Type in the search box at the top of the sidebar to find a setting. Options that
 | Discord & Other Apps | Whether Windows lets MochiDock read notifications (one permission for every app), and which other apps (LINE, Telegram, Slack, Teams...) go to the Apps card. |
 | **Daily** | |
 | Weather & Prayer | City for weather and prayer, rain, sun and air alerts, calculation method, prayer sound and the pre-prayer reminder. |
-| Calendar | Calendar links (Work, Personal & more), colors, week start, a second clock, the world clock and its cities, holidays, cleaning up finished tasks, and reminders for events and tasks with a time. |
+| Calendar | Calendar links (Work, Personal & more), colors, week start, a second clock, the day log, the world clock and its cities, holidays, cleaning up finished tasks, and reminders for events and tasks with a time. |
 | Music & Lyrics | Lyrics, pronunciation, timing offset and which audio outputs the shortcut cycles. |
 | AI Usage | Which providers are tracked, and alerts: a limit is low or full again, and an agent (Claude Code, Codex, Antigravity, Cursor) finished, needs you or stopped with an error. **Agent indicator style** chooses how the capsule shows running agents: nothing, a dot, or the agent's logo (while a song plays it takes the place of the music bars). The capsule's edge turns orange with "needs you" while an agent waits for you; point at the logo to list the sessions, click one to bring its window forward, or dismiss it. **Show what the agent is doing** puts Thinking, Reading, Searching, Editing or Running in the weather's place while an agent works. Running agents can also show above the desktop companion. |
 | **PC** | |
@@ -350,12 +351,13 @@ Settings > Updates & Data > **Link PCs** keeps chosen settings the same on your 
 | Tabs | Which tabs show, and their order |
 | Taskbar | Items, order, colors and font |
 | Notifications | Mutes, quiet hours, watched apps, sounds, alerts and reminders |
-| Calendar and prayer | Holidays, week start, second clock, world clock, prayer method, fasting |
+| Calendar and prayer | Holidays, week start, second clock, world clock, whether the day log shows, prayer method, fasting |
 | Lists | Habits, countdown choices, FX pairs and alerts, focus lengths |
 | Habit ticks | The days you ticked. Needs Lists. Habits with the same name on two PCs become one, with the ticks of both. |
 | Tasks | Titles, dates, repeats, notes, checklists, ticks and deletions. Off unless you tick it: anyone who can open the shared folder can read them. |
 | Fasting records | Fasts you ticked or missed, planned days and how many you owe. Off unless you tick it, for the same reason. |
 | Prayer records | Your marks in the prayer log. Off unless you tick it, for the same reason. |
+| Day log entries | What you wrote in the Log page of the Today card. Off unless you tick it, for the same reason. All PCs need 0.42.0 or newer. |
 | Shortcuts | Keyboard shortcuts and window sizes |
 | WhatsApp chats | Muted and chosen chats and their names. Off unless you tick it: the file then holds chat names and phone numbers. |
 

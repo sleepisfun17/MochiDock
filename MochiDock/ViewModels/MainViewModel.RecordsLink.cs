@@ -4,7 +4,7 @@ using MochiDock.Services;
 
 namespace MochiDock.ViewModels;
 
-// Tasks, habit ticks, fasting records and the prayer log shared between PCs. The rules are in LinkRecords and LinkState; the looks at the folder are in MainViewModel.SettingsLink.cs.
+// Tasks, habit ticks, fasting records, the prayer log and the day log shared between PCs. The rules are in LinkRecords and LinkState; the looks at the folder are in MainViewModel.SettingsLink.cs.
 public partial class MainViewModel
 {
     private DispatcherTimer? _recordsChanged;
@@ -31,11 +31,13 @@ public partial class MainViewModel
         LinkRecords.Ticks => LinkRecords.FlattenTicks(Activity, DateTime.Today),
         LinkRecords.Fasting => WorshipLink.Flatten(_fastingService.Data),
         LinkRecords.Prayers => WorshipLink.Flatten(PrayerLog.Data),
+        LinkRecords.DayLog => MochiDock.Core.DayLog.Flatten(DayLog.Data),
         _ => new(),
     }).ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
 
     private static bool RecordUsable(string key, string value) =>
         LinkRecords.Tick(key) != null ? value == "true"
+        : MochiDock.Core.DayLog.IsEntry(key) ? MochiDock.Core.DayLog.Usable(key, value)
         : WorshipLink.IsFasting(key) || WorshipLink.IsPrayer(key) ? WorshipLink.Usable(key, value) : TaskLink.Usable(key, value);
 
     private (string Name, JsonLoadStatus Status) RecordFile(string group) => group switch
@@ -43,6 +45,7 @@ public partial class MainViewModel
         LinkRecords.Tasks => ("tasks", _tasksService.LoadStatus),
         LinkRecords.Ticks => ("habit ticks", _activity.LoadStatus),
         LinkRecords.Fasting => ("fasting records", _fastingService.LoadStatus),
+        LinkRecords.DayLog => ("day log", DayLog.LoadStatus),
         _ => ("prayer log", PrayerLog.LoadStatus),
     };
 
@@ -71,7 +74,7 @@ public partial class MainViewModel
     private async Task<bool> RecordsSavedAsync()
     {
         bool tasks = await _tasksService.SavedAsync(), activity = await _activity.SavedAsync();
-        return tasks && activity && _fastingService.IsSaved && _prayerLog?.IsSaved != false;
+        return tasks && activity && _fastingService.IsSaved && _prayerLog?.IsSaved != false && _dayLog?.IsSaved != false;
     }
 
     private void ApplyLinkedRecords(IReadOnlyDictionary<string, string?> changes)
@@ -98,7 +101,10 @@ public partial class MainViewModel
         foreach (var (key, value) in prayers) WorshipLink.Set(PrayerLog.Data, key, value);
         if (prayers.Count > 0) PrayerLog.Save();
         if (fasting.Count + prayers.Count > 0) FastingChanged?.Invoke();   // redraws the log too
-        AppLog.Info("SettingsLink", $"Took {tasks.Count} task change(s), {ticks.Count} habit tick(s) and {fasting.Count + prayers.Count} fasting or prayer record(s).");
+        var lines = changes.Where(c => MochiDock.Core.DayLog.IsEntry(c.Key)).ToList();
+        foreach (var (key, value) in lines) MochiDock.Core.DayLog.Set(DayLog.Data, key, value);
+        if (lines.Count > 0) DayLog.Save();
+        AppLog.Info("SettingsLink", $"Took {tasks.Count} task change(s), {ticks.Count} habit tick(s), {fasting.Count + prayers.Count} fasting or prayer record(s) and {lines.Count} line(s) of the day log.");
     }
 
     /// <summary>With the ticks linked, habits with the same name on two PCs are one habit.</summary>

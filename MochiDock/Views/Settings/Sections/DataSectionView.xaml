@@ -54,7 +54,7 @@
                     <s:SettingRow Label="Notifications" Description="Mutes, quiet hours, watched apps, sounds, alerts and reminders.">
                         <CheckBox Tag="notifications" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Notifications"/>
                     </s:SettingRow>
-                    <s:SettingRow Label="Calendar and prayer" Description="Holidays, week start, second clock, world clock, prayer method, and fasting. The prayer sound stays on each PC.">
+                    <s:SettingRow Label="Calendar and prayer" Description="Holidays, week start, second clock, world clock, whether the day log shows, prayer method, and fasting. The prayer sound stays on each PC.">
                         <CheckBox Tag="calendar" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Calendar and prayer"/>
                     </s:SettingRow>
                     <s:SettingRow Label="Lists" Description="Habits, countdown choices, FX pairs and alerts, and focus lengths.">
@@ -71,6 +71,9 @@
                     </s:SettingRow>
                     <s:SettingRow Label="Prayer records" Description="Your marks for the five prayers. Anyone who can open the shared folder can read them.">
                         <CheckBox Tag="prayers" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Prayer records"/>
+                    </s:SettingRow>
+                    <s:SettingRow Label="Day log entries" Description="What you wrote in the Log page of the Today card, from every PC and the phone app. Anyone who can open the shared folder can read it.">
+                        <CheckBox Tag="daylog" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Day log entries"/>
                     </s:SettingRow>
                     <s:SettingRow Label="Shortcuts" Description="Keyboard shortcuts and window sizes.">
                         <CheckBox Tag="shortcuts" Style="{StaticResource ModernDarkCheckBox}" Click="LinkGroup_Click" AutomationProperties.Name="Share Shortcuts"/>

@@ -1,20 +1,20 @@
 namespace MochiDock.Core;
 
 /// <summary>
-/// What is linked besides settings: tasks ("Tasks/id/part"), habit ticks ("HabitTicks/yyyy-MM-dd/id"), and the fasting records and
-/// prayer log (<see cref="WorshipLink"/>). They have a file and a
+/// What is linked besides settings: tasks ("Tasks/id/part"), habit ticks ("HabitTicks/yyyy-MM-dd/id"), the fasting records and
+/// prayer log (<see cref="WorshipLink"/>), and the day log (<see cref="Core.DayLog"/>). They have a file and a
 /// <see cref="LinkState"/> of their own and follow the same rules; what is special about them is here. A task exists as long as its part
 /// <see cref="What"/> has a value. Its other parts are only there when they are not empty.
 /// </summary>
 public static class LinkRecords
 {
-    public const string Tasks = "tasks", Ticks = "ticks", Fasting = "fasting", Prayers = "prayers";
+    public const string Tasks = "tasks", Ticks = "ticks", Fasting = "fasting", Prayers = "prayers", DayLog = "daylog";
     /// <summary>The part with the title, date and repeat.</summary>
     public const string What = "what";
     const string TaskPrefix = "Tasks/", TickPrefix = "HabitTicks/";
 
     /// <summary>The group of each kind of key.</summary>
-    internal static readonly Dictionary<string, string> Kinds = new(StringComparer.Ordinal) { ["Tasks"] = Tasks, ["HabitTicks"] = Ticks, ["Fasting"] = Fasting, ["PrayerLog"] = Prayers };
+    internal static readonly Dictionary<string, string> Kinds = new(StringComparer.Ordinal) { ["Tasks"] = Tasks, ["HabitTicks"] = Ticks, ["Fasting"] = Fasting, ["PrayerLog"] = Prayers, ["DayLog"] = DayLog };
 
     /// <summary>Ticks of older days are not linked. A little less than the days the ledger keeps, so a day it drops never looks unticked.</summary>
     public const int TickDays = ActivityLedger.KeepDays - 2;

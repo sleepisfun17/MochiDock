@@ -77,6 +77,14 @@
                 </s:SettingRow>
             </s:SettingsGroup>
         </Expander>
+        <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Day log" Margin="0,18,0,2"/>
+        <Border Style="{StaticResource SettingsGroupPanel}">
+            <s:SettingsGroup>
+                <s:SettingRow Label="Day log" Description="Add a Log page to the Today card, to write down what you did. Tasks you finish show up there by themselves. Kept unencrypted on this PC.">
+                    <CheckBox IsChecked="{Binding EnableDayLog, Mode=TwoWay}" Style="{StaticResource ModernDarkCheckBox}" AutomationProperties.Name="Day log"/>
+                </s:SettingRow>
+            </s:SettingsGroup>
+        </Border>
         <TextBlock Style="{StaticResource SettingsGroupHeader}" Text="Other cities" Margin="0,18,0,2"/>
         <Border Style="{StaticResource SettingsGroupPanel}">
             <s:SettingsGroup>

@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.42.0] - 2027-01-02
+
+### Added
+
+- **Day log.** A Log page in the Today tab to write down what you did: pick a day, type a line and press Enter. Tasks you finish show up under it by themselves, a dot marks the days with something in them, and one button copies the day as Markdown for your notes or a report. Off by default: turn it on in Settings > Calendar. It can be linked with your other PCs and a phone app (Settings > Updates & Data > Link PCs > Day log entries).
+
 ## [0.41.0] - 2027-01-02
 
 ### Added

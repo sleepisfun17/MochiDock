@@ -299,7 +299,7 @@ A new install starts with the **Media**, **Stats** and **Weather** tabs, desktop
 | **Notifications** | Small notices that open on hover, from email, Discord, WhatsApp and the Windows apps you choose. Mute, snooze, quiet hours. | Email and Discord on, others off | Notifications; Discord & Other Apps |
 | **WhatsApp** | Several accounts, replies, reactions, read sync. Starts nothing until you turn it on. | Off | WhatsApp |
 | **Email** | Gmail, Yahoo, iCloud and other IMAP accounts, Outlook Classic, Mailspring. Copies sign-in codes. | Ready, add an account | Email |
-| **Today** | Month calendar, up to 10 calendar links ([setup](docs/USER_GUIDE.md#connecting-google-calendar)), tasks with dates, repeats, notes and checklists, reminders, search, a second clock, a world clock page, Japan and Indonesia holidays. | Off | Tabs & Modules; Calendar |
+| **Today** | Month calendar, up to 10 calendar links ([setup](docs/USER_GUIDE.md#connecting-google-calendar)), tasks with dates, repeats, notes and checklists, reminders, search, a second clock, a day log, a world clock page, Japan and Indonesia holidays. | Off | Tabs & Modules; Calendar |
 | **Countdowns & habits** | Days left until events, holidays and birthdays; daily habits with streaks and a month history. | Off | Tabs & Modules |
 | **Prayer times & fasting** | Times for your city, qibla, moon phase, reminders, Ramadan and qadha tracker, optional prayer log. | Off | Weather & Prayer |
 | **Focus** | Focus timer with your own lengths, for a task if you like, and quick timers ("tea 4 min"). | Off | Tabs & Modules |

@@ -98,6 +98,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             else Stop(this, new RoutedEventArgs());
         };
         _timer.Tick += Tick;
+        LogPanel.TodayAsked += () => JumpToToday(this, new RoutedEventArgs());
         _undoTimer.Tick += (_, _) => { if (UndoBanner.IsMouseOver || UndoButton.IsKeyboardFocused) return; HideUndo(); };
     }
 
@@ -111,6 +112,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             _owner.Tasks.CollectionChanged += Changed;
             _owner.PropertyChanged += OwnerPropertyChanged;
             _owner.FastingChanged += Render;
+            _owner.DayLogChanged += LogChanged;
             _owner.TodayRequested += ShowCalendarPage;
             _feed = _owner.CalendarFeed;
             if (_feed != null)
@@ -137,6 +139,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             _owner.Tasks.CollectionChanged -= Changed;
             _owner.PropertyChanged -= OwnerPropertyChanged;
             _owner.FastingChanged -= Render;
+            _owner.DayLogChanged -= LogChanged;
             _owner.TodayRequested -= ShowCalendarPage;
         }
         foreach (var t in _subscriptions) t.PropertyChanged -= TaskChanged;
@@ -145,6 +148,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         CloseNote(save: true);   // the dock closed: what was typed is not lost
         CloseSearch(rerender: false);
         HideUndo();
+        LogPanel.Close();
         ShowCalendarPage();   // the next time it opens on the calendar
         _owner = null;
     }
@@ -240,7 +244,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             Dispatcher.BeginInvoke(() => { if (IsVisible) Render(); });
         else if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.SecondClockCity))
             UpdateSecondClock();
-        if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.EnableWorldClock) or nameof(MainViewModel.WorldClockCities))
+        if (e.PropertyName is nameof(MainViewModel.CurrentTimeText) or nameof(MainViewModel.EnableWorldClock) or nameof(MainViewModel.EnableDayLog) or nameof(MainViewModel.WorldClockCities))
             UpdateWorldClock();
     }
 
@@ -513,6 +517,9 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 cardTasks.Add(new ScheduleCardTask(task.Title, at, task.Repeat!.AllDay, false));
             }
 
+        // On the Log page the dots are about the log, not about what is planned.
+        var logDays = IsLogPage ? _owner?.DaysInLog() ?? new() : null;
+
         // 1. Weekday Headers, starting on the configured first day
         var weekdayLabels = new[] { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" }; // indexed by DayOfWeek
         for (int i = 0; i < weekdayLabels.Length; i++)
@@ -641,7 +648,18 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
             dayGrid.Children.Add(dayText);
 
             var qadhaStatus = _owner?.GetQadhaStatus(day);
-            if (((isHoliday || mine != null) && isCurrentMonth) || hasEvent || hasTask || hasUpcoming)
+            bool inLog = logDays?.Contains(day.Date) == true;
+            if (inLog)
+            {
+                var dot = new System.Windows.Shapes.Ellipse
+                {
+                    Width = 4, Height = 4, Opacity = isCurrentMonth ? 1.0 : 0.5, Margin = new Thickness(0, 0, 0, 3),
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom
+                };
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "IslandAccentBrush");
+                dayGrid.Children.Add(dot);
+            }
+            else if (logDays == null && ((isHoliday || mine != null) && isCurrentMonth || hasEvent || hasTask || hasUpcoming))
             {
                 var dotsPanel = new StackPanel
                 {
@@ -712,7 +730,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
                 }
             }
             System.Windows.Automation.AutomationProperties.SetName(btn,
-                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave), hasUpcoming) + (mine is { } said ? ", " + said.Text : ""));
+                AgendaLogic.FormatDayAutomationName(day, isToday, isSelected, holidays.Count(h => countJointLeave || !h.IsJointLeave), eventDotColors?.Count ?? 0, hasTask, holidays.Any(h => h.IsJointLeave), hasUpcoming) + (mine is { } said ? ", " + said.Text : "") + (inLog ? ", in the log" : ""));
             if (isSelected) selectedBtn = btn;
 
             if (qadhaStatus != null && _owner != null)
@@ -754,6 +772,7 @@ public partial class TodayCardView : System.Windows.Controls.UserControl
         if (restoreDayFocus) selectedBtn?.Focus();
 
         RenderAgenda(allEvents);
+        RenderLog();
     }
 
     private IEnumerable<(Models.TodoTaskItem Task, DateTime At)> UpcomingTasks(DateTime from, DateTime to) =>

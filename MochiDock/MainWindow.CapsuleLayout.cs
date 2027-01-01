@@ -16,7 +16,7 @@ public partial class MainWindow
             IslandCardType.Apps => (620, 230),
             IslandCardType.Settings => (620, 400),
             IslandCardType.Hardware => (620, 345),
-            IslandCardType.Today => (620, 360 + (_viewModel.EnableWorldClock ? Views.Cards.TodayCardView.PageSwitchHeight : 0)),
+            IslandCardType.Today => (620, 360 + (_viewModel.TodayHasPages ? Views.Cards.TodayCardView.PageSwitchHeight : 0)),
             IslandCardType.FxRates => (620, 360),
             IslandCardType.AiUsage => (620, AiUsageCardHeight()),
             IslandCardType.Script => (620, 300),

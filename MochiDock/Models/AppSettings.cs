@@ -461,6 +461,8 @@ public class AppSettings
     public bool EnableClipboardLink { get; set; }
     /// <summary>The city of the second clock in the Today card, one of SecondClock.Cities; empty is off.</summary>
     public string SecondClockCity { get; set; } = "";
+    /// <summary>The Log page of the Today card: lines the user writes for a day, and the tasks finished on it.</summary>
+    public bool EnableDayLog { get; set; } = false;
     /// <summary>The World clock page of the Today card.</summary>
     public bool EnableWorldClock { get; set; } = false;
     /// <summary>Its cities below the user's own time, at most WorldClock.MaxCities.</summary>

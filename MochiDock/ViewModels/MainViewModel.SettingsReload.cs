@@ -38,7 +38,7 @@ public partial class MainViewModel
         nameof(NetworkStatusAlerts), nameof(CountdownNextHoliday), nameof(CountdownBirthday), nameof(WeekReviewNotice), nameof(Habits),
         nameof(LowDiskLimitGb), nameof(RecordStatsHistory), nameof(EnableFastingReminder), nameof(EnablePrayerPreNotification),
         nameof(PrayerSoundMode), nameof(PrayerAudioPath), nameof(InterfaceScalePercent), nameof(ShowJapanHolidays), nameof(ShowIndonesiaHolidays),
-        nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(WeekdayTasksFollowMyDays), nameof(SecondClockCity), nameof(EnableWorldClock), nameof(WorldClockCities), nameof(WeekStartsOnMonday),
+        nameof(PrimaryHolidayCountry), nameof(CountJointLeaveAsDayOff), nameof(WeekdayTasksFollowMyDays), nameof(SecondClockCity), nameof(EnableWorldClock), nameof(EnableDayLog), nameof(WorldClockCities), nameof(WeekStartsOnMonday),
         nameof(DownloadAudioFormat), nameof(AiUsageAlertsEnabled), nameof(ScriptWpm), nameof(AutoSettleNotifications), nameof(DockVisibilityMode),
         nameof(AgentIndicatorStyle), nameof(ShowAgentStatusInCapsule), nameof(AgentsBubbleOnCompanion), nameof(IsAiAgentWorking), nameof(IsAiAgentWaiting), nameof(IsAgentsBubbleVisible),
     ];

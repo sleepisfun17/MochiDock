@@ -1,0 +1,114 @@
+<UserControl x:Class="MochiDock.Views.Cards.DayLogPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MochiDock.Controls"
+             FontFamily="{DynamicResource IslandUiFont}">
+    <!-- The Log page of the Today card, beside its calendar: what was written for the selected day, and the tasks finished on it. -->
+    <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="DayLabel" Style="{StaticResource CardHeadingText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <Button Grid.Column="1" Content="Today" Click="Today_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Jump back to current date"/>
+                <Button x:Name="CopyButton" Grid.Column="2" Click="Copy_Click" Style="{StaticResource IslandIconButton}" Width="24" Height="24" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Copy this day as text (Markdown)" AutomationProperties.Name="Copy this day as text">
+                    <Viewbox Width="14" Height="14">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M9 9h11v11H9z M15 9V4H4v11h5" Stroke="{DynamicResource IslandMutedInkBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+                <controls:CardSettingsButton Grid.Column="3" Section="day-log" Margin="6,0,0,0" ToolTip="Day log settings" AutomationProperties.Name="Day log settings"/>
+            </Grid>
+
+            <Border Grid.Row="1" Background="{DynamicResource IslandSurfaceBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,8,0,8">
+                <Grid>
+                    <ScrollViewer x:Name="Scroller" Style="{DynamicResource ModernCardScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,6">
+                        <ItemsControl x:Name="Lines" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Header}" Visibility="{Binding HeaderVisibility}" Style="{StaticResource CardSectionLabel}" Foreground="{DynamicResource IslandSecondaryInkBrush}" Margin="4,7,0,2"/>
+                                        <Border x:Name="Row" CornerRadius="5" Padding="3,3" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Focusable="{Binding IsWritten}" KeyboardNavigation.IsTabStop="{Binding IsWritten}" FocusVisualStyle="{x:Null}"
+                                                MouseLeftButtonDown="Row_LeftClick" MouseRightButtonUp="Row_RightClick" KeyDown="Row_KeyDown" AutomationProperties.Name="{Binding Spoken}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Time}" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,1,0,0"/>
+                                                <TextBlock x:Name="LineText" Grid.Column="1" Text="{Binding Text}" FontSize="{StaticResource IslandBodyFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}" TextWrapping="Wrap"/>
+                                                <Button x:Name="MenuButton" Grid.Column="2" Click="Menu_Click" ToolTip="Edit or delete" AutomationProperties.Name="Line actions" Style="{StaticResource IslandIconButton}" Opacity="0.45" Width="20" Height="20" Margin="4,0,0,0" VerticalAlignment="Top">
+                                                    <Viewbox Width="12" Height="12">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="M5 12h.01 M12 12h.01 M19 12h.01" Stroke="{DynamicResource IslandInkBrush}" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                </Button>
+                                                <Viewbox x:Name="DoneMark" Grid.Column="2" Width="12" Height="12" Margin="4,3,4,0" VerticalAlignment="Top" Visibility="Collapsed">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Data="M4 13l5 5L20 6" Stroke="{DynamicResource IslandGreenBrush}" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsWritten}" Value="False">
+                                            <Setter TargetName="MenuButton" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="DoneMark" Property="Visibility" Value="Visible"/>
+                                            <Setter TargetName="LineText" Property="Foreground" Value="{DynamicResource IslandSecondaryInkBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsEdited}" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource IslandChipActiveBrush}"/>
+                                        </DataTrigger>
+                                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource IslandSelectionBorderBrush}"/>
+                                            <Setter TargetName="MenuButton" Property="Opacity" Value="1"/>
+                                        </Trigger>
+                                        <Trigger SourceName="Row" Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource IslandAccentBrush}"/>
+                                            <Setter TargetName="MenuButton" Property="Opacity" Value="1"/>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="EmptyText" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="210" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+            </Border>
+
+            <!-- While a line is edited, and for a few seconds after one was deleted or the day was copied -->
+            <Grid x:Name="Banner" Grid.Row="2" Visibility="Collapsed" Margin="0,0,0,4" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="BannerText" FontSize="{StaticResource IslandCaptionFontSize}" Foreground="{DynamicResource IslandMutedInkBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                <Button x:Name="BannerButton" Grid.Column="1" Click="Banner_Click" Style="{StaticResource IslandSecondaryButtonStyle}" Padding="8,2" FontSize="{StaticResource IslandCaptionFontSize}" Margin="8,0,0,0"/>
+            </Grid>
+
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <!-- A long line wraps, so all of it can be read while it is written -->
+                <TextBox x:Name="Input" TextWrapping="Wrap" MaxHeight="76" VerticalScrollBarVisibility="Hidden" MaxLength="2000" VerticalAlignment="Center" TextChanged="Input_TextChanged" PreviewKeyDown="Input_KeyDown" AutomationProperties.Name="What did you do"/>
+                <Button x:Name="AddButton" Grid.Column="1" Style="{StaticResource IslandPrimaryButtonStyle}" Content="+ Add" IsEnabled="False" Click="Add_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

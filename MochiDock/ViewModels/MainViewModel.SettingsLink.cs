@@ -78,6 +78,7 @@ public partial class MainViewModel
                 WorshipLink.DropOwnPlan(_fastingService.Data, readRecords.Others.Where(o => o.Groups.Contains(LinkRecords.Fasting)), DateTime.Today);
             }
             if (recordGroups.Contains(LinkRecords.Prayers)) PrayerLog.KeepCopy();
+            if (recordGroups.Contains(LinkRecords.DayLog)) DayLog.KeepCopy();
             // Their state is made by the sync that follows, as for any group it does not know.
             foreach (var group in recordGroups) records.State.Leave(group);
             UpdateSettings(x => x.LinkedGroups = LinkGroups.Clean(x.LinkedGroups.Concat(groups)));

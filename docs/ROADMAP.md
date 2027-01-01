@@ -12,7 +12,7 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.41.0)
+### New features to try (0.15.0 to 0.42.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -68,6 +68,14 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Settings > WhatsApp in Local mode: Open QR dashboard opens without asking for a password, a phone can be linked, and a new message shows. Restart MochiDock and open the dashboard again.
 - [ ] The next one-click update installs and MochiDock starts again; at the start after that, no `MochiDock-Update-*` folder is left in `C:\ProgramData`.
 - [ ] Export the settings, change the server of a mail account in the file and import it: the note names the account, and Email says no password is saved.
+
+**Day log (0.42.0)**
+
+- [ ] Settings > Calendar > Day log, with Today open: the dock grows for the Calendar | Log buttons and shrinks back.
+- [ ] Write a line and press Enter, edit it with a double-click and with "...", delete it and press Undo. The dock stays open while you edit.
+- [ ] Finish a task: it shows under the log, and today gets a dot. Write something for yesterday.
+- [ ] Copy the day and paste it into Obsidian.
+- [ ] Tick Day log entries in Link PCs: a line from the phone shows here, and one from here on the phone.
 
 **World clock (0.37.0)**
 

@@ -40,9 +40,10 @@
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
-    <!-- Only with the world clock on (Settings > Calendar); the dock is higher by PageSwitchHeight then -->
+    <!-- Only with the day log or the world clock on (Settings > Calendar); the dock is higher by PageSwitchHeight then -->
     <StackPanel x:Name="PageSwitch" Orientation="Horizontal" HorizontalAlignment="Right" Height="26" Margin="0,0,0,6" Visibility="Collapsed">
         <Button x:Name="CalendarPageBtn" Style="{StaticResource CardPagePillButton}" Content="Calendar" Tag="Selected" Click="CalendarPage_Click" Margin="0,0,4,0" VerticalAlignment="Center"/>
+        <Button x:Name="LogPageBtn" Style="{StaticResource CardPagePillButton}" Content="Log" Click="LogPage_Click" Margin="0,0,4,0" VerticalAlignment="Center"/>
         <Button x:Name="WorldClockPageBtn" Style="{StaticResource CardPagePillButton}" Content="World clock" Click="WorldClockPage_Click" Margin="0" VerticalAlignment="Center"/>
     </StackPanel>
     <cards:WorldClockPage x:Name="WorldClockPanel" Grid.Row="1" Visibility="Collapsed"/>
@@ -79,8 +80,11 @@
             </Grid>
         </Border>
 
+        <!-- On the Log page, in place of the agenda: what was written for the selected day -->
+        <cards:DayLogPage x:Name="LogPanel" Grid.Column="2" Visibility="Collapsed"/>
+
         <!-- Right Column: Selected Date, Fixed-Height Holiday Status, & Agenda Tasks -->
-        <Border Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+        <Border x:Name="AgendaPanel" Grid.Column="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

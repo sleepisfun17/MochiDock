@@ -39,7 +39,7 @@ public static class LinkGroups
         new("calendar", "Calendar and prayer", true,
         [
             "ShowJapanHolidays", "ShowIndonesiaHolidays", "PrimaryHolidayCountry", "CountJointLeaveAsDayOff", "WeekdayTasksFollowMyDays", "WeekStartsOnMonday",
-            "CalendarTitleActivities", "SecondClockCity", "EnableWorldClock", "WorldClockCities", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod",
+            "CalendarTitleActivities", "SecondClockCity", "EnableWorldClock", "WorldClockCities", "EnableDayLog", "EnablePrayerTimes", "EnablePrayerLog", "PrayerCalculationMethod",
             "EnablePrayerPreNotification", "EnableFastingTracker", "EnableFastingReminder", "ImsakReminderMinutes",
         ]),
         new("lists", "Lists", true,
@@ -53,6 +53,8 @@ public static class LinkGroups
         // Off until chosen: personal, and these were only on the PC before.
         new(LinkRecords.Fasting, "Fasting records", false, []),
         new(LinkRecords.Prayers, "Prayer records", false, []),
+        // Off until chosen: what was written down can be read in the shared folder.
+        new(LinkRecords.DayLog, "Day log entries", false, []),
         new("shortcuts", "Shortcuts", true,
         [
             "EnableResolutionHotkey", "ResolutionHotkey", "EnableWindowSizeShortcuts", "WindowSizePresets", "EnableWindowFlip", "WindowFlipHotkey",

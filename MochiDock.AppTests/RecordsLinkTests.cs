@@ -31,7 +31,7 @@ public sealed class RecordsLinkTests(WpfFixture wpf)
             Tasks = new TasksService(TasksFile);
             Model = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
             void Set(string field, object value) => typeof(MainViewModel).GetField(field, Private)!.SetValue(Model, value);
-            Set("_settings", new AppSettings { MyDaysFolder = _shared, LinkedGroups = ["ticks", "tasks", "fasting", "prayers"], EnableFastingTracker = true, EnableAgendaReminders = false, EnablePrayerTimes = false, EnableDesktopCompanion = false });
+            Set("_settings", new AppSettings { MyDaysFolder = _shared, LinkedGroups = ["ticks", "tasks", "fasting", "prayers", "daylog"], EnableFastingTracker = true, EnableAgendaReminders = false, EnablePrayerTimes = false, EnableDesktopCompanion = false });
             Set("_displayAwake", true);
             Set("_currentMedia", new MediaInfo());
             Set("_notificationQueue", new List<IslandCardType>());
@@ -43,6 +43,7 @@ public sealed class RecordsLinkTests(WpfFixture wpf)
             Set("_activity", new ActivityStore(Path.Combine(_own, "Activity.json")));
             Set("_fastingService", new FastingService(Path.Combine(_own, "fasting.json")));
             Set("_prayerLog", new PrayerLogService(Path.Combine(_own, "prayer-log.json")));
+            Set("_dayLog", new DayLogService(Path.Combine(_own, "day-log.json")));
             Set("_settingsLink", new SettingsLink(_name, Path.Combine(_own, "settings-state.json")));
             Set("_recordsLink", new SettingsLink(_name, Path.Combine(_own, "records-state.json"), records: true));
         });
@@ -106,6 +107,32 @@ public sealed class RecordsLinkTests(WpfFixture wpf)
         var files = Directory.GetFiles(folder).Select(File.ReadAllText).ToList();
         foreach (var pc in new[] { one, two }) { pc.Stop(); pc.Start(); pc.Sync(); }
         Assert.Equal(files, Directory.GetFiles(folder).Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public void TheDayLogIsWrittenOnPcsAndThePhone()
+    {
+        var (one, two, folder) = Linked();
+        var day = new DateTime(2026, 12, 23);
+        string Log(Pc pc) => string.Join("|", DayLog.On(pc.Model.DayLog.Data, day).Select(e => e.Text));
+        one.Do(p => p.Model.WriteDayLog(day, "From one"));
+        one.Sync(); two.Sync();
+        Assert.Equal("From one", Log(two));
+
+        // A file as the phone app writes it.
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        string phone = Path.Combine(folder, "MochiDock-records-Phone.json");
+        string was = File.ReadAllText(Path.Combine(folder, "MochiDock-records-one.json"));
+        using (var mine = System.Text.Json.JsonDocument.Parse(was))
+            File.WriteAllText(phone, $$$"""{"Format":"{{{mine.RootElement.GetProperty("Format").GetString()}}}","Pc":"Phone","Groups":["tasks","ticks","prayers","daylog"],"Values":{"DayLog/2026-12-23/0123456789abcdef0123456789abcdef":{"Value":{"At":"2026-12-23T00:00:01","Text":"From the phone"},"Changed":{{{now}}} } } }""");
+        one.Sync(); two.Sync();
+        Assert.Equal(("From the phone|From one", "From the phone|From one"), (Log(one), Log(two)));
+
+        // Changed on one, deleted on the other; nothing comes back after a restart.
+        one.Do(p => p.Model.PutDayLog(day, DayLog.On(p.Model.DayLog.Data, day)[0] with { Text = "Phone, changed" }));
+        two.Do(p => p.Model.DeleteDayLog(day, DayLog.On(p.Model.DayLog.Data, day)[1]));
+        one.Sync(); two.Sync(); one.Sync();
+        foreach (var pc in new[] { one, two }) { pc.Stop(); pc.Start(); pc.Sync(); Assert.Equal("Phone, changed", Log(pc)); }
     }
 
     [Fact]
