@@ -16,6 +16,10 @@ Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
+**App level bars (0.41.0)**
+
+- [ ] Play music in one app and open Control Center: only that app's green bar moves, also while you drag its slider, and it is gone a moment after you pause.
+
 **Phone clipboard (0.41.0)**
 
 - [ ] With a shared folder chosen and Phone clipboard on, a text sent from the phone app is copied on this PC within a few seconds.

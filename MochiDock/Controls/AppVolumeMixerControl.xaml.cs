@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MochiDock.Core;
 using MochiDock.Services;
 using MochiDock.ViewModels;
 using UserControl = System.Windows.Controls.UserControl;
@@ -29,6 +30,8 @@ public partial class AppVolumeMixerControl : UserControl
 
     private readonly AudioSessionService _fallbackSessions = new();
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _levelTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly AppAudioMeters _meters = new();
     private readonly ObservableCollection<MixerRow> _rows = [];
     private MainViewModel? _hookedVm;
     private string? _draggingGroupKey;
@@ -63,8 +66,9 @@ public partial class AppVolumeMixerControl : UserControl
         RowsList.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(Slider_DragStarted));
         RowsList.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((_, _) => StopDragging()));
         _refreshTimer.Tick += (_, _) => { if (IsVisible && _draggingGroupKey == null) RefreshRows(); };
+        _levelTimer.Tick += (_, _) => ShowLevels(_meters.Peak);
         Loaded += (_, _) => { HookVm(); SyncPolling(); };
-        Unloaded += (_, _) => { StopDragging(); _refreshTimer.Stop(); UnhookVm(); };
+        Unloaded += (_, _) => { StopDragging(); StopPolling(); UnhookVm(); };
         IsVisibleChanged += (_, _) => SyncPolling();
         DataContextChanged += (_, _) => { if (IsLoaded) { HookVm(); SyncPolling(); } };
     }
@@ -104,12 +108,27 @@ public partial class AppVolumeMixerControl : UserControl
         {
             RefreshRows();
             _refreshTimer.Start();
+            _levelTimer.Start();
         }
         else
         {
             StopDragging();
-            _refreshTimer.Stop();
+            StopPolling();
         }
+    }
+
+    private void StopPolling()
+    {
+        _refreshTimer.Stop();
+        _levelTimer.Stop();
+        _meters.Clear();
+        foreach (var row in _rows) row.ShowPeak(0, reset: true);
+    }
+
+    /// <summary>Moves every row's level bar. Runs during a drag too: it changes no volume and no order.</summary>
+    internal void ShowLevels(Func<string, float> peak)
+    {
+        foreach (var row in _rows) row.ShowPeak(peak(row.GroupKey));
     }
 
     /// <summary>Reads current WASAPI sessions and reconciles rows in place without recreating sliders.</summary>
@@ -120,7 +139,7 @@ public partial class AppVolumeMixerControl : UserControl
         _refreshAfterDrag = false;
         var vm = Vm;
         var pinnedKeys = vm?.GetPinnedAppVolumeKeys();
-        var sessions = Sessions.GetSessions(pinnedKeys);
+        var sessions = Sessions.GetSessions(pinnedKeys, IsVisible ? _meters : null);
         SessionCountChanged?.Invoke(sessions.Count);
         EmptyText.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -262,6 +281,19 @@ public partial class AppVolumeMixerControl : UserControl
 
         public string GroupKey { get; }
         public bool CanPin { get; }
+
+        private double _heard;
+        /// <summary>The length of the level bar, 0 to 1.</summary>
+        public double Level { get; private set; }
+
+        public void ShowPeak(float peak, bool reset = false)
+        {
+            _heard = reset ? 0 : AudioLevel.Next(_heard, peak);
+            double level = MotionTokens.AnimationsEnabled ? _heard : AudioLevel.Still(_heard);
+            if (level == Level) return;
+            Level = level;
+            OnPropertyChanged(nameof(Level));
+        }
 
         public string DisplayName
         {

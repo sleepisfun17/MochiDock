@@ -180,6 +180,21 @@
                                             </Style>
                                         </Slider.Style>
                                     </Slider>
+
+                                    <!-- The app's sound right now: nothing while it is silent. Its row is always there, so the list does not jump. -->
+                                    <Border x:Name="LevelBar" Height="3" CornerRadius="1.5" Margin="0,1,0,0" IsHitTestVisible="False"
+                                            Background="{DynamicResource IslandGreenBrush}" RenderTransformOrigin="0,0.5">
+                                        <Border.RenderTransform><ScaleTransform ScaleX="{Binding Level}" /></Border.RenderTransform>
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

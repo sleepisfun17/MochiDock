@@ -96,6 +96,27 @@ public sealed class InteractionFixesTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void TheLevelBarMovesOnlyForTheAppThatPlays() => wpf.Run(() =>
+    {
+        var mixer = new AppVolumeMixerControl { Width = 340, Height = 240 };
+        InWindow(mixer, () =>
+        {
+            mixer.Rows.Insert(0, new AppVolumeMixerControl.MixerRow("mochidock-test-quiet", "Quiet", 40, false, false, true, null, new Thickness(7)));
+            mixer.Rows.Insert(0, new AppVolumeMixerControl.MixerRow("mochidock-test-loud", "Loud", 40, false, false, true, null, new Thickness(7)));
+            mixer.ShowLevels(key => key == "mochidock-test-loud" ? 1f : 0f);
+            mixer.UpdateLayout();
+            double Bar(string key) => ((System.Windows.Media.ScaleTransform)All<Border>(mixer).First(b => b.Name == "LevelBar" && b.DataContext is AppVolumeMixerControl.MixerRow r && r.GroupKey == key).RenderTransform).ScaleX;
+
+            Assert.Equal(1, Bar("mochidock-test-loud"));
+            Assert.Equal(0, Bar("mochidock-test-quiet"));
+            Assert.Equal(40, mixer.Rows[0].VolumePercent); // a level is never taken for a volume
+
+            for (int i = 0; i < 20; i++) mixer.ShowLevels(_ => 0f);
+            Assert.Equal(0, Bar("mochidock-test-loud"));
+        });
+    });
+
+    [Fact]
     public void WheelOverAnAppsSliderChangesItAndElsewhereScrollsTheList() => wpf.Run(() =>
     {
         var mixer = new AppVolumeMixerControl { Width = 340, Height = 120 };

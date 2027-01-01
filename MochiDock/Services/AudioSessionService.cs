@@ -191,12 +191,15 @@ public sealed class AudioSessionService
         return (procName, pkgFamily, exePath);
     }
 
-    public IReadOnlyList<AppAudioSessionInfo> GetSessions(IReadOnlySet<string>? pinnedKeys = null)
+    /// <param name="meters">Gets the level meter of each session, replacing the ones it had.</param>
+    public IReadOnlyList<AppAudioSessionInfo> GetSessions(IReadOnlySet<string>? pinnedKeys = null, AppAudioMeters? meters = null)
     {
+        meters?.Clear();
         var grouped = new Dictionary<string, (string Name, float Volume, bool Muted, bool System, string? IconPath, uint Pid)>(StringComparer.OrdinalIgnoreCase);
 
-        ForEachSession((_, simpleVol, meta) =>
+        ForEachSession((ctrl2, simpleVol, meta) =>
         {
+            meters?.Add(meta.GroupKey, ctrl2);
             if (simpleVol.GetMasterVolume(out float vol) != 0) vol = 1f;
             if (simpleVol.GetMute(out bool muted) != 0) muted = false;
 

@@ -8,6 +8,7 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ### Added
 
+- **See which app is playing.** In the App volume list (Control Center, Controls and Media tabs), a green bar under each app's slider moves with its sound and is gone while the app is silent.
 - **Phone clipboard** (Settings > Updates & Data > Link PCs, off by default), for a phone app that uses the same shared folder. Text you send from the phone is copied on this PC, and **Send to phone** in the Clipboard tab works without starting Phone Drop. Only what you send on purpose goes into the folder, and it is removed after ten minutes.
 
 ## [0.40.8] - 2027-01-01

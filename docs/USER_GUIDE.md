@@ -117,7 +117,7 @@ To have the same days on another PC:
 - **Volume** of the speakers.
 - **Displays:** brightness, and contrast for external monitors. A monitor that does not appear needs DDC/CI turned on in its own menu.
 - **Presets** set every display at once. Right-click one to save the current levels, rename it or delete it; + adds one.
-- **App volume** lists the apps that play sound, each with its own slider and mute. Point at a slider and turn the mouse wheel to change it; anywhere else on the list the wheel scrolls.
+- **App volume** lists the apps that play sound, each with its own slider and mute. The green bar under a slider moves while that app makes sound, so you can see which one is playing; it is paler when the app is muted. Point at a slider and turn the mouse wheel to change it; anywhere else on the list the wheel scrolls.
 
 ### Control Center
 
