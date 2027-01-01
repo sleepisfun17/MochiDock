@@ -102,6 +102,7 @@ public partial class ControlCenterWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
+        MochiDock.Controls.ListSliderWheel.Attach(DisplaysScroll, () => 5);
         BuildQuickTiles();
         _displayWriteTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _displayWriteTimer.Tick += (_, _) => { _displayWriteTimer.Stop(); UiAsync.Fire(FlushDisplaysAsync, "ControlCenter"); };
@@ -825,7 +826,6 @@ public partial class ControlCenterWindow : Window
                 };
                 System.Windows.Automation.AutomationProperties.SetName(slider, $"{d.Name} brightness");
                 slider.ValueChanged += DisplaySlider_Changed;
-                slider.PreviewMouseWheel += DisplaySlider_PreviewMouseWheel;
 
                 _displaySliders[d.Id] = slider;
                 _displayTexts[d.Id] = pctText;
@@ -851,18 +851,6 @@ public partial class ControlCenterWindow : Window
         _displayWriteTimer.Stop();
         _displayWriteTimer.Start();
         BuildPresets();
-    }
-
-    private void DisplaySlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        // When the displays list overflows and scrolls, let the wheel scroll the list unless Shift is held.
-        if (DisplaysScroll.ScrollableHeight > 0.5 && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
-            return;
-
-        if (sender is not Slider slider) return;
-        double delta = e.Delta > 0 ? 5 : -5;
-        slider.Value = Math.Clamp(slider.Value + delta, 0, 100);
-        e.Handled = true;
     }
 
     private async Task FlushDisplaysAsync()

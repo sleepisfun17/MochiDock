@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.8] - 2027-01-01
+
+### Changed
+
+- **Scroll over an app's volume slider to change it,** also when the list is long enough to scroll. Anywhere else on the list the wheel scrolls it. A scroll that is already under way keeps going when a slider passes under the pointer, until you pause or move the mouse. The monitor sliders in Control Center work the same way.
+
 ## [0.40.7] - 2027-01-01
 
 ### Fixed

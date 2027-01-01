@@ -167,7 +167,6 @@
                                             IsMoveToPointEnabled="True"
                                             TickFrequency="1"
                                             VerticalAlignment="Center"
-                                            PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ValueChanged="Slider_ValueChanged"
                                             AutomationProperties.Name="{Binding SliderAutomationName}">
                                         <Slider.Style>

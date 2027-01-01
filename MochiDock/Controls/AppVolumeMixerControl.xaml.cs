@@ -57,6 +57,7 @@ public partial class AppVolumeMixerControl : UserControl
     {
         InitializeComponent();
         RowsList.ItemsSource = _rows;
+        ListSliderWheel.Attach(MixerScroll, () => Vm?.VolumeScrollStep ?? MochiDock.Core.AudioMixer.DefaultVolumeScrollStep);
         // The thumb's own drag events cover every way a drag starts and ends. The sliders' mouse-down events do not: a press on the
         // track is already handled by the slider (IsMoveToPointEnabled), so they never ran for it.
         RowsList.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(Slider_DragStarted));
@@ -216,21 +217,6 @@ public partial class AppVolumeMixerControl : UserControl
             _draggingGroupKey = null;
             Vm?.AppVolumeGuard?.EndEditing(key);
             if (_refreshAfterDrag && IsLoaded && IsVisible) RefreshRows();
-        }
-    }
-
-    private void Slider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        // When the mixer list overflows and scrolls, let the wheel scroll the list unless Shift is held.
-        if (MixerScroll.ScrollableHeight > 0.5 && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
-            return;
-
-        if (sender is Slider slider)
-        {
-            double step = Vm?.VolumeScrollStep ?? MochiDock.Core.AudioMixer.DefaultVolumeScrollStep;
-            double delta = e.Delta > 0 ? step : -step;
-            slider.Value = Math.Clamp(slider.Value + delta, 0, 100);
-            e.Handled = true;
         }
     }
 

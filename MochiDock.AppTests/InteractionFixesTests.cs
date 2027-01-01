@@ -96,6 +96,34 @@ public sealed class InteractionFixesTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void WheelOverAnAppsSliderChangesItAndElsewhereScrollsTheList() => wpf.Run(() =>
+    {
+        var mixer = new AppVolumeMixerControl { Width = 340, Height = 120 };
+        InWindow(mixer, () =>
+        {
+            for (int i = 0; i < 6; i++)
+                mixer.Rows.Insert(0, new AppVolumeMixerControl.MixerRow($"mochidock-test-app-{i}", "Test", 40, false, false, true, null, new Thickness(7)));
+            mixer.UpdateLayout();
+            var list = Find<ScrollViewer>(mixer);
+            var slider = Find<Slider>(mixer);
+            Assert.True(list.ScrollableHeight > 0);
+            static void Wheel(UIElement over) => over.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+
+            Wheel(slider);
+            Assert.Equal(40 - MochiDock.Core.AudioMixer.DefaultVolumeScrollStep, slider.Value);
+
+            var name = All<TextBlock>(mixer).First(t => t.Text == "Test");
+            var notch = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+            name.RaiseEvent(notch);
+            Assert.False(notch.Handled); // left for the list to scroll
+
+            double before = slider.Value;
+            Wheel(slider); // the same scroll, now with a slider under the pointer
+            Assert.Equal(before, slider.Value);
+        });
+    });
+
+    [Fact]
     public void WheelOverAClosedDropDownScrollsThePageAndKeepsTheChoice() => wpf.Run(() =>
     {
         AppResources.Load();
