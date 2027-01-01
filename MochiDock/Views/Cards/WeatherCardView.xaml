@@ -28,9 +28,14 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <!-- The buttons stand beside the first row only, so the lines under it have the whole width. -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
             <!-- Weather Visual Icon Box -->
-            <Border Grid.Column="0" Width="60" Height="60" CornerRadius="10" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+            <Border Grid.Column="0" Grid.RowSpan="2" Width="60" Height="60" CornerRadius="10" Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
                 <ContentControl Content="{Binding WeatherInfo}"
                                 ContentTemplate="{StaticResource WeatherVectorIconTemplate}"
                                 Width="32" Height="32"
@@ -57,6 +62,9 @@
                 <!-- Temperature & Wind Speed -->
                 <TextBlock Text="{Binding WeatherDisplayText, FallbackValue='Loading Weather...'}" Foreground="{DynamicResource IslandInkBrush}" FontSize="{StaticResource IslandReadoutFontSize}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Margin="0,0,0,2" />
 
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
                 <!-- Condition, UV index and air quality -->
                 <StackPanel Orientation="Horizontal">
                     <StackPanel.Resources>
@@ -78,11 +86,18 @@
                     <TextBlock Text="{Binding WeatherInfo.UvText}" ToolTip="{Binding WeatherInfo.UvToolTip}" Tag="{Binding WeatherInfo.UvLevel}" Style="{StaticResource IndexText}"/>
                     <TextBlock Text="{Binding WeatherInfo.AirText}" ToolTip="US air quality index: 0 to 50 is good, above 100 is unhealthy for sensitive people" Tag="{Binding WeatherInfo.AirLevel}" Style="{StaticResource IndexText}"/>
                 </StackPanel>
+                <!-- When the wind is strong -->
+                <controls:WindReadout Outlook="{Binding WeatherInfo.WindOutlook}" HorizontalAlignment="Left" Margin="0,3,0,0"/>
             </StackPanel>
 
-            <!-- Right Side: Refresh Button -->
+            <!-- Right Side: Settings, Windy and Refresh -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
                 <controls:CardSettingsButton Section="location" Margin="0,0,6,0" ToolTip="Weather &amp; Prayer settings" AutomationProperties.Name="Weather &amp; Prayer settings"/>
+                <Button Style="{StaticResource IslandSecondaryButtonStyle}" Click="Windy_Click" Margin="0,0,6,0"
+                        ToolTip="Open the wind map of this place on windy.com"
+                        Visibility="{Binding WeatherInfo.HasWindyMap, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
+                    <TextBlock Text="Windy" Style="{StaticResource CardCaptionText}" VerticalAlignment="Center" />
+                </Button>
                 <Button Style="{StaticResource IslandSecondaryButtonStyle}"
                         Click="Refresh_Click"
                         ToolTip="Refresh current weather data">
@@ -111,6 +126,7 @@
                                         <TextBlock Text="{Binding DisplayTime}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" HorizontalAlignment="Center" />
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="16" Height="16" Margin="0,3,0,3" HorizontalAlignment="Center" />
                                         <TextBlock Text="{Binding DisplayTemp}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" HorizontalAlignment="Center" />
+                                        <controls:WindReadout Wind="{Binding Wind}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -165,6 +181,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -172,7 +189,8 @@
                                     <TextBlock Text="{Binding TempRange}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
 
-                                <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <controls:WindReadout Grid.Column="1" Wind="{Binding Wind}" ShowGusts="True" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ContentControl Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource WeatherVectorIconTemplate}" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Right" />
                             </Grid>
                         </Border>
                     </DataTemplate>

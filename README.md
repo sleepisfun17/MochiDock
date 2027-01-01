@@ -294,7 +294,7 @@ A new install starts with the **Media**, **Stats** and **Weather** tabs, desktop
 | --- | --- | --- | --- |
 | **Media & lyrics** | Playback controls, seekable timeline, volume for each app, audio output switch (`Ctrl+Alt+A`), synced lyrics with readings. | On | Music & Lyrics |
 | **Stats** | CPU, GPU, memory, drives, network, processes, 24-hour history, power and batteries. | On | Tabs & Modules; Hardware & Power |
-| **Weather** | Current conditions, UV index and air quality, hourly and 3-day forecast, a notice before rain. | On | Weather & Prayer |
+| **Weather** | Current conditions, UV index and air quality, hourly and 3-day forecast, when the wind gets strong, a notice before rain. | On | Weather & Prayer |
 | **Gaming mode** | FPS, GPU and CPU in the capsule, click-through, session summary, playtime, `Ctrl+Alt+R` to switch the resolution. | On | Gaming; Display; Hardware & Power for the temperature limits |
 | **Notifications** | Small notices that open on hover, from email, Discord, WhatsApp and the Windows apps you choose. Mute, snooze, quiet hours. | Email and Discord on, others off | Notifications; Discord & Other Apps |
 | **WhatsApp** | Several accounts, replies, reactions, read sync. Starts nothing until you turn it on. | Off | WhatsApp |
@@ -372,6 +372,7 @@ MochiDock has no account of its own and sends no usage statistics.
 | Service | Gets | For |
 | --- | --- | --- |
 | Open-Meteo, OpenStreetMap, wttr.in as a fallback | Your city or its coordinates | Weather, finding a city |
+| windy.com, opened in your browser by the Windy button | Your city's position, to about a kilometer | Wind map |
 | Aladhan | Your city's coordinates | Prayer times |
 | LRCLIB | Song title, artist, album and length | Lyrics |
 | Yahoo Finance, ExchangeRate-API, currency-api | The currencies you chose | Exchange rates |

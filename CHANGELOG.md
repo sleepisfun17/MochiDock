@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.43.0] - 2027-01-02
+
+### Added
+
+- **Wind in the Weather tab,** for cycling or anything else outside. A line says when it gets strong today ("Strong wind 12:00 to 17:00, up to 10 m/s, gusts 15"), and every hour and day shows its wind with an arrow that points where it blows to. Green is light, then yellow, orange and red. Hold the pointer on the line to see when riding is easier. The **Windy** button opens the wind map of your place on windy.com.
+
 ## [0.42.0] - 2027-01-02
 
 ### Added

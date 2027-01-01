@@ -74,10 +74,13 @@ public static class OpenMeteoForecastParser
                     Time = dt,
                     Temp = (float)temps[i].GetDouble(),
                     IconKind = hKind,
-                    RainProbability = rainP
+                    RainProbability = rainP,
+                    Wind = ReadWind(hourly, i, "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m")
                 });
                 added++;
             }
+            weatherInfo.WindOutlook = MochiDock.Core.Winds.Outlook(
+                [.. weatherInfo.HourlyList.Where(h => h.Wind is not null).Select(h => (h.Time, h.Wind!))], now);
         }
 
         // The next two hours in 15-minute steps, for the "rain soon" notice.
@@ -126,7 +129,8 @@ public static class OpenMeteoForecastParser
                     MaxTemp = (float)maxTemps[i].GetDouble(),
                     MinTemp = (float)minTemps[i].GetDouble(),
                     IconKind = dKind,
-                    RainProbability = rainP
+                    RainProbability = rainP,
+                    Wind = ReadWind(daily, i, "wind_speed_10m_max", "wind_gusts_10m_max", "wind_direction_10m_dominant")
                 });
             }
         }
@@ -153,6 +157,13 @@ public static class OpenMeteoForecastParser
         96 or 99 => ("Thunderstorm w/ Hail", "⛈️", "Thunder"),
         _ => ("Clear", "☀️", "Clear")
     };
+
+    private static MochiDock.Core.Wind? ReadWind(JsonElement lists, int index, string speed, string gusts, string direction)
+    {
+        double? At(string name) => lists.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array && index < list.GetArrayLength() &&
+            list[index].ValueKind == JsonValueKind.Number ? list[index].GetDouble() : null;
+        return At(speed) is { } wind ? new(wind, At(gusts), At(direction) is { } from ? (int)Math.Round(from) : null) : null;
+    }
 
     private static bool TryGetNumber(JsonElement obj, string name, out double value)
     {

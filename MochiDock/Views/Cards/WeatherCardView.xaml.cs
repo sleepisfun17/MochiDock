@@ -8,6 +8,9 @@ namespace MochiDock.Views.Cards;
 
 public partial class WeatherCardView : UserControl
 {
+    /// <summary>The dock's height for this card.</summary>
+    public const double DockHeight = 308;
+
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
     public WeatherCardView()
@@ -34,6 +37,11 @@ public partial class WeatherCardView : UserControl
             await MochiDock.Controls.RefreshFeedback.RunAsync(button, vm.RefreshWeatherAsync);
         }
     }, "WeatherCard");
+
+    private void Windy_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.WeatherInfo is { } weather) MochiDock.Services.ShellLauncher.OpenUri(MochiDock.Core.Winds.WindyUrl(weather.Latitude, weather.Longitude));
+    }
 
     private void ChangeCity_Click(object sender, RoutedEventArgs e) =>
         App.OpenSettings(MochiDock.Core.SettingsSections.Location);

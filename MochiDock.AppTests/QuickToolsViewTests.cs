@@ -153,7 +153,7 @@ public sealed class QuickToolsViewTests(WpfFixture wpf)
         AppResources.Load();
         var weather = new WeatherInfo { Uv = 3 };
         var card = new WeatherCardView { DataContext = new { WeatherInfo = weather, WeatherCityDisplay = "Tokyo", WeatherDisplayText = "31°C", WeatherConditionText = "Clear", IsWeatherLoading = false, IsWeatherHourlyUnavailable = false, IsWeatherDailyUnavailable = false } };
-        CardPicture.Render(card, 275 - 36, "weather-late-air");
+        CardPicture.Render(card, WeatherCardView.DockHeight - 36, "weather-late-air");
         weather.AirQuality = 42;
         Assert.Contains(CardPicture.Descendants(card).OfType<TextBlock>(), t => t.Text == "Air 42 Good");
     });

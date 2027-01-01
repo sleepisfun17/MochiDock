@@ -11,6 +11,8 @@ public class HourlyForecast
 
     public string DisplayTime => MochiDock.Core.DateDisplay.HourLabel(Time);
     public string DisplayTemp => $"{Temp:0}°";
+    /// <summary>Null when the provider gave none.</summary>
+    public MochiDock.Core.Wind? Wind { get; set; }
 }
 
 public class DailyForecast
@@ -22,6 +24,8 @@ public class DailyForecast
     public int RainProbability { get; set; }
 
     public string TempRange => $"{MaxTemp:0}° / {MinTemp:0}°";
+    /// <summary>The day's strongest wind and gusts, and its usual direction; null when the provider gave none.</summary>
+    public MochiDock.Core.Wind? Wind { get; set; }
 }
 
 public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
@@ -63,6 +67,10 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
     public MochiDock.Core.IndexLevel UvLevel => MochiDock.Core.AirAndUv.UvLevel(Uv);
     public string AirText => AirQuality is { } aqi ? $"Air {aqi} {MochiDock.Core.AirAndUv.AqiName(aqi)}" : "";
     public MochiDock.Core.IndexLevel AirLevel => MochiDock.Core.AirAndUv.AqiLevel(AirQuality);
+
+    /// <summary>When the wind is strong in the hours of <see cref="HourlyList"/>; null without hourly wind.</summary>
+    public MochiDock.Core.WindOutlook? WindOutlook { get; set; }
+    public bool HasWindyMap => MochiDock.Core.Winds.WindyUrl(Latitude, Longitude) is not null;
 
     public string DisplayText => $"{Temperature:0}°C · {WindSpeed:0.0} m/s";
 

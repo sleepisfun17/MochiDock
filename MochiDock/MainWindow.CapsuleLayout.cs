@@ -29,7 +29,7 @@ public partial class MainWindow
             IslandCardType.Email => (620, EmailCardHeight()),
             IslandCardType.Media => (620, MochiDock.Core.AudioMixer.PreferredCardHeight(_viewModel.IsMediaMixerOpen, _viewModel.MediaMixerSessionCount)),
             IslandCardType.Summary => (620, _viewModel.HasSummaryLines ? 350 : 250),
-            IslandCardType.Weather => (620, 275),
+            IslandCardType.Weather => (620, MochiDock.Views.Cards.WeatherCardView.DockHeight),
             IslandCardType.Pomodoro => (620, MochiDock.Core.QuickTimers.CardHeight(_viewModel.TimerCount)),
             IslandCardType.Prayer => (620, PrayerCardHeight()),
             IslandCardType.FileShelf => (620, 410),

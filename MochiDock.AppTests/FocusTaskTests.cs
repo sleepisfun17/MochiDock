@@ -86,7 +86,7 @@ public sealed class FocusTaskTests(WpfFixture wpf)
 
             var weather = new WeatherCardView { DataContext = new { WeatherInfo = new WeatherInfo { Uv = 8, UvMaxToday = 9, AirQuality = 142 },
                 WeatherCityDisplay = "Tokyo", WeatherDisplayText = "31°C · 3.0 m/s", WeatherConditionText = "Thunderstorm w/ Hail", IsWeatherLoading = false, IsWeatherHourlyUnavailable = false, IsWeatherDailyUnavailable = false } };
-            Render(weather, 275, "weather-" + theme);
+            Render(weather, WeatherCardView.DockHeight - 36, "weather-" + theme);
             var air = Descendants(weather).OfType<TextBlock>().Single(t => t.Text == "Air 142 Unhealthy if sensitive");
             Assert.Equal(weather.FindResource("IslandOrangeBrush").ToString(), air.Foreground.ToString());
             Assert.Equal(weather.FindResource("IslandRedBrush").ToString(), Descendants(weather).OfType<TextBlock>().Single(t => t.Text == "UV 8 Very high").Foreground.ToString());
