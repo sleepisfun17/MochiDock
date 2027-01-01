@@ -46,6 +46,15 @@ public partial class ControlCenterWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
     private const string Wifi = "wifi", Bluetooth = "bluetooth", Mic = "mic", Theme = "theme", Awake = "awake", MusicOff = "musicoff";
     private sealed record QuickTile(Button Button, Path Icon, Ellipse Dot, TextBlock Label);
 
@@ -66,7 +75,9 @@ public partial class ControlCenterWindow : Window
     private readonly Dictionary<string, Slider> _displaySliders = [];
     private readonly Dictionary<string, TextBlock> _displayTexts = [];
     private readonly Dictionary<string, string> _displayNames = [];
-    private readonly Dictionary<string, int> _pendingDisplays = [];
+    private readonly Dictionary<string, int> _displayContrasts = [];   // only displays with an adjustable contrast; it has no slider here, presets set it
+    private readonly Dictionary<(string Id, bool IsContrast), int> _pendingDisplays = [];
+    private readonly DisplayWriteQueue _displayWrites = new("ControlCenter");
     private readonly DispatcherTimer _displayWriteTimer;
     private readonly FlyoutDismissHook _dismissHook;
     private QuickControlsService? _radioService;
@@ -76,7 +87,9 @@ public partial class ControlCenterWindow : Window
     private bool _updating;
     private bool _writingDisplays;
     private bool _masterMuted;
-    private bool _menuOpen;
+    private ContextMenu? _openMenu;
+    private bool _keyboardMode;
+    private IntPtr _usedBefore;
     private bool _allowClose;
     private DateTime _lastDismissUtc = DateTime.MinValue;
     private (int X, int Y)? _anchorPhysical;
@@ -104,9 +117,16 @@ public partial class ControlCenterWindow : Window
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
-        long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+        ApplyActivationStyle(hwnd);
         ApplyScreenCaptureExclusion();
+    }
+
+    private void ApplyActivationStyle(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        long exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW;
+        exStyle = _keyboardMode ? exStyle & ~WS_EX_NOACTIVATE : exStyle | WS_EX_NOACTIVATE;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
     }
 
     private void ApplyScreenCaptureExclusion()
@@ -125,6 +145,9 @@ public partial class ControlCenterWindow : Window
         InterfaceScaleTransform.ScaleY = scale;
         Width = Math.Round(BaseWidth * scale);
         MasterVolumeSlider.SmallChange = _viewModel.VolumeScrollStep;
+        // A menu does not follow the zoom of the tile it opens from.
+        foreach (var tile in _tiles.Values)
+            if (tile.Button.ContextMenu is { } menu) menu.LayoutTransform = new ScaleTransform(scale, scale);
         if (IsVisible) PositionWindow();
     }
 
@@ -141,7 +164,7 @@ public partial class ControlCenterWindow : Window
         if (!_allowClose)
         {
             e.Cancel = true;
-            HideFlyout();
+            HideFlyout(giveKeyboardBack: true);
             return;
         }
         StopSession();
@@ -152,29 +175,35 @@ public partial class ControlCenterWindow : Window
     {
         _allowClose = true;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        bool levelsWaiting = _pendingDisplays.Count > 0;
         StopSession();
+        if (levelsWaiting) _displayWrites.Idle.Wait(1000);   // the process ends soon; give the last level time to reach the monitor
         _dismissHook.Dispose();
         Close();
     }
 
     /// <summary>Toggles the flyout open or closed, debouncing clicks on the tray icon that just dismissed the flyout.</summary>
-    public void Toggle((int X, int Y)? anchorPhysical = null)
+    public void Toggle((int X, int Y)? anchorPhysical = null, bool takeKeyboard = false)
     {
         if (IsVisible)
         {
-            HideFlyout();
+            HideFlyout(giveKeyboardBack: true);
             return;
         }
         // Clicking the tray icon while open triggers WM_LBUTTONDOWN (outside dismiss) right before WM_LBUTTONUP arrives.
         if (anchorPhysical != null && (DateTime.UtcNow - _lastDismissUtc).TotalMilliseconds < 350)
             return;
 
-        ShowFlyout(anchorPhysical);
+        ShowFlyout(anchorPhysical, takeKeyboard);
     }
 
-    public void ShowFlyout((int X, int Y)? anchorPhysical = null)
+    /// <summary>Opened from the tray it never takes the focus, so the next taskbar click works. Opened by the shortcut it takes the keyboard.</summary>
+    public void ShowFlyout((int X, int Y)? anchorPhysical = null, bool takeKeyboard = false)
     {
         _anchorPhysical = anchorPhysical;
+        _keyboardMode = takeKeyboard;
+        _usedBefore = takeKeyboard ? ForegroundApp.Current : IntPtr.Zero;
+        ApplyActivationStyle(new WindowInteropHelper(this).EnsureHandle());
         StartSession();
         PositionWindow();
         Show();
@@ -182,27 +211,66 @@ public partial class ControlCenterWindow : Window
         PositionWindow();
         SyncDismissBounds();
         _dismissHook.Start();
+        if (!takeKeyboard) return;
+        Activate();
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (IsVisible && _keyboardMode) MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }, DispatcherPriority.Input);
     }
 
-    public void HideFlyout()
+    /// <param name="giveKeyboardBack">True when the user closed it from the keyboard: the app used before gets the focus again.</param>
+    public void HideFlyout(bool giveKeyboardBack = false)
     {
         _dismissHook.Stop();
         if (!IsVisible) return;
+        if (_openMenu is { } menu) menu.IsOpen = false;
+        bool giveBack = giveKeyboardBack && _keyboardMode && HasKeyboard;
+        _keyboardMode = false;
         StopSession();
         Hide();
+        if (giveBack) ForegroundApp.Return(_usedBefore);
     }
 
-    private void OnOutsideClicked()
+    // With the keyboard the window is a normal active one, so switching to another app (Alt+Tab) closes it. Not inside the event:
+    // hiding during the switch disturbs the click that caused it.
+    protected override void OnDeactivated(EventArgs e)
     {
-        if (!IsVisible || _menuOpen) return;
+        base.OnDeactivated(e);
+        if (!_keyboardMode) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_keyboardMode || !IsVisible || HasKeyboard) return;
+            _lastDismissUtc = DateTime.UtcNow;   // the click may be on the tray icon, which must not open it again
+            HideFlyout();
+        });
+    }
+
+    private void OnOutsideClicked(int x, int y)
+    {
+        if (!IsVisible) return;
+        // An open menu can reach outside the flyout. A click on it is not a click outside, but a click on any other app closes both:
+        // without the focus, Windows never tells the menu about that click.
+        if (_openMenu != null && IsOwnWindowAt(x, y)) return;
         _lastDismissUtc = DateTime.UtcNow;
         HideFlyout();
     }
 
+    /// <summary>True when this is the window Windows sends keys to. <see cref="Window.IsActive"/> can be true without that.</summary>
+    private bool HasKeyboard => ForegroundApp.Current == new WindowInteropHelper(this).Handle;
+
+    private static bool IsOwnWindowAt(int x, int y)
+    {
+        GetWindowThreadProcessId(WindowFromPoint(new POINT { X = x, Y = y }), out uint pid);
+        return pid == (uint)Environment.ProcessId;
+    }
+
     private void OnEscapePressed()
     {
-        if (!IsVisible || _menuOpen) return;
-        HideFlyout();
+        // With the keyboard, the open menu or Window_PreviewKeyDown gets the key itself; acting here too would close both at once.
+        if (!IsVisible || HasKeyboard) return;
+        if (_openMenu is { } menu) menu.IsOpen = false;   // Esc closes the menu first, then the flyout
+        else HideFlyout();
     }
 
     private void SyncDismissBounds()
@@ -248,7 +316,16 @@ public partial class ControlCenterWindow : Window
         }
         var monitors = _monitors;
         _monitors = null;
-        if (monitors != null) _ = Task.Run(monitors.Dispose);
+        if (monitors != null)
+        {
+            // Levels changed just before closing are still written; the monitor handles close after that.
+            var last = _pendingDisplays.ToList();
+            _ = _displayWrites.Enqueue(() =>
+            {
+                try { WriteLevels(monitors, last); }
+                finally { monitors.Dispose(); }
+            });
+        }
 
         _viewModel.AudioService.MasterVolumeChanged -= OnMasterVolumeChanged;
         _viewModel.AudioService.DefaultPlaybackDeviceChanged -= OnDefaultDeviceChanged;
@@ -294,9 +371,9 @@ public partial class ControlCenterWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && _openMenu == null)
         {
-            HideFlyout();
+            HideFlyout(giveKeyboardBack: true);
             e.Handled = true;
         }
     }
@@ -322,10 +399,9 @@ public partial class ControlCenterWindow : Window
 
     private void OpenDevicePicker(FrameworkElement anchor)
     {
-        _menuOpen = true;
         try
         {
-            bool opened = Controls.AudioDevicePickerMenu.Show(
+            _openMenu = Controls.AudioDevicePickerMenu.Show(
                 anchor,
                 _viewModel,
                 System.Windows.Controls.Primitives.PlacementMode.Bottom,
@@ -334,13 +410,12 @@ public partial class ControlCenterWindow : Window
                     RefreshMasterVolume();
                     AppVolumeMixer.RefreshRows();
                 },
-                onChooseSettings: HideFlyout,
-                onClosed: () => _menuOpen = false);
-            if (!opened) _menuOpen = false;
+                onChooseSettings: () => HideFlyout(),
+                onClosed: () => _openMenu = null);
         }
         catch (Exception ex)
         {
-            _menuOpen = false;
+            _openMenu = null;
             AppLog.Warn("ControlCenter", ex);
         }
     }
@@ -434,8 +509,8 @@ public partial class ControlCenterWindow : Window
             item.Click += (_, _) => start(TimeSpan.FromMinutes(mins));
             menu.Items.Add(item);
         }
-        menu.Opened += (_, _) => _menuOpen = true;
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Opened += (_, _) => _openMenu = menu;
+        menu.Closed += (_, _) => { if (ReferenceEquals(_openMenu, menu)) _openMenu = null; };
         tile.Button.ContextMenu = menu;
     }
 
@@ -646,6 +721,8 @@ public partial class ControlCenterWindow : Window
         }
         try
         {
+            await _displayWrites.Idle;   // a level from just before this opened is on the monitor before it is read
+            if (version != _displayVersion || _monitors != monitors) return;
             var list = await Task.Run(() =>
             {
                 var found = new List<DisplayControlInfo>();
@@ -676,6 +753,7 @@ public partial class ControlCenterWindow : Window
             _displaySliders.Clear();
             _displayTexts.Clear();
             _displayNames.Clear();
+            _displayContrasts.Clear();
 
             var adjustable = displays.Where(d => d.Brightness.HasValue).ToList();
             for (int i = 0; i < adjustable.Count; i++)
@@ -683,6 +761,7 @@ public partial class ControlCenterWindow : Window
                 var d = adjustable[i];
                 int pct = d.Brightness!.Value;
                 _displayNames[d.Id] = d.Name;
+                if (d.Contrast is { } contrast) _displayContrasts[d.Id] = contrast;
 
                 var sunPath = new Path
                 {
@@ -766,7 +845,7 @@ public partial class ControlCenterWindow : Window
     {
         if (_updating || sender is not Slider { Tag: string displayId }) return;
         int value = QuickControlsPolicy.ClampBrightness(e.NewValue);
-        _pendingDisplays[displayId] = value;
+        _pendingDisplays[(displayId, false)] = value;
         if (_displayTexts.TryGetValue(displayId, out var text))
             text.Text = QuickControlsPolicy.BrightnessText(value);
         _displayWriteTimer.Stop();
@@ -797,19 +876,21 @@ public partial class ControlCenterWindow : Window
         _writingDisplays = true;
         try
         {
-            await Task.Run(() =>
-            {
-                foreach (var (id, brightness) in batch)
-                {
-                    if (id == DisplayControlInfo.BuiltInId) QuickControlsService.SetBrightness(brightness);
-                    else monitors.SetBrightness(id, brightness);
-                }
-            });
+            await _displayWrites.Enqueue(() => WriteLevels(monitors, batch));
         }
-        catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
         finally { _writingDisplays = false; }
 
         if (_pendingDisplays.Count > 0 && _monitors != null) _displayWriteTimer.Start();
+    }
+
+    private static void WriteLevels(ExternalMonitorService monitors, List<KeyValuePair<(string Id, bool IsContrast), int>> levels)
+    {
+        foreach (var (key, value) in levels)
+        {
+            if (key.Id == DisplayControlInfo.BuiltInId) QuickControlsService.SetBrightness(value);
+            else if (key.IsContrast) monitors.SetContrast(key.Id, value);
+            else monitors.SetBrightness(key.Id, value);
+        }
     }
 
     private List<(string Name, int Brightness, int? Contrast)> CurrentDisplayLevels()
@@ -818,7 +899,8 @@ public partial class ControlCenterWindow : Window
         foreach (var (id, slider) in _displaySliders)
         {
             if (_displayNames.TryGetValue(id, out var name))
-                levels.Add((name, QuickControlsPolicy.ClampBrightness(slider.Value), null));
+                levels.Add((name, QuickControlsPolicy.ClampBrightness(slider.Value),
+                    _displayContrasts.TryGetValue(id, out int contrast) ? contrast : null));
         }
         return levels;
     }
@@ -866,9 +948,10 @@ public partial class ControlCenterWindow : Window
                 foreach (var (id, slider) in _displaySliders)
                 {
                     if (!_displayNames.TryGetValue(id, out var dispName)) continue;
-                    var (brightness, _) = BrightnessPresets.LevelFor(preset, dispName);
+                    var (brightness, contrast) = BrightnessPresets.LevelsToWrite(preset, dispName, _displayContrasts.ContainsKey(id));
                     slider.Value = brightness;
-                    _pendingDisplays[id] = brightness;
+                    _pendingDisplays[(id, false)] = brightness;
+                    if (contrast is { } level) _displayContrasts[id] = _pendingDisplays[(id, true)] = level;
                     if (_displayTexts.TryGetValue(id, out var text))
                         text.Text = QuickControlsPolicy.BrightnessText(brightness);
                 }

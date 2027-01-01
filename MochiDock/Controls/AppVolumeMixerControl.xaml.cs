@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -32,6 +33,10 @@ public partial class AppVolumeMixerControl : UserControl
     private MainViewModel? _hookedVm;
     private string? _draggingGroupKey;
     private bool _isSyncing;
+    private bool _refreshAfterDrag;
+
+    internal bool IsDragging => _draggingGroupKey != null;
+    internal ObservableCollection<MixerRow> Rows => _rows;
 
     private static readonly Geometry SpeakerOnGeometry = CreateFrozenGeometry(
         "M2,5.5 L4.5,5.5 L8,2.5 L8,11.5 L4.5,8.5 L2,8.5 Z M10.2,4.8 A3.2,3.2 0 0 1 10.2,9.2 M12,3.1 A5.4,5.4 0 0 1 12,10.9");
@@ -52,6 +57,10 @@ public partial class AppVolumeMixerControl : UserControl
     {
         InitializeComponent();
         RowsList.ItemsSource = _rows;
+        // The thumb's own drag events cover every way a drag starts and ends. The sliders' mouse-down events do not: a press on the
+        // track is already handled by the slider (IsMoveToPointEnabled), so they never ran for it.
+        RowsList.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(Slider_DragStarted));
+        RowsList.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((_, _) => StopDragging()));
         _refreshTimer.Tick += (_, _) => { if (IsVisible && _draggingGroupKey == null) RefreshRows(); };
         Loaded += (_, _) => { HookVm(); SyncPolling(); };
         Unloaded += (_, _) => { StopDragging(); _refreshTimer.Stop(); UnhookVm(); };
@@ -105,6 +114,9 @@ public partial class AppVolumeMixerControl : UserControl
     /// <summary>Reads current WASAPI sessions and reconciles rows in place without recreating sliders.</summary>
     public void RefreshRows()
     {
+        // A refresh can reorder or remove the row in the user's hand, which would end the drag; it runs when the drag ends.
+        if (_draggingGroupKey != null) { _refreshAfterDrag = true; return; }
+        _refreshAfterDrag = false;
         var vm = Vm;
         var pinnedKeys = vm?.GetPinnedAppVolumeKeys();
         var sessions = Sessions.GetSessions(pinnedKeys);
@@ -189,19 +201,13 @@ public partial class AppVolumeMixerControl : UserControl
         }
     }
 
-    private void Slider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void Slider_DragStarted(object sender, DragStartedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: MixerRow row })
-        {
-            StopDragging();
-            _draggingGroupKey = row.GroupKey;
-            Vm?.AppVolumeGuard?.BeginEditing(row.GroupKey);
-        }
+        if (e.OriginalSource is not FrameworkElement { DataContext: MixerRow row }) return;
+        StopDragging();
+        _draggingGroupKey = row.GroupKey;
+        Vm?.AppVolumeGuard?.BeginEditing(row.GroupKey);
     }
-
-    private void Slider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) => StopDragging();
-
-    private void Slider_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e) => StopDragging();
 
     private void StopDragging()
     {
@@ -209,6 +215,7 @@ public partial class AppVolumeMixerControl : UserControl
         {
             _draggingGroupKey = null;
             Vm?.AppVolumeGuard?.EndEditing(key);
+            if (_refreshAfterDrag && IsLoaded && IsVisible) RefreshRows();
         }
     }
 
@@ -246,7 +253,7 @@ public partial class AppVolumeMixerControl : UserControl
         }
     }
 
-    private sealed class MixerRow : INotifyPropertyChanged
+    internal sealed class MixerRow : INotifyPropertyChanged
     {
         private string _displayName;
         private int _volumePercent;

@@ -150,7 +150,7 @@ public partial class DownloadsCardView : UserControl
         _downloadCts?.Cancel();
     }
 
-    private async void StartDownload_Click(object sender, RoutedEventArgs e)
+    private void StartDownload_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (_isDownloading) return;
         if (!MochiDock.Core.YtDlpCommand.TryParseUrl(UrlTextBox.Text, out var url))
@@ -306,6 +306,6 @@ public partial class DownloadsCardView : UserControl
             DownloadProgressBar.IsIndeterminate = false;
             DownloadProgressBar.Visibility = Visibility.Collapsed;
         }
-    }
+    }, "Downloads");
 }
 

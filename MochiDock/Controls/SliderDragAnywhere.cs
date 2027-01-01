@@ -35,11 +35,16 @@ public static class SliderDragAnywhere
     {
         if (sender is not Slider slider || !slider.IsEnabled || e.ChangedButton != MouseButton.Left) return;
         if (e.OriginalSource is DependencyObject src && IsInsideThumb(src, slider)) return;
-        if (slider.Template?.FindName("PART_Track", slider) is not Track { Thumb: { } thumb } track) return;
-        if (thumb.IsDragging) return;
+        if (slider.Template?.FindName("PART_Track", slider) is not Track track) return;
+        if (BeginDrag(slider, track, e.GetPosition(track), e)) e.Handled = true;
+    }
 
-        double raw = track.ValueFromPoint(e.GetPosition(track));
-        if (!double.IsFinite(raw)) return;
+    /// <summary>Jumps to <paramref name="point"/> on the track and hands the press to the thumb, so the drag goes on from there.</summary>
+    internal static bool BeginDrag(Slider slider, Track track, System.Windows.Point point, MouseButtonEventArgs e)
+    {
+        if (track.Thumb is not { IsDragging: false } thumb) return false;
+        double raw = track.ValueFromPoint(point);
+        if (!double.IsFinite(raw)) return false;
 
         double value = ClampAndSnap(slider, raw);
         slider.SetCurrentValue(RangeBase.ValueProperty, value);
@@ -55,7 +60,7 @@ public static class SliderDragAnywhere
             Source = thumb,
         };
         thumb.RaiseEvent(forwarded);
-        e.Handled = true;
+        return true;
     }
 
     internal static double ClampAndSnap(Slider slider, double value)

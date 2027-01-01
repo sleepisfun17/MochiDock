@@ -61,7 +61,7 @@ public partial class HomeSectionView : SettingsSectionBase
         ViewModel.UpdateSettings(x => x.DockStyle = style, SettingsApply.Reposition);
     }
 
-    private async void Startup_Click(object sender, RoutedEventArgs e)
+    private void Startup_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel == null) return;
         StartupRow.Validation = "";
@@ -81,7 +81,7 @@ public partial class HomeSectionView : SettingsSectionBase
             StartupCheck.IsEnabled = true;
             StartupCheck.IsChecked = ViewModel.Settings.StartWithWindows;
         }
-    }
+    }, "Settings");
 
     private void Visibility_Changed(object sender, SelectionChangedEventArgs e)
     {

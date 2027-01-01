@@ -11,7 +11,8 @@ namespace MochiDock.Controls;
 /// </summary>
 public static class AudioDevicePickerMenu
 {
-    public static bool Show(
+    /// <summary>Opens the menu and returns it, or null when there is no device to list.</summary>
+    public static ContextMenu? Show(
         FrameworkElement anchor,
         MainViewModel viewModel,
         PlacementMode placement = PlacementMode.Top,
@@ -20,12 +21,15 @@ public static class AudioDevicePickerMenu
         Action? onClosed = null)
     {
         var devices = viewModel.GetAudioDevices();
-        if (devices.Count == 0) return false;
+        if (devices.Count == 0) return null;
 
+        // A menu does not follow the zoom of the button it opens from, so it gets the interface size here.
+        double zoom = viewModel.EffectiveInterfaceScalePercent / 100.0;
         var menu = new ContextMenu
         {
             PlacementTarget = anchor,
             Placement = placement,
+            LayoutTransform = new System.Windows.Media.ScaleTransform(zoom, zoom),
         };
         if (anchor.TryFindResource("ModernTrayMenuStyle") is Style menuStyle) menu.Style = menuStyle;
         var itemStyle = anchor.TryFindResource("ModernTrayMenuItemStyle") as Style;
@@ -74,6 +78,6 @@ public static class AudioDevicePickerMenu
             menu.Closed += (_, _) => onClosed();
 
         menu.IsOpen = true;
-        return true;
+        return menu;
     }
 }

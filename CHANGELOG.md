@@ -4,6 +4,21 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.6] - 2027-01-01
+
+### Added
+
+- **Control Center works from the keyboard.** Opened with its shortcut (`Ctrl+Alt+X`), it takes the keyboard: `Tab` moves between the controls, the arrow keys move a slider, and `Esc` closes it and returns to the app you were using. Opened from the tray it still leaves your app in front, and so does the shortcut while a game runs.
+
+### Fixed
+
+- **The "⋯" tabs menu follows Interface Size again.** 0.40.3 had removed its zoom by mistake. The audio output and time menus in Control Center now follow it too.
+- **Brightness presets in Control Center also set the contrast,** like the ones on the Controls tab.
+- **A brightness change made just before closing is no longer lost,** in Control Center and on the Controls tab.
+- **Dragging an app's volume is no longer interrupted.** The list waits until you let go before it refreshes.
+- **Control Center closes when you click another app while one of its menus is open.**
+- **Safer buttons:** the button handlers that 0.40.5 had missed now also log an unexpected error instead of closing MochiDock.
+
 ## [0.40.5] - 2027-01-01
 
 ### Fixed

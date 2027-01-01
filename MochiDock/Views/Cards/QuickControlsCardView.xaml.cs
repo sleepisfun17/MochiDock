@@ -30,6 +30,7 @@ public partial class QuickControlsCardView : UserControl
     private int _radioVersion, _toggleVersion, _displayVersion;
     private bool _updating;
     private bool _writing;
+    private readonly DisplayWriteQueue _writes = new("QuickControls");
     private readonly HashSet<string> _busy = [];
     private readonly Dictionary<string, Tile> _tiles = [];
     private readonly Dictionary<SliderKey, int> _pending = [];
@@ -163,10 +164,18 @@ public partial class QuickControlsCardView : UserControl
         _audio = null;
         if (_model != null) { _model.MicMuteChanged -= OnMicMuteChanged; _model.SleepTimersChanged -= ShowSleepTimers; _model.Scenes.Applied -= OnSceneApplied; }
         _model = null;
-        // The monitor handles close after any write still running (Scan, Set and Dispose share one lock).
+        // Levels changed just before closing are still written; the monitor handles close after that.
         var monitors = _monitors;
         _monitors = null;
-        if (monitors != null) _ = Task.Run(monitors.Dispose);
+        if (monitors != null)
+        {
+            var last = _pending.ToList();
+            _ = _writes.Enqueue(() =>
+            {
+                try { WriteLevels(monitors, last); }
+                finally { monitors.Dispose(); }
+            });
+        }
         _pending.Clear();
         _busy.Clear();
         _radioVersion++;
@@ -236,7 +245,7 @@ public partial class QuickControlsCardView : UserControl
         finally { _updating = false; }
     }
 
-    private async void Tile_Changed(object sender, RoutedEventArgs e)
+    private void Tile_Changed(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (_updating || sender is not CheckBox { Tag: string key } box) return;
         if (key is Awake or MusicOff) { SwitchSleepTimer(key, box.IsChecked == true); return; }
@@ -262,7 +271,7 @@ public partial class QuickControlsCardView : UserControl
         finally { _busy.Remove(key); }
         if (_cts != cts) return;
         if (key is Wifi or Bluetooth) _ = RefreshRadiosAsync(); else _ = RefreshTogglesAsync();
-    }
+    }, "QuickControls");
 
     // ---- Keep awake and music off (the view model keeps the time) --------------------------------------------------------------------
     private void SwitchSleepTimer(string key, bool on)
@@ -546,6 +555,8 @@ public partial class QuickControlsCardView : UserControl
         int version = ++_displayVersion;
         try
         {
+            await _writes.Idle;   // a level from just before this opened is on the monitor before it is read
+            if (version != _displayVersion || _monitors != monitors) return;
             var displays = await Task.Run(() =>
             {
                 var list = new List<DisplayControlInfo>();
@@ -698,18 +709,19 @@ public partial class QuickControlsCardView : UserControl
         _writing = true;
         try
         {
-            await Task.Run(() =>
-            {
-                foreach (var (key, value) in batch)
-                {
-                    if (key.DisplayId == DisplayControlInfo.BuiltInId) QuickControlsService.SetBrightness(value);
-                    else if (key.Channel == Channel.Brightness) monitors.SetBrightness(key.DisplayId, value);
-                    else monitors.SetContrast(key.DisplayId, value);
-                }
-            });
+            await _writes.Enqueue(() => WriteLevels(monitors, batch));
         }
-        catch (Exception ex) { AppLog.Warn("QuickControls", ex); }
         finally { _writing = false; }
         if (_pending.Count > 0 && _monitors != null) _writeTimer.Start();
+    }
+
+    private static void WriteLevels(ExternalMonitorService monitors, List<KeyValuePair<SliderKey, int>> levels)
+    {
+        foreach (var (key, value) in levels)
+        {
+            if (key.DisplayId == DisplayControlInfo.BuiltInId) QuickControlsService.SetBrightness(value);
+            else if (key.Channel == Channel.Brightness) monitors.SetBrightness(key.DisplayId, value);
+            else monitors.SetContrast(key.DisplayId, value);
+        }
     }
 }

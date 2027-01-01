@@ -64,8 +64,8 @@ public sealed class FlyoutDismissHook : IDisposable
     private volatile int _left, _top, _right, _bottom;
     private bool _disposed;
 
-    /// <summary>Raised asynchronously on the UI dispatcher when a mouse button is pressed outside the flyout bounds.</summary>
-    public event Action? OutsideClicked;
+    /// <summary>Raised asynchronously on the UI dispatcher when a mouse button is pressed outside the flyout bounds, with its screen position in pixels.</summary>
+    public event Action<int, int>? OutsideClicked;
 
     /// <summary>Raised asynchronously on the UI dispatcher when Escape is pressed while the flyout is open.</summary>
     public event Action? EscapePressed;
@@ -127,7 +127,7 @@ public sealed class FlyoutDismissHook : IDisposable
                 var data = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                 bool inside = data.pt.X >= _left && data.pt.X <= _right && data.pt.Y >= _top && data.pt.Y <= _bottom;
                 if (!inside && !_dispatcher.HasShutdownStarted)
-                    _dispatcher.BeginInvoke(() => OutsideClicked?.Invoke());
+                    _dispatcher.BeginInvoke(() => OutsideClicked?.Invoke(data.pt.X, data.pt.Y));
             }
         }
         return CallNextHookEx(_mouseHook, nCode, wParam, lParam);

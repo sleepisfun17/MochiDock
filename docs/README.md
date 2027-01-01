@@ -87,6 +87,8 @@ Captures and reports are written under `MochiDock/obj/`. Capturing the README sc
 | Interface size (80-200%) | Not runtime-verified | `InterfaceScalePercent`; tooltips and drop-downs follow the zoom without a second scale |
 | Games tab | Not runtime-verified | Opt-in, off by default; stats rules unit-tested, card render-verified |
 | Controls tab (switches, volume, displays) | Not runtime-verified | Opt-in, off by default; Wi-Fi and Bluetooth through `Windows.Devices.Radios`, hotspot through the tethering API, mic mute and output volume through Core Audio, light/dark mode through the Personalize registry values, built-in brightness through WMI, external brightness and contrast through DDC/CI (`dxva2`, model names from `QueryDisplayConfig`), brightness presets; conversions, names and presets unit-tested, no render harness yet |
+| Control Center (tray flyout, shortcut) | Partly runtime-checked | Opt-in, off by default; in use on the user's PC since 0.40.0. Keyboard use, menus with an outside click and the contrast of presets (0.40.6) are not runtime-verified |
+| App volume list and volume locks | Not runtime-verified | Lock rules unit-tested; drag and refresh covered on real controls in `InteractionFixesTests` |
 | Riot account switcher | Not runtime-verified | Opt-in, off by default; session-file policy unit-tested |
 | AMD custom scaled resolutions | Partly runtime-checked | Adding a resolution worked on the user's PC; the refresh rate in the custom mode is unconfirmed |
 | Full-screen video vs game detection, taskbar readout fitting | Not runtime-verified | `GameDetectionPolicy` and `TaskbarStyle` fitting unit-tested |

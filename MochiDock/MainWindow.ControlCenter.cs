@@ -147,7 +147,8 @@ public partial class MainWindow
             if (anchorToTray && _controlCenterTrayIcon != null && _controlCenterTrayIcon.TryGetAnchorPoint(out int ax, out int ay))
                 anchor = (ax, ay);
 
-            _controlCenterWindow.Toggle(anchor);
+            // The shortcut takes the keyboard, except in a game, where that could minimize it.
+            _controlCenterWindow.Toggle(anchor, takeKeyboard: !anchorToTray && !_viewModel.IsGamingSessionActive);
         }
         catch (Exception ex)
         {

@@ -171,6 +171,13 @@ public static class BrightnessPresets
         return own != null ? (own.Brightness, own.Contrast) : (preset.Brightness, preset.Contrast);
     }
 
+    /// <summary>What a preset sets on one display: its contrast only when the display has an adjustable one.</summary>
+    public static (int Brightness, int? Contrast) LevelsToWrite(BrightnessPreset preset, string displayName, bool hasContrast)
+    {
+        var (brightness, contrast) = LevelFor(preset, displayName);
+        return (brightness, hasContrast ? contrast : null);
+    }
+
     /// <summary>True when every given display is within <see cref="MatchTolerance"/> of what the preset would set on it.</summary>
     public static bool Matches(BrightnessPreset preset, IReadOnlyList<(string Name, int Brightness, int? Contrast)> current)
     {

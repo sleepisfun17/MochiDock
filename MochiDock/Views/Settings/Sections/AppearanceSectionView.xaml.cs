@@ -130,7 +130,7 @@ public partial class AppearanceSectionView : SettingsSectionBase
         if (DateFormatCombo.SelectedItem is ComboBoxItem { Tag: DateStyle style }) ViewModel?.UpdateSettings(x => x.DateFormat = style.ToString());
     }
 
-    private async void Startup_Click(object sender, RoutedEventArgs e)
+    private void Startup_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel == null) return;
         StartupRow.Validation = "";
@@ -150,5 +150,5 @@ public partial class AppearanceSectionView : SettingsSectionBase
             StartupCheck.IsEnabled = true;
             StartupCheck.IsChecked = ViewModel.Settings.StartWithWindows;
         }
-    }
+    }, "Settings");
 }

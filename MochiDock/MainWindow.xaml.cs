@@ -1844,7 +1844,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private static bool HasOpenComboBox(DependencyObject? root)
+    internal static bool HasOpenComboBox(DependencyObject? root)
     {
         if (root == null) return false;
         if (Keyboard.FocusedElement is DependencyObject focused)
@@ -1931,12 +1931,12 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private async void UpdateBannerAction_Click(object sender, RoutedEventArgs e)
+    private void UpdateBannerAction_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         e.Handled = true;
         try { await _viewModel.Updates.BannerActionAsync(); }
         catch (Exception ex) { MochiDock.Services.AppLog.Warn("Update", ex); }
-    }
+    }, "Update");
 
     private void UpdateBannerNotes_Click(object sender, RoutedEventArgs e)
     {
@@ -2228,6 +2228,8 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("ModernTrayMenuStyle"),
             PlacementTarget = HeaderMoreButton,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            // A menu does not follow the zoom of the button it opens from (a drop-down and a tooltip do), so it needs its own.
+            LayoutTransform = new ScaleTransform(InterfaceScaleTransform.ScaleX, InterfaceScaleTransform.ScaleY),
         };
         foreach (var tab in HeaderTabsPanel.OverflowTabs.OfType<System.Windows.Controls.Button>())
         {

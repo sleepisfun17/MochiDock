@@ -125,7 +125,7 @@ public partial class LocationSectionView : SettingsSectionBase
             ViewModel.UpdateSettings(x => x.WeatherCity = city, SettingsApply.Weather | SettingsApply.PrayerLocation);
     }
 
-    private async void CheckCity_Click(object sender, RoutedEventArgs e)
+    private void CheckCity_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         string query = CityBox.Text.Trim();
         if (query.Length == 0)
@@ -157,7 +157,7 @@ public partial class LocationSectionView : SettingsSectionBase
         {
             if (request == _checkRequest) CheckCityBtn.IsEnabled = true;
         }
-    }
+    }, "Settings");
 
     private void Show(string text, string brushKey)
     {

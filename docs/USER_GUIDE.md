@@ -117,6 +117,15 @@ To have the same days on another PC:
 - **Volume** of the speakers.
 - **Displays:** brightness, and contrast for external monitors. A monitor that does not appear needs DDC/CI turned on in its own menu.
 - **Presets** set every display at once. Right-click one to save the current levels, rename it or delete it; + adds one.
+- **App volume** lists the apps that play sound, each with its own slider and mute.
+
+### Control Center
+
+The same controls in a small window above the taskbar. Turn it on in **Settings > Tabs & Modules > Control Center tray icon**.
+
+- **Click** the tray icon to open it. **Scroll** on the icon to change the volume, **middle-click** to mute, and **right-click** for a menu.
+- **From the keyboard:** turn on its shortcut (`Ctrl+Alt+X`) in **Settings > Shortcuts**. `Tab` moves between the controls, the arrow keys move a slider, and `Esc` closes it.
+- **Keep an app's volume:** some apps, such as WhatsApp, go back to 100% each time they start. Set the app's volume and click its lock. MochiDock then keeps it at that level, on every speaker or headset. Click the lock again to stop.
 
 ## Scenes
 

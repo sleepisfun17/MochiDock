@@ -198,6 +198,7 @@ public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
         schedule.Isha.Time = new TimeSpan(23, 59, 59);
         schedule.UpdateCountdown();
         var host = new FakeHost { CurrentPrayerSchedule = schedule, NextPrayerLabel = "Iftar" };
+        host.Settings.TaskbarPrayerElapsedMinutes = 0;   // the unset prayers are at 00:00 UTC, so just after that one would be "current"
         host.Settings.EnablePrayerTimes = true;
         host.Settings.TaskbarShowPrayer = true;
         var vm = new TaskbarReadoutViewModel(host);

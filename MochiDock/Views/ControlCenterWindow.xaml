@@ -13,7 +13,7 @@
         <Grid.LayoutTransform>
             <ScaleTransform x:Name="InterfaceScaleTransform" ScaleX="1" ScaleY="1"/>
         </Grid.LayoutTransform>
-    <Grid x:Name="Root" Margin="12,10,12,14">
+    <Grid x:Name="Root" Margin="12,10,12,14" KeyboardNavigation.TabNavigation="Cycle">
         <!-- Shadow on its own layer so text stays sharp -->
         <Border Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="14" IsHitTestVisible="False">
             <Border.Effect>

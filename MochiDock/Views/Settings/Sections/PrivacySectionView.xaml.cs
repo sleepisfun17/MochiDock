@@ -80,7 +80,7 @@ public partial class PrivacySectionView : SettingsSectionBase
         ShowOtherDisplays(OtherDisplays.ParseMode(mode));
     }
 
-    private async void OtherDisplaysTest_Click(object sender, RoutedEventArgs e)
+    private void OtherDisplaysTest_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (ViewModel?.OtherDisplaysTest is not { } test || _shownOthers is not { } mode) return;
         OtherDisplaysTestButton.IsEnabled = OtherDisplaysCombo.IsEnabled = false;
@@ -92,7 +92,7 @@ public partial class PrivacySectionView : SettingsSectionBase
             OtherDisplaysStatusText.Text = "The test did not work. Details are in the log.";
         }
         finally { OtherDisplaysTestButton.IsEnabled = OtherDisplaysCombo.IsEnabled = true; }
-    }
+    }, "PrivacyScreen");
 
     private void UpdatePinStatus()
     {

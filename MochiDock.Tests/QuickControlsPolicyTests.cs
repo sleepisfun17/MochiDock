@@ -221,4 +221,13 @@ public class PerDisplayPresetTests
         var old = Assert.Single(back.BrightnessPresets);
         Assert.Equal((33, (int?)null), BrightnessPresets.LevelFor(old, "Any monitor"));
     }
+
+    [Fact]
+    public void APresetSetsContrastOnlyWhereTheDisplayHasOne()
+    {
+        var day = new BrightnessPreset { Name = "Day", Brightness = 50, Contrast = 75, Displays = [new DisplayLevel { Name = "Side", Brightness = 40, Contrast = 70 }] };
+        Assert.Equal((40, (int?)70), BrightnessPresets.LevelsToWrite(day, "Side", hasContrast: true));
+        Assert.Equal((50, (int?)75), BrightnessPresets.LevelsToWrite(day, "Main", hasContrast: true));
+        Assert.Equal((50, (int?)null), BrightnessPresets.LevelsToWrite(day, "Built-in display", hasContrast: false));
+    }
 }

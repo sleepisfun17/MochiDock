@@ -35,7 +35,7 @@ public partial class DataSectionView : SettingsSectionBase
         RestoreBtn.IsEnabled = BackupCombo.IsEnabled = copies.Count > 0;
     }
 
-    private async void Restore_Click(object sender, RoutedEventArgs e)
+    private void Restore_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         RestoreRow.Validation = "";
         RestoreRow.Note = "";
@@ -64,7 +64,7 @@ public partial class DataSectionView : SettingsSectionBase
             RestoreRow.Validation = "Not restored: " + ex.Message;
         }
         RefreshBackups();
-    }
+    }, "DataSection");
 
     // DashboardBridge follows SettingsChanged, so the pipe opens or closes as soon as this is saved.
     private void DashboardPipe_Changed(object sender, RoutedEventArgs e)
@@ -116,7 +116,7 @@ public partial class DataSectionView : SettingsSectionBase
         catch (Exception ex) { MochiDock.Views.MochiDialog.Notify("MochiDock settings", ex.Message, Window.GetWindow(this)); }
     }
 
-    private async void Import_Click(object sender, RoutedEventArgs e)
+    private void Import_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         ImportRow.Validation = "";
         ImportRow.Note = "";
@@ -148,9 +148,9 @@ public partial class DataSectionView : SettingsSectionBase
                 ? "Settings were imported, but applying them or saving tasks failed: " + ex.Message
                 : "Not imported: " + ex.Message;
         }
-    }
+    }, "DataSection");
 
-    private async void Reload_Click(object sender, RoutedEventArgs e)
+    private void Reload_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         ReloadRow.Validation = "";
         if (ViewModel == null || sender is not System.Windows.Controls.Button button) return;
@@ -158,7 +158,7 @@ public partial class DataSectionView : SettingsSectionBase
             button,
             async () => await ViewModel.ReloadSettingsAsync(),
             onError: ex => ReloadRow.Validation = "Not reloaded: " + ex.Message);
-    }
+    }, "DataSection");
 
     private void ShowSettingsFile_Click(object sender, RoutedEventArgs e) => Reveal(SettingsService.SettingsFilePath);
 

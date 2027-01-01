@@ -247,7 +247,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
     private void CopyServerCommand_Click(object sender, RoutedEventArgs e) =>
         CopyFrom(CopyServerCommandBtn, "Copy server command", MochiDock.Core.ReadSyncServerCommand.Build(ReadSyncUrlBox.Text));
 
-    private async void CopyFrom(System.Windows.Controls.Button button, string label, string text)
+    private void CopyFrom(System.Windows.Controls.Button button, string label, string text) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         try
         {
@@ -266,7 +266,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         }
         await System.Threading.Tasks.Task.Delay(1800);
         button.Content = label;
-    }
+    }, "WhatsAppSection");
 
     // A new secret invalidates the old address at once; the GOWA server must be given the new one.
     private void RegenerateToken_Click(object sender, RoutedEventArgs e)
@@ -324,7 +324,7 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         }
     }, "Gowa");
 
-    private async void RemoveEngine_Click(object sender, RoutedEventArgs e)
+    private void RemoveEngine_Click(object sender, RoutedEventArgs e) => MochiDock.Services.UiAsync.Fire(async () =>
     {
         if (_engineBusy) return;
         _engineBusy = true;
@@ -343,10 +343,10 @@ public partial class WhatsAppSectionView : SettingsSectionBase
         finally
         {
             _engineBusy = false;
+            UpdateEngineRow();   // here, so an unexpected failure cannot leave the row at "Removing…"
         }
-        UpdateEngineRow();
         if (message != null) EngineFileRow.Note = message;
-    }
+    }, "WhatsAppSection");
 
     /// <summary>Downloads the engine with progress on the engine row. Returns true when an engine is in place afterwards.</summary>
     private async Task<bool> DownloadLocalEngineWithFeedbackAsync()

@@ -167,9 +167,6 @@
                                             IsMoveToPointEnabled="True"
                                             TickFrequency="1"
                                             VerticalAlignment="Center"
-                                            PreviewMouseLeftButtonDown="Slider_PreviewMouseLeftButtonDown"
-                                            PreviewMouseLeftButtonUp="Slider_PreviewMouseLeftButtonUp"
-                                            LostMouseCapture="Slider_LostMouseCapture"
                                             PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ValueChanged="Slider_ValueChanged"
                                             AutomationProperties.Name="{Binding SliderAutomationName}">
