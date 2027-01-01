@@ -26,9 +26,10 @@ public static class SliderDragAnywhere
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Slider slider) return;
-        slider.RemoveHandler(UIElement.MouseLeftButtonDownEvent, MouseDownHandler);
+        slider.RemoveHandler(UIElement.PreviewMouseLeftButtonDownEvent, MouseDownHandler);
+        // The preview event: with IsMoveToPointEnabled the slider handles a track press there, and WPF then never raises MouseDown.
         if (e.NewValue is true)
-            slider.AddHandler(UIElement.MouseLeftButtonDownEvent, MouseDownHandler, handledEventsToo: true);
+            slider.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, MouseDownHandler, handledEventsToo: true);
     }
 
     private static void OnSliderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -43,6 +44,9 @@ public static class SliderDragAnywhere
     internal static bool BeginDrag(Slider slider, Track track, System.Windows.Point point, MouseButtonEventArgs e)
     {
         if (track.Thumb is not { IsDragging: false } thumb) return false;
+        // ValueFromPoint measures from where the thumb is drawn. The slider may have just changed the value, so draw it there first;
+        // otherwise the jump counts twice.
+        slider.UpdateLayout();
         double raw = track.ValueFromPoint(point);
         if (!double.IsFinite(raw)) return false;
 

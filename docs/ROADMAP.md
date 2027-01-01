@@ -12,7 +12,7 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.40.6)
+### New features to try (0.15.0 to 0.40.7)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -22,7 +22,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Open it with the shortcut: `Tab`, the arrow keys and `Space` work, `Esc` closes an open menu first and then the window, and typing goes to the app used before.
 - [ ] Interface size 125% or 150%: the "⋯" tabs menu and the Control Center menus have the same size as the rest.
 - [ ] Save two presets with a different contrast: clicking them in Control Center changes the contrast too. Close it right after a click: the level still changes.
-- [ ] Press anywhere on a slider and drag in one motion, also in the app volume list for longer than 2 seconds (0.40.5, 0.40.6).
+- [ ] Press anywhere on a slider and drag in one motion, also in the app volume list for longer than 2 seconds (did not work in 0.40.5 and 0.40.6; fixed in 0.40.7).
 
 **Control Center non-blocking taskbar dismissal (0.40.2)**
 

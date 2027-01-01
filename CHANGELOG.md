@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.40.7] - 2027-01-01
+
+### Fixed
+
+- **Press anywhere on a slider and drag now works with a real mouse.** In 0.40.5 and 0.40.6 a press on the track only jumped there; you still had to grab the knob to drag.
+
 ## [0.40.6] - 2027-01-01
 
 ### Added
