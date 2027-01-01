@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.41.0] - 2027-01-02
+
+### Added
+
+- **Phone clipboard** (Settings > Updates & Data > Link PCs, off by default), for a phone app that uses the same shared folder. Text you send from the phone is copied on this PC, and **Send to phone** in the Clipboard tab works without starting Phone Drop. Only what you send on purpose goes into the folder, and it is removed after ten minutes.
+
 ## [0.40.8] - 2027-01-01
 
 ### Changed

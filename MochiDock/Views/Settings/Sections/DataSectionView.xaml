@@ -92,6 +92,9 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                <s:SettingRow x:Name="LinkClipboardRow" Visibility="Collapsed" Label="Phone clipboard" Description="For a phone that uses this folder too. Text you send from it is copied here, and &quot;Send to phone&quot; in the Clipboard tab puts a text in the folder for ten minutes. Nothing is sent by itself. Anyone who can open the shared folder can read it.">
+                    <CheckBox Style="{StaticResource ModernDarkCheckBox}" IsChecked="{Binding EnableClipboardLink, Mode=TwoWay}" AutomationProperties.Name="Phone clipboard"/>
+                </s:SettingRow>
                 <TextBlock x:Name="LinkStatusText" Style="{StaticResource SettingsRowNote}" Margin="0,8,0,4"/>
             </s:SettingsGroup>
         </Border>

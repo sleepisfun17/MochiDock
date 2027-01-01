@@ -457,6 +457,8 @@ public class AppSettings
     public string MyDaysFolder { get; set; } = "";
     /// <summary>The groups of settings this PC shares through <see cref="MyDaysFolder"/> (<see cref="MochiDock.Core.LinkGroups"/>).</summary>
     public List<string> LinkedGroups { get; set; } = new();
+    /// <summary>Takes text a phone sent into <see cref="MyDaysFolder"/>, and sends copied text there ("Send to phone").</summary>
+    public bool EnableClipboardLink { get; set; }
     /// <summary>The city of the second clock in the Today card, one of SecondClock.Cities; empty is off.</summary>
     public string SecondClockCity { get; set; } = "";
     /// <summary>The World clock page of the Today card.</summary>

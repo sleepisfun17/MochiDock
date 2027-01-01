@@ -12,9 +12,15 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.40.8)
+### New features to try (0.15.0 to 0.41.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Phone clipboard (0.41.0)**
+
+- [ ] With a shared folder chosen and Phone clipboard on, a text sent from the phone app is copied on this PC within a few seconds.
+- [ ] **Send to phone** in the Clipboard tab says "Sent to phone", and the phone app gets the text.
+- [ ] Link two PCs through a network folder (`\\server\folder`): both say they are linked, also after a restart, and nothing freezes while the server is off.
 
 **Control Center fixes (0.40.6)**
 

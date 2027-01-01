@@ -83,7 +83,7 @@ public static class LinkGroups
         "GameShortcuts", "IsHardwareGamingMode", "GameOverlayReadoutPeeks", "EnableGamingClickThrough", "ShowPingInGameCapsule", "EnableLolMatchStats", "EnablePubgStats",
         "PubgPlayerName", "PubgPlatform", "GameProfiles", "NotGameProcesses", "EnableRiotSwitcher", "RiotLeagueIconPath", "RiotValorantIconPath", "GamingAllowList",
         // What this PC shows of itself, keeps on disk or checks.
-        "HideInFullscreen", "ExcludeFromScreenCapture", "HiddenAiProviders", "PersistPinnedClipboard", "KeepClipboardImages", "DownloadAudioFormat", "CheckForUpdates",
+        "HideInFullscreen", "ExcludeFromScreenCapture", "HiddenAiProviders", "PersistPinnedClipboard", "KeepClipboardImages", "EnableClipboardLink", "DownloadAudioFormat", "CheckForUpdates",
         "ShowControlCenterTrayIcon",
         // Where the user left off, and records of what was done.
         "IsStatsPinnedToCapsule", "ActiveSystemModule", "IsExpandedPinned", "LastActiveCardType", "FxHistorySpan", "StatsChartSpan", "LowDiskToldOn", "OnboardingDismissed",

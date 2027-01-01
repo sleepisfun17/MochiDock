@@ -88,7 +88,19 @@ public class ClipboardHistoryItem : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShareLabel)));
         }
     }
-    public string ShareLabel => IsShared ? "✓ On phone page" : "Send to phone";
+    private string? _sentLabel;
+    /// <summary>How sending to the phone through the shared folder went, for a moment.</summary>
+    public string? SentLabel
+    {
+        get => _sentLabel;
+        set
+        {
+            if (_sentLabel == value) return;
+            _sentLabel = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShareLabel)));
+        }
+    }
+    public string ShareLabel => SentLabel ?? (IsShared ? "✓ On phone page" : "Send to phone");
 
     public bool IsExpanded
     {

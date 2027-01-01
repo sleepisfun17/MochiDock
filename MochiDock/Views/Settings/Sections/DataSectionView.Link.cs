@@ -46,7 +46,7 @@ public partial class DataSectionView
         string folder = vm.Settings.MyDaysFolder;
         var linked = vm.Settings.LinkedGroups;
         if (linked.Count > 0) { _linkChoice.Clear(); _linkChoice.UnionWith(linked); }
-        UnlinkFolderBtn.Visibility = LinkGroupsPanel.Visibility = folder.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UnlinkFolderBtn.Visibility = LinkClipboardRow.Visibility = LinkGroupsPanel.Visibility = folder.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         LinkFolderBtn.Content = folder.Length > 0 ? "Change folder…" : "Choose folder…";
         LinkFolderText.Text = folder.Length > 0 ? folder : "Not linked.";
         foreach (var check in LinkChecks)

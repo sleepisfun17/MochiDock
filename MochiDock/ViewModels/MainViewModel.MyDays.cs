@@ -54,6 +54,7 @@ public partial class MainViewModel
     private void LinkMyDaysNow()
     {
         if (_myDaysTimer == null) return;
+        StartClipboardLink();
         if (_settings.MyDaysFolder.Length == 0) { _myDaysTimer.Stop(); return; }
         _myDaysTimer.Start();
         SyncMyDays();

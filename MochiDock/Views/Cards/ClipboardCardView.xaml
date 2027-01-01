@@ -148,11 +148,20 @@
                                                     Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
                                             <Button Style="{StaticResource RowLink}" Content="Save as…" Click="SaveImage_Click" AutomationProperties.Name="Save this image as a file" ToolTip="Save the image as a PNG file"
                                                     Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
-                                            <Button Content="{Binding ShareLabel}" Click="SendToPhone_Click" ToolTip="Offer this text on the Phone Drop page, to copy it on your phone. Click again to take it back.">
+                                            <Button Content="{Binding ShareLabel}" Click="SendToPhone_Click">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource RowLink}">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Setter Property="ToolTip" Value="Offer this text on the Phone Drop page, to copy it on your phone. Click again to take it back."/>
                                                         <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsImage}" Value="False"/>
+                                                                    <Condition Binding="{Binding DataContext.ClipboardIsLinked, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Setter Property="ToolTip" Value="Put this text in your shared folder for ten minutes, to copy it on your phone."/>
+                                                            </MultiDataTrigger>
                                                             <MultiDataTrigger>
                                                                 <MultiDataTrigger.Conditions>
                                                                     <Condition Binding="{Binding IsImage}" Value="False"/>

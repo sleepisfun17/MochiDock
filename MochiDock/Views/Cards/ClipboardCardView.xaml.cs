@@ -164,7 +164,10 @@ public partial class ClipboardCardView : UserControl
     private void SendToPhone_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is FrameworkElement { DataContext: ClipboardHistoryItem item }) ViewModel?.ShareClipboardText(item, !item.IsShared);
+        if (sender is not FrameworkElement { DataContext: ClipboardHistoryItem item } || ViewModel is not { } vm) return;
+        // One that is on the Phone Drop page is taken back there, also when the folder was linked since.
+        if (vm.ClipboardIsLinked && !item.IsShared) MochiDock.Services.UiAsync.Fire(() => vm.SendClipboardTextAsync(item), "ClipboardCard");
+        else vm.ShareClipboardText(item, !item.IsShared);
     }
 
     private void AddAsTask_Click(object sender, RoutedEventArgs e)

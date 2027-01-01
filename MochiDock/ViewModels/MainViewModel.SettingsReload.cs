@@ -167,6 +167,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowFileShelfTab));
         OnPropertyChanged(nameof(ShowClipboardTab));
         OnPropertyChanged(nameof(PersistPinnedClipboard));
+        OnPropertyChanged(nameof(EnableClipboardLink));
+        StartClipboardLink();
         OnPropertyChanged(nameof(KeepClipboardImages));
         _clipboardService.SetKeepImages(_settings.KeepClipboardImages);
         OnPropertyChanged(nameof(DownloadDirectory));
