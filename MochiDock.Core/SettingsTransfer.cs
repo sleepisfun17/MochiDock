@@ -45,7 +45,7 @@ public static class SettingsTransfer
     [
         "TaskbarShowCpuLoad", "TaskbarShowCpuTemp", "TaskbarShowGpuLoad", "TaskbarShowGpuTemp",
         "TaskbarShowMemory", "TaskbarShowDisk", "TaskbarShowUpload", "TaskbarShowDownload",
-        "TaskbarShowPrayer", "TaskbarShowWeatherTemp", "TaskbarShowWeatherWind",
+        "TaskbarShowPrayer", "TaskbarShowWeatherTemp", "TaskbarShowWeatherWind", "TaskbarShowWeatherGusts",
         "TaskbarBlockOrder", "TaskbarBlockZones", "TaskbarPlacement",
         "TaskbarFontFamily", "TaskbarFontSize", "TaskbarFontBold", "TaskbarBlockSpacing", "TaskbarStableWidth",
         "TaskbarLabelColor", "TaskbarValueColor", "TaskbarNetworkArrows", "TaskbarNetworkUnit",

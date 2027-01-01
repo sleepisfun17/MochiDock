@@ -44,6 +44,8 @@ public partial class TaskbarSectionView : SettingsSectionBase
         PrayerRemaining = TimeSpan.FromMinutes(85),
         WeatherTempC = 18,
         WindMetersPerSecond = 6,
+        WindGustMetersPerSecond = 10,
+        WindFrom = 285,
         WeatherGlyph = "⛅",
         WeatherCondition = "Cloudy",
         Batteries = new[]
@@ -494,6 +496,9 @@ public partial class TaskbarSectionView : SettingsSectionBase
             case TaskbarBlockKind.Weather:
                 items.Children.Add(ItemCheck("Temperature", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherTemp), "Show weather temperature on the taskbar", s.ShowWeatherTab));
                 items.Children.Add(ItemCheck("Wind", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherWind), "Show wind speed on the taskbar", s.ShowWeatherTab));
+                var gusts = ItemCheck("Gusts", vm.Taskbar, nameof(vm.Taskbar.ShowWeatherGusts), "Show wind gusts behind the wind speed on the taskbar", s.ShowWeatherTab);
+                gusts.ToolTip = "Shown behind the wind speed, as in 8/13 m/s, while Wind is on";
+                items.Children.Add(gusts);
                 if (!s.ShowWeatherTab) left.Children.Add(NoteText("Turn on the Weather tab in Tabs & Modules first."));
                 break;
             case TaskbarBlockKind.Batteries:

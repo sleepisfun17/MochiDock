@@ -13,7 +13,7 @@ namespace MochiDock.AppTests;
 [Collection(WpfCollection.Name)]
 public sealed class TaskbarReadoutViewModelTests(WpfFixture wpf)
 {
-    private sealed class FakeHost : ITaskbarReadoutHost
+    internal sealed class FakeHost : ITaskbarReadoutHost
     {
         public AppSettings Settings { get; } = new();
         public int Saves { get; private set; }

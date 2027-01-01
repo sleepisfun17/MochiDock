@@ -19,6 +19,9 @@ public sealed record Wind(double Speed, double? Gust, int? From)
 
     public string? FromName => From is { } d ? Winds.Directions[((int)Math.Round(d / 45.0, MidpointRounding.AwayFromZero) % 8 + 8) % 8] : null;
 
+    /// <summary>A character arrow that points where the wind blows to, for the taskbar's text; "↘" when the direction is not known.</summary>
+    public string Arrow => From is { } d ? "↓↙←↖↑↗→↘".Substring(((int)Math.Round(d / 45.0, MidpointRounding.AwayFromZero) % 8 + 8) % 8, 1) : "↘";
+
     public string SpeedText => Winds.Number(Speed);
     public string GustText => Gust is { } g ? "/" + Winds.Number(g) : "";
 
@@ -30,6 +33,8 @@ public sealed record Wind(double Speed, double? Gust, int? From)
 /// <paramref name="From"/> is the direction at its strongest hour.</summary>
 public sealed record WindOutlook(string Text, WindLevel Level, string? Easier, int? From)
 {
+    /// <summary>Only the time of a stretch: "12:00 to 17:00", "until 09:00".</summary>
+    public string When => Text[(Text.IndexOf(" wind ", StringComparison.Ordinal) + 6)..].Split(',')[0];
     public string ToolTip => Easier is null ? Text : $"{Text}\n{Easier}";
 }
 

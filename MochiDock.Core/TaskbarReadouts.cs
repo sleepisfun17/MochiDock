@@ -75,6 +75,9 @@ public sealed record TaskbarSnapshot
     public TimeSpan? CurrentPrayerElapsed { get; init; }
     public double? WeatherTempC { get; init; }
     public double? WindMetersPerSecond { get; init; }
+    public double? WindGustMetersPerSecond { get; init; }
+    /// <summary>Where the wind comes from, in degrees.</summary>
+    public int? WindFrom { get; init; }
     public string WeatherGlyph { get; init; } = "";
     public string WeatherCondition { get; init; } = "";
     public IReadOnlyList<TaskbarBattery> Batteries { get; init; } = Array.Empty<TaskbarBattery>();
@@ -95,6 +98,8 @@ public sealed record TaskbarOptions
     public bool Prayer { get; init; }
     public bool WeatherTemp { get; init; }
     public bool WeatherWind { get; init; }
+    /// <summary>The gusts behind the wind speed; nothing without <see cref="WeatherWind"/>.</summary>
+    public bool WeatherGusts { get; init; }
     public bool Batteries { get; init; }
     public bool AiUsage { get; init; }
     public bool AiMonoIcons { get; init; }
@@ -706,6 +711,7 @@ public static class TaskbarReadouts
     {
         double? temp = o.WeatherTemp ? s.WeatherTempC : null;
         double? wind = o.WeatherWind ? s.WindMetersPerSecond : null;
+        double? gust = o.WeatherGusts ? s.WindGustMetersPerSecond : null;
         if (temp is null && wind is null) return null;
 
         string top = "", bottom = "", topLabel = "", bottomLabel = "", topEmoji = "";
@@ -726,8 +732,8 @@ public static class TaskbarReadouts
         }
         if (wind is { } w)
         {
-            const string windLabel = "↘ ";
-            string windText = windLabel + Wind(w);
+            string windLabel = new Wind(w, null, s.WindFrom).Arrow + " ";
+            string windText = windLabel + (gust is { } g ? Winds.Number(w) + "/" : "") + Wind(gust ?? w);
             if (top.Length == 0) { top = windText; topLabel = windLabel; }
             else { bottom = windText; bottomLabel = windLabel; }
         }
@@ -738,7 +744,7 @@ public static class TaskbarReadouts
         else if (s.WeatherCondition.Length > 0)
             tipParts.Add(s.WeatherCondition);
         if (wind is { } ww)
-            tipParts.Add("wind " + Wind(ww));
+            tipParts.Add("wind " + Wind(ww) + (gust is { } gg ? ", gusts " + Winds.Number(gg) : ""));
 
         return new TaskbarBlock(TaskbarBlockKind.Weather, top, bottom, false, false, string.Join(", ", tipParts))
         {

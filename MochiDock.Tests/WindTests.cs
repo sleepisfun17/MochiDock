@@ -43,6 +43,19 @@ public class WindTests
     }
 
     [Fact]
+    public void TheTaskbarShowsGustsBehindTheSpeedAndTheDirection()
+    {
+        var weather = new TaskbarSnapshot { WindMetersPerSecond = 4.8, WindGustMetersPerSecond = 8.2, WindFrom = 285 };
+        TaskbarBlock Block(TaskbarSnapshot s, bool gusts = true) => Assert.Single(TaskbarReadouts.Build(s, new TaskbarOptions { WeatherWind = true, WeatherGusts = gusts }));
+        Assert.Equal(("→ 5/8 m/s", "→ ", "wind 5 m/s, gusts 8"), (Block(weather).Top, Block(weather).TopLabel, Block(weather).Tooltip));
+        Assert.Equal("→ 5 m/s", Block(weather, gusts: false).Top);
+        Assert.Equal("↘ 5 m/s", Block(weather with { WindGustMetersPerSecond = null, WindFrom = null }).Top);
+        Assert.Empty(TaskbarReadouts.Build(weather, new TaskbarOptions { WeatherGusts = true }));   // gusts alone say nothing
+        Assert.Equal("↓↙←↖↑↗→↘↓", string.Concat(Enumerable.Range(0, 9).Select(i => new Wind(1, null, i * 45).Arrow)));
+        Assert.Equal(["12:00 to 17:00", "until 09:00"], new[] { "Strong wind 12:00 to 17:00, up to 10 m/s", "Strong wind until 09:00, up to 8 m/s" }.Select(t => new WindOutlook(t, WindLevel.Strong, null, null).When));
+    }
+
+    [Fact]
     public void WindyGetsOnlyARoundedPosition()
     {
         Assert.Equal("https://www.windy.com/?35.68,-139.77,10", Winds.WindyUrl(35.6812, -139.7671));
@@ -55,7 +68,7 @@ public class WindTests
     {
         string At(int hour) => new DateTimeOffset(Seven.AddHours(hour)).ToOffset(TimeSpan.FromHours(9)).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string json = $$"""
-        {"utc_offset_seconds":32400,"current":{"temperature_2m":4,"wind_speed_10m":2.1},
+        {"utc_offset_seconds":32400,"current":{"temperature_2m":4,"wind_speed_10m":2.1,"wind_gusts_10m":5.3,"wind_direction_10m":285},
          "hourly":{"time":["{{At(0)}}","{{At(1)}}","{{At(2)}}"],"temperature_2m":[4,5,6],"weather_code":[0,0,0],"wind_speed_10m":[2.1,null,9.6],"wind_gusts_10m":[4,5],"wind_direction_10m":[285,0,290]},
          "daily":{"time":["2027-01-04","2027-01-05"],"temperature_2m_max":[11,9],"temperature_2m_min":[3,2],"weather_code":[0,0],"wind_speed_10m_max":[10.2,null],"wind_gusts_10m_max":[15.1,3],"wind_direction_10m_dominant":[285,1]}
         }
@@ -65,6 +78,7 @@ public class WindTests
         Assert.Equal([new Wind(10.2, 15.1, 285), null], info.DailyList.Select(d => d.Wind));
         Assert.Equal("/15", info.DailyList[0].Wind!.GustText);
         Assert.Equal((WindLevel.VeryStrong, 290), (info.WindOutlook!.Level, info.WindOutlook.From));
+        Assert.Equal((5.3, 285), (info.WindGust, info.WindFrom));
         Assert.True(info.HasWindyMap);
     }
 }

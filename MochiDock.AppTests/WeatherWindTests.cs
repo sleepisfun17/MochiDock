@@ -55,6 +55,31 @@ public sealed class WeatherWindTests(WpfFixture wpf)
     });
 
     [Fact]
+    public void TheTaskbarCardHasGustsAndTheStrongHours() => wpf.Run(() =>
+    {
+        foreach (string theme in new[] { ThemePolicy.Default, ThemePolicy.Matcha })
+        {
+            AppResources.Load();
+            ThemeService.ApplyTheme(new Window(), theme);
+            var host = new TaskbarReadoutViewModelTests.FakeHost { Weather = Windy() };
+            host.Weather.WindGust = 5.4;
+            var vm = new ViewModels.TaskbarReadoutViewModel(host);
+            var rows = vm.BuildHoverInfo(TaskbarBlockKind.Weather, [new(TaskbarBlockKind.Weather, "4°", "", false, false, "Weather")])!.Rows;
+            Assert.Equal("2.1 m/s, gusts 5", rows.Single(r => r.Label == "Wind").Value);
+            var strong = rows.Single(r => r.Label == "Strong wind");
+            Assert.Equal(("12:00 to 17:00", IndexLevel.High), (strong.Value, strong.Level));
+            var panel = new StackPanel { Width = 256, Margin = new Thickness(12) };
+            foreach (var row in rows) panel.Children.Add(MochiDock.Views.TaskbarHoverCardWindow.BuildRowElement(row));
+            var frame = new Border { Child = panel };
+            frame.SetResourceReference(Border.BackgroundProperty, "IslandSurfaceBrush");
+            frame.Measure(new Size(280, 320));
+            frame.Arrange(new Rect(0, 0, 280, 320));
+            frame.UpdateLayout();
+            CardPicture.Save(frame, 280, 320, "taskbar-wind-" + theme);
+        }
+    });
+
+    [Fact]
     public void WithoutWindNothingIsShownForIt() => wpf.Run(() =>
     {
         AppResources.Load();

@@ -34,6 +34,11 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
 
     public float Temperature { get; set; }
     public float WindSpeed { get; set; }
+    /// <summary>Null when the provider gave none.</summary>
+    public double? WindGust { get; set; }
+    /// <summary>Where the wind comes from, in degrees; null when the provider gave none.</summary>
+    public int? WindFrom { get; set; }
+    public MochiDock.Core.Wind Wind => new(WindSpeed, WindGust, WindFrom);
     public string Condition { get; set; } = "Clear";
     public string IconKind { get; set; } = "Clear";
     public string WeatherIcon { get; set; } = "☀️";

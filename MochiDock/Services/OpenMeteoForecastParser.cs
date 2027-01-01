@@ -31,6 +31,8 @@ public static class OpenMeteoForecastParser
         {
             Temperature = (float)currentTemp,
             WindSpeed = (float)currentWind,
+            WindGust = TryGetNumber(current, "wind_gusts_10m", out double gust) ? gust : null,
+            WindFrom = TryGetNumber(current, "wind_direction_10m", out double from) ? (int)Math.Round(from) : null,
             Condition = condition,
             WeatherIcon = icon,
             IconKind = kind,
@@ -162,7 +164,7 @@ public static class OpenMeteoForecastParser
     {
         double? At(string name) => lists.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array && index < list.GetArrayLength() &&
             list[index].ValueKind == JsonValueKind.Number ? list[index].GetDouble() : null;
-        return At(speed) is { } wind ? new(wind, At(gusts), At(direction) is { } from ? (int)Math.Round(from) : null) : null;
+        return At(speed) is { } wind ? new(wind, At(gusts), At(direction) is { } degrees ? (int)Math.Round(degrees) : null) : null;
     }
 
     private static bool TryGetNumber(JsonElement obj, string name, out double value)

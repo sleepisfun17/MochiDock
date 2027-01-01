@@ -4,6 +4,17 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.44.0] - 2027-01-02
+
+### Added
+
+- **Gusts on the taskbar,** behind the wind speed as in "8/13 m/s". Off by default: tick **Gusts** beside Wind in Settings > Taskbar.
+- The card that opens when you point at the weather on the taskbar has a line for the wind with its gusts, and one for the hours with strong wind.
+
+### Changed
+
+- The arrow beside the wind on the taskbar points where the wind really blows to. It always pointed the same way before.
+
 ## [0.43.0] - 2027-01-02
 
 ### Added

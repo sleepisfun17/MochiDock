@@ -153,6 +153,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
     public bool ShowDownload { get => S.TaskbarShowDownload; set => SetOption(S.TaskbarShowDownload, value, v => S.TaskbarShowDownload = v); }
     public bool ShowPrayer { get => S.TaskbarShowPrayer; set => SetOption(S.TaskbarShowPrayer, value, v => S.TaskbarShowPrayer = v); }
     public bool ShowWeatherTemp { get => S.TaskbarShowWeatherTemp; set => SetOption(S.TaskbarShowWeatherTemp, value, v => S.TaskbarShowWeatherTemp = v); }
+    public bool ShowWeatherGusts { get => S.TaskbarShowWeatherGusts; set => SetOption(S.TaskbarShowWeatherGusts, value, v => S.TaskbarShowWeatherGusts = v); }
     public bool ShowWeatherWind { get => S.TaskbarShowWeatherWind; set => SetOption(S.TaskbarShowWeatherWind, value, v => S.TaskbarShowWeatherWind = v); }
     public bool ShowAiUsage { get => S.TaskbarShowAiUsage; set => SetOption(S.TaskbarShowAiUsage, value, v => S.TaskbarShowAiUsage = v); }
     public bool AiMonoIcons { get => S.TaskbarAiMonoIcons; set => SetOption(S.TaskbarAiMonoIcons, value, v => S.TaskbarAiMonoIcons = v); }
@@ -541,6 +542,7 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         Prayer = S.TaskbarShowPrayer && S.EnablePrayerTimes,
         WeatherTemp = S.TaskbarShowWeatherTemp && S.ShowWeatherTab,
         WeatherWind = S.TaskbarShowWeatherWind && S.ShowWeatherTab,
+        WeatherGusts = S.TaskbarShowWeatherGusts && S.ShowWeatherTab,
         AiUsage = S.TaskbarShowAiUsage && S.ShowAiUsageTab,
         AiMonoIcons = S.TaskbarAiMonoIcons,
         Batteries = S.EnableDeviceBatteries && S.ShowDeviceBatteriesOnTaskbar,
@@ -586,6 +588,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
             CurrentPrayerElapsed = live.CurrentPrayerElapsed,
             WeatherTempC = live.WeatherTempC ?? sampleFallback.WeatherTempC,
             WindMetersPerSecond = live.WindMetersPerSecond ?? sampleFallback.WindMetersPerSecond,
+            WindGustMetersPerSecond = live.WindMetersPerSecond is null ? sampleFallback.WindGustMetersPerSecond : live.WindGustMetersPerSecond,
+            WindFrom = live.WindMetersPerSecond is null ? sampleFallback.WindFrom : live.WindFrom,
             WeatherGlyph = !string.IsNullOrWhiteSpace(live.WeatherGlyph) ? live.WeatherGlyph : sampleFallback.WeatherGlyph,
             WeatherCondition = !string.IsNullOrWhiteSpace(live.WeatherCondition) ? live.WeatherCondition : sampleFallback.WeatherCondition,
             Batteries = live.Batteries.Count > 0 ? live.Batteries : sampleFallback.Batteries,
@@ -777,6 +781,8 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
         CurrentPrayerElapsed = _host.CurrentPrayerSchedule?.CurrentPrayerInstant is { } curAt ? DateTimeOffset.UtcNow - curAt : null,
         WeatherTempC = _host.WeatherInfo?.Temperature,
         WindMetersPerSecond = _host.WeatherInfo?.WindSpeed,
+        WindGustMetersPerSecond = _host.WeatherInfo?.WindGust,
+        WindFrom = _host.WeatherInfo?.WindFrom,
         WeatherGlyph = ResolveWeatherGlyph(),
         WeatherCondition = _host.WeatherInfo?.Condition ?? "",
         Batteries = options.Batteries
@@ -1036,7 +1042,10 @@ public sealed class TaskbarReadoutViewModel : INotifyPropertyChanged
                 string city = !string.IsNullOrWhiteSpace(S.WeatherCity) ? S.WeatherCity : w.ResolvedCityName;
                 string header = !string.IsNullOrWhiteSpace(city) ? $"{city} · {w.Condition}" : w.Condition;
                 rows.Add(new TaskbarHoverRow(header, "", TaskbarHoverRowKind.Section));
-                rows.Add(new TaskbarHoverRow("Now", $"{w.Temperature:0}°C · Wind {w.WindSpeed:0.0} m/s"));
+                rows.Add(new TaskbarHoverRow("Now", $"{w.Temperature:0}°C"));
+                rows.Add(new TaskbarHoverRow("Wind", $"{w.WindSpeed:0.0} m/s" + (w.WindGust is { } gust ? $", gusts {gust:0}" : ""), Level: Winds.Index(w.Wind.Level)));
+                if (w.WindOutlook is { Level: >= WindLevel.Strong } blow)
+                    rows.Add(new TaskbarHoverRow("Strong wind", blow.When, Level: Winds.Index(blow.Level)));
                 if (w.DailyList.Count > 0)
                 {
                     var today = w.DailyList[0];
