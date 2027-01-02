@@ -33,6 +33,27 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
     public float Temperature { get; set; }
+    /// <summary>Apparent ("feels like") temperature in °C; null when the provider gave none.</summary>
+    public double? FeelsLike { get; set; }
+    /// <summary>Relative humidity percentage (0-100); null when the provider gave none.</summary>
+    public int? Humidity { get; set; }
+    /// <summary>Surface barometric pressure in hPa / mbar; null when the provider gave none.</summary>
+    public double? PressureHpa { get; set; }
+    public MochiDock.Core.PressureTrend PressureTrend { get; set; } = MochiDock.Core.PressureTrend.Steady;
+    /// <summary>Today's sunrise and sunset in local time; null when the provider gave none.</summary>
+    public DateTime? Sunrise { get; set; }
+    public DateTime? Sunset { get; set; }
+
+    public string FeelsLikeText => MochiDock.Core.WeatherMetrics.FormatFeelsLike(FeelsLike);
+    public string HumidityText => MochiDock.Core.WeatherMetrics.FormatHumidity(Humidity);
+    public string PressureText => MochiDock.Core.WeatherMetrics.FormatPressure(PressureHpa, PressureTrend);
+    public string PressureToolTip => MochiDock.Core.WeatherMetrics.FormatPressureToolTip(PressureHpa, PressureTrend);
+    public string SunTimesText => MochiDock.Core.WeatherMetrics.FormatSunTimes(Sunrise, Sunset);
+    public bool HasDetailMetrics => FeelsLike.HasValue || Humidity.HasValue || PressureHpa.HasValue || Sunrise.HasValue || Sunset.HasValue;
+    public string PrivacyDetailsText => MochiDock.Core.WeatherMetrics.FormatPrivacyDetails(
+        FeelsLike, Humidity, WindSpeed > 0 || WindGust.HasValue || WindFrom.HasValue ? Wind : null,
+        Uv, AirQuality, PressureHpa, PressureTrend, Sunrise, Sunset);
+
     public float WindSpeed { get; set; }
     /// <summary>Null when the provider gave none.</summary>
     public double? WindGust { get; set; }

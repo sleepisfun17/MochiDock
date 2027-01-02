@@ -295,6 +295,7 @@ public sealed class PrivacyScreenController : IDisposable
             SongTitle = song?.Title ?? "",
             SongArtist = song?.Artist ?? "",
             AlbumArt = song?.AlbumArt,
+            WeatherDetails = weatherInfo?.PrivacyDetailsText ?? "",
             Song = song == null ? null : () => (song.Duration > TimeSpan.Zero ? song.PositionSeconds / song.DurationSeconds : null, vm.CurrentLyricLine),
             Hours = weatherInfo?.HourlyList.Take(5).ToList() ?? [],
             Meetings = meetings,

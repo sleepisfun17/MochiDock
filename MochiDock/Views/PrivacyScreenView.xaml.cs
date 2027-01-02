@@ -25,6 +25,7 @@ public sealed record PrivacyScreenSnapshot(
     public string SongTitle { get; init; } = "";
     public string SongArtist { get; init; } = "";
     public BitmapSource? AlbumArt { get; init; }
+    public string WeatherDetails { get; init; } = "";
     public IReadOnlyList<HourlyForecast> Hours { get; init; } = [];
     public IReadOnlyList<PrivacyMeetingRow> Meetings { get; init; } = [];
     public int MoreMeetings { get; init; }
@@ -147,6 +148,8 @@ public partial class PrivacyScreenView : UserControl
         foreach (var text in new[] { WeatherSummaryText, PrayerSummaryText, MeetingSummaryText, SummarySep1, SummarySep2, MediaTextBlock })
             text.FontSize = _metrics.InfoFontSize;
         SummaryRow.MaxWidth = _metrics.CardWidth + 60;
+        WeatherDetailsText.FontSize = _metrics.CardMetaFontSize;
+        WeatherDetailsText.MaxWidth = _metrics.CardWidth + 60;
         double icon = _metrics.InfoFontSize + 1;
         WeatherIconHost.Width = WeatherIconHost.Height = icon + 3;
         foreach (var host in new[] { PrayerIconHost, MeetingIconHost, MediaIconHost })
@@ -203,6 +206,9 @@ public partial class PrivacyScreenView : UserControl
         SummarySep1.Visibility = Shown(hasWeather && (hasPrayer || hasMeeting));
         SummarySep2.Visibility = Shown(hasPrayer && hasMeeting);
         SummaryRow.Visibility = Shown(hasWeather || hasPrayer || hasMeeting);
+
+        WeatherDetailsText.Text = snap.WeatherDetails;
+        WeatherDetailsText.Visibility = Shown(hasWeather && !string.IsNullOrWhiteSpace(snap.WeatherDetails));
 
         HoursList.ItemsSource = snap.Hours;
         HoursList.Visibility = Shown(wide && hasWeather && snap.Hours.Count > 0);
@@ -275,7 +281,7 @@ public partial class PrivacyScreenView : UserControl
     private static string BuildFingerprint(PrivacyScreenSnapshot snap)
     {
         var sb = new StringBuilder();
-        sb.Append(snap.WeatherInfo?.IconKind).Append('|').Append(snap.WeatherText).Append('|').Append(snap.PrayerText).Append('|')
+        sb.Append(snap.WeatherInfo?.IconKind).Append('|').Append(snap.WeatherText).Append('|').Append(snap.WeatherDetails).Append('|').Append(snap.PrayerText).Append('|')
           .Append(snap.MeetingText).Append('|').Append(snap.MediaText).Append('|').Append(snap.PrayerHeading).Append('|')
           .Append(snap.MoreMeetings).Append('|').Append((int)snap.Detail).Append('|').Append(snap.Notifications.OverflowCount);
         foreach (var h in snap.Hours) sb.Append('|').Append(h.Time.Ticks).Append(h.IconKind).Append(h.DisplayTemp);

@@ -15,9 +15,11 @@
         <Grid.RowDefinitions>
             <!-- Row 0: Current Weather Header -->
             <RowDefinition Height="Auto" />
-            <!-- Row 1: Hourly Forecast Strip -->
+            <!-- Row 1: Secondary Weather Metrics Strip -->
             <RowDefinition Height="Auto" />
-            <!-- Row 2: 3-Day Forecast Cards -->
+            <!-- Row 2: Hourly Forecast Strip -->
+            <RowDefinition Height="Auto" />
+            <!-- Row 3: 3-Day Forecast Cards -->
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -109,8 +111,37 @@
             </StackPanel>
         </Grid>
 
-        <!-- ROW 1: Hourly Forecast Strip (Next 12 Hours) -->
-        <Border Grid.Row="1" Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="6" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
+        <!-- ROW 1: Secondary Weather Metrics Strip (Feels like, Humidity, Pressure, Sunrise/Sunset) -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="-3,0,-3,8"
+                     Visibility="{Binding WeatherInfo.HasDetailMetrics, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0" ToolTip="Apparent feels-like temperature">
+                <StackPanel>
+                    <TextBlock Text="Feels like" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <TextBlock Text="{Binding WeatherInfo.FeelsLikeText, FallbackValue='—'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0" ToolTip="Relative humidity">
+                <StackPanel>
+                    <TextBlock Text="Humidity" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <TextBlock Text="{Binding WeatherInfo.HumidityText, FallbackValue='—'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0" ToolTip="{Binding WeatherInfo.PressureToolTip}">
+                <StackPanel>
+                    <TextBlock Text="Pressure" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <TextBlock Text="{Binding WeatherInfo.PressureText, FallbackValue='—'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource IslandSubCardBackgroundBrush}" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0" ToolTip="Today's sunrise and sunset">
+                <StackPanel>
+                    <TextBlock Text="Sun" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandMutedInkBrush}" />
+                    <TextBlock Text="{Binding WeatherInfo.SunTimesText, FallbackValue='—'}" Style="{StaticResource CardCaptionText}" Foreground="{DynamicResource IslandInkBrush}" FontWeight="{DynamicResource IslandSmallLabelWeight}" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- ROW 2: Hourly Forecast Strip (Next 12 Hours) -->
+        <Border Grid.Row="2" Background="{DynamicResource IslandSubCardBackgroundBrush}" CornerRadius="10" Padding="6" Margin="0,0,0,8" BorderBrush="{DynamicResource IslandSubCardBorderBrush}" BorderThickness="1">
             <Grid>
                 <ScrollViewer Style="{StaticResource ModernCardScrollViewer}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="HourlyScroll_PreviewMouseWheel">
                     <ItemsControl ItemsSource="{Binding WeatherInfo.HourlyList}">
@@ -166,8 +197,8 @@
             </Grid>
         </Border>
 
-        <!-- ROW 2: 3-Day Forecast Cards -->
-        <Grid Grid.Row="2">
+        <!-- ROW 3: 3-Day Forecast Cards -->
+        <Grid Grid.Row="3">
             <ItemsControl ItemsSource="{Binding WeatherInfo.DailyList}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

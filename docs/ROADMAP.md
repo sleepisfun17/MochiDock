@@ -12,9 +12,14 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.45.1)
+### New features to try (0.15.0 to 0.46.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Rich weather metrics (0.46.0)**
+
+- [ ] Open the Weather tab in both Default and Matcha themes: Feels like, Humidity, Pressure (with `↑`/`↓`/`→` trend arrow and tooltip), and Sun (`HH:mm / HH:mm`) appear cleanly between the header and the hourly strip without clipping the 3-day cards.
+- [ ] Activate the Privacy Screen with Weather enabled: the dimmed details line (Feels like, Humidity, Wind, UV/Air, Pressure, Sunrise–Sunset) sits calmly beneath the main weather summary and scales cleanly without overlapping the hourly strip or notifications.
 
 **App level bars (0.41.0)**
 

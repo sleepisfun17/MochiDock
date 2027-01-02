@@ -16,7 +16,12 @@ public sealed class WeatherWindTests(WpfFixture wpf)
     {
         var start = new DateTime(2027, 1, 4, 7, 0, 0);
         double[] speeds = [2, 2, 3, 5, 6, 8, 9, 10, 9, 8, 5, 3];
-        var info = new WeatherInfo { Temperature = 4, WindSpeed = 2.1f, Uv = 8, AirQuality = 142, Latitude = 34.71, Longitude = 137.73 };
+        var info = new WeatherInfo
+        {
+            Temperature = 4, FeelsLike = 1, Humidity = 53, PressureHpa = 1011, PressureTrend = PressureTrend.Falling,
+            Sunrise = start.Date.AddHours(6).AddMinutes(57), Sunset = start.Date.AddHours(16).AddMinutes(50),
+            WindSpeed = 2.1f, Uv = 8, AirQuality = 142, Latitude = 34.71, Longitude = 137.73
+        };
         for (int i = 0; i < speeds.Length; i++)
             info.HourlyList.Add(new HourlyForecast { Time = start.AddHours(i), Temp = 4 + i, Wind = new Wind(speeds[i], speeds[i] * 1.5, 285) });
         info.DailyList.Add(new DailyForecast { DayName = "Today", MaxTemp = 11, MinTemp = 3, Wind = new Wind(10, 15, 285) });

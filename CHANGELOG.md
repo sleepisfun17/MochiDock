@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.46.0] - 2027-01-02
+
+### Added
+
+- **Rich weather metrics in the Weather tab and Privacy Screen.** The Weather tab now shows Feels like, Humidity, Surface Pressure (with a 3-hour rising/falling/steady trend arrow), and today's Sunrise / Sunset times alongside UV, Air quality, and Wind. The Privacy Screen shows a compact summary of these details under the main weather line when Weather is enabled.
+
 ## [0.45.1] - 2027-01-02
 
 ### Changed

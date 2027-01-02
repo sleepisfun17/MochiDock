@@ -67,6 +67,15 @@
                             <TextBlock x:Name="MeetingSummaryText" Foreground="#B4B4C4" VerticalAlignment="Center" />
                         </StackPanel>
                     </WrapPanel>
+                    <TextBlock x:Name="WeatherDetailsText"
+                               FontSize="{StaticResource IslandCaptionFontSize}"
+                               Foreground="#8A8A9A"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,8"
+                               Typography.NumeralAlignment="Tabular"
+                               Visibility="Collapsed" />
                     <ItemsControl x:Name="HoursList" HorizontalAlignment="Center" Margin="0,10,0,8" Focusable="False" Visibility="Collapsed">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

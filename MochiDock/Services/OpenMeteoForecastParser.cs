@@ -30,6 +30,9 @@ public static class OpenMeteoForecastParser
         var weatherInfo = new WeatherInfo
         {
             Temperature = (float)currentTemp,
+            FeelsLike = TryGetNumber(current, "apparent_temperature", out double feels) ? feels : null,
+            Humidity = TryGetNumber(current, "relative_humidity_2m", out double hum) ? (int)Math.Round(hum, MidpointRounding.AwayFromZero) : null,
+            PressureHpa = TryGetNumber(current, "surface_pressure", out double press) ? press : null,
             WindSpeed = (float)currentWind,
             WindGust = TryGetNumber(current, "wind_gusts_10m", out double gust) ? gust : null,
             WindFrom = TryGetNumber(current, "wind_direction_10m", out double from) ? (int)Math.Round(from) : null,
@@ -42,10 +45,20 @@ public static class OpenMeteoForecastParser
             Longitude = longitude
         };
         if (TryGetNumber(current, "uv_index", out double uv)) weatherInfo.Uv = MochiDock.Core.AirAndUv.RoundUv(uv);
-        if (root.TryGetProperty("daily", out var days) && days.ValueKind == JsonValueKind.Object &&
-            days.TryGetProperty("uv_index_max", out var uvMax) && uvMax.ValueKind == JsonValueKind.Array &&
-            uvMax.GetArrayLength() > 0 && uvMax[0].ValueKind == JsonValueKind.Number)
-            weatherInfo.UvMaxToday = MochiDock.Core.AirAndUv.RoundUv(uvMax[0].GetDouble());
+        if (root.TryGetProperty("daily", out var days) && days.ValueKind == JsonValueKind.Object)
+        {
+            if (days.TryGetProperty("uv_index_max", out var uvMax) && uvMax.ValueKind == JsonValueKind.Array &&
+                uvMax.GetArrayLength() > 0 && uvMax[0].ValueKind == JsonValueKind.Number)
+                weatherInfo.UvMaxToday = MochiDock.Core.AirAndUv.RoundUv(uvMax[0].GetDouble());
+            if (days.TryGetProperty("sunrise", out var rises) && rises.ValueKind == JsonValueKind.Array &&
+                rises.GetArrayLength() > 0 && rises[0].ValueKind == JsonValueKind.String &&
+                MochiDock.Core.RainSoonPolicy.ParseTime(rises[0].GetString(), utcOffset) is { } riseAt)
+                weatherInfo.Sunrise = riseAt.LocalDateTime;
+            if (days.TryGetProperty("sunset", out var sets) && sets.ValueKind == JsonValueKind.Array &&
+                sets.GetArrayLength() > 0 && sets[0].ValueKind == JsonValueKind.String &&
+                MochiDock.Core.RainSoonPolicy.ParseTime(sets[0].GetString(), utcOffset) is { } setAt)
+                weatherInfo.Sunset = setAt.LocalDateTime;
+        }
 
         // Parse Hourly (Next 12 hours), skipping slots with null/missing values instead of failing the forecast.
         if (root.TryGetProperty("hourly", out var hourly) && hourly.ValueKind == JsonValueKind.Object &&
@@ -54,9 +67,31 @@ public static class OpenMeteoForecastParser
             hourly.TryGetProperty("weather_code", out var codes) && codes.ValueKind == JsonValueKind.Array)
         {
             var rainProbs = hourly.TryGetProperty("precipitation_probability", out var rp) ? rp : default;
+            var pressures = hourly.TryGetProperty("surface_pressure", out var sp) ? sp : default;
             var now = nowLocal ?? DateTime.Now;
             int count = Math.Min(times.GetArrayLength(), Math.Min(temps.GetArrayLength(), codes.GetArrayLength()));
             int added = 0;
+
+            // Estimate 3-hour barometric pressure trend from hourly surface_pressure (closest slot ~3 hours before now).
+            if (weatherInfo.PressureHpa is { } curPress && pressures.ValueKind == JsonValueKind.Array)
+            {
+                double? threeHoursAgo = null;
+                double bestDeltaMinutes = double.MaxValue;
+                var target = now.AddHours(-3);
+                int pCount = Math.Min(times.GetArrayLength(), pressures.GetArrayLength());
+                for (int i = 0; i < pCount; i++)
+                {
+                    if (times[i].ValueKind != JsonValueKind.String || pressures[i].ValueKind != JsonValueKind.Number) continue;
+                    if (MochiDock.Core.RainSoonPolicy.ParseTime(times[i].GetString(), utcOffset) is not { } pAt) continue;
+                    double delta = Math.Abs((pAt.LocalDateTime - target).TotalMinutes);
+                    if (delta < bestDeltaMinutes && delta <= 90)
+                    {
+                        bestDeltaMinutes = delta;
+                        threeHoursAgo = pressures[i].GetDouble();
+                    }
+                }
+                weatherInfo.PressureTrend = MochiDock.Core.WeatherMetrics.PressureTrendFrom(curPress, threeHoursAgo);
+            }
 
             for (int i = 0; i < count && added < 12; i++)
             {

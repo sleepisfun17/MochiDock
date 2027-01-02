@@ -24,6 +24,7 @@ public sealed class PrivacyScreenViewTests(WpfFixture wpf)
         if (!full) return new(weather, "28°C · Partly cloudy", "", "", "", PrivacyScreenPolicy.BuildNotifications([], detail), detail);
         return new(weather, "28°C · Partly cloudy", "Asr 2h 5m", "Standup · in 8 min", "A Long Walk Home — The Paper Boats", notifications, detail)
         {
+            WeatherDetails = "Feels 30° · Humidity 62% · UV 6 High · 1012 hPa → · Sun 06:57–16:50",
             SongTitle = "A Long Walk Home",
             SongArtist = "The Paper Boats",
             AlbumArt = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgr32, null, new byte[] { 90, 60, 200, 0, 200, 120, 60, 0, 60, 160, 220, 0, 120, 60, 90, 0 }, 8),

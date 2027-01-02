@@ -73,4 +73,88 @@ public class WeatherServiceTests
         Assert.Equal(2, info.Next15.Count);
         Assert.Equal(0.4, info.Next15[1].Millimetres);
     }
+
+    [Fact]
+    public void ParseOpenMeteoForecast_ReadsSecondaryMetricsAndPressureTrend()
+    {
+        var now = new DateTime(2026, 11, 22, 12, 0, 0, DateTimeKind.Local);
+        var cityNow = new DateTimeOffset(now).ToOffset(TimeSpan.FromSeconds(32400));
+        string tMinus3 = cityNow.AddHours(-3).ToString("yyyy-MM-ddTHH:00", System.Globalization.CultureInfo.InvariantCulture);
+        string t0 = cityNow.ToString("yyyy-MM-ddTHH:00", System.Globalization.CultureInfo.InvariantCulture);
+        string sunrise = new DateTimeOffset(now.Date.AddHours(6).AddMinutes(25), TimeSpan.FromSeconds(32400))
+            .ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string sunset = new DateTimeOffset(now.Date.AddHours(16).AddMinutes(42), TimeSpan.FromSeconds(32400))
+            .ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+        string json = $$"""
+        {
+          "utc_offset_seconds": 32400,
+          "current": {
+            "temperature_2m": 14.2,
+            "apparent_temperature": 11.8,
+            "relative_humidity_2m": 53,
+            "surface_pressure": 1011.2,
+            "wind_speed_10m": 8.1,
+            "wind_gusts_10m": 12.4,
+            "wind_direction_10m": 270,
+            "weather_code": 1,
+            "uv_index": 3.0
+          },
+          "hourly": {
+            "time": ["{{tMinus3}}", "{{t0}}"],
+            "temperature_2m": [13.0, 14.2],
+            "weather_code": [1, 1],
+            "surface_pressure": [1014.0, 1011.2]
+          },
+          "daily": {
+            "time": ["2026-11-22"],
+            "temperature_2m_max": [16.0],
+            "temperature_2m_min": [8.0],
+            "weather_code": [1],
+            "sunrise": ["{{sunrise}}"],
+            "sunset": ["{{sunset}}"]
+          }
+        }
+        """;
+
+        var info = OpenMeteoForecastParser.Parse(json, "Hamamatsu", 34.71, 137.73, now);
+
+        Assert.NotNull(info);
+        Assert.Equal(11.8, info!.FeelsLike);
+        Assert.Equal(53, info.Humidity);
+        Assert.Equal(1011.2, info.PressureHpa);
+        Assert.Equal(MochiDock.Core.PressureTrend.Falling, info.PressureTrend);
+        Assert.Equal("12°", info.FeelsLikeText);
+        Assert.Equal("53%", info.HumidityText);
+        Assert.Equal("1011 hPa ↓", info.PressureText);
+        Assert.Contains("Falling", info.PressureToolTip);
+        Assert.NotNull(info.Sunrise);
+        Assert.NotNull(info.Sunset);
+        Assert.True(info.HasDetailMetrics);
+        Assert.Contains("Feels 12°", info.PrivacyDetailsText);
+        Assert.Contains("Humidity 53%", info.PrivacyDetailsText);
+        Assert.Contains("1011 hPa ↓", info.PrivacyDetailsText);
+    }
+
+    [Fact]
+    public void WeatherMetrics_PressureTrendAndFormatting()
+    {
+        Assert.Equal(MochiDock.Core.PressureTrend.Rising, MochiDock.Core.WeatherMetrics.PressureTrendFrom(1016.0, 1014.0));
+        Assert.Equal(MochiDock.Core.PressureTrend.Falling, MochiDock.Core.WeatherMetrics.PressureTrendFrom(1010.0, 1012.0));
+        Assert.Equal(MochiDock.Core.PressureTrend.Steady, MochiDock.Core.WeatherMetrics.PressureTrendFrom(1012.5, 1012.0));
+        Assert.Equal(MochiDock.Core.PressureTrend.Steady, MochiDock.Core.WeatherMetrics.PressureTrendFrom(null, 1012.0));
+        Assert.Equal("↑", MochiDock.Core.WeatherMetrics.TrendArrow(MochiDock.Core.PressureTrend.Rising));
+        Assert.Equal("↓", MochiDock.Core.WeatherMetrics.TrendArrow(MochiDock.Core.PressureTrend.Falling));
+        Assert.Equal("→", MochiDock.Core.WeatherMetrics.TrendArrow(MochiDock.Core.PressureTrend.Steady));
+        Assert.Equal("Rising", MochiDock.Core.WeatherMetrics.TrendName(MochiDock.Core.PressureTrend.Rising));
+        Assert.Equal("Falling", MochiDock.Core.WeatherMetrics.TrendName(MochiDock.Core.PressureTrend.Falling));
+        Assert.Equal("Steady", MochiDock.Core.WeatherMetrics.TrendName(MochiDock.Core.PressureTrend.Steady));
+        Assert.Equal("—", MochiDock.Core.WeatherMetrics.FormatFeelsLike(null));
+        Assert.Equal("—", MochiDock.Core.WeatherMetrics.FormatHumidity(null));
+        Assert.Equal("—", MochiDock.Core.WeatherMetrics.FormatPressure(null, MochiDock.Core.PressureTrend.Steady));
+        Assert.Equal("Surface pressure", MochiDock.Core.WeatherMetrics.FormatPressureToolTip(null, MochiDock.Core.PressureTrend.Steady));
+        Assert.Equal("—", MochiDock.Core.WeatherMetrics.FormatSunTimes(null, null));
+        Assert.Equal("↑ 06:30", MochiDock.Core.WeatherMetrics.FormatSunTimes(new DateTime(2026, 1, 1, 6, 30, 0), null));
+        Assert.Equal("↓ 17:15", MochiDock.Core.WeatherMetrics.FormatSunTimes(null, new DateTime(2026, 1, 1, 17, 15, 0)));
+    }
 }
