@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.45.1] - 2027-01-02
+
+### Changed
+
+- The volume slider above the Control Center tray icon can be used: drag it, press anywhere on it, scroll on it, or click the speaker to mute. It stays while the pointer is on it. Before, it only showed the level.
+
 ## [0.45.0] - 2027-01-02
 
 ### Added

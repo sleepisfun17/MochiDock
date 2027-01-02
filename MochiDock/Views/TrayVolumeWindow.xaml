@@ -3,12 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight"
-        Focusable="False" IsHitTestVisible="False"
+        Focusable="False"
         FontFamily="{DynamicResource IslandUiFont}"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
         SnapsToDevicePixels="True" UseLayoutRounding="True">
     <Grid x:Name="RootGrid">
-        <Grid x:Name="Bubble" Width="212" Height="42" Margin="14,10,14,16">
+        <Grid x:Name="Bubble" Width="212" Height="42" Margin="14,10"
+              PreviewMouseLeftButtonDown="Bubble_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Bubble_PreviewMouseLeftButtonUp" PreviewMouseWheel="Bubble_PreviewMouseWheel">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="Slide"/>
             </Grid.RenderTransform>
@@ -24,8 +25,20 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="44"/>
                 </Grid.ColumnDefinitions>
-                <ContentControl x:Name="SpeakerIcon" VerticalAlignment="Center" Focusable="False" IsTabStop="False"/>
-                <Slider x:Name="LevelSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Margin="11,0" Minimum="0" Maximum="100" Focusable="False" IsTabStop="False"/>
+                <Button x:Name="MuteButton" Width="28" Height="28" Margin="-6,0" Focusable="False" Click="Mute_Click">
+                    <Button.Style>
+                        <!-- Only the speaker shows until the pointer is on it -->
+                        <Style TargetType="Button" BasedOn="{StaticResource IslandIconButton}">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource IslandIconButtonHoverBrush}"/></Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <ContentControl Focusable="False" IsTabStop="False"/>
+                </Button>
+                <Slider x:Name="LevelSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Margin="11,0" Minimum="0" Maximum="100" Focusable="False" IsTabStop="False"
+                        ValueChanged="Level_Changed" Thumb.DragCompleted="Level_DragCompleted" AutomationProperties.Name="Master volume"/>
                 <TextBlock x:Name="LevelText" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource IslandTitleFontSize}"
                            FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular"/>
             </Grid>

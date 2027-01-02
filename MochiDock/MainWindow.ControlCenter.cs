@@ -129,6 +129,13 @@ public partial class MainWindow
             if (_trayVolumeWindow == null)
             {
                 _trayVolumeWindow = new TrayVolumeWindow();
+                _trayVolumeWindow.LevelChosen += level =>
+                {
+                    KeepDockStillForTrayVolume();
+                    _viewModel.AudioService.SetMasterVolume(level);
+                };
+                _trayVolumeWindow.MuteClicked += OnControlCenterTrayMiddleClick;
+                _trayVolumeWindow.WheelScrolled += OnControlCenterTrayWheel;
                 _trayVolumeWindow.Dismissed += () => { if (_controlCenterTrayIcon is { } icon) icon.TooltipHidden = false; };
             }
             _controlCenterTrayIcon.TooltipHidden = true;   // it would cover the slider

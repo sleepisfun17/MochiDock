@@ -124,7 +124,7 @@ To have the same days on another PC:
 
 The same controls in a small window above the taskbar. Turn it on in **Settings > Tabs & Modules > Control Center tray icon**.
 
-- **Click** the tray icon to open it. **Scroll** on the icon to change the volume (a small slider above the icon shows the level), **middle-click** to mute, and **right-click** for a menu.
+- **Click** the tray icon to open it. **Scroll** on the icon to change the volume (a small slider shows above the icon, and you can drag it too), **middle-click** to mute, and **right-click** for a menu.
 - **From the keyboard:** turn on its shortcut (`Ctrl+Alt+X`) in **Settings > Shortcuts**. `Tab` moves between the controls, the arrow keys move a slider, and `Esc` closes it.
 - **Keep an app's volume:** some apps, such as WhatsApp, go back to 100% each time they start. Set the app's volume and click its lock. MochiDock then keeps it at that level, on every speaker or headset. Click the lock again to stop.
 

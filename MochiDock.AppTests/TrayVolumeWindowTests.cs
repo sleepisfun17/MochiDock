@@ -27,12 +27,12 @@ public sealed class TrayVolumeWindowTests(WpfFixture wpf)
         var root = (FrameworkElement)window.FindName("RootGrid");
         void Draw(string name)
         {
-            root.Measure(new Size(240, 68));
-            root.Arrange(new Rect(0, 0, 240, 68));
+            root.Measure(new Size(240, 62));
+            root.Arrange(new Rect(0, 0, 240, 62));
             root.UpdateLayout();
-            CardPicture.Save(root, 240, 68, name);
+            CardPicture.Save(root, 240, 62, name);
         }
-        Brush Speaker() => CardPicture.Descendants((DependencyObject)window.FindName("SpeakerIcon")).OfType<System.Windows.Shapes.Path>().Single().Stroke;
+        Brush Speaker() => CardPicture.Descendants((DependencyObject)window.FindName("MuteButton")).OfType<System.Windows.Shapes.Path>().Single().Stroke;
 
         window.ShowLevel(35, muted: false, animate: false);
         Draw($"tray-volume-{theme}");
@@ -48,7 +48,7 @@ public sealed class TrayVolumeWindowTests(WpfFixture wpf)
     });
 
     [Fact]
-    public void ItSitsAboveTheIconInsideTheScreenAndLetsClicksThrough() => wpf.Run(() =>
+    public void ItSitsAboveTheIconInsideTheScreenAndTakesTheMouseButNotTheFocus() => wpf.Run(() =>
     {
         AppResources.Load();
         var screen = MultiMonitorHelper.GetTargetScreen()!;
@@ -61,10 +61,10 @@ public sealed class TrayVolumeWindowTests(WpfFixture wpf)
             var hwnd = new WindowInteropHelper(window).Handle;
             Assert.True(GetWindowRect(hwnd, out var r));
             double scale = MultiMonitorHelper.GetDpiScale(screen, window).DpiX;
-            Assert.True(r.Bottom - 16 * scale <= top, $"bottom {r.Bottom}, icon {top}");
+            Assert.True(r.Bottom - 10 * scale <= top, $"bottom {r.Bottom}, icon {top}");
             Assert.True(r.Right - 14 * scale <= b.Right + 1, $"right {r.Right}, screen {b.Right}");
             long style = GetWindowLongPtrW(hwnd, -20).ToInt64();
-            Assert.Equal(0x08000020, style & 0x08000020);   // no activation, click-through
+            Assert.Equal(0x08000000, style & 0x08000020);   // no activation, and not click-through
             Assert.False(window.IsActive);
         }
         finally { window.CloseForExit(); }

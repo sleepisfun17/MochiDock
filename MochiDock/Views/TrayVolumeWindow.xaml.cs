@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -13,15 +14,15 @@ namespace MochiDock.Views;
 
 /// <summary>
 /// The volume slider that shows above the Control Center tray icon while the wheel or the middle button is used on it.
-/// It only shows the level: clicks pass through it and it never takes the focus.
+/// It works like the one in Control Center (drag, wheel, mute) and stays while the pointer is on it, but never takes the focus.
 /// </summary>
 public partial class TrayVolumeWindow : Window
 {
     /// <summary>How long it stays after the last change.</summary>
     internal static readonly TimeSpan StaysFor = TimeSpan.FromMilliseconds(1500);
-    private const double SlideFrom = 8, ShadowLeft = 14, ShadowTop = 10, ShadowRight = 14, ShadowBottom = 16, GapAboveTaskbar = 10;
+    private const double SlideFrom = 8, ShadowLeft = 14, ShadowTop = 10, ShadowRight = 14, ShadowBottom = 10, GapAboveTaskbar = 10;
     private const int GWL_EXSTYLE = -20;
-    private const long WS_EX_TOOLWINDOW = 0x00000080, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TRANSPARENT = 0x00000020;
+    private const long WS_EX_TOOLWINDOW = 0x00000080, WS_EX_NOACTIVATE = 0x08000000;
     private const uint SWP_NOSIZE = 0x0001, SWP_NOACTIVATE = 0x0010;
     private const uint WDA_NONE = 0x0, WDA_EXCLUDEFROMCAPTURE = 0x11;
     private static readonly IntPtr HWND_TOPMOST = new(-1);
@@ -42,22 +43,27 @@ public partial class TrayVolumeWindow : Window
     private bool? _muted;
     private int _run;   // a fade-out that was replaced by a new change must not hide the window
     private bool _leaving;
+    private bool _pressed;   // the level also changes while it glides to a new one, which is not the user's doing
 
     /// <summary>Raised when it is gone.</summary>
     public event Action? Dismissed;
+    /// <summary>Raised with the percentage the slider was moved to.</summary>
+    public event Action<int>? LevelChosen;
+    public event Action? MuteClicked;
+    public event Action<int>? WheelScrolled;
 
     public TrayVolumeWindow()
     {
         InitializeComponent();
         _hideTimer = new DispatcherTimer { Interval = StaysFor };
-        _hideTimer.Tick += (_, _) => Dismiss();
+        _hideTimer.Tick += (_, _) => { if (!_pressed && !Bubble.IsMouseOver) Dismiss(); };   // in use: look again later
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
-        long style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT;
+        long style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(style));
     }
 
@@ -120,10 +126,11 @@ public partial class TrayVolumeWindow : Window
         if (_muted != muted)
         {
             _muted = muted;
-            SpeakerIcon.Content = FindResource(muted ? "NavSpeakerMuted" : "NavSpeaker");
+            SpeakerMuteButton.Show(MuteButton, muted);
             LevelSlider.Opacity = muted ? 0.45 : 1.0;
         }
-        LevelText.Text = muted ? "Muted" : QuickControlsPolicy.BrightnessText((int)Math.Round(level));
+        if (_pressed) return;   // the hand on the slider decides
+        LevelText.Text = Describe((int)Math.Round(level));
         double from = LevelSlider.Value;
         LevelSlider.BeginAnimation(RangeBase.ValueProperty, null);
         LevelSlider.Value = level;
@@ -132,9 +139,47 @@ public partial class TrayVolumeWindow : Window
                 new DoubleAnimation(from, level, MotionTokens.NudgeDuration) { EasingFunction = MotionTokens.EaseOut, FillBehavior = FillBehavior.Stop });
     }
 
+    private string Describe(int level) => _muted == true ? "Muted" : QuickControlsPolicy.BrightnessText(level);
+
+    private void Bubble_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!LevelSlider.IsMouseOver) return;
+        double shown = LevelSlider.Value;
+        LevelSlider.BeginAnimation(RangeBase.ValueProperty, null);   // a running glide would win over the drag
+        LevelSlider.Value = shown;
+        _pressed = true;
+    }
+
+    private void Bubble_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) => EndPress();
+    private void Level_DragCompleted(object sender, DragCompletedEventArgs e) => EndPress();
+
+    private void EndPress()
+    {
+        _pressed = false;
+        _hideTimer.Stop();
+        _hideTimer.Start();
+    }
+
+    private void Level_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_pressed) return;
+        int level = QuickControlsPolicy.ClampBrightness(e.NewValue);
+        LevelText.Text = Describe(level);
+        LevelChosen?.Invoke(level);
+    }
+
+    private void Bubble_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        e.Handled = true;
+        if (!_pressed) WheelScrolled?.Invoke(e.Delta);
+    }
+
+    private void Mute_Click(object sender, RoutedEventArgs e) => MuteClicked?.Invoke();
+
     public void Dismiss()
     {
         _hideTimer.Stop();
+        _pressed = false;
         if (!IsVisible || _leaving) return;
         _leaving = true;
         int run = ++_run;
