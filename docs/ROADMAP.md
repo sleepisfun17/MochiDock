@@ -12,9 +12,13 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.46.0)
+### New features to try (0.15.0 to 0.47.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
+
+**Visual weather micro-tiles (0.47.0)**
+
+- [ ] Open the Weather tab in both Default and Matcha themes: verify the 5 visual micro-tiles (mini Wind compass with N tick & arrow, Feels like segmented bar, Humidity fill bar, Pressure scale bar, and Sun daylight arc) render crisply without clipping.
 
 **Rich weather metrics (0.46.0)**
 

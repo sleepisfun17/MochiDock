@@ -20,7 +20,7 @@ public sealed class WeatherWindTests(WpfFixture wpf)
         {
             Temperature = 4, FeelsLike = 1, Humidity = 53, PressureHpa = 1011, PressureTrend = PressureTrend.Falling,
             Sunrise = start.Date.AddHours(6).AddMinutes(57), Sunset = start.Date.AddHours(16).AddMinutes(50),
-            WindSpeed = 2.1f, Uv = 8, AirQuality = 142, Latitude = 34.71, Longitude = 137.73
+            WindSpeed = 2.1f, WindFrom = 270, Uv = 8, AirQuality = 142, Latitude = 34.71, Longitude = 137.73
         };
         for (int i = 0; i < speeds.Length; i++)
             info.HourlyList.Add(new HourlyForecast { Time = start.AddHours(i), Temp = 4 + i, Wind = new Wind(speeds[i], speeds[i] * 1.5, 285) });

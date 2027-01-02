@@ -37,11 +37,51 @@ public static class WeatherMetrics
     public static string FormatFeelsLike(double? feelsLike) =>
         feelsLike is { } f ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(f, MidpointRounding.AwayFromZero):0}°") : "—";
 
+    public static string FeelsLikeLabel(double? feelsLike) => feelsLike switch
+    {
+        null => "",
+        < 5 => "Cold",
+        < 15 => "Cool",
+        < 25 => "Mild",
+        _ => "Warm"
+    };
+
+    public static double FeelsLikeProgress(double? feelsLike) =>
+        feelsLike is { } f ? Math.Clamp((f + 5.0) / 40.0, 0.0, 1.0) : 0.0;
+
     public static string FormatHumidity(int? humidity) =>
         humidity is { } h ? string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp(h, 0, 100)}%") : "—";
 
+    public static string HumidityLabel(int? humidity) => humidity switch
+    {
+        null => "",
+        < 30 => "Dry",
+        <= 60 => "Comfortable",
+        _ => "Humid"
+    };
+
+    public static double HumidityProgress(int? humidity) =>
+        humidity is { } h ? Math.Clamp(h / 100.0, 0.0, 1.0) : 0.0;
+
     public static string FormatPressure(double? hpa, PressureTrend trend) =>
         hpa is { } p ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(p, MidpointRounding.AwayFromZero):0} hPa {TrendArrow(trend)}") : "—";
+
+    public static double PressureProgress(double? hpa) =>
+        hpa is { } p ? Math.Clamp((p - 980.0) / 60.0, 0.0, 1.0) : 0.5;
+
+    private static readonly string[] ShortDirections = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+    public static string CardinalShort(int? fromDegrees) =>
+        fromDegrees is { } d ? ShortDirections[((int)Math.Round(d / 45.0, MidpointRounding.AwayFromZero) % 8 + 8) % 8] : "";
+
+    /// <summary>Daytime sun progress (0 at sunrise, 1 at sunset); IsDay is false outside daylight hours.</summary>
+    public static (bool IsDay, double Fraction) SunArcProgress(DateTime? sunrise, DateTime? sunset, DateTime now)
+    {
+        if (sunrise is not { } rise || sunset is not { } set || set <= rise) return (false, 0.0);
+        if (now < rise) return (false, 0.0);
+        if (now > set) return (false, 1.0);
+        return (true, Math.Clamp((now - rise).TotalSeconds / (set - rise).TotalSeconds, 0.0, 1.0));
+    }
 
     public static string FormatPressureToolTip(double? hpa, PressureTrend trend) =>
         hpa is { } p

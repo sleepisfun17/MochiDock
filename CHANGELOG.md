@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.47.0] - 2027-01-02
+
+### Added
+
+- **Visual weather micro-tiles in the Weather tab.** Upgraded the secondary metrics row into 5 visual micro-tiles: a mini **Wind** compass dial (N/E/S/W ticks + directional arrow + cardinal label and speed), **Feels like** with comfort label and segmented scale bar, **Humidity** with fill bar, **Pressure** with Low–High scale bar and trend arrow, and a **Sun** daylight arc with live sun position above Sunrise / Sunset.
+
 ## [0.46.0] - 2027-01-02
 
 ### Added

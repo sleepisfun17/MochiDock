@@ -154,5 +154,32 @@ public class WeatherServiceTests
         Assert.Equal("—", MochiDock.Core.WeatherMetrics.FormatSunTimes(null, null));
         Assert.Equal("↑ 06:30", MochiDock.Core.WeatherMetrics.FormatSunTimes(new DateTime(2026, 1, 1, 6, 30, 0), null));
         Assert.Equal("↓ 17:15", MochiDock.Core.WeatherMetrics.FormatSunTimes(null, new DateTime(2026, 1, 1, 17, 15, 0)));
+
+        Assert.Equal("", MochiDock.Core.WeatherMetrics.FeelsLikeLabel(null));
+        Assert.Equal("Cold", MochiDock.Core.WeatherMetrics.FeelsLikeLabel(2));
+        Assert.Equal("Cool", MochiDock.Core.WeatherMetrics.FeelsLikeLabel(12));
+        Assert.Equal("Mild", MochiDock.Core.WeatherMetrics.FeelsLikeLabel(22));
+        Assert.Equal("Warm", MochiDock.Core.WeatherMetrics.FeelsLikeLabel(30));
+        Assert.Equal(0.0, MochiDock.Core.WeatherMetrics.FeelsLikeProgress(null));
+        Assert.Equal(0.5, MochiDock.Core.WeatherMetrics.FeelsLikeProgress(15), 2);
+
+        Assert.Equal("", MochiDock.Core.WeatherMetrics.HumidityLabel(null));
+        Assert.Equal("Dry", MochiDock.Core.WeatherMetrics.HumidityLabel(20));
+        Assert.Equal("Comfortable", MochiDock.Core.WeatherMetrics.HumidityLabel(50));
+        Assert.Equal("Humid", MochiDock.Core.WeatherMetrics.HumidityLabel(80));
+        Assert.Equal(0.53, MochiDock.Core.WeatherMetrics.HumidityProgress(53), 2);
+        Assert.Equal(0.5, MochiDock.Core.WeatherMetrics.PressureProgress(1010), 2);
+
+        Assert.Equal("", MochiDock.Core.WeatherMetrics.CardinalShort(null));
+        Assert.Equal("N", MochiDock.Core.WeatherMetrics.CardinalShort(0));
+        Assert.Equal("W", MochiDock.Core.WeatherMetrics.CardinalShort(270));
+        Assert.Equal("NW", MochiDock.Core.WeatherMetrics.CardinalShort(315));
+
+        var rise = new DateTime(2026, 11, 22, 6, 0, 0);
+        var set = new DateTime(2026, 11, 22, 18, 0, 0);
+        Assert.Equal((false, 0.0), MochiDock.Core.WeatherMetrics.SunArcProgress(null, set, rise));
+        Assert.Equal((false, 0.0), MochiDock.Core.WeatherMetrics.SunArcProgress(rise, set, rise.AddHours(-1)));
+        Assert.Equal((true, 0.5), MochiDock.Core.WeatherMetrics.SunArcProgress(rise, set, rise.AddHours(6)));
+        Assert.Equal((false, 1.0), MochiDock.Core.WeatherMetrics.SunArcProgress(rise, set, set.AddHours(1)));
     }
 }

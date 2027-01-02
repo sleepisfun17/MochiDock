@@ -9,7 +9,7 @@ namespace MochiDock.Views.Cards;
 public partial class WeatherCardView : UserControl
 {
     /// <summary>The dock's height for this card.</summary>
-    public const double DockHeight = 356;
+    public const double DockHeight = 384;
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 

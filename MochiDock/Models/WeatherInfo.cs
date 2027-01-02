@@ -45,10 +45,22 @@ public class WeatherInfo : System.ComponentModel.INotifyPropertyChanged
     public DateTime? Sunset { get; set; }
 
     public string FeelsLikeText => MochiDock.Core.WeatherMetrics.FormatFeelsLike(FeelsLike);
+    public string FeelsLikeDisplayText => FeelsLike.HasValue
+        ? $"{FeelsLikeText} · {MochiDock.Core.WeatherMetrics.FeelsLikeLabel(FeelsLike)}"
+        : "—";
+    public double FeelsLikeProgress => MochiDock.Core.WeatherMetrics.FeelsLikeProgress(FeelsLike);
     public string HumidityText => MochiDock.Core.WeatherMetrics.FormatHumidity(Humidity);
+    public string HumidityToolTip => Humidity is { } h
+        ? $"Relative humidity: {HumidityText} ({MochiDock.Core.WeatherMetrics.HumidityLabel(h)})"
+        : "Relative humidity";
+    public double HumidityProgress => MochiDock.Core.WeatherMetrics.HumidityProgress(Humidity);
     public string PressureText => MochiDock.Core.WeatherMetrics.FormatPressure(PressureHpa, PressureTrend);
     public string PressureToolTip => MochiDock.Core.WeatherMetrics.FormatPressureToolTip(PressureHpa, PressureTrend);
+    public double PressureProgress => MochiDock.Core.WeatherMetrics.PressureProgress(PressureHpa);
     public string SunTimesText => MochiDock.Core.WeatherMetrics.FormatSunTimes(Sunrise, Sunset);
+    public string WindHeaderLabel => MochiDock.Core.WeatherMetrics.CardinalShort(WindFrom) is { Length: > 0 } dir ? $"Wind · {dir}" : "Wind";
+    public string WindShortSpeedText => $"{WindSpeed:0.0} m/s";
+    public string WindToolTip => Wind.Text;
     public bool HasDetailMetrics => FeelsLike.HasValue || Humidity.HasValue || PressureHpa.HasValue || Sunrise.HasValue || Sunset.HasValue;
     public string PrivacyDetailsText => MochiDock.Core.WeatherMetrics.FormatPrivacyDetails(
         FeelsLike, Humidity, WindSpeed > 0 || WindGust.HasValue || WindFrom.HasValue ? Wind : null,
