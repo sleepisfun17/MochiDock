@@ -81,10 +81,8 @@ public class WeatherServiceTests
         var cityNow = new DateTimeOffset(now).ToOffset(TimeSpan.FromSeconds(32400));
         string tMinus3 = cityNow.AddHours(-3).ToString("yyyy-MM-ddTHH:00", System.Globalization.CultureInfo.InvariantCulture);
         string t0 = cityNow.ToString("yyyy-MM-ddTHH:00", System.Globalization.CultureInfo.InvariantCulture);
-        string sunrise = new DateTimeOffset(now.Date.AddHours(6).AddMinutes(25), TimeSpan.FromSeconds(32400))
-            .ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        string sunset = new DateTimeOffset(now.Date.AddHours(16).AddMinutes(42), TimeSpan.FromSeconds(32400))
-            .ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string sunrise = "2026-11-22T06:25";
+        string sunset = "2026-11-22T16:42";
 
         string json = $$"""
         {
