@@ -12,7 +12,7 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.44.1)
+### New features to try (0.15.0 to 0.45.0)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -42,7 +42,7 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 
 **Control Center tray scroll, icons, display sliders & volume scroll step (0.40.1)**
 
-- [ ] Hover over the Control Center tray icon and scroll the mouse wheel: master volume changes by 5% per notch (or the chosen step), the capsule volume bar appears when collapsed, and the tray tooltip updates with the live percentage. Middle-click toggles mute.
+- [ ] Hover over the Control Center tray icon and scroll the mouse wheel: master volume changes by 5% per notch (or the chosen step), the slider above the icon shows it, and the tray tooltip updates with the live percentage. Middle-click toggles mute.
 - [ ] Settings > Music & Lyrics > Volume scroll step: switch between 1%, 2%, 5%, and 10% and verify scrolling on the compact capsule, Media card, Controls tab, app mixer, and Control Center tray icon all follow it.
 - [ ] Open the Control Center flyout: all 6 quick toggle tiles show crisp vector icons that tint green when active, and the Displays card below them shows live brightness sliders for each adjustable monitor (dragging or scrolling updates brightness; clicking a preset updates the sliders too).
 
@@ -68,6 +68,11 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Settings > WhatsApp in Local mode: Open QR dashboard opens without asking for a password, a phone can be linked, and a new message shows. Restart MochiDock and open the dashboard again.
 - [ ] The next one-click update installs and MochiDock starts again; at the start after that, no `MochiDock-Update-*` folder is left in `C:\ProgramData`.
 - [ ] Export the settings, change the server of a mail account in the file and import it: the note names the account, and Email says no password is saved.
+
+**Tray volume slider and Windows volume popup (0.45.0)**
+
+- [ ] Scroll and middle-click on the Control Center tray icon: the slider shows above it, follows every step, says "Muted", and goes away after 1.5 seconds. The icon's tooltip does not cover it, the dock stays still, and a click on the icon opens Control Center at once. Try the icon in the overflow popup and the Matcha theme.
+- [ ] Scroll over the master volume in Control Center: the Windows volume popup shows and follows the same number. Scroll down to 0: the speakers are not muted. While muted, scrolling keeps them muted and shows no popup. Control Center stays open.
 
 **Mute icon (0.44.1)**
 

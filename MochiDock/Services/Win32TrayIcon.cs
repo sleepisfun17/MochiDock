@@ -287,6 +287,25 @@ public sealed class Win32TrayIcon : IDisposable
         string clamped = tooltip.Length > 127 ? tooltip[..127] : tooltip;
         if (string.Equals(_tooltip, clamped, StringComparison.Ordinal)) return;
         _tooltip = clamped;
+        if (!_tooltipHidden) SendTooltip();
+    }
+
+    private bool _tooltipHidden;
+
+    /// <summary>Takes the tooltip away for as long as something else shows above the icon.</summary>
+    public bool TooltipHidden
+    {
+        get => _tooltipHidden;
+        set
+        {
+            if (_tooltipHidden == value) return;
+            _tooltipHidden = value;
+            if (!_disposed) SendTooltip();
+        }
+    }
+
+    private void SendTooltip()
+    {
         if (_added && _hwnd != IntPtr.Zero)
         {
             var data = CreateBaseData();
@@ -393,7 +412,7 @@ public sealed class Win32TrayIcon : IDisposable
         uID = _iconId,
         uCallbackMessage = (uint)_callbackMessage,
         hIcon = _iconHandle,
-        szTip = _tooltip,
+        szTip = _tooltipHidden ? "" : _tooltip,
         szInfo = "",
         szInfoTitle = ""
     };

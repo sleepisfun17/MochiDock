@@ -4,6 +4,16 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.45.0] - 2027-01-02
+
+### Added
+
+- **Volume slider above the Control Center tray icon.** Scroll or middle-click on the icon and a small slider shows the level, or that the speakers are muted, right where your mouse is. The dock stays still for these changes.
+
+### Changed
+
+- Scrolling the master volume inside Control Center also shows the Windows volume popup. The scroll step stays the one you chose, and muted speakers stay muted.
+
 ## [0.44.1] - 2027-01-02
 
 ### Fixed

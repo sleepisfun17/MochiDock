@@ -287,7 +287,7 @@ public class AudioEndpointService : IDisposable
 
     private void OnCoreAudioVolumeChanged(float level, bool isMuted)
     {
-        if (_disposed) return;
+        if (_disposed || _popupScroller is { IsPending: true }) return;   // the passing level of a volume key
         float currentVol = (float)Math.Round(level * 100f, 0);
         lock (_levelGate)
         {
@@ -448,6 +448,32 @@ public class AudioEndpointService : IDisposable
         if (!TryCall(e => { var empty = Guid.Empty; return e.SetMasterVolumeLevelScalar(scalar, ref empty); })) return current;
         return newVol;
     }
+
+    private MochiDock.Core.VolumePopupScroller? _popupScroller;
+
+    /// <summary>Like <see cref="AdjustMasterVolume"/>, and Windows shows its own volume popup too. UI thread only.</summary>
+    public float ScrollMasterVolumeWithPopup(float deltaPercent)
+    {
+        _popupScroller ??= new(GetMasterVolume, IsMuted, SetAndReport, PressVolumeKey, () => Environment.TickCount64, Task.Delay);
+        return _popupScroller.Scroll(deltaPercent);
+    }
+
+    // Windows reports no change when the key already landed on this level, so it is read once more.
+    private void SetAndReport(float percent)
+    {
+        SetMasterVolume(percent);
+        CheckVolumeState();
+    }
+
+    private static void PressVolumeKey(bool up)
+    {
+        byte key = up ? (byte)0xAF : (byte)0xAE; // VK_VOLUME_UP, VK_VOLUME_DOWN
+        keybd_event(key, 0, KEYEVENTF_EXTENDEDKEY, UIntPtr.Zero);
+        keybd_event(key, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x1, KEYEVENTF_KEYUP = 0x2;
+    [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
 
     public bool ToggleMute()
     {

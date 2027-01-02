@@ -460,10 +460,10 @@ public partial class ControlCenterWindow : Window
 
     private void MasterVolume_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        double step = _viewModel.VolumeScrollStep;
-        double delta = e.Delta > 0 ? step : -step;
-        MasterVolumeSlider.Value = Math.Clamp(MasterVolumeSlider.Value + delta, 0, 100);
         e.Handled = true;
+        float step = _viewModel.VolumeScrollStep;
+        float level = _viewModel.AudioService.ScrollMasterVolumeWithPopup(e.Delta > 0 ? step : -step);
+        ShowMasterVolume(level, _viewModel.AudioService.IsMuted());
     }
 
     private void MasterMute_Click(object sender, RoutedEventArgs e) => UiAsync.Fire(async () =>

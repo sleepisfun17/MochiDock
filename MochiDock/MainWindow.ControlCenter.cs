@@ -18,6 +18,7 @@ public partial class MainWindow
     private Win32TrayIcon? _controlCenterTrayIcon;
     private TrayScrollHook? _controlCenterTrayScroll;
     private ControlCenterWindow? _controlCenterWindow;
+    private TrayVolumeWindow? _trayVolumeWindow;
     private ContextMenu? _controlCenterTrayMenu;
     private long _lastTrayRectCheckTick;
 
@@ -62,6 +63,7 @@ public partial class MainWindow
         else
         {
             _controlCenterTrayScroll?.Deactivate();
+            _trayVolumeWindow?.Dismiss();
             _controlCenterWindow?.HideFlyout();
         }
     }
@@ -83,19 +85,21 @@ public partial class MainWindow
         if (_windowClosed || _privacyScreen.IsActive) return;
         float step = _viewModel.VolumeScrollStep;
         float delta = wheelDelta > 0 ? step : -step;
+        KeepDockStillForTrayVolume();
         float newVol = _viewModel.AudioService.AdjustMasterVolume(delta);
         bool muted = _viewModel.AudioService.IsMuted();
         UpdateControlCenterTrayTooltip(newVol, muted);
-        ShowVolumeFeedbackFromTray(newVol, muted);
+        ShowTrayVolume(newVol, muted);
     }
 
     private void OnControlCenterTrayMiddleClick()
     {
         if (_windowClosed || _privacyScreen.IsActive) return;
+        KeepDockStillForTrayVolume();
         bool muted = _viewModel.AudioService.ToggleMute();
         float vol = _viewModel.AudioService.GetMasterVolume();
         UpdateControlCenterTrayTooltip(vol, muted);
-        ShowVolumeFeedbackFromTray(vol, muted);
+        ShowTrayVolume(vol, muted);
     }
 
     private void OnControlCenterTrayVolumeChanged(float vol, bool muted)
@@ -103,23 +107,41 @@ public partial class MainWindow
         if (_windowClosed || _controlCenterTrayIcon == null || !_controlCenterTrayIcon.Visible) return;
         Dispatcher.BeginInvoke(() =>
         {
-            if (!_windowClosed) UpdateControlCenterTrayTooltip(vol, muted);
+            if (_windowClosed) return;
+            UpdateControlCenterTrayTooltip(vol, muted);
+            _trayVolumeWindow?.Follow(vol, muted);
         });
     }
 
     private void UpdateControlCenterTrayTooltip(float vol, bool muted) =>
         _controlCenterTrayIcon?.SetTooltip(AudioMixer.FormatControlCenterTooltip(vol, muted));
 
-    private void ShowVolumeFeedbackFromTray(float vol, bool muted)
+    /// <summary>
+    /// Shows the slider above the tray icon. The dock stays still for these changes: one answer to one scroll is enough.
+    /// With Control Center open nothing more shows, because its own slider moves.
+    /// </summary>
+    private void ShowTrayVolume(float vol, bool muted)
     {
-        if (_windowClosed || _policyHidden || _viewModel.IsExpanded) return;
-        _hoverExpandTimer.Stop();
-        _isHoverNudged = false;
-        _isAdjustingVolume = true;
-        CompactPillBorder.BeginAnimation(HeightProperty, null);
-        CompactPillBorder.Height = GetCurrentCompactTargetHeight();
-        ShowCapsuleVolume(vol, muted);
+        if (_controlCenterWindow is { IsVisible: true } || _controlCenterTrayIcon == null) return;
+        if (!_controlCenterTrayIcon.TryGetRect(out int left, out int top, out int right, out int bottom)) return;
+        try
+        {
+            if (_trayVolumeWindow == null)
+            {
+                _trayVolumeWindow = new TrayVolumeWindow();
+                _trayVolumeWindow.Dismissed += () => { if (_controlCenterTrayIcon is { } icon) icon.TooltipHidden = false; };
+            }
+            _controlCenterTrayIcon.TooltipHidden = true;   // it would cover the slider
+            _trayVolumeWindow.ShowAbove(left, top, right, bottom, vol, muted,
+                _viewModel.EffectiveInterfaceScalePercent / 100.0, _viewModel.ExcludeFromScreenCapture);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("ControlCenter", ex);
+        }
     }
+
+    private void KeepDockStillForTrayVolume() => _suppressVolumeOverlayUntilUtc = DateTime.UtcNow.AddMilliseconds(300);
 
     private void ApplyControlCenterHotkey() => ApplyHotkey(
         HOTKEY_ID_CONTROL_CENTER,
@@ -131,6 +153,7 @@ public partial class MainWindow
     private void ToggleControlCenterFlyout(bool anchorToTray)
     {
         if (_windowClosed || _privacyScreen.IsActive) return;
+        _trayVolumeWindow?.Dismiss();
         try
         {
             if (_controlCenterWindow == null)
@@ -161,6 +184,7 @@ public partial class MainWindow
         try
         {
             if (_windowClosed) return;
+            _trayVolumeWindow?.Dismiss();
             var itemStyle = (Style)FindResource("ModernTrayMenuItemStyle");
             var sepStyle = (Style)FindResource("ModernTraySeparatorStyle");
             var menu = new ContextMenu { Style = (Style)FindResource("ModernTrayMenuStyle") };
@@ -207,6 +231,12 @@ public partial class MainWindow
             try { _controlCenterWindow.CloseForExit(); }
             catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
             _controlCenterWindow = null;
+        }
+        if (_trayVolumeWindow != null)
+        {
+            try { _trayVolumeWindow.CloseForExit(); }
+            catch (Exception ex) { AppLog.Warn("ControlCenter", ex); }
+            _trayVolumeWindow = null;
         }
         if (_controlCenterTrayIcon != null)
         {

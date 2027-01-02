@@ -1,0 +1,34 @@
+<Window x:Class="MochiDock.Views.TrayVolumeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight"
+        Focusable="False" IsHitTestVisible="False"
+        FontFamily="{DynamicResource IslandUiFont}"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
+        SnapsToDevicePixels="True" UseLayoutRounding="True">
+    <Grid x:Name="RootGrid">
+        <Grid x:Name="Bubble" Width="212" Height="42" Margin="14,10,14,16">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="Slide"/>
+            </Grid.RenderTransform>
+            <!-- Shadow on its own layer so text stays sharp -->
+            <Border Background="{DynamicResource IslandGroundBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="14">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Color="Black" Opacity="0.45"/>
+                </Border.Effect>
+            </Border>
+            <Grid Margin="14,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="44"/>
+                </Grid.ColumnDefinitions>
+                <ContentControl x:Name="SpeakerIcon" VerticalAlignment="Center" Focusable="False" IsTabStop="False"/>
+                <Slider x:Name="LevelSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Margin="11,0" Minimum="0" Maximum="100" Focusable="False" IsTabStop="False"/>
+                <TextBlock x:Name="LevelText" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource IslandTitleFontSize}"
+                           FontWeight="{DynamicResource IslandSmallLabelWeight}" Foreground="{DynamicResource IslandInkBrush}" Typography.NumeralAlignment="Tabular"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
