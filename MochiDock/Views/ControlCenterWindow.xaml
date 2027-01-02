@@ -56,7 +56,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="MasterMuteButton" Grid.Column="0" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Margin="0,0,8,0" Click="MasterMute_Click" ToolTip="Mute or unmute master volume" AutomationProperties.Name="Mute master volume">
+                    <Button x:Name="MasterMuteButton" Grid.Column="0" Style="{StaticResource IslandIconButton}" Width="28" Height="28" Margin="0,0,8,0" Click="MasterMute_Click" ToolTip="Mute the speakers" AutomationProperties.Name="Mute the speakers">
                         <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
                     </Button>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">

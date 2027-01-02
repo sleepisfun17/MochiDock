@@ -447,6 +447,7 @@ public partial class ControlCenterWindow : Window
         finally { _updating = false; }
         MasterVolumeValue.Text = muted ? "Muted" : QuickControlsPolicy.BrightnessText((int)Math.Round(percent));
         MasterVolumeSlider.Opacity = muted ? 0.45 : 1.0;
+        MochiDock.Controls.SpeakerMuteButton.Show(MasterMuteButton, muted);
     }
 
     private void MasterVolume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

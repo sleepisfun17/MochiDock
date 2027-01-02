@@ -43,7 +43,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="40"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Click="Mute_Click" ToolTip="Mute or unmute the speakers" AutomationProperties.Name="Mute speakers">
+                        <Button x:Name="MuteButton" Style="{StaticResource IslandIconButton}" Width="26" Height="26" Click="Mute_Click" ToolTip="Mute the speakers" AutomationProperties.Name="Mute the speakers">
                             <ContentControl Content="{StaticResource NavSpeaker}" Focusable="False" IsTabStop="False"/>
                         </Button>
                         <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource ModernDarkSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10"

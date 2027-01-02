@@ -12,7 +12,7 @@ Status as of 2026-12-29. Read this with [AGENTS.md](../AGENTS.md), which has the
 
 Agents never launch `MochiDock.exe` (see AGENTS.md section 3), so these need the user on a real PC. Record the results in the human runtime checklist in [docs/README.md](README.md).
 
-### New features to try (0.15.0 to 0.44.0)
+### New features to try (0.15.0 to 0.44.1)
 
 Tick a line when it works, and note the version. Delete a group when all of it is ticked.
 
@@ -68,6 +68,10 @@ Tick a line when it works, and note the version. Delete a group when all of it i
 - [ ] Settings > WhatsApp in Local mode: Open QR dashboard opens without asking for a password, a phone can be linked, and a new message shows. Restart MochiDock and open the dashboard again.
 - [ ] The next one-click update installs and MochiDock starts again; at the start after that, no `MochiDock-Update-*` folder is left in `C:\ProgramData`.
 - [ ] Export the settings, change the server of a mail account in the file and import it: the note names the account, and Email says no password is saved.
+
+**Mute icon (0.44.1)**
+
+- [ ] Mute the master volume in Control Center and in the Quick controls card: the speaker turns red and crossed out, also when muted with the keyboard, and back again.
 
 **Gusts on the taskbar (0.44.0)**
 

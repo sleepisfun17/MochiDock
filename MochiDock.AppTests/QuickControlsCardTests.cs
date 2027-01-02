@@ -1,4 +1,8 @@
+using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using MochiDock.Services;
 using MochiDock.Views.Cards;
 using Xunit;
 
@@ -20,5 +24,33 @@ public sealed class QuickControlsCardTests(WpfFixture wpf)
         Assert.True(view.DesiredSize.Height <= 335, $"The card wants {view.DesiredSize.Height} DIPs.");
         Assert.NotNull(view.FindName("TilesGrid"));
         Assert.NotNull(view.FindName("DisplaysPanel"));
+    });
+
+    // The speakers of the PC are not touched: the card has no audio service here and is only told what to show.
+    [Theory]
+    [InlineData("Default")]
+    [InlineData("Matcha")]
+    public void TheMuteButtonShowsWhetherTheSpeakersAreMuted(string theme) => wpf.Run(() =>
+    {
+        AppResources.Load();
+        ThemeService.ApplyTheme(new Window(), theme);
+        var view = new QuickControlsCardView();
+        CardPicture.Render(view, 335, $"mute-off-{theme}");
+        var button = (Button)view.FindName("MuteButton");
+        var show = typeof(QuickControlsCardView).GetMethod("ShowVolume", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        System.Windows.Shapes.Path Icon() { view.UpdateLayout(); return CardPicture.Descendants(button).OfType<System.Windows.Shapes.Path>().Single(); }
+
+        show.Invoke(view, [40f, false]);
+        string on = Icon().Data.ToString();
+        Assert.Equal("Mute the speakers", AutomationProperties.GetName(button));
+
+        show.Invoke(view, [40f, true]);
+        Assert.NotEqual(on, Icon().Data.ToString());
+        Assert.Same(view.FindResource("IslandRedBrush"), Icon().Stroke);
+        Assert.Equal("Unmute the speakers", button.ToolTip);
+        CardPicture.Render(view, 335, $"mute-on-{theme}");
+
+        show.Invoke(view, [40f, false]);
+        Assert.Equal(on, Icon().Data.ToString());
     });
 }

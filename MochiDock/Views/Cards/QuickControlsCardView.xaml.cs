@@ -328,6 +328,7 @@ public partial class QuickControlsCardView : UserControl
         finally { _updating = false; }
         VolumeValue.Text = muted ? "Muted" : QuickControlsPolicy.BrightnessText((int)Math.Round(percent));
         VolumeSlider.Opacity = muted ? 0.5 : 1;
+        MochiDock.Controls.SpeakerMuteButton.Show(MuteButton, muted);
     }
 
     private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

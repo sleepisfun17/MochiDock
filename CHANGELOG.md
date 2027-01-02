@@ -4,6 +4,12 @@ All notable changes to MochiDock are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.44.1] - 2027-01-02
+
+### Fixed
+
+- The mute button of the master volume, in Control Center and in the Quick controls card, shows a crossed-out red speaker while the speakers are muted. Only the text changed before.
+
 ## [0.44.0] - 2027-01-02
 
 ### Added
